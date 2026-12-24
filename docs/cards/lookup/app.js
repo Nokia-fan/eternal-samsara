@@ -1,7 +1,7 @@
 "use strict";
 
 (() => {
-  const PAGE_SIZE = 48;
+  const PAGE_SIZE = window.innerWidth < 760 ? 24 : 48;
   const state = {
     catalog: [],
     page: 1,
@@ -132,12 +132,44 @@
     window.history.replaceState(null, "", window.location.pathname + (qs ? "?" + qs : ""));
   }
 
+  function buildSearchIndex(item) {
+    const parts = [
+      item.id,
+      item.printed_id,
+      item.name,
+      item.series,
+      item.type,
+      item.element,
+      item.rarity,
+      (item.traits || []).join(" "),
+      (item.keywords || []).join(" "),
+      (item.skills || []).map((sk) => (sk.kind || "") + " " + (sk.text || "")).join(" "),
+      item.flavor,
+      item.note,
+      item.review,
+      item.deck_restriction,
+      item.printed_stats,
+      item.ocr_text,
+    ];
+    return normalize(parts.filter(Boolean).join(" "));
+  }
+
   function setCounts() {
-    el("record-count").textContent = state.catalog.length.toLocaleString("zh-CN");
+    const total = state.catalog.length;
+    el("record-count").textContent = total.toLocaleString("zh-CN");
     const seriesCount = new Set(state.catalog.map((item) => item.series)).size;
     const pureArtCount = state.catalog.filter((item) => item.data_status === "missing").length;
     el("scope-note").textContent =
       seriesCount + " 个系列 · 含纯插画 " + pureArtCount + " 张";
+    const viewNote = el("view-note");
+    if (viewNote) {
+      viewNote.textContent =
+        "统一收录全部 " +
+        seriesCount +
+        " 个系列、" +
+        total.toLocaleString("zh-CN") +
+        " 张卡牌，支持按卡名、卡号、效果、特征与系列检索。点开任一卡面可查看分段后的关键词、技能、特征与底部小字；核字请打开完整原图。";
+    }
   }
 
   function getFiltered() {
@@ -155,7 +187,7 @@
         if (trait && !(item.traits || []).includes(trait)) return false;
         if (textStatus && item.data_status !== textStatus) return false;
         if (!q) return true;
-        return normalize(item.search_text).includes(q);
+        return (item._search || normalize(item.search_text)).includes(q);
       })
       .sort(compareItems);
   }
@@ -223,7 +255,7 @@
     if (item.image) {
       const image = document.createElement("img");
       image.className = "card-art";
-      image.src = item.image;
+      image.src = item.thumb || item.image;
       image.alt = item.id + " 卡面";
       image.loading = "lazy";
       image.decoding = "async";
@@ -639,6 +671,9 @@
     const response = await fetch("./catalog.json");
     if (!response.ok) throw new Error("图鉴数据读取失败");
     state.catalog = (await response.json()).sort(compareId);
+    state.catalog.forEach((item) => {
+      item._search = buildSearchIndex(item);
+    });
 
     fillSeriesSelect(el("series-filter"), state.catalog);
     fillSelect(

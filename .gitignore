@@ -16,6 +16,7 @@ docs/cards/m1/*.translation
 
 # Large external/reference scan archives (served separately via /archive/ on web)
 archive/
+thumbs/
 docs/cards/sources/
 
 # Python cache and local venvs

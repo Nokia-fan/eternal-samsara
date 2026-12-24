@@ -1257,10 +1257,25 @@ def main():
     set_trait_whitelist(cards)
     scans = make_scan_records()
     catalog = build_unified_catalog(cards, scans)
+    thumbs_dir = ROOT / "thumbs"
+    slim_catalog = []
+    for row in catalog:
+        item = dict(row)
+        item.pop("search_text", None)
+        if item.get("original_image") == item.get("image"):
+            item.pop("original_image", None)
+        cid = item["id"]
+        if (thumbs_dir / f"{cid}.webp").is_file():
+            item["thumb"] = f"/thumbs/{cid}.webp"
+        # Drop empty strings/dicts/lists only where safe for UI defaults
+        for k in ("printed_stats", "note", "review", "deck_restriction", "side_limit", "ocr_text", "flavor"):
+            if item.get(k) == "":
+                item.pop(k, None)
+        slim_catalog.append(item)
     structured_ids = {item["id"] for item in cards}
-    unified_count = len(catalog)
-    series_count = len({item["series"] for item in catalog})
-    catalog_bytes = json.dumps(catalog, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    unified_count = len(slim_catalog)
+    series_count = len({item["series"] for item in slim_catalog})
+    catalog_bytes = json.dumps(slim_catalog, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     (OUTPUT / "catalog.json").write_bytes(catalog_bytes)
     (OUTPUT / "cards.json").write_text(json.dumps(cards, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     (OUTPUT / "scans.json").write_text(json.dumps(scans, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -1272,6 +1287,11 @@ def main():
     index_html = (OUTPUT / "index.html").read_text(encoding="utf-8")
     index_html = index_html.replace('href="./app.css"', f'href="./app.css?v={ver}"').replace('src="./app.js"', f'src="./app.js?v={ver}"')
     (OUTPUT / "index.html").write_text(index_html, encoding="utf-8")
+    # Pre-compress static text assets for Nginx gzip_static (zero runtime CPU).
+    import gzip
+    for name in ("catalog.json", "app.js", "app.css", "index.html"):
+        raw_path = OUTPUT / name
+        (OUTPUT / f"{name}.gz").write_bytes(gzip.compress(raw_path.read_bytes(), compresslevel=9))
     image_bytes = sum(path.stat().st_size for path in IMAGE_DIR.glob("*.webp"))
     manifest = {
         "unified_records": unified_count,

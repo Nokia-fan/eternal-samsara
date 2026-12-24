@@ -1001,6 +1001,73 @@ def make_scan_records():
     return output
 
 
+def normalize_feishu_fields(f: dict) -> tuple[str, str, str, list[str], list[dict], str]:
+    """Normalize Feishu / legacy checker fields:
+    - Map numeric type codes (3=阵型, 4=载具, 5=指示物, 0=战魂 when unit stats/traits exist)
+    - Clear element '0' and space-separate glued dual elements (e.g. '风暗' -> '风 暗')
+    - Strip bogus numeric rarities ('0', '7')
+    - Split traits on | / ｜ / whitespace and drop duplicate trait-only rows from skills
+    - Clean internal Feishu batch notes so player-facing notes stay concise
+    """
+    raw_type = str(f.get("type") or "").strip()
+    type_map = {"3": "阵型", "4": "载具", "5": "指示物"}
+    if raw_type in type_map:
+        card_type = type_map[raw_type]
+    elif raw_type == "0":
+        card_type = "战魂" if (f.get("ap") is not None or f.get("dp") is not None or f.get("traits")) else ""
+    else:
+        card_type = raw_type
+
+    raw_el = str(f.get("element") or "").strip()
+    if raw_el == "0":
+        element = ""
+    elif raw_el and " " not in raw_el and len(raw_el) > 1 and all(ch in "火水风地光暗无" for ch in raw_el):
+        element = " ".join(raw_el)
+    else:
+        element = raw_el
+
+    raw_rarity = str(f.get("rarity") or "").strip()
+    rarity = "" if raw_rarity in ("0", "7") else raw_rarity
+
+    traits: list[str] = []
+    seen_tr: set[str] = set()
+    for t in f.get("traits") or []:
+        for part in re.split(r"[\s|｜/／·,，、]+", str(t).strip()):
+            part = re.sub(r"^\[([^\]]+)\]专用$", r"『\1』专用", part)
+            if part and part not in seen_tr:
+                seen_tr.add(part)
+                traits.append(part)
+
+    tr_norm = re.sub(r"[\s|｜/／·,，、\[\]『』]+", "", "".join(traits))
+    skills: list[dict] = []
+    for sk in f.get("skills") or []:
+        kind = str(sk.get("kind") or "效果").strip()
+        txt = str(sk.get("text") or "").strip()
+        if not txt:
+            continue
+        if kind == "效果":
+            txt_norm = re.sub(r"[\s|｜/／·,，、\[\]『』]+", "", txt)
+            if (tr_norm and txt_norm == tr_norm) or (
+                ("|" in txt or "｜" in txt)
+                and len(txt) <= 40
+                and not re.search(r"[，。；：！？→]", txt)
+            ):
+                continue
+        skills.append({"kind": kind, "text": txt})
+
+    raw_note = str(f.get("note") or "")
+    keep_lines = []
+    for ln in raw_note.splitlines():
+        s = ln.strip()
+        if not s:
+            continue
+        if "本行仅为代表记录" in s or "官方卡表字段拆分" in s or "王道卡表与新增卡图_" in s:
+            continue
+        keep_lines.append(s)
+    cleaned_note = "；".join(keep_lines)
+    return card_type, element, rarity, traits, skills, cleaned_note
+
+
 def build_unified_catalog(cards: list[dict], scans: list[dict]) -> list[dict]:
     """Merge structured cards and scans into one uniform card schema (2,634 cards)."""
     scan_by_id = {item["id"]: item for item in scans}
@@ -1024,6 +1091,11 @@ def build_unified_catalog(cards: list[dict], scans: list[dict]) -> list[dict]:
         if c.get("effect_is_partial") and not c.get("parsed_skills"):
             status = "ocr"
 
+        if cid == "M1-34":
+            alt_note = "另存在同号 SP 异画（风味：“本小姐才不是‘小强’！”；飞书素材表已登记来源线索，待补原图文件）。"
+            prev_note = c.get("note") or ""
+            if "本小姐才不是" not in prev_note:
+                c["note"] = (prev_note + "\n" + alt_note).strip()
         unified.append(
             {
                 "id": cid,
@@ -1100,6 +1172,74 @@ def build_unified_catalog(cards: list[dict], scans: list[dict]) -> list[dict]:
                 "search_text": s.get("search_text") or "",
             }
         )
+
+    feishu_path = SOURCE / "feishu_missing_cards.json"
+    if feishu_path.is_file():
+        feishu_rows = read_json(feishu_path)
+        for f in feishu_rows:
+            cid = f["id"]
+            if cid in seen_ids:
+                continue
+            seen_ids.add(cid)
+            img_url = f.get("image") or ""
+            if img_url and not (ROOT / "archive" / f"{cid}.webp").is_file():
+                img_url = ""
+            f_type, f_element, f_rarity, f_traits, f_skills, f_note = normalize_feishu_fields(f)
+            has_text = bool(f.get("effect_raw") or f_skills or f_traits)
+            note_parts = [f_note]
+            if f.get("image_kind") == "checker_thumb":
+                note_parts.append("参考图取自旧查卡器 1.48（106×149 缩略图，待补高清原图）")
+            elif not img_url:
+                note_parts.append("暂无卡图（文字信息源自飞书收集表）")
+            note_text = "；".join(p.strip() for p in note_parts if p and p.strip())
+            unified.append(
+                {
+                    "id": cid,
+                    "printed_id": f.get("printed_id") or cid,
+                    "name": f.get("name") or cid,
+                    "series": f.get("series") or "",
+                    "type": f_type,
+                    "element": f_element,
+                    "cost": f.get("cost") or {},
+                    "rarity": f_rarity,
+                    "ap": f.get("ap"),
+                    "dp": f.get("dp"),
+                    "printed_stats": "",
+                    "traits": f_traits,
+                    "keywords": f.get("keywords") or [],
+                    "skills": f_skills,
+                    "flavor": f.get("flavor") or "",
+                    "note": note_text,
+                    "review": "",
+                    "deck_restriction": "",
+                    "side_limit": "",
+                    "image": img_url,
+                    "original_image": img_url,
+                    "ocr_text": "",
+                    "source": f.get("source") or "",
+                    "has_card_text": has_text,
+                    "data_status": "reviewed" if has_text else "missing",
+                    "search_text": normalize_text(
+                        " ".join(
+                            [
+                                cid,
+                                f.get("printed_id") or "",
+                                f.get("name") or "",
+                                f.get("series") or "",
+                                f.get("series_name") or "",
+                                f_type,
+                                f_element,
+                                f_rarity,
+                                " ".join(f_traits),
+                                " ".join(f.get("keywords") or []),
+                                " ".join(sk.get("text", "") for sk in f_skills),
+                                f.get("effect_raw") or "",
+                                f.get("flavor") or "",
+                            ]
+                        )
+                    ),
+                }
+            )
     return unified
 
 

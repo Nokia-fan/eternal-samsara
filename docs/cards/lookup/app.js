@@ -81,11 +81,15 @@
       return a.localeCompare(b, "zh-CN");
     };
     const groups = [
+      {
+        label: "早期经典系列（SA / WD / AS / DF / FH / QX / KS / MR / GT）",
+        match: (s) => ["SA", "WD", "AS", "DF", "FH", "QX", "KS", "MR", "GT"].includes(s),
+      },
       { label: "主系列扩展包（M1–M14）", match: (s) => /^M\d+$/.test(s) },
       { label: "核心世代包（G）", match: (s) => /^G\d+$/.test(s) },
       {
-        label: "主题预组与特别包（S）",
-        match: (s) => /^S\d+$/.test(s) || ["SD", "SS", "SX"].includes(s),
+        label: "主题预组与特别包（S / ST / SD / SS / SX / SF）",
+        match: (s) => /^S\d+$/.test(s) || /^ST\d*$/.test(s) || ["SD", "SS", "SX", "SF", "SL"].includes(s),
       },
       { label: "特典、活动与限定（P / SP / 其他）", match: () => true },
     ];
@@ -216,13 +220,20 @@
     button.setAttribute("aria-pressed", String(Boolean(isSelected)));
     const imageWrap = document.createElement("div");
     imageWrap.className = "card-art-wrap";
-    const image = document.createElement("img");
-    image.className = "card-art";
-    image.src = item.image;
-    image.alt = item.id + " 卡面";
-    image.loading = "lazy";
-    image.decoding = "async";
-    imageWrap.append(image);
+    if (item.image) {
+      const image = document.createElement("img");
+      image.className = "card-art";
+      image.src = item.image;
+      image.alt = item.id + " 卡面";
+      image.loading = "lazy";
+      image.decoding = "async";
+      imageWrap.append(image);
+    } else {
+      const empty = document.createElement("div");
+      empty.className = "card-art-empty";
+      empty.textContent = "暂无卡图\n" + item.id;
+      imageWrap.append(empty);
+    }
     const summary = document.createElement("div");
     summary.className = "card-summary";
     const topline = document.createElement("div");
@@ -467,20 +478,29 @@
 
     const artWrap = document.createElement("div");
     artWrap.className = "detail-art-wrap";
-    const image = document.createElement("img");
-    image.className = "detail-art";
-    image.src = item.image;
     const nameText = displayName(item);
-    image.alt = item.id + " " + nameText + " 卡面";
-    image.decoding = "async";
-    artWrap.append(image);
+    if (item.image) {
+      const image = document.createElement("img");
+      image.className = "detail-art";
+      image.src = item.image;
+      image.alt = item.id + " " + nameText + " 卡面";
+      image.decoding = "async";
+      artWrap.append(image);
+    } else {
+      const empty = document.createElement("div");
+      empty.className = "detail-art-empty";
+      empty.textContent = "暂无卡图（已收录卡表文字信息）";
+      artWrap.append(empty);
+    }
 
-    const originalLink = document.createElement("a");
-    originalLink.className = "detail-original";
-    originalLink.href = item.original_image || item.image;
-    originalLink.target = "_blank";
-    originalLink.rel = "noopener";
-    originalLink.textContent = "新标签页打开完整原图，可放大核对 ↗";
+    const originalLink = item.image ? document.createElement("a") : null;
+    if (originalLink) {
+      originalLink.className = "detail-original";
+      originalLink.href = item.original_image || item.image;
+      originalLink.target = "_blank";
+      originalLink.rel = "noopener";
+      originalLink.textContent = "新标签页打开完整原图，可放大核对 ↗";
+    }
 
     const actions = document.createElement("div");
     actions.className = "detail-actions";
@@ -567,7 +587,11 @@
     if (item.side_limit) addSimpleSection(body, "系列限制", String(item.side_limit));
     addRawOcrDetails(body, item.ocr_text, item.source);
 
-    content.append(artWrap, originalLink, actions, body);
+    if (originalLink) {
+      content.append(artWrap, originalLink, actions, body);
+    } else {
+      content.append(artWrap, actions, body);
+    }
   }
 
   function render() {

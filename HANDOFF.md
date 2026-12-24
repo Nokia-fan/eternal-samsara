@@ -140,3 +140,24 @@
 - 新增 [tools/import_wangdao_json.py](tools/import_wangdao_json.py) 生成 [docs/cards/lookup/wangdao_cards.json](docs/cards/lookup/wangdao_cards.json)，并在 [tools/build_card_lookup.py](tools/build_card_lookup.py) 中设为扫描卡主数据源（优先级：`manual_verified.json` 原图核对 > `王道全牌表` > `RapidOCR`）。
 - 全站 **2,760 张 · 45 系列** 现达到：**`verified + reviewed` 2,626 张（95.1%）**、七色法力门槛彩球 **`2,586` 张**、风味小字 **`2,588` 张**、攻防 **`2,585` 张**、特征 **`2,267` 张**、关键词 **`2,425` 张**；前端属性筛选升级为支持双属性匹配，详情门槛栏同步渲染七色实体法力圆球。
 - 原子发布 `/opt/eternal-wheel-card-lookup/releases/20261224T042500Z`，`https://el.homekey.top/` 与 `8463` 同步生效。
+
+### 2026-12-24 导入飞书《永恒之轮卡面收集》71 表与旧查卡器参考图（`releases/20261224T053000Z`）
+
+- 已登录飞书并导出完整 `.base` 快照（配置+数据，解压 28.5 MB JSON，71 张表 / 10,028 条记录）至 [docs/cards/sources/feishu/永恒之轮卡面收集.base](docs/cards/sources/feishu/永恒之轮卡面收集.base)，另存 `00_收集总览.xlsx`、`SA_传说启航.xlsx`、`FH_烽火燎原.xlsx`、`永恒之轮王道全牌表.xls` 与 `王道卡表_原始逐行.json`（核实其 2,632 个唯一卡号与本地 `wangdao_cards.json` 一致）。
+- 飞书 Web 端批量下载附件 ZIP 在服务端压缩成功后强制跳 `applink.feishu.cn` 唤起桌面端、无浏览器直链；改用新增脚本 [tools/import_feishu_missing.py](tools/import_feishu_missing.py) 离线提取：
+  - 从 `.base` 与 `永恒之轮查卡器_按系列分表 2.xlsx` 提取此前卡查完全缺失的 **1,446 张卡牌**（`SA` 112、`WD` 110、`AS` 113、`DF` 105、`FH` 116、`QX` 117、`KS` 117、`MR` 116、`GT` 175、`S1`–`S7` 89、`SF` 13、`ST` 61、`ST1` 3、`ST2` 62、`ST3` 60、`EL` +23、`S11` +24、`SL` +4、`BX` +4 等）至 `docs/cards/lookup/feishu_missing_cards.json`。
+  - 从本地旧查卡器 1.48 Excel 内嵌媒体按行列锚点精确提取 **1,352 张参考 WebP**（`106×149` 缩略图，不覆盖任何现有高清 PDF/V3.3 图），[archive/](archive/) 与远端 `/opt/wheel-auth/game/archive/` 增至 **3,864 张 WebP**。
+- 更新 [tools/build_card_lookup.py](tools/build_card_lookup.py)、[docs/cards/lookup/app.js](docs/cards/lookup/app.js) 与 [docs/cards/lookup/app.css](docs/cards/lookup/app.css)：接入 `feishu_missing_cards.json`、新增早期经典系列 `<optgroup>` 分组、增加 94 张无图记录的干净占位与详情保护。
+- 全站总数从 **2,760 张 · 45 系列** 跃升至 **4,206 张 · 68 系列**（**+1,446 张 / +23 系列**）。
+- 原子发布 `/opt/eternal-wheel-card-lookup/releases/20261224T053000Z`（保留 `20261224T042500Z` 可回退）；双端 SHA-256、`nginx -t` 及公网 `https://el.homekey.top/` 与 `8463`（含 `SA-01`/`AS-01`/`FH-01`/`GT-01`/`S1-01` WebP）均返回 200，`POST` 返回 403。
+- 遗留与下一步：1,352 张早期系列参考图目前为 `106×149` 旧查卡器缩略图，94 张暂无卡图；飞书内另有 `483` 张原图登记与 `213×300` 修复打印候选图（可通过飞书桌面端批量下载附件 ZIP 后增量替换）。
+
+### 2026-12-24 飞书 1,446 张导入卡全面清洗与 `M1-34` 异画线索补齐（`releases/20261224T054601Z`）
+
+- 排查并修复飞书/旧查卡器导入卡的 7 类系统性解析缺陷（同步更新 [tools/build_card_lookup.py](tools/build_card_lookup.py) 的 `normalize_feishu_fields()` 与 [tools/import_feishu_missing.py](tools/import_feishu_missing.py)）：
+  - 双属性黏连拆分为空格分隔（如 `FH-01` `风暗` → `风 暗`），使前端多属性筛选正常命中；全量黏连清零。
+  - 数字枚举映射中文：`type` `'3'` → `阵型`（35 张，同时清除 `element='0'`）、`'4'` → `载具`（20 张）、`'5'` → `指示物`（2 张）、`'0'`（5 张）归为 `战魂`；清除脏 `rarity` `'0'`/`'7'`。
+  - 特征分隔符 `｜`/`|` 全面拆分（修复 299 张，如 `FH-01` `['鸟', '魔兽']`），`[xxx]专用` 统一为 `『xxx』专用`。
+  - 剔除重复混入 `skills` 效果列表的纯特征行（修复 284 张）及飞书内部维护说明噪音（963 条 `"本行仅为代表记录"` 等）。
+- 核查服务器 `/opt/wheel-auth/game/archive/`（共 3,865 张 WebP）：`C1-12ALT`、`C1-13ALT`、`CB-01`、`SP-07-ALT1`、`SS-31-ALT1`、`S10-01SP`、`S10-26SP`、`G1-10-SP37` 均返回 HTTP 200；用户所找的 `M1-34 蠊兵` SP 异画（风味：`“本小姐才不是‘小强’！”`）在飞书 `02 原始素材与识别线索` 中登记有来源线索，但 `.base` 快照不含附件二进制，本地与服务器均暂无原图文件，已在 `M1-34` 备注中补齐说明。
+- 原子发布 `/opt/eternal-wheel-card-lookup/releases/20261224T054601Z` 并通过公网校验。

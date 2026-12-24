@@ -1,0 +1,65 @@
+extends RefCounted
+
+const Duel := preload("res://core/PrintDuel.gd")
+const ATK := Enums.ZoneType.ATTACK_ZONE
+const DEF := Enums.ZoneType.DEFENSE_ZONE
+
+# The turn owner never changes while the other player responds.
+static func options(s: GameState,p: int) -> Dictionary:
+	var result := {}
+	if not s.print_mode or s.is_game_over or s.response_player != p: return result
+	for card: CardData in s.hand[p]:
+		if not s.has_instant(p,card) or result.has(card): continue
+		if s.effect_chain and s.effect_chain.has_pending(card): continue
+		var actions := {}
+		if card.card_type in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.VEHICLE]:
+			for z: Enums.ZoneType in [DEF,ATK]:
+				for i in 3:
+					if ActionValidator.can_play_card(s,p,card,z,i) == Enums.ActionResult.SUCCESS:
+						actions[("防守区 " if z==DEF else "攻击区 ")+str(i+1)] = _deploy.bind(s,p,card,z,i)
+		elif Duel.Spells.legal(s,p,card):
+			actions = Duel.player_choices(s,p,card,null)
+			if card.id in Duel.SPELLS:
+				for side: int in [1-p,p]:
+					var b := s.boards[side]
+					for unit: UnitInstance in b.get_guard_units()+b.get_attack_units():
+						if unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: continue
+						if card.id=="M1-118" and side==p: continue
+						var label := "%s%s%d · %s" % ["己方" if side==p else "敌方","攻" if unit.current_zone==ATK else "防",unit.slot_index+1,unit.card_data.card_name]
+						actions[label] = _cast.bind(s,p,card,unit)
+		if not actions.is_empty(): result[card] = actions
+	return result
+
+## Activated abilities and C01's hand/graveyard rule effect can be started while
+## this player owns response priority. Timing restrictions remain in each
+## card's activation_options implementation.
+static func activated_effect_options(s:GameState,p:int) -> Array[Dictionary]:
+	var result:Array[Dictionary] = []
+	if not s.print_mode or s.is_game_over or s.response_player != p: return result
+	for unit:UnitInstance in s.boards[p].get_guard_units()+s.boards[p].get_attack_units():
+		var choices := Duel.activation_options(s,unit)
+		var available := {}
+		for label: Variant in choices:
+			if not (s.effect_chain and s.effect_chain.has_pending(unit.card_data)):
+				available[label] = choices[label]
+		if available.is_empty(): continue
+		var source_label := "%s · %s区%d" % [unit.card_data.card_name,"攻" if unit.current_zone == ATK else "防",unit.slot_index+1]
+		result.append({"card":unit.card_data,"source":"field","label":source_label+" · 起动效果","options":available,"source_label":source_label})
+	for zone:String in ["hand","graveyard"]:
+		var cards:Array = s.hand[p] if zone == "hand" else s.graveyard[p]
+		for card:CardData in cards:
+			if card.id != "S12-C01": continue
+			var choices := Duel.zone_activation_options(s,p,card,zone)
+			if choices.is_empty() or (s.effect_chain and s.effect_chain.has_pending(card)): continue
+			result.append({"card":card,"source":zone,"label":"魔蚀封印—迪亚波罗 · %s效果" % ("手牌变幻" if zone == "hand" else "墓地变幻"),"options":choices})
+	return result
+
+static func _cast(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictionary:
+	if c.id=="M1-118": return Duel.player_choices(s,p,c,u)
+	Duel.cast(s,p,c,u)
+	return {}
+
+static func _deploy(s: GameState,p: int,c: CardData,z: Enums.ZoneType,i: int) -> Dictionary:
+	if not Duel.deploy(s,p,c,z,i,true): return {}
+	var u: UnitInstance = (s.boards[p].attack_slots if z==ATK else s.boards[p].defense_slots)[i]
+	return Duel.entry_options(s,u)

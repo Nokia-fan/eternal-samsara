@@ -1,0 +1,162 @@
+class_name BoardState
+extends RefCounted
+
+const Enums = preload("res://core/Enums.gd")
+const CardData = preload("res://core/CardData.gd")
+const UnitInstance = preload("res://core/UnitInstance.gd")
+
+## 攻击区（3 个槽位）
+var attack_slots: Array = [null, null, null]
+
+## 防守区（3 个槽位）
+var defense_slots: Array = [null, null, null]
+
+## 持续魔法区（3 个槽位）
+var shield_targets: Dictionary[int, UnitInstance] = {}
+var shield_stat_applied: Dictionary[int, bool] = {}
+var magic_slots: Array = [null, null, null]
+
+## 阵型区（1 个专属阵型槽位）
+var formation_slot: CardData = null
+
+func _init() -> void:
+	attack_slots = [null, null, null]
+	defense_slots = [null, null, null]
+	magic_slots = [null, null, null]
+	formation_slot = null
+
+## 核心护卫查询：防守区是否存在至少一个存活单位
+func has_guard_units() -> bool:
+	for unit in defense_slots:
+		if unit != null and not unit.is_destroyed():
+			return true
+	return false
+
+## 获取所有防守区存活单位
+func get_guard_units() -> Array:
+	var result: Array = []
+	for unit in defense_slots:
+		if unit != null and not unit.is_destroyed():
+			result.append(unit)
+	return result
+
+## 获取所有攻击区存活单位
+func get_attack_units() -> Array:
+	var result: Array = []
+	for unit in attack_slots:
+		if unit != null and not unit.is_destroyed():
+			result.append(unit)
+	return result
+
+## 检查战场上是否存在同名战魂/载具 (用于【场上唯一】判定)
+func has_unit_named(card_name: String) -> bool:
+	for unit in attack_slots:
+		if unit != null and not unit.is_destroyed() and unit.card_data.card_name == card_name:
+			return true
+	for unit in defense_slots:
+		if unit != null and not unit.is_destroyed() and unit.card_data.card_name == card_name:
+			return true
+	return false
+
+## 检查指定槽位是否为空
+func is_slot_empty(zone: Enums.ZoneType, slot: int) -> bool:
+	if zone == Enums.ZoneType.ATTACK_ZONE:
+		if slot < 0 or slot > 2: return false
+		return attack_slots[slot] == null
+	elif zone == Enums.ZoneType.DEFENSE_ZONE:
+		if slot < 0 or slot > 2: return false
+		return defense_slots[slot] == null
+	elif zone == Enums.ZoneType.MAGIC_ZONE:
+		if slot < 0 or slot > 2: return false
+		return magic_slots[slot] == null
+	return false
+
+## 放置持续魔法
+func place_magic(card: CardData, slot: int) -> bool:
+	if slot < 0 or slot > 2 or magic_slots[slot] != null:
+		return false
+	magic_slots[slot] = card
+	return true
+
+## 移除持续魔法
+func remove_magic(slot: int) -> CardData:
+	if slot < 0 or slot > 2:
+		return null
+	var removed: CardData = magic_slots[slot]
+	if shield_targets.has(slot):
+		var target := shield_targets[slot]
+		if shield_stat_applied.get(slot, true):
+			target.current_ap -= 1
+			target.current_dp -= 1
+			target.max_dp -= 1
+		shield_targets.erase(slot)
+		shield_stat_applied.erase(slot)
+	magic_slots[slot] = null
+	return removed
+
+## 展开阵型 (替换已有阵型，旧阵型送墓)
+func deploy_formation(card: CardData) -> CardData:
+	var old_formation: CardData = formation_slot
+	formation_slot = card
+	return old_formation
+
+## Remove the current formation card from the field.
+func remove_formation() -> CardData:
+	var old_formation: CardData = formation_slot
+	formation_slot = null
+	return old_formation
+
+## 放置单位进槽位
+func place_unit(unit: UnitInstance, zone: Enums.ZoneType, slot: int) -> bool:
+	if not is_slot_empty(zone, slot):
+		return false
+	unit.current_zone = zone
+	unit.slot_index = slot
+	if zone == Enums.ZoneType.ATTACK_ZONE:
+		attack_slots[slot] = unit
+	elif zone == Enums.ZoneType.DEFENSE_ZONE:
+		defense_slots[slot] = unit
+	return true
+
+## 移除单位 (例如击破进墓或回手)
+func remove_unit(zone: Enums.ZoneType, slot: int) -> UnitInstance:
+	if slot < 0 or slot > 2:
+		return null
+	var removed: UnitInstance = null
+	if zone == Enums.ZoneType.ATTACK_ZONE:
+		removed = attack_slots[slot]
+		attack_slots[slot] = null
+	elif zone == Enums.ZoneType.DEFENSE_ZONE:
+		removed = defense_slots[slot]
+		defense_slots[slot] = null
+	return removed
+
+func prevents_special_damage(unit: UnitInstance) -> bool:
+	if unit == null or unit.card_data == null or unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
+		return false
+	if unit.card_data.id == "M1-45" and not unit.effects_suppressed_this_turn:
+		return true
+	if "黄道卫士" not in unit.card_data.card_name:
+		return false
+	for ally: UnitInstance in get_guard_units()+get_attack_units():
+		if ally.card_data.id == "M2-13" and not ally.effects_suppressed_this_turn: return true
+	return false
+
+func shield_value_for(unit: UnitInstance) -> int:
+	if unit == null or unit.card_data == null or unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
+		return 0
+	var value := unit.card_data.shield_value if not unit.effects_suppressed_this_turn else 0
+	for source: UnitInstance in get_guard_units()+get_attack_units():
+		if source.effects_suppressed_this_turn: continue
+		if source.card_data.id == "M1-70": value += 1
+		elif source.card_data.id == "M1-73": value += 2
+	return value
+
+func immune_to_opponent_magic_effects(unit: UnitInstance) -> bool:
+	if unit == null or unit.card_data == null or unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
+		return false
+	if unit.immune_to_opponent_magic_effects(): return true
+	for source: UnitInstance in get_guard_units()+get_attack_units():
+		if source.card_data.id == "M1-74" and not source.effects_suppressed_this_turn:
+			return true
+	return false

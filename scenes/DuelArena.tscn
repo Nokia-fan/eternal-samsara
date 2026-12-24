@@ -1,0 +1,576 @@
+[gd_scene load_steps=4 format=3 uid="uid://d3m8y7v1q5n2x"]
+
+[ext_resource type="Script" path="res://scenes/DuelArena.gd" id="1_arena_script"]
+[ext_resource type="PackedScene" path="res://scenes/BoardSlot.tscn" id="2_slot_scene"]
+[ext_resource type="Script" path="res://scenes/ArenaBackground.gd" id="3_bg_script"]
+
+[ext_resource type="Theme" path="res://assets/ui/arena.tres" id="theme"]
+
+[node name="DuelArena" type="Control"]
+layout_mode = 3
+theme = ExtResource("theme")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_arena_script")
+
+[node name="Background" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("3_bg_script")
+
+[node name="TopBar" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 30.0
+offset_top = 14.0
+offset_right = -460.0
+offset_bottom = 58.0
+grow_horizontal = 2
+theme_override_constants/separation = 20
+
+[node name="P1Info" type="HBoxContainer" parent="TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 15
+
+[node name="P1HPLabel" type="Label" parent="TopBar/P1Info"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.4, 0.4, 1)
+theme_override_font_sizes/font_size = 20
+text = "对手 HP: 30 / 30"
+
+[node name="PlayerAttackTarget" type="Button" parent="TopBar/P1Info"]
+custom_minimum_size = Vector2(132, 48)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.68, 0.36, 1)
+theme_override_font_sizes/font_size = 15
+text = "玩家直击"
+disabled = true
+
+[node name="P1ManaLabel" type="Label" parent="TopBar/P1Info"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "法力石: 2 张"
+
+[node name="TurnInfo" type="HBoxContainer" parent="TopBar"]
+layout_mode = 2
+size_flags_horizontal = 10
+theme_override_constants/separation = 15
+
+[node name="TurnLabel" type="Label" parent="TopBar/TurnInfo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_font_sizes/font_size = 20
+text = "回合 1 (己方行动)"
+
+[node name="PhaseLabel" type="Label" parent="TopBar/TurnInfo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.9, 0.7, 1)
+theme_override_font_sizes/font_size = 18
+text = "行动阶段"
+
+[node name="AiOpponentToggle" type="CheckButton" parent="TopBar/TurnInfo"]
+layout_mode = 2
+button_pressed = true
+text = "自动对手"
+
+[node name="BtnDeckBuilder" type="Button" parent="TopBar/TurnInfo"]
+custom_minimum_size = Vector2(110, 36)
+layout_mode = 2
+text = "卡组构筑"
+
+[node name="MainBattlefield" type="HBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 77.0
+offset_right = 1440.0
+offset_bottom = 670.0
+theme_override_constants/separation = 16
+
+[node name="LeftWing" type="VBoxContainer" parent="MainBattlefield"]
+custom_minimum_size = Vector2(175, 0)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="P1FormationPanel" type="Panel" parent="MainBattlefield/LeftWing"]
+custom_minimum_size = Vector2(224, 150)
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MainBattlefield/LeftWing/P1FormationPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.65, 0.75, 0.9, 1)
+theme_override_font_sizes/font_size = 18
+text = "对手【阵型区】
+(空置)"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="P1ManaPanel" type="Panel" parent="MainBattlefield/LeftWing"]
+custom_minimum_size = Vector2(224, 150)
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MainBattlefield/LeftWing/P1ManaPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.4, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "对手【法力区】
+[地: 2]"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="WingDivider" type="ColorRect" parent="MainBattlefield/LeftWing"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+color = Color(0,0,0,0)
+
+[node name="P0ManaPanel" type="Panel" parent="MainBattlefield/LeftWing"]
+custom_minimum_size = Vector2(224, 150)
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MainBattlefield/LeftWing/P0ManaPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 1
+theme_override_colors/font_color = Color(1, 0.65, 0.4, 1)
+theme_override_font_sizes/font_size = 18
+text = "己方【法力区】
+[火: 2]"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="P0FormationPanel" type="Panel" parent="MainBattlefield/LeftWing"]
+custom_minimum_size = Vector2(224, 150)
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MainBattlefield/LeftWing/P0FormationPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.65, 0.75, 0.9, 1)
+theme_override_font_sizes/font_size = 18
+text = "己方【阵型区】
+(空置)"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CenterBoard" type="VBoxContainer" parent="MainBattlefield"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="P1DefenseRow" type="HBoxContainer" parent="MainBattlefield/CenterBoard"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="Slot1" parent="MainBattlefield/CenterBoard/P1DefenseRow" instance=ExtResource("2_slot_scene")]
+layout_mode = 2
+
+[node name="Slot2" parent="MainBattlefield/CenterBoard/P1DefenseRow" instance=ExtResource("2_slot_scene")]
+layout_mode = 2
+
+[node name="Slot3" parent="MainBattlefield/CenterBoard/P1DefenseRow" instance=ExtResource("2_slot_scene")]
+layout_mode = 2
+
+[node name="P1AttackRow" type="HBoxContainer" parent="MainBattlefield/CenterBoard"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="Slot1" parent="MainBattlefield/CenterBoard/P1AttackRow" instance=ExtResource("2_slot_scene")]
+layout_mode = 2
+
+[node name="Slot2" parent="MainBattlefield/CenterBoard/P1AttackRow" instance=ExtResource("2_slot_scene")]
+layout_mode = 2
+
+[node name="Slot3" parent="MainBattlefield/CenterBoard/P1AttackRow" instance=ExtResource("2_slot_scene")]
+layout_mode = 2
+
+[node name="Divider" type="ColorRect" parent="MainBattlefield/CenterBoard"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+color = Color(0,0,0,0)
+
+[node name="P0AttackRow" type="HBoxContainer" parent="MainBattlefield/CenterBoard"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="Slot1" parent="MainBattlefield/CenterBoard/P0AttackRow" instance=ExtResource("2_slot_scene")]
+layout_mode = 2
+
+[node name="Slot2" parent="MainBattlefield/CenterBoard/P0AttackRow" instance=ExtResource("2_slot_scene")]
+layout_mode = 2
+
+[node name="Slot3" parent="MainBattlefield/CenterBoard/P0AttackRow" instance=ExtResource("2_slot_scene")]
+layout_mode = 2
+
+[node name="P0DefenseRow" type="HBoxContainer" parent="MainBattlefield/CenterBoard"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 16
+
+[node name="Slot1" parent="MainBattlefield/CenterBoard/P0DefenseRow" instance=ExtResource("2_slot_scene")]
+layout_mode = 2
+
+[node name="Slot2" parent="MainBattlefield/CenterBoard/P0DefenseRow" instance=ExtResource("2_slot_scene")]
+layout_mode = 2
+
+[node name="Slot3" parent="MainBattlefield/CenterBoard/P0DefenseRow" instance=ExtResource("2_slot_scene")]
+layout_mode = 2
+
+[node name="RightWing" type="VBoxContainer" parent="MainBattlefield"]
+custom_minimum_size = Vector2(175, 0)
+layout_mode = 2
+theme_override_constants/separation = 10
+
+[node name="P1MagicPanel" type="Panel" parent="MainBattlefield/RightWing"]
+custom_minimum_size = Vector2(224, 150)
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MainBattlefield/RightWing/P1MagicPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.85, 0.6, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "对手【魔法区】
+(持续魔法)"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="P1GravePanel" type="Panel" parent="MainBattlefield/RightWing"]
+custom_minimum_size = Vector2(224, 150)
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MainBattlefield/RightWing/P1GravePanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
+theme_override_font_sizes/font_size = 18
+text = "对手【墓地/额外】
+墓地: 0 张
+额外: 8 张"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="RightDivider" type="ColorRect" parent="MainBattlefield/RightWing"]
+custom_minimum_size = Vector2(0, 24)
+layout_mode = 2
+color = Color(0,0,0,0)
+
+[node name="P0GravePanel" type="Panel" parent="MainBattlefield/RightWing"]
+custom_minimum_size = Vector2(224, 150)
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MainBattlefield/RightWing/P0GravePanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.7, 0.7, 0.7, 1)
+theme_override_font_sizes/font_size = 18
+text = "己方【墓地/额外】
+墓地: 0 张
+额外: 8 张"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="P0MagicPanel" type="Panel" parent="MainBattlefield/RightWing"]
+custom_minimum_size = Vector2(224, 150)
+layout_mode = 2
+
+[node name="Label" type="Label" parent="MainBattlefield/RightWing/P0MagicPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 6.0
+offset_top = 6.0
+offset_right = -6.0
+offset_bottom = -6.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.85, 0.6, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "己方【魔法区】
+(持续魔法)"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="BottomBar" type="HBoxContainer" parent="."]
+layout_mode = 0
+offset_left = 30.0
+offset_top = 759.0
+offset_right = 1440.0
+offset_bottom = 805.0
+
+[node name="P0Info" type="HBoxContainer" parent="BottomBar"]
+layout_mode = 2
+theme_override_constants/separation = 20
+
+[node name="P0HPLabel" type="Label" parent="BottomBar/P0Info"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 1, 0.4, 1)
+theme_override_font_sizes/font_size = 20
+text = "己方 HP: 30 / 30"
+
+[node name="P0ManaLabel" type="Label" parent="BottomBar/P0Info"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.4, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "法力石: 2 张"
+
+[node name="HandHint" type="Label" parent="BottomBar"]
+layout_mode = 2
+size_flags_horizontal = 3
+horizontal_alignment = 2
+theme_override_colors/font_color = Color(0.81,0.87,0.9,1)
+
+[node name="BottomArea" type="Control" parent="."]
+clip_contents = false
+layout_mode = 0
+offset_left = 30.0
+offset_top = 836.0
+offset_right = 1440.0
+offset_bottom = 1060.0
+
+[node name="HandScroll" type="ScrollContainer" parent="BottomArea"]
+clip_contents = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+horizontal_scroll_mode = 1
+vertical_scroll_mode = 0
+
+[node name="HandContainer" type="HBoxContainer" parent="BottomArea/HandScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="SidePanel" type="Panel" parent="."]
+layout_mode = 1
+anchors_preset = 11
+anchor_left = 1.0
+anchor_top = 0.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -450.0
+offset_top = 16.0
+offset_right = -20.0
+offset_bottom = -130.0
+grow_horizontal = 0
+grow_vertical = 2
+
+[node name="PanelTitle" type="Label" parent="SidePanel"]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 12.0
+offset_top = 10.0
+offset_right = -12.0
+offset_bottom = 34.0
+grow_horizontal = 2
+theme_override_colors/font_color = Color(0.9, 0.9, 0.9, 1)
+theme_override_font_sizes/font_size = 16
+text = "卡牌详情     /     对战记录"
+
+[node name="LogText" type="RichTextLabel" parent="SidePanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 40.0
+offset_right = -12.0
+offset_bottom = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_font_sizes/normal_font_size = 18
+bbcode_enabled = true
+scroll_following = true
+
+[node name="ActionControls" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 3
+anchor_left = 1.0
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = -450.0
+offset_top = -120.0
+offset_right = -20.0
+offset_bottom = -16.0
+grow_horizontal = 0
+grow_vertical = 0
+theme_override_constants/separation = 6
+
+[node name="TopActions" type="HBoxContainer" parent="ActionControls"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="BtnChargeMana" type="Button" parent="ActionControls/TopActions"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "额外充能"
+
+[node name="BtnHandToMana" type="Button" parent="ActionControls/TopActions"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.75, 0.35, 1)
+theme_override_font_sizes/font_size = 18
+text = "手牌充能"
+
+[node name="BtnDrawCard" type="Button" parent="ActionControls/TopActions"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+text = "抽牌"
+
+[node name="BtnDirectAttack" type="Button" parent="ActionControls/TopActions"]
+visible = false
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.3, 0.3, 1)
+theme_override_font_sizes/font_size = 18
+text = "直击敌手!"
+
+[node name="BottomActions" type="HBoxContainer" parent="ActionControls"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 8
+
+[node name="BtnAutoPlay" type="Button" parent="ActionControls/BottomActions"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.4, 0.9, 1, 1)
+theme_override_font_sizes/font_size = 18
+text = "AI 代打"
+
+[node name="BtnStoryDemo" type="Button" parent="ActionControls/BottomActions"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
+theme_override_font_sizes/font_size = 18
+text = "🎬 萨卡篇实战演示"
+
+[node name="BtnEndTurn" type="Button" parent="ActionControls/BottomActions"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 18
+theme_type_variation = &"Primary"
+text = "结束回合"
+
+[node name="StoryBanner" type="Panel" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 220.0
+offset_top = 260.0
+offset_right = -500.0
+offset_bottom = 390.0
+grow_horizontal = 2
+
+[node name="SpeakerLabel" type="Label" parent="StoryBanner"]
+layout_mode = 1
+offset_left = 20.0
+offset_top = 12.0
+offset_right = 300.0
+offset_bottom = 38.0
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_font_sizes/font_size = 18
+text = "【反抗军·鬼莲队长 萨卡】"
+
+[node name="DialogueLabel" type="Label" parent="StoryBanner"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 44.0
+offset_right = -20.0
+offset_bottom = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.95, 0.95, 0.95, 1)
+theme_override_font_sizes/font_size = 16
+text = "李玄飞！只要我们还没倒下，希望圣域的火种就绝不会熄灭！"
+autowrap_mode = 3
+
+[node name="DragOverlay" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2

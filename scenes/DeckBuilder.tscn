@@ -1,0 +1,456 @@
+[gd_scene load_steps=3 format=3 uid="uid://c7k9x2m4p8n1w"]
+
+[ext_resource type="Script" path="res://scenes/DeckBuilder.gd" id="1_builder_script"]
+[ext_resource type="Script" path="res://scenes/ArenaBackground.gd" id="2_bg_script"]
+
+[ext_resource type="Theme" path="res://assets/ui/arena.tres" id="theme"]
+
+[node name="DeckBuilder" type="Control"]
+layout_mode = 3
+theme = ExtResource("theme")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_builder_script")
+
+[node name="Background" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("2_bg_script")
+catalog = true
+
+[node name="TopBar" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_left = 24.0
+offset_top = 12.0
+offset_right = -24.0
+offset_bottom = 56.0
+grow_horizontal = 2
+theme_override_constants/separation = 16
+
+[node name="BtnBackToArena" type="Button" parent="TopBar"]
+custom_minimum_size = Vector2(140, 40)
+layout_mode = 2
+text = "返回主菜单"
+
+[node name="TitleLabel" type="Label" parent="TopBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_font_sizes/font_size = 22
+text = "永 恒 之 轮    /    卡组构筑"
+
+[node name="PresetOptions" type="OptionButton" parent="TopBar"]
+custom_minimum_size = Vector2(260, 40)
+layout_mode = 2
+size_flags_horizontal = 10
+
+[node name="BtnStartDuel" type="Button" parent="TopBar"]
+custom_minimum_size = Vector2(200, 40)
+layout_mode = 2
+theme_type_variation = &"Primary"
+text = "保存并开战"
+
+[node name="MainLayout" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = 66.0
+offset_right = -24.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 16
+
+[node name="LeftCol" type="VBoxContainer" parent="MainLayout"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.2
+theme_override_constants/separation = 10
+
+[node name="FilterBar" type="VBoxContainer" parent="MainLayout/LeftCol"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="SearchEdit" type="LineEdit" parent="MainLayout/LeftCol/FilterBar"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+placeholder_text = "🔍 输入卡牌名称、种族字段或效果关键字检索..."
+clear_button_enabled = true
+
+[node name="ElementFilters" type="HBoxContainer" parent="MainLayout/LeftCol/FilterBar"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BtnElemAll" type="Button" parent="MainLayout/LeftCol/FilterBar/ElementFilters"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "全部"
+
+[node name="BtnElemFire" type="Button" parent="MainLayout/LeftCol/FilterBar/ElementFilters"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.4, 0.3, 1)
+text = "火(红)"
+
+[node name="BtnElemWater" type="Button" parent="MainLayout/LeftCol/FilterBar/ElementFilters"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.3, 0.7, 1, 1)
+text = "水(蓝)"
+
+[node name="BtnElemWind" type="Button" parent="MainLayout/LeftCol/FilterBar/ElementFilters"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.4, 1, 0.5, 1)
+text = "风(绿)"
+
+[node name="BtnElemEarth" type="Button" parent="MainLayout/LeftCol/FilterBar/ElementFilters"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 0.8, 0.3, 1)
+text = "地(黄)"
+
+[node name="BtnElemLight" type="Button" parent="MainLayout/LeftCol/FilterBar/ElementFilters"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(1, 1, 0.7, 1)
+text = "光(白)"
+
+[node name="BtnElemDark" type="Button" parent="MainLayout/LeftCol/FilterBar/ElementFilters"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.8, 0.4, 1, 1)
+text = "暗(紫)"
+
+[node name="BtnElemNeutral" type="Button" parent="MainLayout/LeftCol/FilterBar/ElementFilters"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.8, 0.8, 0.8, 1)
+text = "无(黑)"
+
+[node name="TypeFilters" type="HBoxContainer" parent="MainLayout/LeftCol/FilterBar"]
+layout_mode = 2
+theme_override_constants/separation = 4
+
+[node name="BtnTypeAll" type="Button" parent="MainLayout/LeftCol/FilterBar/TypeFilters"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "全部种类"
+
+[node name="BtnTypeSpirit" type="Button" parent="MainLayout/LeftCol/FilterBar/TypeFilters"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "战魂"
+
+[node name="BtnTypeVehicle" type="Button" parent="MainLayout/LeftCol/FilterBar/TypeFilters"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "载具"
+
+[node name="BtnTypeSpell" type="Button" parent="MainLayout/LeftCol/FilterBar/TypeFilters"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "魔法"
+
+[node name="BtnTypeContinuous" type="Button" parent="MainLayout/LeftCol/FilterBar/TypeFilters"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "持续魔法"
+
+[node name="BtnTypeFormation" type="Button" parent="MainLayout/LeftCol/FilterBar/TypeFilters"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "阵型"
+
+[node name="BtnTypeMana" type="Button" parent="MainLayout/LeftCol/FilterBar/TypeFilters"]
+layout_mode = 2
+size_flags_horizontal = 3
+text = "法力石"
+
+[node name="CatalogScroll" type="ScrollContainer" parent="MainLayout/LeftCol"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="CatalogGrid" type="GridContainer" parent="MainLayout/LeftCol/CatalogScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+theme_override_constants/h_separation = 8
+theme_override_constants/v_separation = 8
+columns = 5
+
+[node name="MiddleCol" type="VBoxContainer" parent="MainLayout"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 1.0
+theme_override_constants/separation = 10
+
+[node name="DeckHeader" type="VBoxContainer" parent="MainLayout/MiddleCol"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Row1" type="HBoxContainer" parent="MainLayout/MiddleCol/DeckHeader"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="DeckNameEdit" type="LineEdit" parent="MainLayout/MiddleCol/DeckHeader/Row1"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "鬼莲破阵战团"
+placeholder_text = "输入卡组名称..."
+
+[node name="BtnSave" type="Button" parent="MainLayout/MiddleCol/DeckHeader/Row1"]
+custom_minimum_size = Vector2(70, 36)
+layout_mode = 2
+text = "💾 保存"
+
+[node name="BtnLoad" type="Button" parent="MainLayout/MiddleCol/DeckHeader/Row1"]
+custom_minimum_size = Vector2(70, 36)
+layout_mode = 2
+text = "📂 加载"
+
+[node name="BtnNew" type="Button" parent="MainLayout/MiddleCol/DeckHeader/Row1"]
+custom_minimum_size = Vector2(70, 36)
+layout_mode = 2
+text = "📄 新建"
+
+[node name="Row2" type="HBoxContainer" parent="MainLayout/MiddleCol/DeckHeader"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LegalityBadge" type="Label" parent="MainLayout/MiddleCol/DeckHeader/Row2"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.3, 1, 0.4, 1)
+theme_override_font_sizes/font_size = 16
+text = "✅ 卡组合法 (主卡: 50 / 额外: 10)"
+
+[node name="BtnExportCode" type="Button" parent="MainLayout/MiddleCol/DeckHeader/Row2"]
+custom_minimum_size = Vector2(90, 32)
+layout_mode = 2
+text = "📋 复制码"
+
+[node name="BtnImportCode" type="Button" parent="MainLayout/MiddleCol/DeckHeader/Row2"]
+custom_minimum_size = Vector2(90, 32)
+layout_mode = 2
+text = "📥 导入码"
+
+[node name="DeckTabs" type="TabContainer" parent="MainLayout/MiddleCol"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="主卡组" type="Control" parent="MainLayout/MiddleCol/DeckTabs"]
+layout_mode = 2
+
+[node name="MainScroll" type="ScrollContainer" parent="MainLayout/MiddleCol/DeckTabs/主卡组"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="MainDeckContainer" type="VBoxContainer" parent="MainLayout/MiddleCol/DeckTabs/主卡组/MainScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="额外卡组" type="Control" parent="MainLayout/MiddleCol/DeckTabs"]
+visible = false
+layout_mode = 2
+
+[node name="ExtraScroll" type="ScrollContainer" parent="MainLayout/MiddleCol/DeckTabs/额外卡组"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 8.0
+offset_top = 8.0
+offset_right = -8.0
+offset_bottom = -8.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="ExtraDeckContainer" type="VBoxContainer" parent="MainLayout/MiddleCol/DeckTabs/额外卡组/ExtraScroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="RightCol" type="VBoxContainer" parent="MainLayout"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_stretch_ratio = 0.9
+
+[node name="InspectorPanel" type="Panel" parent="MainLayout/RightCol"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="VBox" type="VBoxContainer" parent="MainLayout/RightCol/InspectorPanel"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 16.0
+offset_top = 16.0
+offset_right = -16.0
+offset_bottom = -16.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+
+[node name="InspName" type="Label" parent="MainLayout/RightCol/InspectorPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.4, 1)
+theme_override_font_sizes/font_size = 20
+text = "鬼莲见习战士 萨卡"
+
+[node name="InspTypeRarity" type="Label" parent="MainLayout/RightCol/InspectorPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.7, 0.8, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "[SR] · [战魂] · 火(红)"
+
+[node name="InspCost" type="Label" parent="MainLayout/RightCol/InspectorPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.6, 0.3, 1)
+theme_override_font_sizes/font_size = 16
+text = "费用需求: [1火 + 1黑 / 共需2张]"
+
+[node name="InspStats" type="Label" parent="MainLayout/RightCol/InspectorPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.3, 1, 0.4, 1)
+theme_override_font_sizes/font_size = 15
+text = "⚔️ 攻击力(AP): 3   |   🛡️ 防御力(DP): 2"
+
+[node name="InspSubtypes" type="Label" parent="MainLayout/RightCol/InspectorPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.8, 0.8, 1)
+theme_override_font_sizes/font_size = 16
+text = "字段阵营: 人类, 反抗军, 鬼莲小队"
+
+[node name="HSeparator" type="HSeparator" parent="MainLayout/RightCol/InspectorPanel/VBox"]
+layout_mode = 2
+
+[node name="InspEffects" type="RichTextLabel" parent="MainLayout/RightCol/InspectorPanel/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+bbcode_enabled = true
+text = "[color=#ffd700]卡牌技能:[/color]
+【攻击时】若对手防守区没有战魂，本次攻击伤害+1点。"
+
+[node name="InspFlavor" type="Label" parent="MainLayout/RightCol/InspectorPanel/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.65, 0.65, 0.65, 1)
+theme_override_font_sizes/font_size = 16
+text = "“怀着拯救世界的愿望，帅到掉渣的救世勇者在此登场！”"
+autowrap_mode = 2
+
+[node name="ActionRow" type="HBoxContainer" parent="MainLayout/RightCol/InspectorPanel/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="BtnAddMain" type="Button" parent="MainLayout/RightCol/InspectorPanel/VBox/ActionRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.3, 1, 0.4, 1)
+text = "➕ 加入主卡组"
+
+[node name="BtnAddExtra" type="Button" parent="MainLayout/RightCol/InspectorPanel/VBox/ActionRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.4, 0.8, 1, 1)
+text = "➕ 加入额外卡组"
+
+[node name="ToastLabel" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -250.0
+offset_top = -25.0
+offset_right = 250.0
+offset_bottom = 25.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 1, 0.4, 1)
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ImportDialog" type="Panel" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -180.0
+offset_right = 320.0
+offset_bottom = 180.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBox" type="VBoxContainer" parent="ImportDialog"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 20.0
+offset_top = 20.0
+offset_right = -20.0
+offset_bottom = -20.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="ImportDialog/VBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.3, 1)
+theme_override_font_sizes/font_size = 18
+text = "📥 导入卡组代码 (粘贴 ES:// 代码)"
+
+[node name="ImportTextEdit" type="TextEdit" parent="ImportDialog/VBox"]
+layout_mode = 2
+size_flags_vertical = 3
+placeholder_text = "在此粘贴形如 ES://eyJleHRyYS... 的卡组代码..."
+
+[node name="BtnRow" type="HBoxContainer" parent="ImportDialog/VBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="BtnConfirmImport" type="Button" parent="ImportDialog/VBox/BtnRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_colors/font_color = Color(0.3, 1, 0.4, 1)
+text = "确认导入"
+
+[node name="BtnCancelImport" type="Button" parent="ImportDialog/VBox/BtnRow"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+size_flags_horizontal = 3
+text = "取消"

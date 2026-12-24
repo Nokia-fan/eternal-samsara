@@ -1,0 +1,1582 @@
+[
+  {
+    "id": "M9-11",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "闪耀巨星一施诗"
+  },
+  {
+    "id": "M9-48",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "醉仙望月一李希白"
+  },
+  {
+    "id": "M11-33",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "斋盟"
+  },
+  {
+    "id": "M11-34",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "太阳"
+  },
+  {
+    "id": "M11-50",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "【幻典战灵』"
+  },
+  {
+    "id": "M11-64",
+    "reasons": [
+      "merged_skill"
+    ],
+    "auto_name": "十地沉没"
+  },
+  {
+    "id": "M11-73",
+    "reasons": [
+      "merged_skill"
+    ],
+    "auto_name": "王之盛邀"
+  },
+  {
+    "id": "M12-26",
+    "reasons": [
+      "merged_skill"
+    ],
+    "auto_name": "敦煌讴歌一齐装"
+  },
+  {
+    "id": "M12-42",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "幸运飞象"
+  },
+  {
+    "id": "M12-48",
+    "reasons": [
+      "bad_kw"
+    ],
+    "auto_name": "梦幻公主一艾伦"
+  },
+  {
+    "id": "M12-52",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "剑甲·刺霜"
+  },
+  {
+    "id": "M12-78",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "艾伦剧场·神圣四侠"
+  },
+  {
+    "id": "M13-17",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "空想家"
+  },
+  {
+    "id": "M13-48",
+    "reasons": [
+      "merged_skill"
+    ],
+    "auto_name": "亚伯罕之锁链"
+  },
+  {
+    "id": "M13-66",
+    "reasons": [
+      "bad_kw"
+    ],
+    "auto_name": "图腾·呼呼牛"
+  },
+  {
+    "id": "M14-01",
+    "reasons": [
+      "skill_noise",
+      "no_traits"
+    ],
+    "auto_name": "刃观音一欧治子"
+  },
+  {
+    "id": "M14-06",
+    "reasons": [
+      "merged_skill",
+      "no_traits"
+    ],
+    "auto_name": "地狱萌犬之王一卡姆"
+  },
+  {
+    "id": "M14-21",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "轮回浪人一耶梦"
+  },
+  {
+    "id": "M14-28",
+    "reasons": [
+      "skill_noise",
+      "no_traits"
+    ],
+    "auto_name": "青龙德具"
+  },
+  {
+    "id": "M14-65",
+    "reasons": [
+      "merged_skill"
+    ],
+    "auto_name": "点石成金"
+  },
+  {
+    "id": "M2-104",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "祭魂召唤"
+  },
+  {
+    "id": "M2-99",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "一个都不能少！！"
+  },
+  {
+    "id": "M3-01",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "少年怒帝一李玄飞"
+  },
+  {
+    "id": "M3-110",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "寞河暗涌"
+  },
+  {
+    "id": "M3-111",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "马其顿方阵"
+  },
+  {
+    "id": "M3-115",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "真理太阳一塔尔纳西亚"
+  },
+  {
+    "id": "M3-119",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "岚龙"
+  },
+  {
+    "id": "M3-25",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "电鳗司令"
+  },
+  {
+    "id": "M3-30",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "童颜大副一惠妮"
+  },
+  {
+    "id": "M3-81",
+    "reasons": [
+      "merged_skill"
+    ],
+    "auto_name": "涤石指环"
+  },
+  {
+    "id": "M3-87",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "破茧而出"
+  },
+  {
+    "id": "M3-97",
+    "reasons": [
+      "merged_skill"
+    ],
+    "auto_name": "物念皆拒"
+  },
+  {
+    "id": "M4-13",
+    "reasons": [
+      "skill_noise",
+      "no_traits"
+    ],
+    "auto_name": "明光修女"
+  },
+  {
+    "id": "M4-15",
+    "reasons": [
+      "skill_noise",
+      "no_traits"
+    ],
+    "auto_name": "闪耀祭司"
+  },
+  {
+    "id": "M4-19",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "美杜莎"
+  },
+  {
+    "id": "M4-60",
+    "reasons": [
+      "bad_kw"
+    ],
+    "auto_name": "城崩夜魔一君临"
+  },
+  {
+    "id": "M4-81",
+    "reasons": [
+      "skill_noise",
+      "no_traits"
+    ],
+    "auto_name": "大地古灵"
+  },
+  {
+    "id": "M4-82",
+    "reasons": [
+      "bad_kw",
+      "skill_noise"
+    ],
+    "auto_name": "守护石阵"
+  },
+  {
+    "id": "M5-88",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "镍·合金左轮"
+  },
+  {
+    "id": "M6-49",
+    "reasons": [
+      "bad_kw"
+    ],
+    "auto_name": "克洛罗斯·灭世程式觉醒"
+  },
+  {
+    "id": "M6-59",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "混元珍珠伞"
+  },
+  {
+    "id": "M6-81",
+    "reasons": [
+      "bad_kw"
+    ],
+    "auto_name": "暴风雪"
+  },
+  {
+    "id": "M6-85",
+    "reasons": [
+      "merged_skill"
+    ],
+    "auto_name": "氯·杀毒喷枪"
+  },
+  {
+    "id": "M7-23",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "诺伦之女武神一诗蔻蒂"
+  },
+  {
+    "id": "M7-24",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "女武神一特瓦"
+  },
+  {
+    "id": "M7-25",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "女武神一莎朗"
+  },
+  {
+    "id": "M7-33",
+    "reasons": [
+      "merged_skill"
+    ],
+    "auto_name": "睡美人一奥劳拉"
+  },
+  {
+    "id": "M7-42",
+    "reasons": [
+      "merged_skill"
+    ],
+    "auto_name": "骊山神兽"
+  },
+  {
+    "id": "M7-57",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "纺锤魔女"
+  },
+  {
+    "id": "M7-72",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "石化术"
+  },
+  {
+    "id": "S9-06",
+    "reasons": [
+      "skill_noise",
+      "no_traits"
+    ],
+    "auto_name": "战神之斧"
+  },
+  {
+    "id": "S9-08",
+    "reasons": [
+      "skill_noise",
+      "no_traits"
+    ],
+    "auto_name": "天女魅"
+  },
+  {
+    "id": "S9-116",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "翔风天雉一猿飞"
+  },
+  {
+    "id": "S9-126",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "超忍术瞳幻变"
+  },
+  {
+    "id": "S9-17",
+    "reasons": [
+      "merged_skill"
+    ],
+    "auto_name": "烈日火焰"
+  },
+  {
+    "id": "S9-56",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "天鹰战士一扎扎姆"
+  },
+  {
+    "id": "S9-58",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "幽窟鬼蝉"
+  },
+  {
+    "id": "S9-65",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "安息人箭法"
+  },
+  {
+    "id": "S9-95",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "狂怒将军一拉海尔"
+  },
+  {
+    "id": "S9-99",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "银白骑兵团"
+  },
+  {
+    "id": "G2-02",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "轰巴"
+  },
+  {
+    "id": "G2-113",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "超神落（灭寂救世模式）"
+  },
+  {
+    "id": "G2-118",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "执刃一罗尼亚"
+  },
+  {
+    "id": "G2-133",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "天启四骑士一战争"
+  },
+  {
+    "id": "G2-135",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "天启四骑士一死亡"
+  },
+  {
+    "id": "G2-136",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "黄道卫士一波里克斯"
+  },
+  {
+    "id": "G2-141",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "蛮牙狂暴者"
+  },
+  {
+    "id": "G2-143",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "星月猎人一美娜"
+  },
+  {
+    "id": "G2-152",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "冰冷动脉一具"
+  },
+  {
+    "id": "G2-158",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "灵魂猎手一西迪"
+  },
+  {
+    "id": "G2-190",
+    "reasons": [
+      "merged_skill"
+    ],
+    "auto_name": "涤石指环"
+  },
+  {
+    "id": "G2-239",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "惊骇咆哮"
+  },
+  {
+    "id": "G2-245",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "鲜血拥抱"
+  },
+  {
+    "id": "G2-27",
+    "reasons": [
+      "skill_noise",
+      "bad_name"
+    ],
+    "auto_name": "仿生迷彩与力场护盾结合的大型登陆舰。"
+  },
+  {
+    "id": "G2-32",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "霸道要塞一铁壳堡"
+  },
+  {
+    "id": "G2-44",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "黄道卫士一奇伦"
+  },
+  {
+    "id": "G2-68",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "碧霄娘娘一花翎鸟"
+  },
+  {
+    "id": "G2-82",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "捕风"
+  },
+  {
+    "id": "P1-24",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "百折不一周泰"
+  },
+  {
+    "id": "P1-57",
+    "reasons": [
+      "bad_kw"
+    ],
+    "auto_name": "战象"
+  },
+  {
+    "id": "P1-80",
+    "reasons": [
+      "merged_skill"
+    ],
+    "auto_name": "蟠龙双拐"
+  },
+  {
+    "id": "P1-84",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "青龙偃月刀"
+  },
+  {
+    "id": "P2-07",
+    "reasons": [
+      "bad_kw"
+    ],
+    "auto_name": "悟空七十三变化·树麻雀"
+  },
+  {
+    "id": "P2-25",
+    "reasons": [
+      "bad_kw"
+    ],
+    "auto_name": "碧波九头虫"
+  },
+  {
+    "id": "P3-S04",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "王佐之才一荀或"
+  },
+  {
+    "id": "P3-S21",
+    "reasons": [
+      "skill_noise",
+      "no_traits"
+    ],
+    "auto_name": "不败传说一赵云"
+  },
+  {
+    "id": "P3-X04",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "八部天龙一白龙马"
+  },
+  {
+    "id": "P3-X05",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "金身罗汉一沙和尚"
+  },
+  {
+    "id": "P3-X23",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "天界刚严二郎神一杨"
+  },
+  {
+    "id": "P3-X33",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "游檀功德佛一唐三藏"
+  },
+  {
+    "id": "P3-X34",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "門天南"
+  },
+  {
+    "id": "S8-48",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "亚历山大"
+  },
+  {
+    "id": "S8-69",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "骑士之王一阿托利斯"
+  },
+  {
+    "id": "S8-84",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "寻找圣杯之旅"
+  },
+  {
+    "id": "S8-95",
+    "reasons": [
+      "bad_kw"
+    ],
+    "auto_name": "蛮力圣骑一李拿度"
+  },
+  {
+    "id": "S13-A06",
+    "reasons": [
+      "bad_kw",
+      "no_traits"
+    ],
+    "auto_name": "凤凰少女"
+  },
+  {
+    "id": "CB-01",
+    "reasons": [
+      "skill_noise",
+      "no_traits"
+    ],
+    "auto_name": "执刃一阿尔法"
+  },
+  {
+    "id": "G1-12",
+    "reasons": [
+      "merged_skill"
+    ],
+    "auto_name": "水晶龙公主一辰"
+  },
+  {
+    "id": "G1-22",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "长空护卫一紫风"
+  },
+  {
+    "id": "GG2015-02",
+    "reasons": [
+      "skill_noise",
+      "no_traits",
+      "bad_name"
+    ],
+    "auto_name": "法的效果。"
+  },
+  {
+    "id": "JX-17",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "纯阳诀·破苍穹"
+  },
+  {
+    "id": "JX-18",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "北冥剑气·两仪化形"
+  },
+  {
+    "id": "SP-109",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "一样托了"
+  },
+  {
+    "id": "SP-155",
+    "reasons": [
+      "merged_skill"
+    ],
+    "auto_name": "火力偏移"
+  },
+  {
+    "id": "SP-48",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "邪光天使六萨亚"
+  },
+  {
+    "id": "SP-67",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "法力之印"
+  },
+  {
+    "id": "SP-95",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "天授女帝一维多利亚"
+  },
+  {
+    "id": "SS-31",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "虚宿"
+  },
+  {
+    "id": "NOID-03",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "长坂英雄向右走一彦祖"
+  },
+  {
+    "id": "NOID-04",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "人类幻典战灵"
+  },
+  {
+    "id": "NOID-05",
+    "reasons": [
+      "skill_noise"
+    ],
+    "auto_name": "人类幻典战灵"
+  },
+  {
+    "id": "M9-03",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "具备超高火力的星武装机，"
+  },
+  {
+    "id": "M9-24",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "来自美国拉斯维加斯的高手，"
+  },
+  {
+    "id": "M9-50",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "甘露』移出游戏。"
+  },
+  {
+    "id": "M9-76",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "的效果。"
+  },
+  {
+    "id": "M10-16",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "进行研究。"
+  },
+  {
+    "id": "M10-24",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "无头骑士璐路"
+  },
+  {
+    "id": "M10-50",
+    "reasons": [
+      "no_traits",
+      "bad_name"
+    ],
+    "auto_name": "然后。抽三张牌："
+  },
+  {
+    "id": "M10-53",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "F。R一弗拉基米尔·娜塔莉亚"
+  },
+  {
+    "id": "M10-57",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "夜月共鸣·夜邪符尺一雨"
+  },
+  {
+    "id": "M10-58",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "木乃伊尼斯"
+  },
+  {
+    "id": "M10-59",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "夜月共鸣·尼罗愧儒师一迪图拉蒙"
+  },
+  {
+    "id": "M10-60",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "貼髓兵舒帕"
+  },
+  {
+    "id": "M10-73",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "此后将卡组洗牌。"
+  },
+  {
+    "id": "M12-15",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "夜月共鸣·主宰神一康涅狄格"
+  },
+  {
+    "id": "M12-16",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "夜月共鸣·冰空碎棘龙一乌卡姆鲁巴斯"
+  },
+  {
+    "id": "M12-17",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "相反的代号“第三王女”的人类。"
+  },
+  {
+    "id": "M12-31",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "蝎皇座"
+  },
+  {
+    "id": "M12-34",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "研究体感幻界系统，希望能够创作出第"
+  },
+  {
+    "id": "M12-54",
+    "reasons": [
+      "no_traits",
+      "bad_name"
+    ],
+    "auto_name": "法海强力法器之一，能够引纳半江之水，"
+  },
+  {
+    "id": "M12-68",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "法力之印"
+  },
+  {
+    "id": "M12-82",
+    "reasons": [
+      "paren"
+    ],
+    "auto_name": "法的效果相同效果不能重复得到）"
+  },
+  {
+    "id": "M13-09",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "精还魂通灵之术，使一条流星破山锤。"
+  },
+  {
+    "id": "M14-02",
+    "reasons": [
+      "no_traits",
+      "bad_name"
+    ],
+    "auto_name": "花神。"
+  },
+  {
+    "id": "M14-07",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "夜月共鸣·狱门噬魂兽一赛伯拉斯"
+  },
+  {
+    "id": "M14-10",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "陶娃娃一玖玖"
+  },
+  {
+    "id": "M14-24",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "花神·尊麻"
+  },
+  {
+    "id": "M14-32",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "尼可·勒梅"
+  },
+  {
+    "id": "M14-33",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "贤者之石一佩雷纳尔"
+  },
+  {
+    "id": "M14-34",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "红石"
+  },
+  {
+    "id": "M14-47",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "花神·延命菊"
+  },
+  {
+    "id": "M14-52",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "复仇女神"
+  },
+  {
+    "id": "M14-71",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "帝魂·青雅"
+  },
+  {
+    "id": "M14-78",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "决胜千里之外，运等惟喱之中。"
+  },
+  {
+    "id": "M2-01",
+    "reasons": [
+      "paren"
+    ],
+    "auto_name": "斗龙校尉（战龙变"
+  },
+  {
+    "id": "M2-10",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "邪炎霸主"
+  },
+  {
+    "id": "M2-18",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "仿生迷彩与力场护盾结合的大型登陆舰。"
+  },
+  {
+    "id": "M2-84",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "狩猎"
+  },
+  {
+    "id": "M2-98",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "来吧，冲动的笨蛋！"
+  },
+  {
+    "id": "M3-13",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "冷炎公爵"
+  },
+  {
+    "id": "M3-31",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "得到无属性法力费用-3。"
+  },
+  {
+    "id": "M3-40",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "唯勇吾，汝将永不流血"
+  },
+  {
+    "id": "M3-65",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "魔仆一幻影"
+  },
+  {
+    "id": "M3-79",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "用火焙换取火焙。"
+  },
+  {
+    "id": "M3-90",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "暴行"
+  },
+  {
+    "id": "M4-104",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "黄炎龙"
+  },
+  {
+    "id": "M4-34",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "鸦之精魂，传说百年之灵。"
+  },
+  {
+    "id": "M4-39",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "圣石斗士"
+  },
+  {
+    "id": "M4-56",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "不死斗士一康茂德"
+  },
+  {
+    "id": "M4-57",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "骨医师"
+  },
+  {
+    "id": "M4-99",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "指示物。"
+  },
+  {
+    "id": "M5-02",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "万象火龙"
+  },
+  {
+    "id": "M5-06",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "流火妖精一溢炎王婷"
+  },
+  {
+    "id": "M5-14",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "风伯&雨师"
+  },
+  {
+    "id": "M5-60",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "光龙甲侍，光刀刺客"
+  },
+  {
+    "id": "M5-62",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "光翼龙后一颖斯"
+  },
+  {
+    "id": "M7-17",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "元素使一碧玺妮琪"
+  },
+  {
+    "id": "M7-46",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "秦国精锐弩兵亡魂所附身的兵马角。"
+  },
+  {
+    "id": "M7-84",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "星期二火爆大将军一焰胖胖"
+  },
+  {
+    "id": "S9-09",
+    "reasons": [
+      "no_traits",
+      "bad_name"
+    ],
+    "auto_name": "金刚洞里有奇珍，降落尘寰辅至仁。"
+  },
+  {
+    "id": "S9-102",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "诺亚的鸽子"
+  },
+  {
+    "id": "S9-119",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "寞河摆渡者一卡隆"
+  },
+  {
+    "id": "S9-123",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "魔仆一幻影"
+  },
+  {
+    "id": "S9-132",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "咒杀术"
+  },
+  {
+    "id": "S9-27",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "特洛伊木马"
+  },
+  {
+    "id": "S9-70",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "祈风仪式"
+  },
+  {
+    "id": "G2-107",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "菲莎"
+  },
+  {
+    "id": "G2-22",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "战斗修正。"
+  },
+  {
+    "id": "G2-24",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "后，抽一张牌。"
+  },
+  {
+    "id": "G2-25",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "将卡组洗牌。"
+  },
+  {
+    "id": "G2-26",
+    "reasons": [
+      "paren"
+    ],
+    "auto_name": "【海底人或谋士划载具（6)"
+  },
+  {
+    "id": "G2-81",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "终，虫巢霸护帝一猎戈利"
+  },
+  {
+    "id": "G2-84",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "在菜个时空中，他们被称为小强！"
+  },
+  {
+    "id": "P1-83",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "群雄逐鹿"
+  },
+  {
+    "id": "P2-10",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "悟空七十二变化：武猴狗"
+  },
+  {
+    "id": "P2-59",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "白骨精幻化：白首严父"
+  },
+  {
+    "id": "P3-X35",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "战瑰魂时才能使用。"
+  },
+  {
+    "id": "S8-115",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "冥神之子一荷鲁斯"
+  },
+  {
+    "id": "S8-50",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "凯尔特长剑"
+  },
+  {
+    "id": "S8-72v1",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "战斗修正。"
+  },
+  {
+    "id": "S8-73v1",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "牌放置进法力区。"
+  },
+  {
+    "id": "S11-B12",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "然后，把卡组顶的一张牌放置进法力区。"
+  },
+  {
+    "id": "S11-B14",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "地陷"
+  },
+  {
+    "id": "S11-B17",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "螺旋穿击"
+  },
+  {
+    "id": "S11-B22",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": ""
+  },
+  {
+    "id": "S11-C-20",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "咒杀术"
+  },
+  {
+    "id": "S12-B06",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "的战魂移出游戏，"
+  },
+  {
+    "id": "S13-A05",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "红玉龙公主一萤"
+  },
+  {
+    "id": "BX-06",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "周年"
+  },
+  {
+    "id": "BX-07",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "韩湘子"
+  },
+  {
+    "id": "G1-15",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "我们的船不是上浮的。"
+  },
+  {
+    "id": "GG-03",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "冰火双头龙"
+  },
+  {
+    "id": "GG2014-06",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "星目·凛（非公认）"
+  },
+  {
+    "id": "GG2015-04v2",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "的卡牌。"
+  },
+  {
+    "id": "GG2015-04",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "的卡牌。"
+  },
+  {
+    "id": "GG2015-05",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "“煎炒煮炸灶墩焗”等功能。萨卡、"
+  },
+  {
+    "id": "SD-03",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "八部众之一，专司兴云降雨。"
+  },
+  {
+    "id": "SP-100",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "法力之印"
+  },
+  {
+    "id": "SP-132",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "法力之印"
+  },
+  {
+    "id": "SP-148",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "观察者·晨曦"
+  },
+  {
+    "id": "SP-21",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "吾乃瘦变而来，佩带吾，汝将战无不胜！"
+  },
+  {
+    "id": "SP-40",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "群雄逐鹿"
+  },
+  {
+    "id": "SP-41",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "神马美食家"
+  },
+  {
+    "id": "SP-55",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "星期五婚纱爱美神一金弗莉"
+  },
+  {
+    "id": "SP-80",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "夜月共鸣。冥气死神一菲波兹"
+  },
+  {
+    "id": "SP-82",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "超空间跳跃技术"
+  },
+  {
+    "id": "SP-86",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "主角除夕逛花市"
+  },
+  {
+    "id": "SP-99",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "法力之印"
+  },
+  {
+    "id": "SP-ZHAOYUN",
+    "reasons": [
+      "paren"
+    ],
+    "auto_name": "赵云（修罗觉醒"
+  },
+  {
+    "id": "SS-03",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "青龙七星第二星，亢金龙。"
+  },
+  {
+    "id": "SS-18",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "白虎七星第一星，套木狼。"
+  },
+  {
+    "id": "SS-23",
+    "reasons": [
+      "bad_name"
+    ],
+    "auto_name": "白虎七星第六星，嵩火猴。"
+  },
+  {
+    "id": "SX-00",
+    "reasons": [
+      "no_traits"
+    ],
+    "auto_name": "时辰仙子一年"
+  }
+]

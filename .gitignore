@@ -1,0 +1,32 @@
+# Godot local cache and runtime binary
+.godot/
+.runtime/
+export_presets.cfg
+
+# Temporary/raw scan workspace
+.initial-scans/
+
+# Generated web card lookup build outputs
+docs/cards/lookup/dist/
+
+# Generated offline HTML catalogs (can be rebuilt from source data)
+docs/cards/m1/M1.html
+docs/cards/m8/M8.html
+docs/cards/m1/*.translation
+
+# Large external/reference scan archives (served separately via /archive/ on web)
+archive/
+docs/cards/sources/
+
+# Python cache and local venvs
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / editor noise
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+*~

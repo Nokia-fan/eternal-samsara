@@ -1,0 +1,702 @@
+[
+  {
+    "id": "M8-01",
+    "name": "轩辕星轮",
+    "source": "M8-01.pdf",
+    "sha256": "56ec980f380acc778cad6e836150fc1c2f993091f437ae53a918f9c4ec94be24",
+    "tag": "星继者"
+  },
+  {
+    "id": "M8-02",
+    "name": "“三好”学生—轩辕星轮",
+    "source": "M8-02.pdf",
+    "sha256": "7233bd708a14bd6b1a5b00fc87375ae4a9ded642ca9a84353237b166f0ec5028",
+    "tag": "星继者"
+  },
+  {
+    "id": "M8-03",
+    "name": "出击！轩辕星轮",
+    "source": "M8-03.pdf",
+    "sha256": "8dd733d6f635d6a9744122b7edbcd7757c0b97e03486d6bd7ed5f14db1f19539",
+    "tag": "星继者"
+  },
+  {
+    "id": "M8-04",
+    "name": "天魁",
+    "source": "M8-04.pdf",
+    "sha256": "6f1f4c9bcfaf2b13e65197403a7a127da07b2fcb64250f02062de4764d3eaa29",
+    "tag": "星武装机"
+  },
+  {
+    "id": "M8-05",
+    "name": "星武拟态·白泽",
+    "source": "M8-05.pdf",
+    "sha256": "95fa94286995e68e00c24acd25222fc7577eed6eaaa8bbc1fa31c866253a9515",
+    "tag": "河图"
+  },
+  {
+    "id": "M8-06",
+    "name": "星武拟态·鲲鹏",
+    "source": "M8-06.pdf",
+    "sha256": "f489476d59974ca5eb5a76dc275624ce01a66bc5b13507c167711deafc4a9152",
+    "tag": "河图"
+  },
+  {
+    "id": "M8-07",
+    "name": "冰塞·器诛",
+    "source": "M8-07.pdf",
+    "sha256": "f9b59e65d8fa6450ebe147ecc5e40561f99bc8231b7090d536487d4dec41aa3d",
+    "tag": null
+  },
+  {
+    "id": "M8-08",
+    "name": "恶龙烹饪家",
+    "source": "M8-08.pdf",
+    "sha256": "3c71a0f028da40d218f80979a9e7d5ead0a40faca585638e6e97fa39876bf0c7",
+    "tag": null
+  },
+  {
+    "id": "M8-09",
+    "name": "焰者尊安察",
+    "source": "M8-09.pdf",
+    "sha256": "acdc20a3f32816842a5d2b6dd932d42d36ae6e5b84cc5f7f9d4bba3499cea194",
+    "tag": null
+  },
+  {
+    "id": "M8-10",
+    "name": "燧后古蒂妮",
+    "source": "M8-10.pdf",
+    "sha256": "3d034187ae4f3b3d8f31152622df4dbe49be17ac07f918e36ca601d80af26b92",
+    "tag": null
+  },
+  {
+    "id": "M8-11",
+    "name": "炎影武者—火云",
+    "source": "M8-11.pdf",
+    "sha256": "d3f2336da27da6205bb4e773ee587317cd9b84d92bd9e84b13f94f2fabc3ea5a",
+    "tag": null
+  },
+  {
+    "id": "M8-12",
+    "name": "天才技师—玛倩",
+    "source": "M8-12.pdf",
+    "sha256": "97a5a53946905740d22a33dc9e5c8e6c38fb9bd059e83ff6301417c2d947babc",
+    "tag": null
+  },
+  {
+    "id": "M8-13",
+    "name": "炎机界炮垒—赫卓格",
+    "source": "M8-13.pdf",
+    "sha256": "74c151d59c5cfe3221b2642be0a4fe820a5ad6e9f366c8b536b5b14b405a8077",
+    "tag": null
+  },
+  {
+    "id": "M8-14",
+    "name": "机界空霸—法尔雷德",
+    "source": "M8-14.pdf",
+    "sha256": "333b1387410d0e7593461a0bb207b869589a5d184cb44a688bfabd3d8f7923fc",
+    "tag": null
+  },
+  {
+    "id": "M8-15",
+    "name": "焚城主上—伽纳",
+    "source": "M8-15.pdf",
+    "sha256": "2561d9b5ec61ec3f1c4cdd577264c4739899405af97887c5906aec414d8751e0",
+    "tag": null
+  },
+  {
+    "id": "M8-16",
+    "name": "焚城力帝—麟王",
+    "source": "M8-16.pdf",
+    "sha256": "8170c8dc764864a7ce3012a122cfcbb6f70f85afa2bf749fe6577d08bd3b9691",
+    "tag": null
+  },
+  {
+    "id": "M8-17",
+    "name": "镭射纳米空母—艾卡夫特",
+    "source": "M8-17.pdf",
+    "sha256": "9f6cba2af89c2214eb49d9e7d66ee10429ccab6354fa0ba3ed1e77a716935aee",
+    "tag": null
+  },
+  {
+    "id": "M8-18",
+    "name": "F·R—未梦",
+    "source": "M8-18.pdf",
+    "sha256": "bb41b7a35ba98730afdc7eeae4b8c444a6a1528421a2ee3b6b281e9f487765e9",
+    "tag": null
+  },
+  {
+    "id": "M8-19",
+    "name": "精忠报国—岳飞",
+    "source": "M8-19.pdf",
+    "sha256": "056ebaea2cd78dc680ea5a5c737b8331a82464ddba2d60f37905faff015b740b",
+    "tag": null
+  },
+  {
+    "id": "M8-20",
+    "name": "兰陵王—高长恭",
+    "source": "M8-20.pdf",
+    "sha256": "5658234d6900da9523c27cd8180faee9e3ef89e7d84a1a65856f4747e3ab5b43",
+    "tag": null
+  },
+  {
+    "id": "M8-21",
+    "name": "巾帼龙头—佘太君",
+    "source": "M8-21.pdf",
+    "sha256": "8ec729870a048eb142af8dd6ba3b0e7f587934dd8de4a5033620b5b714eda7a4",
+    "tag": null
+  },
+  {
+    "id": "M8-22",
+    "name": "妙手仁心—扁鹊",
+    "source": "M8-22.pdf",
+    "sha256": "49b39c4992d4a2fed7898add769cf7b699ac704c75ec2792fa63ce9a55de7e8b",
+    "tag": null
+  },
+  {
+    "id": "M8-23",
+    "name": "年少轻狂—佘太君",
+    "source": "M8-23.pdf",
+    "sha256": "56ea9945f85531a3debebf4cf1a61adc6a02baeaa86e452a152413376ef50d79",
+    "tag": null
+  },
+  {
+    "id": "M8-24",
+    "name": "戮核迈克",
+    "source": "M8-24.pdf",
+    "sha256": "bf4397ea529b6fbf4b48f3a8f589577d2fb9b923cc8f834e0995f84b5f45fbb8",
+    "tag": null
+  },
+  {
+    "id": "M8-25",
+    "name": "疾潜斯比逊",
+    "source": "M8-25.pdf",
+    "sha256": "ac7e4e99e216bdf3886ae72d802d34de98dc35644824d5314c198ddcb0247042",
+    "tag": null
+  },
+  {
+    "id": "M8-26",
+    "name": "极刃嘉莉",
+    "source": "M8-26.pdf",
+    "sha256": "5a6a1468a3c360f28da2a78e3eec58b5e63c76e97550589787d7605a9ad72c5c",
+    "tag": null
+  },
+  {
+    "id": "M8-27",
+    "name": "海锤博奥",
+    "source": "M8-27.pdf",
+    "sha256": "c5216abc72fcb2560a8cae42de7490f2b515f1e87556a52203c5d0f3441f8a03",
+    "tag": null
+  },
+  {
+    "id": "M8-28",
+    "name": "盖亚踏浪霸鲸—奥尔卡",
+    "source": "M8-28.pdf",
+    "sha256": "e2a4d354f7d9e1bcdec0cb2d5c45505abb18c0cd22dc5104e89c93bcac151e6b",
+    "tag": null
+  },
+  {
+    "id": "M8-29",
+    "name": "诸葛静",
+    "source": "M8-29.pdf",
+    "sha256": "53460a737ba49cb4a1cdc7d7b1870e556e636e77151761b54f43aff3fcfeab5d",
+    "tag": "星继者"
+  },
+  {
+    "id": "M8-30",
+    "name": "桌游女仆—诸葛静",
+    "source": "M8-30.pdf",
+    "sha256": "e83b2e8e7b50093b74e021367ff8f1813d7776f52cdc9c5334ae454a08e91a1d",
+    "tag": "星继者"
+  },
+  {
+    "id": "M8-31",
+    "name": "菜鸟调教师—诸葛静",
+    "source": "M8-31.pdf",
+    "sha256": "7e747440d09f2f68f3fccd4acc1eb7211a283cf7ba478f6d50c513628d2b7d1b",
+    "tag": "星继者"
+  },
+  {
+    "id": "M8-32",
+    "name": "天机",
+    "source": "M8-32.pdf",
+    "sha256": "d651fd5ee7acc3392a16883328388b1ba94d33522d410ae7ea3443948302c7d5",
+    "tag": "星武装机"
+  },
+  {
+    "id": "M8-33",
+    "name": "灭空碎地狂龙—奥楚",
+    "source": "M8-33.pdf",
+    "sha256": "7c0d22f1c1895cf7c31621883f7504f43d9b9eb54fe9e783dc4ceb3451119e5d",
+    "tag": null
+  },
+  {
+    "id": "M8-34",
+    "name": "F·R—空牙",
+    "source": "M8-34.pdf",
+    "sha256": "d0b2165ecf1e3a7d33fa19dbf1948f9ccf4a551a5fd231134b55749d018e08ba",
+    "tag": null
+  },
+  {
+    "id": "M8-35",
+    "name": "烧火先锋—杨排风",
+    "source": "M8-35.pdf",
+    "sha256": "05d6f4152541f97681ae777e730c94eac315241eb6df96877558bde5aa0ae4a2",
+    "tag": null
+  },
+  {
+    "id": "M8-36",
+    "name": "扑朔迷离—花木兰",
+    "source": "M8-36.pdf",
+    "sha256": "640daa990253bf919c07ab84e40211ff95bcb553eeec9a449eee9832019ceb1c",
+    "tag": null
+  },
+  {
+    "id": "M8-37",
+    "name": "霸世斧王—程咬金",
+    "source": "M8-37.pdf",
+    "sha256": "35c91521ef60f4ecee2489f686a06b5816c867f0885dd82a69581462bb115fa6",
+    "tag": null
+  },
+  {
+    "id": "M8-38",
+    "name": "鲁班—撸神",
+    "source": "M8-38.pdf",
+    "sha256": "42bcd3a8ca52ef698d06980a8cbbd98766c31e6df63d4210601f9265f4aacd39",
+    "tag": null
+  },
+  {
+    "id": "M8-39",
+    "name": "神隼之女武神—婕亚",
+    "source": "M8-39.pdf",
+    "sha256": "d964427b45ca3d015facd24f534040d93d8c5c1eee48b96c33417809c01a6292",
+    "tag": null
+  },
+  {
+    "id": "M8-40",
+    "name": "项菲",
+    "source": "M8-40.pdf",
+    "sha256": "649da5eb595b5e6512ebe4a1e9eaca9b441da1b73aacff688e2ec4b273c2b883",
+    "tag": "星继者"
+  },
+  {
+    "id": "M8-41",
+    "name": "糖分特工—项菲",
+    "source": "M8-41.pdf",
+    "sha256": "3a10b80172f372580d0620acfa5a9a426e84795a2906e33e0d465cac8af7c320",
+    "tag": "星继者"
+  },
+  {
+    "id": "M8-42",
+    "name": "拳道杀星—项菲",
+    "source": "M8-42.pdf",
+    "sha256": "c19fb56053b6b01f39ac4746423252711e364ef2f3296b67f4fba56fffe85b1b",
+    "tag": "星继者"
+  },
+  {
+    "id": "M8-43",
+    "name": "七杀",
+    "source": "M8-43.pdf",
+    "sha256": "0baf85cffeb418108b2000609f5fd655f9ebc7a2ce460adbbea9ac5d4938c567",
+    "tag": "星武装机"
+  },
+  {
+    "id": "M8-44",
+    "name": "木楼术士—萨满",
+    "source": "M8-44.pdf",
+    "sha256": "0d52172911767709c4c0e95c362a3390a6627931a678c09e764dedae912db17b",
+    "tag": null
+  },
+  {
+    "id": "M8-45",
+    "name": "沙林刺影—蛟杰",
+    "source": "M8-45.pdf",
+    "sha256": "f234821cd8c695beca267de9a1ab44d25f11433d8a8e69fce4fa5391828719f8",
+    "tag": null
+  },
+  {
+    "id": "M8-46",
+    "name": "石原惊雷—马文夫",
+    "source": "M8-46.pdf",
+    "sha256": "5e1b41a86b80e91ce1a378b00a56be66cd42193d1632c254081c3dc6c8143278",
+    "tag": null
+  },
+  {
+    "id": "M8-47",
+    "name": "石原凶皇—古奴",
+    "source": "M8-47.pdf",
+    "sha256": "5eec277a5665130a9874ecfd9a6b7748d380e52e42513ee15bbc8d45e5cb4c91",
+    "tag": null
+  },
+  {
+    "id": "M8-48",
+    "name": "岩峡灵动—加拉戈",
+    "source": "M8-48.pdf",
+    "sha256": "030b9cd3a60e0d34e2db8176c312bdfaaaaddb0aafb0612148698d64b7bbe240",
+    "tag": null
+  },
+  {
+    "id": "M8-49",
+    "name": "岩峡毒皇—芭拉曼巴",
+    "source": "M8-49.pdf",
+    "sha256": "670823e7bd8c1d75c5428e2d92ea266a2f6929f2b9db91aaae55f3482cb7cdb3",
+    "tag": null
+  },
+  {
+    "id": "M8-50",
+    "name": "三煞勾魂沙蝎—安帕罗",
+    "source": "M8-50.pdf",
+    "sha256": "6267ad0eff1b99d67946f23872c886bff10e8b776b365246875b788c4272e32e",
+    "tag": null
+  },
+  {
+    "id": "M8-51",
+    "name": "战狼—列奥尼达",
+    "source": "M8-51.pdf",
+    "sha256": "64f19c039400bcb91768f291421f9332a43ae5240073b21b0341dde9e7b04255",
+    "tag": null
+  },
+  {
+    "id": "M8-52",
+    "name": "双花红棍—包图龙",
+    "source": "M8-52.pdf",
+    "sha256": "9441d13366972a3e58d5f64d51c4331059c1e94ea1b8a6804a4ffff67448e88f",
+    "tag": "星继者"
+  },
+  {
+    "id": "M8-53",
+    "name": "刑事检察官—包图龙",
+    "source": "M8-53.pdf",
+    "sha256": "6d7afbb76bc38eea6cb70e8fde63efafb7ed1e5a5dd238855fc37079d8bc88e5",
+    "tag": "星继者"
+  },
+  {
+    "id": "M8-54",
+    "name": "裁决代行者—包图龙",
+    "source": "M8-54.pdf",
+    "sha256": "4d4ff841421be17e992c8790632b1aedca94d4f9acf7b44827eda471797c3ca7",
+    "tag": "星继者"
+  },
+  {
+    "id": "M8-55",
+    "name": "文曲",
+    "source": "M8-55.pdf",
+    "sha256": "8a87b0d2805a7981510823a640c3d881bb5c37b6da77e5724ee66ef8b43ad804",
+    "tag": "星武装机"
+  },
+  {
+    "id": "M8-56",
+    "name": "F·R—利维安",
+    "source": "M8-56.pdf",
+    "sha256": "e2c0829733987ef5cef5802e3c3ca9207c9763912181b6f98cf721fa6e4dd84b",
+    "tag": null
+  },
+  {
+    "id": "M8-57",
+    "name": "坦克机娘·达芬奇",
+    "source": "M8-57.pdf",
+    "sha256": "5979241b9c3dd4affc03354b1826ebce262faf63f194a40997e99d1930e70cde",
+    "tag": null
+  },
+  {
+    "id": "M8-58",
+    "name": "自恋巨匠·达芬奇",
+    "source": "M8-58.pdf",
+    "sha256": "cca613f2bc992584d6eb1de8a7987c4f9ed510f5f742045d1bce317e6d96b361",
+    "tag": null
+  },
+  {
+    "id": "M8-59",
+    "name": "蒙娜丽莎—达芬奇",
+    "source": "M8-59.pdf",
+    "sha256": "7598e9a975b84dfaa7ccc7aa52917f7acad8c44fbb15add4c11e637ac740c9ab",
+    "tag": null
+  },
+  {
+    "id": "M8-60",
+    "name": "解剖狂人—达芬奇",
+    "source": "M8-60.pdf",
+    "sha256": "3c99821fa7d776b113378c904691eb7d61f2c702f063433268ea53f8d1b9a3dc",
+    "tag": null
+  },
+  {
+    "id": "M8-61",
+    "name": "轰击暴走机兽—马科坦斯",
+    "source": "M8-61.pdf",
+    "sha256": "030da625d3201d0654a77044ef72fd49aed264688a4e5cbe9e7aca5d340ea4cf",
+    "tag": null
+  },
+  {
+    "id": "M8-62",
+    "name": "血锋之女武神—伊莲娜",
+    "source": "M8-62.pdf",
+    "sha256": "7b77a741893ff63622a5648a3e0ce9d4f7981e9fb72193a200134752a7381249",
+    "tag": null
+  },
+  {
+    "id": "M8-63",
+    "name": "闪电刺—霹克",
+    "source": "M8-63.pdf",
+    "sha256": "e9bb5d8319a1edddf974c5ed3764e9e51482d58abfd1147783d1c92f4c6354c7",
+    "tag": null
+  },
+  {
+    "id": "M8-64",
+    "name": "拳击斩—亚卓",
+    "source": "M8-64.pdf",
+    "sha256": "473307fccc5a910821ec6102bd82c7b025cb09d5e877b525ee6ed818504d6ac0",
+    "tag": null
+  },
+  {
+    "id": "M8-65",
+    "name": "十目剑魔—黑尔根特",
+    "source": "M8-65.pdf",
+    "sha256": "fc0fb30e788b425fe7ba1d3934603166a55ae8a1b10924fc929372d7f5907b73",
+    "tag": null
+  },
+  {
+    "id": "M8-66",
+    "name": "河图·天魁",
+    "source": "M8-66.pdf",
+    "sha256": "ee18f4f7fb9fcf7a0214e50d31034c17bb696d2a0191cf03095cf640d75fd8c9",
+    "tag": "河图"
+  },
+  {
+    "id": "M8-67",
+    "name": "星辰分断烈斩魄",
+    "source": "M8-67.pdf",
+    "sha256": "cdc92e36b1294ab60a5e73a85b75048e4e0a8d9ebdba4e6e06afc1a2da5a696d",
+    "tag": "星武技"
+  },
+  {
+    "id": "M8-68",
+    "name": "耀灼闪空白翼光",
+    "source": "M8-68.pdf",
+    "sha256": "e0882995de56f20b4c72befb190ae60587791dcaa368b7925966b518478ef84a",
+    "tag": "星武技"
+  },
+  {
+    "id": "M8-69",
+    "name": "昼",
+    "source": "M8-69.pdf",
+    "sha256": "f47302f2dc0893b1a44184ec6e987d04d7ed9393309f7e7fd3ac4188fdbe6cb9",
+    "tag": null
+  },
+  {
+    "id": "M8-70",
+    "name": "阳炎之裂缝",
+    "source": "M8-70.pdf",
+    "sha256": "3a5f5e86dc9934507a778e9206c4f7a62f510184921fe03b7b6f9bfd3264f94b",
+    "tag": null
+  },
+  {
+    "id": "M8-71",
+    "name": "时楼·响魂时计",
+    "source": "M8-71.pdf",
+    "sha256": "22235f2f3810409549115a55e25cc7f40499f328329db245aefb26bd77dc9dd9",
+    "tag": null
+  },
+  {
+    "id": "M8-72",
+    "name": "夜",
+    "source": "M8-72.pdf",
+    "sha256": "ef3da869b6e3a85811a91487f58b105cb97ab4426a1445c6de48151d45f4c007",
+    "tag": null
+  },
+  {
+    "id": "M8-73",
+    "name": "柔水之裂缝",
+    "source": "M8-73.pdf",
+    "sha256": "12aee1704267b541f5aea7075f11247548c0fc1e726cb81203df7f62df0470b0",
+    "tag": null
+  },
+  {
+    "id": "M8-74",
+    "name": "未梦·Fantasy Device",
+    "source": "M8-74.pdf",
+    "sha256": "3fa0d80d4d187164f1ec53c6c53c95f2ef3210c8037379f2d8c6a6e7d05454dd",
+    "tag": null
+  },
+  {
+    "id": "M8-75",
+    "name": "河图·天机",
+    "source": "M8-75.pdf",
+    "sha256": "0b42684a83f5f4d07aee02a24feff1dee8c289e611cb1797096a56f5ad212c13",
+    "tag": "河图"
+  },
+  {
+    "id": "M8-76",
+    "name": "地网·奇门遁甲",
+    "source": "M8-76.pdf",
+    "sha256": "460d3c23f8f987750cfd349db27d0fc338b0a4a9ee1ea9aa5344caa321d96a19",
+    "tag": "星武技"
+  },
+  {
+    "id": "M8-77",
+    "name": "天罗·八阵图",
+    "source": "M8-77.pdf",
+    "sha256": "ec6429a7c3fcc9f416b1d006f35a8d139db89df7304f8751495a935cba9b0174",
+    "tag": "星武技"
+  },
+  {
+    "id": "M8-78",
+    "name": "赤壁·东风烈",
+    "source": "M8-78.pdf",
+    "sha256": "739b248dd469a5bb8fa10b4d6df236a46a907f6890eecd6f52ab6fdc4b95233f",
+    "tag": "星武技"
+  },
+  {
+    "id": "M8-79",
+    "name": "空牙·Fantasy Device",
+    "source": "M8-79.pdf",
+    "sha256": "e60e61f433d3bd2cc9f881d89008335c3b12cbf1feebbf0e8bec73a11e64c25a",
+    "tag": null
+  },
+  {
+    "id": "M8-80",
+    "name": "三板斧公寓",
+    "source": "M8-80.pdf",
+    "sha256": "89379a7b6cc6d65d93aca04d14778c1543d7eb5a58388525dd0acd7487d7dca1",
+    "tag": null
+  },
+  {
+    "id": "M8-81",
+    "name": "河图·七杀",
+    "source": "M8-81.pdf",
+    "sha256": "740f80e1c4b74ff7dce7140dfc882148bb008bd9f56389c869a0506e5ce25b3a",
+    "tag": "河图"
+  },
+  {
+    "id": "M8-82",
+    "name": "霸王别姬",
+    "source": "M8-82.pdf",
+    "sha256": "5c61a3f3ac2b98ceaae66f1578cbe1ab441725c55238800ce8774783ae825378",
+    "tag": "星武技"
+  },
+  {
+    "id": "M8-83",
+    "name": "力拔山河",
+    "source": "M8-83.pdf",
+    "sha256": "6be07e93b4e581e9c76817db41f658c78bd44b2696fb8e3b816572b101a40d17",
+    "tag": "星武技"
+  },
+  {
+    "id": "M8-84",
+    "name": "三户亡秦",
+    "source": "M8-84.pdf",
+    "sha256": "c5cfe05172e6d2f146c0feb9bab8d4e15fbe369927fd37a786954cec723f35b5",
+    "tag": "星武技"
+  },
+  {
+    "id": "M8-85",
+    "name": "木涯·万兽图腾",
+    "source": "M8-85.pdf",
+    "sha256": "aeed23082b20489eff029ab064cd348d0d8a33be4037daebf5380e2d40024acd",
+    "tag": null
+  },
+  {
+    "id": "M8-86",
+    "name": "圣光之裂缝",
+    "source": "M8-86.pdf",
+    "sha256": "ca63ca323d6e43c8e011439ea150eed5c6642f825f6996075f2c7a9a32dc67e3",
+    "tag": null
+  },
+  {
+    "id": "M8-87",
+    "name": "河图·文曲",
+    "source": "M8-87.pdf",
+    "sha256": "e42b7a4ead48bf8f987154564873c4c4e33d8117b5bf3d51171d92e3c4e3922a",
+    "tag": "河图"
+  },
+  {
+    "id": "M8-88",
+    "name": "断罪刃·犬牙",
+    "source": "M8-88.pdf",
+    "sha256": "5f2be2f52e750f45bbf560aa5cf0358a654b6defe86be91139b7a2b3cd3192b2",
+    "tag": "星武技"
+  },
+  {
+    "id": "M8-89",
+    "name": "断罪刃·虎牙",
+    "source": "M8-89.pdf",
+    "sha256": "8f3e75a4c2ade648bdb91dbc0019caf3615a47809d1e95d873e271e8099c3214",
+    "tag": "星武技"
+  },
+  {
+    "id": "M8-90",
+    "name": "断罪刃·龙牙",
+    "source": "M8-90.pdf",
+    "sha256": "b2fab8a1db6dc921436909bda3fadd76a65f26a304de004f6d28566f5b15e518",
+    "tag": "星武技"
+  },
+  {
+    "id": "M8-91",
+    "name": "利维安·Fantasy Device",
+    "source": "M8-91.pdf",
+    "sha256": "a168ca771d65714a2eccb33e300d40b32c2e4c421b982fbdca2991642e7e2049",
+    "tag": null
+  },
+  {
+    "id": "M8-92",
+    "name": "魔封剑—冥瀑君临",
+    "source": "M8-92.pdf",
+    "sha256": "e3371a5a37649e5b6a4e4157c89ca003d6d7eb4e87c3f103ea68532823e735e9",
+    "tag": null
+  },
+  {
+    "id": "M8-93",
+    "name": "拳刃追击斩",
+    "source": "M8-93.pdf",
+    "sha256": "d38d1567d8d0ea08c83406e5f83c233d82492ba959296c64ff41a6949fa602e8",
+    "tag": null
+  },
+  {
+    "id": "M8-94",
+    "name": "蓄电直突刺",
+    "source": "M8-94.pdf",
+    "sha256": "cf4935b1b8119b279b9e6c6ef8697d78ad57aef5abc2a7ba7e6bba76c3c5a9a9",
+    "tag": null
+  },
+  {
+    "id": "M8-95",
+    "name": "魔剑—古尔达雷·骨",
+    "source": "M8-95.pdf",
+    "sha256": "b33ba666c7b20d0b84f3e83bb9c2f0361ed4c16199ed71069f475d6231877a5b",
+    "tag": null
+  },
+  {
+    "id": "M8-96",
+    "name": "诡暗之裂缝",
+    "source": "M8-96.pdf",
+    "sha256": "680b88ea375c687097f34286e1b2098ff6cfbd608ac3a19c4aa79fd8dc08ebb2",
+    "tag": null
+  },
+  {
+    "id": "M8-97",
+    "name": "可爱爆表140%—绅士熊",
+    "source": "M8-97.pdf",
+    "sha256": "76f3cdaece4e420c36ad65fffa499f91eec98decf530bb5dd3ddb84f16ca0a03",
+    "tag": null
+  },
+  {
+    "id": "M8-98",
+    "name": "可爱爆表140%—绅士熊",
+    "source": "M8-98.pdf",
+    "sha256": "ddf98f04cc281a436a374b131c86ef6e00f9cfbc81dd9b79c55c01bf128fc671",
+    "tag": null
+  },
+  {
+    "id": "M8-99",
+    "name": "传承之心",
+    "source": "M8-99.pdf",
+    "sha256": "21e5f47a89d746c37a4e9a7bcaab83cedb7c5f9bd864c6c84c3c6c4ab8fdb2d6",
+    "tag": null
+  },
+  {
+    "id": "M8-100",
+    "name": "全能符文",
+    "source": "M8-100.pdf",
+    "sha256": "5fe37a28802a62c196d6d80249e02971c49a740e5d04416399e047dbfd325c64",
+    "tag": null
+  }
+]

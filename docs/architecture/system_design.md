@@ -1,0 +1,176 @@
+# 《永恒之轮》数字化规则引擎与对战平台架构方案（YGO 风格）
+
+## 一、 产品定位与核心目标（Product Vision）
+
+本项目目标是打造一个类似 **YGOPro / Master Duel / DuelingBook** 的《永恒之轮》线上对战与集换平台，核心理念是 **“轻量免装、点击即玩、高保真自动裁定、全平台畅享”**：
+
+1. **Web-First 零门槛即玩**：
+   * 采用现代化响应式 Web 技术栈（支持 PWA），电脑端与手机端浏览器无需下载几个 G 的客户端，点击链接即可开局。
+   * 支持通过分享房间链接 / 房间码快速邀请好友对战。
+2. **自动化规则裁定系统（Auto-Arbitration Engine）**：
+   * 类似 YGOPro / YGOMobile，由核心规则引擎进行 100% 自动合法性检验、防守区护卫拦截、门槛检测、战斗数值比对、亡语与击破进墓结算，避免繁重的玩家手动裁定争执。
+3. **全套周边配套工具**：
+   * **卡组构筑器（Deck Builder）**：支持全卡图鉴检索、属性/种类多维筛选、合法性自检、卡组代码一键导入导出。
+   * **单人沙盒演练与人机对弈（Sandbox & AI Bot）**：单人可双控自测卡组，或与基础 AI 进行试刀练习。
+   * **对局回放系统（Replay System）**：操作全时序记录，支持复盘、暂停、回放与分享。
+
+---
+
+## 二、 总体系统拓扑
+
+```
++-------------------------------------------------------------------------+
+|                  客户端表现层 (Presentation - Web PWA)                  |
+|  +--------------------+  +--------------------+  +-------------------+  |
+|  | 卡组构筑器 (Deck)  |  | 对战场地 (Arena)   |  | 大厅/房间 (Lobby) |  |
+|  | - 卡图筛选/检索    |  | - 双层棋盘/护卫特效|  | - 链接分享/联机   |  |
+|  | - 代码导入导出     |  | - 行动提示/阶段流转|  | - 观战/回放播放器 |  |
+|  +--------------------+  +--------------------+  +-------------------+  |
++-------------------------------------------------------------------------+
+                                    |
+          +-------------------------+-------------------------+
+          | (本地模式：单人/AI/沙盒)                           | (联机模式：房间P2P/中继)
+          v                                                   v
++-----------------------------------+             +-----------------------+
+|  本地引擎实例 (Local Core Engine) |             | 联机房间/中继服务器   |
+|  - 纯 TypeScript 无头状态机       |             | (WebSocket/WebRTC)    |
++-----------------------------------+             +-----------------------+
+          |                                                   |
+          +-------------------------+-------------------------+
+                                    | 状态同步 (Action/State Diff)
+                                    v
++-------------------------------------------------------------------------+
+|                    核心规则引擎 (Eternal Rule Core)                      |
+|  +---------------------------+  +------------------------------------+  |
+|  | 动作验证器 (Action Guard)  |  | 状态机调度器 (Phase & Turn FSM)    |  |
+|  | - 法力门槛判定器          |  | - 抽牌/主行动/战斗子流程/结束流程  |  |
+|  | - 防守区强制拦截拦截器    |  +------------------------------------+  |
+|  | - 出牌频次/攻击次数检验   |  | 战斗结算器 (Combat Resolver)       |  |
+|  +---------------------------+  | - 单位对撞/生命点数扣减/击破进墓   |  |
+|  +---------------------------+  +------------------------------------+  |
+|  | 确定性随机数与快照 (Seed) |  | 事件总线 (Core EventBus)           |  |
+|  +---------------------------+  +------------------------------------+  |
++-------------------------------------------------------------------------+
+                                    |
+                                    v
++-------------------------------------------------------------------------+
+|                     底层数据层 (Data & Card Registry)                   |
+|  - GameState (Players[2], 30 HP, Hands, Decks, Graveyards, ManaZones)   |
+|  - BoardState (AttackZones[3], DefenseZones[3], MagicZone)              |
+|  - CardDatabase (战魂、载具、魔法、阵型、法力石结构化元数据)            |
++-------------------------------------------------------------------------+
+```
+
+---
+
+## 三、 核心平台功能模块规划
+
+### 1. 卡组构筑器（Deck Builder）
+* **展示与检索**：
+  * 属性筛选：红（火）、蓝（水）、绿（风）、黄（地）、白（光）、紫（暗）、黑（无）。
+  * 类别筛选：战魂、载具、魔法（非持续/持续）、阵型。
+  * 费用与数值区间：按法力总门槛、特定属性需求、攻防数值排序检索。
+* **卡组校验与保存**：
+  * 主卡组数量检查（50 ～ 60 张）。
+  * 同名卡上限检查（≤ 3 张）。
+  * 额外卡组检查（法力石配置）。
+  * 一键导出为标准 JSON 字符串或 Base64 短码，支持跨设备无缝复制粘贴分享。
+
+### 2. 交互式对战棋盘（Duel Arena）
+* **战场布局呈现**：
+  * 双方清晰的“前线攻击区（3 格）”与“后方防守区（3 格）”。
+  * 玩家状态栏：生命值（实卡练习局以数字显示，初始 30 HP）、法力区（当前各属性激活法力石一览）、手牌与墓地槽位。
+* **智能交互提示（智能高亮）**：
+  * **出牌提示**：当前法力石满足门槛的手牌自动泛光提示可打出。
+  * **目标拦截高亮**：发起攻击时，若敌方防守区有单位，系统**强制锁定并高亮防守区合法目标**，置灰非法直接攻击路线，让规则直观呈现在视觉交互中。
+  * **阶段流转按钮**：一键切换“行动 ➔ 战斗 ➔ 回合结束”，流畅无歧义。
+
+### 3. 联机与对弈生态（Multiplayer & Game Modes）
+* **双人沙盒（Hotseat Sandbox）**：同一屏幕下由单人轮流操作双方，用于测试新卡组连击与规则探索。
+* **人机试炼（AI Bot Duel）**：内置基于状态评估的基础 AI，能自动充能法力、下怪、阻挡与攻击，适合新手上手。
+* **快速联机（Room / P2P Netplay）**：
+  * 创建房间即生成分享链接（如 `https://domain/#/duel/room-xyz`）。
+  * 两人接入后自动启动对决，状态增量同步，断线重连。
+
+---
+
+## 四、 技术选型与双轨推进路线
+
+项目采取 **“Godot 4 安卓端原型试作先行 ➔ 跨端对战平台演进”** 的双轨方案：
+
+### 1. 首期试作：Godot 4.7 安卓移动版（Mobile Touch Prototype）
+* **引擎版本**：本地已安装 Godot 4.7.2（GDScript 2.0 纯静态类型）。
+* **移动端核心特性**：
+  * **触控与手势**：使用 `InputEventScreenTouch` 与 `InputEventScreenDrag` 处理卡牌拖曳与目标吸附。
+  * **安全区自适应**：调用 `DisplayServer.get_display_safe_area()` 自适应全面屏、刘海屏与打孔屏。
+  * **触控热区与遮挡规避**：卡牌与操作按钮严格遵守 48dp+ 最小触控标准，重要状态数值置于手指触点上方。
+  * **卡牌弧形排布与补间动画**：手牌依托 `Curve2D` 贝塞尔弧线排布，牌堆出牌/送墓采用 `create_tween()` 连续补间。
+  * **资源驱动架构**：卡牌数据派生自 `Resource`，UI 采用响应式信号绑定。
+  * **卡组管理与构筑器体系**：`core/DeckManager.gd` 负责 50-60 卡合法性判定、同名卡上限自检、`ES://` 便携代码 Base64 导入导出、以及 `user://decks/` 原子安全持久化存盘；表现层 `scenes/DeckBuilder.tscn` 提供七色属性与卡类多维过滤网格、检视器以及一键出战能力。
+
+### 2. 长远演进：跨端自动化对战网络（YGOPro 风格）
+* **规则内核解耦**：状态机、动作合法性检验器（ActionValidator）、战斗结算器（CombatResolver，含穿透、长距狙击、霸道连击）保持与渲染解耦，未来可直接输出多端（Android APK / Web PWA / 独立桌面端）。
+
+
+## M1 离线资料
+
+[图鉴及构建脚本](../cards/m1/README.md)从 cards.json 与实卡原图生成独立 HTML 和 CSV，不读写游戏状态，不依赖 CardDatabase，不改变原有卡牌 ID。
+
+### 分系列图鉴更新
+
+M1 与 M8 使用 docs/cards/m1/build.py 读取对应系列目录的 cards.json、template.html 和用户指定 PDF，校验 SHA256，输出单文件图鉴。M1 同步导出 CSV。docs/cards/check_catalogs.py 在浏览器中校验卡文、索引、解码和筛选。离线生成后供游戏导入。
+
+## 独立公开卡查
+
+docs/cards/lookup/ 与 tools/build_card_lookup.py 生成独立静态查卡页，不依赖 Godot 规则引擎、账号服务或玩家存档。公开入口为 https://homekey.top:8463/，Nginx 只允许 GET/HEAD。卡牌索引包含 270 条结构化牌文及 WebP 卡图；扫描档案索引包含 2,041 个 PDF 编号、机器 OCR 文本及单独的历史索引词。`data/cards/terms.json` 是检索提示，不作为 OCR 文本；RapidOCR 为 2,033 张识别到中文内容，8 张纯插画扫描仅检测到编号或插画小字，3 张扫描有少量人工修正，其他 OCR 仍未逐字校对。扫描图通过 Nginx /archive/ 映射到服务器已部署的 WebP 目录，不重复复制 144 MiB 扫描图。详情面板固定在结果旁边，完整卡图按比例显示并可在新标签页打开，搜索、筛选和结果列表可继续操作。M8 未完整转录卡面以单独的未校 OCR 文本辅助搜索和阅读，不作为正式裁定文本。
+
+## Godot 实卡练习局
+
+从根目录执行 `python tools/import_prints.py`，逐条对照两套 HTML 和 JSON，保留 assets/prints 下旧 JPEG 作回退，并用 `tools/pdf_card_art.py` 从 V4 PDF 提取透明圆角 WebP。M8 数值表与 S·E·R·S 限定维护在导入脚本。CardDatabase 对有 PDF WebP 的卡优先选 WebP，其余回退到 JPG。重建后用 Godot 重新导入资源；Web 导出把 WebP 降至 600 像素、质量 0.58，并在构建副本中排除对应重复 JPG。当前 Godot 4.7 Web 冷载为 27.84 MB，低于 30 MB 首次下载目标。CardDatabase 按系列编号注册 CardData，保留旧 EL-G1。DeckManager 负责预设、同名计数及存档。GameState.print_mode 区分实卡练习局，stones 保存法力石身份，mana_zone 供旧门槛校验使用。PrintDuel 为 DuelArena 与 BattleAI 提供部署、起动、目标选项与施法，选项绑定 Callable；EffectChain 由 GameState 保存优先权、待结算项和当前效果控制者。双方连续让过后按 LIFO 结算，在效果结算期间禁止插入新连锁项。BoardSlot 和 CardView 读取同一 art_path。运行 `tests/test_print_duel.gd`、`tests/test_effect_chain.gd` 检查基础对战和连锁状态。详见[实卡操作](../cards/print_play.md)。
+
+### M1 目标选择与区域移动
+
+core/PrintSpells.gd 提供菜单式施法和合法性校验。PrintDuel.resolve 以 Callable 结算，可返回下一组必选项供人机共用。DuelArena 呈现卡面、目标及区域浏览。手动起动在进入效果选择前清空攻击选择；保留的详情栏按卡牌实际所在区域恢复，避免手牌变幻落场后仍显示旧区域操作。详情操作区锚定面板底部，保证小屏也能看到合法起动按钮。AI 行动阻挡层设在 z20，防守响应、效果选项和瞬间响应分别绘制在其上层；AI 交接回归实际等待手动防守并处理 M1-03 受伤触发后确认恢复操作。GameState.leave_field 负责战斗、伤害、换装、回手和回卡组的离场替代；GameState.move_unit 负责攻防区效果移动并记录 M1-59～62 触发。单位伤害经过 `DamageResolver.gd`；受伤触发以及 M1-34～37、M1-59～62 离场/移动触发先入 GameState 队列，再由界面向人类玩家提供选择、由 AI 自动处理。M1-44 的己方木灵魔法送墓触发通过 `send_magic_to_grave` 排队。stones 保存法力石实体，mana_zone 保存对应属性；M1-38、44、47 同步更新两者。UnitInstance 保存临时 AP/DP 修正、临时防守、防区攻击许可和攻击上限；修正受压制时回滚，DP 回滚致死由调用方送墓；回合结束统一还原。M1-48 的三次攻击上限随回合清除。removed 与 graveyard 分开，exile_on_leave、temporary_first_strike、temporary_ap_bonus、temporary_dp_bonus、temporary_defense、temporary_attack_from_defense、temporary_max_attacks_per_turn 和 temporary_piercing 在结束阶段清理。M1 顺序批次回归在 `tests/test_m_series_step.gd`，连续效果测试在 `tests/test_series.gd`。S12 手动点击流程见 `tests/test_s12_manual_ui.gd`。tests/test_m1_spells.gd 在固定局面调用真实场景按钮，图形模式下截图写入 user://。测试请使用独立 XDG_DATA_HOME。
+
+M8-07、08、69、72 的昼夜行者规则由 PrintDuel 和 PrintSpells 分步执行：起动能力按每条效果分别计次，持续魔法支持部署、变幻和检索，M8-08 通过进场候选完成放置与抽牌。DeckManager 在主卡组拥有足够数量的对应战魂时执行限定特征检查；当前卡池不全时发出提示并暂缓判定。S·E·R·S 限制需待 M8 底部特征完整转录后启用。测试见 `tests/test_m8_day_night.gd`。
+
+### 对战与异画界面
+
+DuelArena 与 DeckBuilder 共用 assets/ui/arena.tres 和 ArenaBackground 的金色轮盘、table.gdshader 底纹。两翼显示原卡背、实时牌库与手牌数。BoardSlot 横排显示原图和攻防。卡组列表由滚动与布局信号驱动可视区图像装载。ArtGallery 在场景内展示实卡对照和 AlphaArt，使用 assets/alternate/pond.gdshader 与补间时间控制循环，关闭后释放。详见[CB-01 异画说明](../cards/alpha_art.md)。
+
+战斗预估由 `CombatResolver.preview_attack` 只读调用攻击合法性判定并计算交锋伤害。正式攻击重新调用同一方法，成功后才记录攻击、扣除防御及执行离场。
+
+阵型背景由 DuelArena 在两翼刷新时读取 formation_slot，实际阵型优先于本地试看。ArenaBackground 按双方独立补间显示横版卡图，重开清空。试看不写入 GameState。
+
+### 启动与 Web 分发
+Home.tscn 是入口。Home.gd 用 SceneTree 的 auto_rival 元数据传递练习选项。DuelArena 按 ActionValidator 结果标绿，按独立区域列出牌堆。PileButton.gd 负责绘制图标。CardView 只调整抬起层级，曲线位置在容器排序时更新。
+
+在独立空目录准备 Godot 4.7 stable 官方导出模板 web_nothreads_release.zip 重命名为 web.zip，Google Fonts ofl/notosanssc 的可变字体重命名为 noto.ttf，附 OFL.txt。目录下创建 venv 并安装 fonttools。在工程根执行 bash tools/build_web.sh 绝对路径。工程副本使用兼容渲染、680 像素上限、有损 0.65 及中文字体子集，保留源图。部署只取 out 下的 *.gz、*.png、index.html、*worklet.js、OFL.txt，服务器必须支持 gzip_static always 和 gunzip on，并配置 application/wasm。未压缩的 JS、PCK、WASM 无需上传。浏览器清除站点数据可能删除本地存档。
+
+### PDF 图鉴和动画分步
+tools/import_pdf_archive.py 用 PyMuPDF 从指定 V4 目录生成 JPEG 中间预览、卡号清单及 docs/cards/pdf_archive.json。依次运行 Godot 脚本 tools/archive_import.gd 与 python tools/finish_index.py，原件保持只读。archive/ 下 WebP 独立分发，Godot 忽略导入，Web 构建后另将 archive/*.webp 放到受保护的同名子目录。ScanArt 桌面直接解码，Web 按相对页面地址请求，最多保留 36 份最近纹理。terms.json 来自早期图鉴识别提示加个别 PDF 人工补录，不参与规则。主题是相关卡检索，含提及主题的效果，可能有误收、遗漏。扫描数据不注册进战斗卡库。
+
+实卡模式共用 BattleAI.choose_attack / execute_attack，难度 0 顺序选合法目标，1 评估护卫交换，2 比较反击、斩杀与高威胁目标并调整危急防守。准备步骤仍批量处理。对战界面部署后播放移动补间，AI 每次攻击单独结算并等待动画。开包记录写入沿用本地 album.cfg。入口及测试见项目 README。
+
+图鉴按 V4 PDF 文件名和 SHA-256 建索引，CB-01、CB-02 纳入按需加载。Web 请求失败最多重试两次，换卡后忽略旧响应。卡组列表在网格完成排版后再按可见区加载缩略图。卡图质量参数和首次下载体积检查见 tools/build_web.sh。
+
+### 公开版与个人空间版
+
+公开版由 tools/wheel/service.py 动态下发首页，Nginx 对游戏静态资源执行独立 session 校验。服务仅监听回环，独立动态用户，数据目录 /var/lib/wheel。账号匹配使用 scrypt 和服务端密钥，持久化随机档案 ID、收藏版本和会话摘要。跨站请求禁止写入，收藏更新带版本号和档案 ID，冲突提示刷新。仅收藏跨设备，套牌在浏览器按账号隔离。SQLite 备份使用 Backup API，服务密钥须同时安全保留。公开目录 /opt/wheel-auth/game 与私人目录 /opt/eternal-wheel 相互独立，公开更新不得复制私人存档。公开站点取消时先撤销 homekey-top.conf 中对 wheel-location.conf 的引用，检查 Nginx 后重载，再停 wheel.service，保留数据目录。
+
+### 响应与替换
+
+GameState.effect_chain 记录连锁项、优先权和当前结算者；`response_player` 反映当前持有优先权的玩家。PrintResponse 列出瞬间牌和当前优先权方可起动的场上效果。部署、施法和已接入的起动效果进入同一 LIFO 栈；两次连续让过触发结算，结算时目标菜单由原效果控制者完成，AI 控制的目标选择自动处理。DuelArena 在普通动作后、AI 攻击前和结束阶段窗口提供响应入口；规则式变幻继续走独立即时流程。未接入的自由时机仍不会自动弹出窗口。攻击目标在响应结束后重新检查，CombatResolver 在预估阶段计算溢出，结算复用预估值。
+
+### 2026-12-22 取景和印刷文本
+
+scenes/ArtFraming.gd 共用战位和背景裁切，data/cards/focus.json 采用高 190 的缩略图焦点值。战位及角色背景通常裁取卡面中央 62% 宽，避开左右上角类型与费用标；M8-01「轩辕星轮」战位取中央 66% 宽、56% 高的竖幅肖像，并用等比居中显示，展示完整头部与上身且不露角标，左右以低对比蓝灰渐层填充。用户微调仍按卡号和用途保存归一化左上角，并受安全范围约束，配置位于 user:// 下与牌组目录同级。单位行动状态不再给原画加灰蓝色调，使用 READY 边框表达可行动。CardDatabase 合并 data/cards/flavor_{m1,extra,prints}.json 到 CardData.flavor_text，规则沿用 effect_text。回归见 tests/test_framing.gd、tests/test_series.gd。
+
+
+### 2026-12-22 攻击输入和防守
+
+BoardSlot 负责选中，DuelArena 在根视图读取拖拽起点与落点，支持目标战位和对手生命值。CombatResolver.defense_candidates 将【防守】单位过滤到可成为目标的候选，DuelArena 通过选择面板接收玩家拦截决定。AI 对局将决定传回 CombatResolver，直接点选攻击也使用同一解析。单位起动的效果面板刷新时可传入 keep_attacker 保持选中。art_corners.gdshader 只装饰战位边角；战位和角色背景通常取卡面中央 62% 宽，M8-01 战位取 66% 宽、56% 高的竖幅并等比居中，横向限 17%–83%，两侧用蓝灰渐层衬底；横版阵型铺图取中央 75% 宽并避开左上角标。行动后保留原画颜色，READY 边框承担行动提示。回归见 tests/test_combat_controls.gd、tests/test_framing.gd、tests/test_field_art.gd。
+
+### 2026-12-22 S12 起动与规则书 1.22
+
+S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、全局移出触发和 C09 三目标预选接入；响应面板改为列出所有当前合法的场上起动效果。EffectChain 将普通动作和合法响应送入 LIFO 栈，AI 可使用 C04 响应并自动通过后续空窗口。真实鼠标流程覆盖 C01 手/墓地操作、C04 响应以及 C02 的挂起、双方让过和目标选择。回归：`tests/test_effect_chain.gd`、`tests/test_response.gd`、`tests/test_s12_manual_ui.gd`。规则核对记录见 `docs/rules/whitepaper_1.22_audit.md`。

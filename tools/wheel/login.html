@@ -1,0 +1,17 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>永恒之轮 · 映界</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 60% 30%,#164453,#071524 70%);color:#efe3c7;display:grid;place-items:center;min-height:100svh;font:16px/1.7 system-ui}
+form{width:min(92vw,430px);padding:32px;border:1px solid #a98951;background:#091926e8;box-shadow:0 30px 90px #0006}
+h1{letter-spacing:.23em;font:36px serif;margin:.4em 0 1em}small{letter-spacing:.24em;color:#e3bf79}p{font-size:14px;color:#bfd2d7}input,button{display:block;width:100%;font:inherit;padding:12px;border:1px solid #aa874b;margin:12px 0}input{background:#031522;color:white}button{background:#e6c27e;color:#142736;cursor:pointer}output{color:#ffc586}
+</style><form><small>ETERNAL SAMSARA</small><h1>永恒之轮</h1><label>密语<input type="password" autocomplete="current-password" minlength="12" maxlength="128" required placeholder="输入你的专属密语"></label>
+<p>首次输入自动创建账号。以后在任意设备输入相同密语，即可取回收藏。卡组保存在本机浏览器。</p><p>请使用至少 12 个字符的独有长密语，妥善保存。输入不同会进入另一个账号，遗失无法找回。</p>
+<button>进入映界</button><output></output></form>
+<script>
+const form=document.querySelector('form');
+form.onsubmit=async e=>{e.preventDefault();form.querySelector('button').disabled=true;
+try{const res=await fetch('/wheel/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phrase:form.querySelector('input').value})});
+if(res.ok)return location.replace('/wheel/');
+form.querySelector('output').textContent=res.status===400?await res.text():'请稍后再试。'}
+catch{form.querySelector('output').textContent='连接失败，请稍后再试。'}
+finally{form.querySelector('button').disabled=false}};
+</script></html>

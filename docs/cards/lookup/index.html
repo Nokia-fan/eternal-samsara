@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111723">
+  <meta name="description" content="《永恒之轮》公开卡牌查询：搜索卡名、编号、卡文与特征，按系列、类型和属性筛选。">
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <title>永恒之轮 · 卡查</title>
+  <link rel="stylesheet" href="./app.css">
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero">
+      <div class="brand-area"><img class="brand-image" src="./logo.svg" alt="ETERNAL SAMSARA · 永恒之轮"></div>
+      <div class="hero-copy">
+        <p class="eyebrow">PUBLIC CARD REFERENCE</p>
+        <h1>实卡图鉴</h1>
+        <p class="hero-subtitle">查卡名、编号、牌文与特征。打开卡面看图，也可以按系列、卡种和属性缩小范围。</p>
+      </div>
+      <div class="scope-card" aria-live="polite">
+        <span class="scope-number" id="record-count">载入中</span>
+        <span class="scope-label">可查记录</span>
+        <span class="scope-note" id="scope-note">正在读取卡牌资料</span>
+      </div>
+    </header>
+
+    <main>
+      <section class="search-panel" aria-label="卡牌筛选">
+        <label class="search-label" for="query">搜索卡牌</label>
+        <div class="search-row">
+          <div class="search-input-wrap">
+            <span class="search-icon" aria-hidden="true">⌕</span>
+            <input id="query" type="search" autocomplete="off" placeholder="输入卡名、卡号、效果、特征或风味文字">
+            <kbd>/</kbd>
+          </div>
+          <button class="button button-muted" id="clear-filters" type="button">清除条件</button>
+        </div>
+        <div class="filter-row">
+          <label>系列
+            <select id="series-filter"><option value="">全部系列</option></select>
+          </label>
+          <label data-card-filter>卡种
+            <select id="type-filter"><option value="">全部卡种</option></select>
+          </label>
+          <label data-card-filter>属性
+            <select id="element-filter"><option value="">全部属性</option></select>
+          </label>
+          <label data-card-filter>特征
+            <select id="trait-filter"><option value="">全部特征</option></select>
+          </label>
+          <label data-card-filter>文本状态
+            <select id="text-filter">
+              <option value="">全部状态</option>
+              <option value="verified">已校对</option>
+              <option value="reviewed">分段已核</option>
+              <option value="ocr">机器识别</option>
+              <option value="missing">纯插画</option>
+            </select>
+          </label>
+          <label>排序
+            <select id="sort-order">
+              <option value="id">按卡号</option>
+              <option value="name">按卡名</option>
+              <option value="series">按系列</option>
+              <option value="ap-desc">按攻击力（高→低）</option>
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section class="catalog-section" aria-label="查询结果">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">CARD INDEX</p>
+            <h2>全部卡牌</h2>
+          </div>
+        </div>
+        <p class="view-note" id="view-note">统一收录全部 43 个系列、2,634 张卡牌，支持按卡名、卡号、效果、特征与系列检索。点开任一卡面可查看分段后的关键词、技能、特征与底部小字；识别文本仅供参考，核字请打开完整原图。</p>
+        <div class="catalog-layout">
+          <div class="results-column">
+            <div class="results-line">
+              <span id="result-count">载入中…</span>
+              <span id="page-indicator"></span>
+            </div>
+            <div class="card-grid" id="card-grid" aria-live="polite"></div>
+            <div class="empty-state" id="empty-state" hidden>
+              <span aria-hidden="true">◌</span>
+              <h3>没有找到符合条件的卡牌</h3>
+              <p>试试卡号、卡名的一部分，或清除一个筛选条件。</p>
+            </div>
+            <nav class="pagination" aria-label="结果分页">
+              <button class="button button-muted" id="previous-page" type="button">上一页</button>
+              <span id="page-count"></span>
+              <button class="button button-muted" id="next-page" type="button">下一页</button>
+            </nav>
+          </div>
+          <aside class="detail-panel" aria-label="卡牌详情">
+            <div class="detail-panel-heading">
+              <span class="eyebrow">CARD DETAIL</span>
+              <span class="detail-panel-hint">选择卡面，详情会留在这里</span>
+            </div>
+            <div class="detail-content" id="detail-content" aria-live="polite"></div>
+          </aside>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <span class="footer-brand">永恒之轮 · 独立公开卡查</span>
+      <span>扫描卡面会显示机器识别文字；打开完整原图可逐字核对。</span>
+      <strong>感谢信仰大佬提供卡图与资料，让这份图鉴得以整理和分享。</strong>
+    </footer>
+  </div>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>永恒之轮 · M8 实卡图鉴</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 20% 0,#233446,transparent 65%) fixed,#10161f;color:#f3eee2;font:15px "Noto Sans CJK SC",sans-serif}main{max-width:1480px;margin:auto;padding:30px 4vw}header,nav,footer,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}header{justify-content:space-between}small,.id{font:13px monospace;letter-spacing:2px;color:#dfbc7d}h1,h2{font:700 32px "Noto Serif CJK SC",serif;margin:6px 0}h1 span{font-size:18px;color:#e4c38b;margin-left:18px}p{color:#b9c3ce;margin:7px 0}input,select,button{font:inherit;color:inherit;border:1px solid #455363;background:#1b2633;border-radius:7px;min-height:48px;padding:0 14px;cursor:pointer}input{cursor:text;width:min(100%,320px)}button:hover,button:focus-visible,select:focus{border-color:#ecc887}nav{margin:22px 0 12px;padding:18px 0;border-block:1px solid #ffffff26}#count{margin-left:auto;color:#d7bb8d}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:24px 18px;margin-top:20px}.card{text-align:left;background:none;min-width:0;padding:0;border:0;align-self:start}.art{display:grid;place-items:center;aspect-ratio:307/425;background:#0c1219;border-radius:8px;overflow:hidden;box-shadow:0 5px 14px #0005}.card:hover .art{outline:2px solid #dfbc7d}.art img{width:100%;height:100%;object-fit:contain}.card b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;margin:7px 0 4px}.line{justify-content:space-between;color:#afbccc;font-size:13px;gap:3px}dialog{max-height:94dvh;overflow:auto;background:#182331;color:inherit;border:1px solid #706448;border-radius:14px;width:min(910px,95vw);padding:22px}dialog::backdrop{background:#040911dc;backdrop-filter:blur(6px)}article{display:grid;grid-template-columns:1.3fr 1fr;align-items:center;gap:28px}#scan{max-height:72vh;width:100%;object-fit:contain;cursor:zoom-in}#scan.zoom{max-height:none;cursor:zoom-out}article:has(.zoom){display:block}article:has(.zoom) section{display:none}dl{display:grid;grid-template-columns:88px 1fr;gap:14px;border-block:1px solid #ffffff24;padding:20px 0}dt{color:#b6c1cb}dd{overflow-wrap:anywhere;margin:0;white-space:pre-line}footer{margin-top:14px}#close{margin-left:auto}#help{color:#dbb679}#empty{text-align:center;padding:60px 0}
+@media(max-width:660px){main{padding:18px 4vw}#grid{grid-template-columns:1fr 1fr;gap:18px 12px}h1,h2{font-size:24px}h1 span{font-size:15px}nav{gap:6px;margin-top:12px}input{width:100%}select,button{padding:0 9px;font-size:14px}article{display:block}dialog{padding:14px}#scan{max-height:51vh}dl{gap:5px;margin:6px 0;padding:8px 0}footer{position:sticky;bottom:0;background:#182331;gap:6px}small{font-size:11px}}
+</style>
+<main><header><div><small>ETERNAL SAMSARA　 /　 M8</small><h1>永恒之轮<span>实卡图鉴</span></h1></div><p>星武装机　·　100 张卡面</p></header>
+<nav><input id="q" type="search" placeholder="编号或卡名，如 轩辕星轮"><select id="tag" aria-label="主题"><option value="">全部卡面</option><option>星继者</option><option>星武装机</option><option>河图</option><option>星武技</option></select><button id="reset">重置</button><span id="count"></span></nav>
+<p>卡名初录，四个主题按特征标注。点击查看 PDF 卡面，效果暂未转录。</p><div id="grid"></div><p id="empty" hidden>没有匹配的卡牌，请调整筛选条件。</p></main>
+<dialog id="detail"><article><img id="scan" alt="卡面原图"><section><small id="code"></small><h2 id="title"></h2><dl id="info"></dl><p id="help"></p><p>V4 CMYK　·　PDF 卡面预览</p></section></article>
+<footer><button id="prev">← 上一张</button><button id="next">下一张 →</button><button id="close">关闭</button></footer></dialog>
+<script>
+const cards=/*DATA*/[], $=id=>document.getElementById(id), dialog=$('detail')
+let list=[],pos=0
+function show(i){
+ pos=(i+list.length)%list.length
+ const c=list[pos],img=$('scan')
+ img.className='';img.hidden=!c.image
+ if(c.image)img.src=c.image;else img.removeAttribute('src')
+ $('code').textContent=c.id+'　 /　'+(pos+1)+' OF '+list.length
+ $('title').textContent=c.name||'缺少卡图'
+ $('info').replaceChildren()
+ for(const [key,val] of Object.entries({'主题':c.tag,'底本':c.source})){
+ if(!val)continue
+ for(const [tag,t] of [['dt',key],['dd',val]]){let x=document.createElement(tag);x.textContent=t;$('info').append(x)}
+ }
+ $('help').textContent=c.image?'点击图片放大，效果以原图为准。':'底本未收录此编号，卡名与效果待补。'
+ if(!dialog.open)dialog.showModal()
+ dialog.scrollTop=0
+}
+function render(){
+ const q=$('q').value.trim().toLowerCase()
+ list=cards.filter(c=>(!$('tag').value||$('tag').value===c.tag)&&(/^\d+$/.test(q)?Number(c.id.slice(3))===Number(q):[c.id,c.name,c.tag].join(' ').toLowerCase().includes(q)))
+ $('count').textContent=list.length+' / '+cards.length+' 个编号'
+ $('empty').hidden=!!list.length
+ $('grid').replaceChildren(...list.map((c,i)=>{
+ let b=document.createElement('button');b.className='card'
+ b.innerHTML='<div class="art"></div><b></b><div class="line"><span class="id"></span><span></span></div>'
+ if(c.image){let img=new Image();img.alt=c.id;img.src=c.image;b.firstChild.append(img)}else b.firstChild.textContent='待补图'
+ b.querySelector('b').textContent=c.name||'缺图'
+ b.querySelector('.id').textContent=c.id
+ b.lastChild.lastChild.textContent=[c.tag].filter(Boolean).join(' · ')
+ b.onclick=()=>show(i);return b
+ }))
+}
+document.querySelector('nav').oninput=render
+$('reset').onclick=()=>{for(let id of ['q','tag'])$(id).value='';render()}
+$('prev').onclick=()=>show(pos-1);$('next').onclick=()=>show(pos+1);$('close').onclick=()=>dialog.close()
+$('scan').onclick=()=> $('scan').classList.toggle('zoom')
+dialog.onkeydown=e=>{if(e.key==='ArrowLeft')show(pos-1);if(e.key==='ArrowRight')show(pos+1)}
+render()
+</script></html>

@@ -1,0 +1,39 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; but for now, config_version is 5.
+
+config_version=5
+
+[application]
+
+config/name="永恒之轮"
+config/name_localized={
+"zh": "永恒之轮",
+"en": "Eternal Samsara"
+}
+config/description="《永恒之轮》（Eternal Samsara）数字化集换式卡牌对战游戏"
+config/version="0.1.0"
+config/features=PackedStringArray("4.7", "Mobile")
+run/main_scene="res://scenes/Home.tscn"
+
+[autoload]
+
+EventBus="*res://core/EventBus.gd"
+
+[display]
+
+window/size/viewport_width=1920
+window/size/viewport_height=1080
+window/stretch/mode="canvas_items"
+window/stretch/aspect="keep"
+window/handheld/orientation=6
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[rendering]
+
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true

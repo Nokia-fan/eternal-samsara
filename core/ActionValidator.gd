@@ -1,0 +1,162 @@
+class_name ActionValidator
+extends RefCounted
+
+const Enums = preload("res://core/Enums.gd")
+const CardData = preload("res://core/CardData.gd")
+const GameState = preload("res://core/GameState.gd")
+const BoardState = preload("res://core/BoardState.gd")
+const UnitInstance = preload("res://core/UnitInstance.gd")
+
+## 1. 检验法力门槛 (非消耗制)
+static func check_mana_threshold(card: CardData, mana_zone: Array) -> bool:
+	if card == null or card.variable_cost:
+		return false
+	
+	# 法力石总数必须满足最低门槛
+	if mana_zone.size() < card.total_cost:
+		return false
+	
+	# 统计法力区中各属性法力石数量
+	var counts: Dictionary = {}
+	for elem in mana_zone:
+		var e: int = elem as int
+		counts[e] = counts.get(e, 0) + 1
+	
+	# 校验特定属性要求 (黑色无属性由总费用涵盖，其余特定颜色必须达标)
+	for req_key in card.element_cost:
+		var req_elem: int = req_key as int
+		var req_num: int = card.element_cost[req_key]
+		if counts.get(req_elem, 0) < req_num:
+			return false
+	
+	return true
+
+## 2. 检验出牌/下怪合法性
+static func can_play_card(
+	game_state: GameState,
+	player_id: int,
+	card: CardData,
+	target_zone: Enums.ZoneType,
+	target_slot: int
+) -> Enums.ActionResult:
+	if game_state.is_game_over:
+		return Enums.ActionResult.FAIL_INVALID_TARGET
+	
+	if not game_state.permits_card(player_id,card):
+		return Enums.ActionResult.FAIL_INVALID_TARGET
+	if game_state.print_mode and card.id == "M1-10":
+		return Enums.ActionResult.FAIL_INVALID_TARGET
+	var m1_11_special_deploy := is_m1_11_special_deploy(game_state,player_id,card)
+	
+	if game_state.print_mode:
+		var unit_play := card.card_type in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.VEHICLE]
+		var magic_play := card.card_type == Enums.CardType.CONTINUOUS_SPELL and target_zone == Enums.ZoneType.MAGIC_ZONE
+		if not game_state.hand[player_id].has(card) or not (unit_play or magic_play) or target_slot < 0 or target_slot >= 3:
+			return Enums.ActionResult.FAIL_INVALID_TARGET
+		if unit_play and (card.defense_power <= 0 or target_zone not in [Enums.ZoneType.ATTACK_ZONE,Enums.ZoneType.DEFENSE_ZONE]):
+			return Enums.ActionResult.FAIL_INVALID_TARGET
+		if card.card_type == Enums.CardType.VEHICLE and (game_state.used.has("vehicle") or target_zone != Enums.ZoneType.ATTACK_ZONE): return Enums.ActionResult.FAIL_INVALID_TARGET
+	# 战魂每回合限部署 1 张 (【闪现】词条可豁免一回合一战魂限制)
+	if card.card_type == Enums.CardType.BATTLE_SPIRIT and game_state.spirit_used(player_id):
+		if not card.has_flash and not m1_11_special_deploy:
+			return Enums.ActionResult.FAIL_LIMIT_REACHED
+	
+	if not card.unique_group.is_empty():
+		var board := game_state.boards[player_id]
+		for other: UnitInstance in board.attack_slots + board.defense_slots:
+			if other and other.card_data.unique_group == card.unique_group: return Enums.ActionResult.FAIL_UNIQUE_RESTRICTION
+	# 【场上唯一】核验：己方战场若已存在完全同名卡，禁止重复登场
+	if card.is_unique_on_field and game_state.boards[player_id].has_unit_named(card.card_name):
+		return Enums.ActionResult.FAIL_UNIQUE_RESTRICTION
+	
+	# 法力门槛核验
+	if not m1_11_special_deploy and not check_mana_threshold(card, game_state.mana_zone[player_id]):
+		return Enums.ActionResult.FAIL_MANA_INSUFFICIENT
+	
+	# 槽位空余核验 (战魂可进攻或防，载具进攻，持续魔法入魔法区)
+	if target_zone == Enums.ZoneType.ATTACK_ZONE or target_zone == Enums.ZoneType.DEFENSE_ZONE:
+		if not game_state.boards[player_id].is_slot_empty(target_zone, target_slot):
+			return Enums.ActionResult.FAIL_ZONE_FULL
+	elif target_zone == Enums.ZoneType.MAGIC_ZONE:
+		if not game_state.boards[player_id].is_slot_empty(target_zone, target_slot):
+			return Enums.ActionResult.FAIL_ZONE_FULL
+	
+	return Enums.ActionResult.SUCCESS
+
+## M1-11 explicitly permits placement from hand after four Redflame battle
+## spirits reach the owner's graveyard; treat that route as a special summon.
+static func is_m1_11_special_deploy(game_state: GameState,player_id: int,card: CardData) -> bool:
+	if not game_state.print_mode or not card or card.id != "M1-11" or not game_state.hand[player_id].has(card): return false
+	var count := 0
+	for dead: CardData in game_state.graveyard[player_id]:
+		if dead.card_type == Enums.CardType.BATTLE_SPIRIT and "赤炎" in dead.subtypes:
+			count += 1
+	return count >= 4
+
+## 3. 核心护卫校验：发起攻击与目标锁敌合法性
+static func can_declare_attack(
+	game_state: GameState,
+	attacker: UnitInstance,
+	target_type: Enums.TargetType,
+	target_slot: int
+) -> Enums.ActionResult:
+	if game_state.is_game_over:
+		return Enums.ActionResult.FAIL_INVALID_TARGET
+	
+	if attacker == null or attacker.is_destroyed():
+		return Enums.ActionResult.FAIL_INVALID_TARGET
+	
+	if attacker.owner_id != game_state.active_player_id:
+		return Enums.ActionResult.FAIL_INVALID_TARGET
+	
+	# 铁律：只有处于攻击区的单位能主动发起攻击；例外：具备【进击】关键字的防守区单位亦可攻击
+	if attacker.current_zone != Enums.ZoneType.ATTACK_ZONE:
+		if not (attacker.card_data != null and not attacker.effects_suppressed_this_turn and (attacker.card_data.has_advance or attacker.temporary_attack_from_defense)):
+			return Enums.ActionResult.FAIL_INVALID_TARGET
+	
+	# 铁律：每回合限攻击次数达到上限则禁止再攻
+	if not attacker.can_attack():
+		return Enums.ActionResult.FAIL_ALREADY_ATTACKED
+	
+	# 铁律：先攻方第一回合不能发动攻击
+	if game_state.current_turn == 1 and game_state.active_player_id == 0:
+		return Enums.ActionResult.FAIL_LIMIT_REACHED
+	
+	var opponent_id: int = game_state.get_opponent_id(attacker.owner_id)
+	var opponent_board: BoardState = game_state.boards[opponent_id]
+	
+	# 【飞翔】关键字：无视防守区护卫屏障，直接穿透攻击玩家本体！
+	var has_flying: bool = attacker.card_data != null and attacker.card_data.has_flying and not attacker.effects_suppressed_this_turn
+	if has_flying and target_type == Enums.TargetType.PLAYER:
+		return Enums.ActionResult.SUCCESS
+	
+	# 【长距狙击】关键字：可越过防守区护卫直接狙击敌方攻击区单位
+	var has_sniper: bool = attacker.card_data != null and attacker.card_data.has_sniper
+	if has_sniper and target_type == Enums.TargetType.ATTACK_ZONE:
+		if target_slot < 0 or target_slot > 2 or opponent_board.attack_slots[target_slot] == null:
+			return Enums.ActionResult.FAIL_INVALID_TARGET
+		if opponent_board.attack_slots[target_slot].has_stealth:
+			return Enums.ActionResult.FAIL_INVALID_TARGET
+		return Enums.ActionResult.SUCCESS
+	
+	# 【核心护卫铁律】只要防守区存在存活单位，禁止直击玩家，禁止攻击攻击区！
+	if opponent_board.has_guard_units():
+		if target_type == Enums.TargetType.PLAYER or target_type == Enums.TargetType.ATTACK_ZONE:
+			return Enums.ActionResult.FAIL_GUARD_BLOCKED
+		
+		if target_type == Enums.TargetType.DEFENSE_ZONE:
+			if target_slot < 0 or target_slot > 2 or opponent_board.defense_slots[target_slot] == null:
+				return Enums.ActionResult.FAIL_INVALID_TARGET
+			if opponent_board.defense_slots[target_slot].has_stealth:
+				return Enums.ActionResult.FAIL_INVALID_TARGET
+	else:
+		# 防守区全空时，可合法攻击敌方攻击区单位或直击玩家本体
+		if target_type == Enums.TargetType.DEFENSE_ZONE:
+			return Enums.ActionResult.FAIL_INVALID_TARGET
+		elif target_type == Enums.TargetType.ATTACK_ZONE:
+			if target_slot < 0 or target_slot > 2 or opponent_board.attack_slots[target_slot] == null:
+				return Enums.ActionResult.FAIL_INVALID_TARGET
+			if opponent_board.attack_slots[target_slot].has_stealth:
+				return Enums.ActionResult.FAIL_INVALID_TARGET
+	
+	return Enums.ActionResult.SUCCESS

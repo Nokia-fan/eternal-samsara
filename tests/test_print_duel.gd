@@ -1,0 +1,109 @@
+extends SceneTree
+
+const ATTACK := Enums.ZoneType.ATTACK_ZONE
+const DEFENSE := Enums.ZoneType.DEFENSE_ZONE
+
+func _init() -> void:
+	run.call_deferred()
+
+func pass_priority(arena:DuelArena,player:int) -> void:
+	var panel:PanelContainer = null
+	for i in 64:
+		await process_frame
+		panel = arena.get_node_or_null("InstantResponse") as PanelContainer
+		if panel and arena.game_state.response_player==player: break
+	assert(panel!=null and arena.game_state.response_player==player,"P%d must receive response priority" % player)
+	(panel.get_child(0).get_child(0).get_child(1) as Button).pressed.emit()
+
+func run() -> void:
+	seed(81)
+	CardDatabase.initialize()
+	var count := 0
+	for c: CardData in CardDatabase.get_all_cards():
+		if CardData.is_print_id(c.id):
+			assert(ResourceLoader.exists(c.art_path))
+			count += 1
+	assert(count >= 252)
+	var presets := DeckManager.get_preset_decks()
+	var invalid: Array = presets["M1 · 赤炎"].main.duplicate()
+	invalid[0] = "EL-G1-BS-001"
+	assert(not DeckManager.validate_deck(invalid,[]).is_legal)
+	for title: String in presets:
+		if not title.begins_with("M"): continue
+		for game in 10:
+			var state := GameState.new()
+			PrintDuel.start(state,presets[title].main)
+			assert(state.hand[0].size()==7 and state.hand[1].size()==7 and state.deck[0].size()==44)
+			while not state.is_game_over and state.current_turn < 120:
+				var p := state.active_player_id
+				BattleAI.take_ai_turn(state,p)
+				while state.hand[p].size() > 7: state.graveyard[p].append(state.hand[p].pop_back())
+				for side in 2:
+					var b := state.boards[side]
+					var total: int = state.hand[side].size()+state.graveyard[side].size()+state.removed[side].size()+state.stones[side].size()+state.deck[side].size()+b.get_guard_units().size()+b.get_attack_units().size()+b.magic_slots.size()-b.magic_slots.count(null)
+					assert(total == 51 and state.stones[side].size()==state.mana_zone[side].size())
+				state.next_turn()
+			assert(state.is_game_over and state.winner_id in [0,1])
+	var arena: DuelArena = load("res://scenes/DuelArena.tscn").instantiate()
+	root.add_child(arena)
+	await process_frame
+	arena.ai_opponent_toggle.button_pressed = false
+	var s := GameState.new()
+	arena.game_state = s
+	s.print_mode = true
+	s.current_phase = Enums.Phase.ACTION
+	s.current_turn = 3
+	var fire := CardDatabase.get_card("M1-07")
+	var spell := CardDatabase.get_card("M1-98")
+	var relic := CardDatabase.get_card("M1-77")
+	var pilot := CardDatabase.get_card("M1-149")
+	s.hand[0] = [fire,spell,relic,pilot]
+	s.mana_zone[0] = [0,0,4]
+	assert(s.place_card_as_mana(0,relic) and not s.place_card_as_mana(0,pilot))
+	arena._refresh_ui()
+	arena._deploy_card_to_slot(fire,arena.p0_atk_slots[0])
+	assert(s.player_hp[1]==30)
+	assert(s.boards[0].attack_slots[0]==null and s.effect_chain.items.size()==1,"deployment must wait in the chain")
+	await pass_priority(arena,1)
+	await pass_priority(arena,0)
+	for i in 64:
+		await process_frame
+		if arena.effect_choice_open: break
+	var overlay := arena.get_child(-1)
+	assert(overlay is ColorRect and arena.effect_choice_open)
+	var first_choice: Button = overlay.find_children("*","Button",true,false)[0]
+	assert(first_choice.text.contains("对手"))
+	first_choice.pressed.emit()
+	for i in 32:
+		await process_frame
+		if not s.effect_chain.is_resolving: break
+	assert(s.player_hp[1]==27)
+	assert(not PrintDuel.deploy(s,0,pilot,ATTACK,1))
+	assert(PrintDuel.cast(s,0,spell) and s.player_hp[1]==24 and s.mana_zone[0].size()==4)
+	var guard := UnitInstance.new(fire,1,0,DEFENSE)
+	s.boards[1].place_unit(guard,DEFENSE,0)
+	arena._refresh_ui()
+	var u: UnitInstance = s.boards[0].attack_slots[0]
+	assert(ActionValidator.can_declare_attack(s,u,Enums.TargetType.PLAYER,0)==Enums.ActionResult.FAIL_GUARD_BLOCKED)
+	arena._on_slot_clicked(arena.p0_atk_slots[0])
+	arena._on_slot_clicked(arena.p1_def_slots[0])
+	assert(s.player_hp[1]==23 and s.graveyard[1].has(fire) and s.graveyard[0].has(fire))
+	s.has_summoned_spirit_this_turn = false
+	assert(PrintDuel.deploy(s,0,pilot,ATTACK,1))
+	var options := PrintDuel.activation_options(s,s.boards[0].attack_slots[1])
+	assert(options.size()==1)
+	PrintDuel.resolve(options.values()[0])
+	assert(s.stones[0][0]==pilot and s.boards[0].attack_slots[1].card_data==relic)
+	var machine := UnitInstance.new(CardDatabase.get_card("M8-32"),0,1,DEFENSE)
+	s.boards[0].place_unit(machine,DEFENSE,1)
+	s.deck[0] = [fire,spell]
+	PrintDuel.activate(s,machine)
+	PrintDuel.activate(s,machine)
+	assert(s.deck[0].size()==1)
+	machine.take_damage(2)
+	s.next_turn()
+	assert(s.is_game_over and s.winner_id==0 and machine.current_dp==machine.max_dp)
+	arena.queue_free()
+	await process_frame
+	print("PASS prints, 90 AI duels, scene targets, triggered and activated effects")
+	quit()

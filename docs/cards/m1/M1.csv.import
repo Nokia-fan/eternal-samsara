@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bupw3w8jjpslg"
+
+[deps]
+
+files=["res://docs/cards/m1/M1.名称.translation", "res://docs/cards/m1/M1.类别.translation", "res://docs/cards/m1/M1.属性.translation", "res://docs/cards/m1/M1.卡面费用.translation", "res://docs/cards/m1/M1.攻击.translation", "res://docs/cards/m1/M1.防御.translation", "res://docs/cards/m1/M1.特殊数值.translation", "res://docs/cards/m1/M1.版本.translation", "res://docs/cards/m1/M1.文件名.translation", "res://docs/cards/m1/M1.待核字.translation", "res://docs/cards/m1/M1.卡面效果.translation", "res://docs/cards/m1/M1.特征.translation", "res://docs/cards/m1/M1.印刷编号.translation", "res://docs/cards/m1/M1.副卡组上限.translation"]
+
+source_file="res://docs/cards/m1/M1.csv"
+dest_files=["res://docs/cards/m1/M1.名称.translation", "res://docs/cards/m1/M1.类别.translation", "res://docs/cards/m1/M1.属性.translation", "res://docs/cards/m1/M1.卡面费用.translation", "res://docs/cards/m1/M1.攻击.translation", "res://docs/cards/m1/M1.防御.translation", "res://docs/cards/m1/M1.特殊数值.translation", "res://docs/cards/m1/M1.版本.translation", "res://docs/cards/m1/M1.文件名.translation", "res://docs/cards/m1/M1.待核字.translation", "res://docs/cards/m1/M1.卡面效果.translation", "res://docs/cards/m1/M1.特征.translation", "res://docs/cards/m1/M1.印刷编号.translation", "res://docs/cards/m1/M1.副卡组上限.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

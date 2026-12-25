@@ -5,12 +5,17 @@ const Enums = preload("res://core/Enums.gd")
 const CardData = preload("res://core/CardData.gd")
 
 static var _registry: Dictionary = {}
+static var _catalog_registry: Dictionary = {}
+static var _catalog_series_order: Array[String] = []
+static var _catalog_by_series: Dictionary = {}
+static var _archive_tex_cache: Dictionary = {}
 
 static func initialize() -> void:
 	if not _registry.is_empty():
 		return
 	
 	_load_prints()
+	_load_catalog()
 	# 1. 鬼莲见习战士 萨卡
 	register_card(_create_card(
 		"EL-G1-BS-001",
@@ -447,15 +452,89 @@ static func initialize() -> void:
 		stone_card.is_extra_deck = true
 		register_card(stone_card)
 
+	# 实卡通用 6 属性纯法力石（白皮书 206.6：可放入额外卡组，计入额外 25 张上限，不限同名 3 张）
+	var print_stones_def: Array = [
+		["MS-FIRE", "火属性法力石", Enums.Element.FIRE, "红"],
+		["MS-WATER", "水属性法力石", Enums.Element.WATER, "蓝"],
+		["MS-WIND", "风属性法力石", Enums.Element.WIND, "绿"],
+		["MS-EARTH", "地属性法力石", Enums.Element.EARTH, "黄"],
+		["MS-LIGHT", "光属性法力石", Enums.Element.LIGHT, "白"],
+		["MS-DARK", "暗属性法力石", Enums.Element.DARK, "紫"],
+	]
+	for ps in print_stones_def:
+		var p_stone := _create_card(
+			ps[0],
+			ps[1],
+			Enums.CardType.MANA_STONE,
+			ps[2],
+			0,
+			{},
+			0,
+			0,
+			"额外构筑\n规则 白皮书 206.6：纯法力石卡可放入额外卡组（计入额外卡组 25 张上限，同名可放入超过3张）。在「额外法力石」规则下，每回合限 1 次可从额外卡组置入法力区提供 1 点%s属性法力（与手牌充灵石共享每回合 1 次）。" % ps[3],
+			"“纯粹的映界本源灵石。”",
+			"C",
+			["法力石", ps[3]]
+		)
+		p_stone.is_extra_deck = true
+		p_stone.unlimited_copies = true
+		p_stone.series_code = "MS"
+		p_stone.art_source = ""
+		p_stone.art_path = "res://assets/ui/stones/%s.png" % ps[0]
+		register_card(p_stone)
+
 static func register_card(card: CardData) -> void:
 	_registry[card.id] = card
 
 static func get_card(card_id: String) -> CardData:
 	initialize()
-	return _registry.get(card_id, null)
+	if _registry.has(card_id):
+		return _registry[card_id]
+	return _catalog_registry.get(card_id, null)
+
+static func get_catalog_cards() -> Array:
+	initialize()
+	return _catalog_registry.values()
+
+static func get_catalog_series() -> Array[String]:
+	initialize()
+	return _catalog_series_order.duplicate()
+
+static func get_catalog_cards_by_series(series_code: String) -> Array:
+	initialize()
+	if series_code.is_empty() or series_code == "*":
+		return _catalog_registry.values()
+	return _catalog_by_series.get(series_code, []).duplicate()
+
+static func get_all_playable_cards() -> Array:
+	initialize()
+	var result: Array = []
+	for card in _registry.values():
+		var c: CardData = card as CardData
+		if CardData.is_print_id(c.id):
+			result.append(c)
+	result.append_array(_catalog_registry.values())
+	return result
+
+static func canonical_id(card: CardData) -> String:
+	if card == null:
+		return ""
+	return card.reprint_of if not card.reprint_of.is_empty() else card.id
 
 static func get_art_texture(card:CardData) -> Texture2D:
 	if card == null: return null
+	if card.art_source == "archive":
+		if _archive_tex_cache.has(card.id):
+			return _archive_tex_cache[card.id]
+		if not OS.has_feature("web") and FileAccess.file_exists("res://archive/%s.webp" % card.id):
+			var img := Image.new()
+			if img.load_webp_from_buffer(FileAccess.get_file_as_bytes("res://archive/%s.webp" % card.id)) == OK:
+				var tex := ImageTexture.create_from_image(img)
+				if _archive_tex_cache.size() >= 120:
+					_archive_tex_cache.erase(_archive_tex_cache.keys()[0])
+				_archive_tex_cache[card.id] = tex
+				return tex
+		return null
 	var candidates:PackedStringArray = [card.art_path]
 	if CardData.is_print_id(card.id):
 		candidates.append("res://assets/prints/webp/%s.webp" % card.id)
@@ -525,51 +604,214 @@ static func _load_prints() -> void:
 		lore.merge(JSON.parse_string(FileAccess.get_file_as_string("res://data/cards/%s.json" % source)))
 	for row: Dictionary in rows:
 		var c := CardData.new()
-		c.id = row.id
-		c.flavor_text = lore.get(c.id,"")
-		c.card_name = row.name
+		_populate_print_card(c, row, lore.get(row.id, ""))
 		var pdf_webp_path := "res://assets/prints/webp/%s.webp" % c.id
 		c.art_path = pdf_webp_path if FileAccess.file_exists(pdf_webp_path) else "res://assets/prints/%s.jpg" % c.id
-		c.rarity = c.id
-		c.card_type = ["战魂","载具","魔法","持续魔法","阵型"].find(row.type) as Enums.CardType
-		c.primary_element = "火水风地光暗无".find(row.element if row.element else "无") as Enums.Element
-		c.is_extra_deck = row.get("extra", false) or c.card_type == Enums.CardType.FORMATION
-		c.attack_power = int(row.ap if row.ap != null else 0)
-		c.defense_power = int(row.dp if row.dp != null else 0)
-		c.subtypes.assign(row.traits)
-		for color: String in (row.cost if row.cost else {}):
-			if str(row.cost[color]) == "X":
+		c.data_status = "verified"
+		c.art_source = ""
+		register_card(c)
+	var shield_pattern := RegEx.new()
+	shield_pattern.compile("护盾[（(](\\d+)[）)]")
+	var army_pattern := RegEx.new()
+	army_pattern.compile("军团[（(](\\d+)[）)]")
+	for archive_json: String in ["res://data/cards/g1g2.json", "res://data/cards/m_series.json", "res://data/cards/precons.json", "res://data/cards/classic_and_packs.json", "res://data/cards/s4_s7_gt.json"]:
+		if not FileAccess.file_exists(archive_json):
+			continue
+		var extra_rows: Variant = JSON.parse_string(FileAccess.get_file_as_string(archive_json))
+		if not (extra_rows is Array):
+			continue
+		for row: Dictionary in extra_rows:
+			var cid: String = str(row.get("id", ""))
+			if cid.is_empty() or _registry.has(cid):
+				continue
+			var c := CardData.new()
+			_populate_print_card(c, row, str(row.get("flavor", "")), shield_pattern, army_pattern)
+			c.data_status = str(row.get("data_status", "reviewed"))
+			c.art_source = "archive"
+			c.has_archive_art = bool(row.get("has_image", false))
+			c.reprint_of = str(row.get("reprint_of", ""))
+			c.art_path = "res://archive/%s.webp" % cid if c.has_archive_art else ""
+			register_card(c)
+
+static func _load_catalog() -> void:
+	var path := "res://data/cards/catalog_cards.json"
+	if not FileAccess.file_exists(path):
+		return
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not (parsed is Array):
+		return
+	var seen_series: Dictionary = {}
+	var shield_pattern := RegEx.new()
+	shield_pattern.compile("护盾[（(](\\d+)[）)]")
+	var army_pattern := RegEx.new()
+	army_pattern.compile("军团[（(](\\d+)[）)]")
+	for row: Dictionary in parsed:
+		var cid: String = str(row.get("id", ""))
+		if cid.is_empty() or _registry.has(cid):
+			continue
+		var c := CardData.new()
+		_populate_print_card(c, row, str(row.get("flavor", "")), shield_pattern, army_pattern)
+		c.series_code = str(row.get("series", cid.get_slice("-", 0)))
+		c.data_status = str(row.get("data_status", "reviewed"))
+		c.art_source = "archive"
+		c.has_archive_art = bool(row.get("has_image", false))
+		c.art_path = "res://archive/%s.webp" % cid if c.has_archive_art else ""
+		_catalog_registry[cid] = c
+		if not seen_series.has(c.series_code):
+			seen_series[c.series_code] = true
+			_catalog_series_order.append(c.series_code)
+			_catalog_by_series[c.series_code] = []
+		(_catalog_by_series[c.series_code] as Array).append(c)
+
+static var _rx_ug: RegEx = null
+static var _rx_neg: RegEx = null
+static var _rx_or: RegEx = null
+static var _rx_lim: RegEx = null
+static var _rx_mr: RegEx = null
+static var _rx_shield: RegEx = null
+static var _rx_regen: RegEx = null
+static var _rx_army: RegEx = null
+static var _rx_vehicle: RegEx = null
+static var _rx_dedicated: RegEx = null
+
+static func _ensure_regexes() -> void:
+	if _rx_ug != null:
+		return
+	_rx_ug = RegEx.new()
+	_rx_ug.compile("[『「【]([^』」】]+)[』」】]唯一")
+	_rx_neg = RegEx.new()
+	_rx_neg.compile("非[『「]([^』」]+)[』」]限定")
+	_rx_or = RegEx.new()
+	_rx_or.compile("[『「]([^』」]+)[』」]或[『「]([^』」]+)[』」]限定")
+	_rx_lim = RegEx.new()
+	_rx_lim.compile("[『「]([^』」]+)[』」]限定[（(]?(\\d*)[）)]?")
+	_rx_mr = RegEx.new()
+	_rx_mr.compile("魔法抗性[（(](\\d+)[）)]")
+	_rx_shield = RegEx.new()
+	_rx_shield.compile("护盾[（(](\\d+)[）)]")
+	_rx_regen = RegEx.new()
+	_rx_regen.compile("再生[（(](\\d+)[）)]")
+	_rx_army = RegEx.new()
+	_rx_army.compile("军团[（(](\\d+)[）)]")
+	_rx_vehicle = RegEx.new()
+	_rx_vehicle.compile("(?:[「『]([^」』]+)[」』])?载具[（(](\\d+)[）)]")
+	_rx_dedicated = RegEx.new()
+	_rx_dedicated.compile("[「『]([^」』]+)[」』]专用")
+
+static func _populate_print_card(
+	c: CardData,
+	row: Dictionary,
+	flavor: String,
+	shield_pattern: RegEx = null,
+	army_pattern: RegEx = null
+) -> void:
+	_ensure_regexes()
+	c.id = str(row.id)
+	c.flavor_text = flavor
+	c.card_name = str(row.name)
+	c.series_code = str(row.get("series", c.id.get_slice("-", 0)))
+	c.rarity = c.id
+	var type_idx := ["战魂","载具","魔法","持续魔法","阵型"].find(str(row.type))
+	c.card_type = (type_idx if type_idx >= 0 else 0) as Enums.CardType
+	var elem_str := str(row.get("element", "无"))
+	var elem_idx := "火水风地光暗无".find(elem_str if not elem_str.is_empty() else "无")
+	c.primary_element = (elem_idx if elem_idx >= 0 else 6) as Enums.Element
+	c.is_extra_deck = bool(row.get("extra", false)) or c.card_type == Enums.CardType.FORMATION
+	c.attack_power = int(row.ap if row.get("ap") != null else 0)
+	c.defense_power = int(row.dp if row.get("dp") != null else 0)
+	c.subtypes.assign(row.get("traits", []))
+	var cost_dict: Variant = row.get("cost", {})
+	if cost_dict is Dictionary:
+		for color: String in cost_dict:
+			if str(cost_dict[color]) == "X":
 				c.variable_cost = true
 				continue
-			var amount := int(row.cost[color])
+			var amount := int(cost_dict[color])
 			c.total_cost += amount
 			if color != "无":
-				c.element_cost["火水风地光暗无".find(color)] = amount
-		c.effect_text = row.effect
-		c.deck_trait_restriction = row.get("deck_restriction","")
-		var header := c.effect_text.get_slice("\n",0)
-		if header.left(2) in ["触发","自动","起动","规则"]:
-			header = ""
-		c.is_unique_on_field = header.contains("场上唯一")
-		if header.begins_with("「") and header.contains("」唯一"):
-			c.unique_group = header.get_slice("」",0).trim_prefix("「")
-			c.is_unique_on_field = true
-		c.has_piercing = header.contains("突袭")
-		c.has_flash = header.contains("闪现")
-		c.is_instant = header.contains("瞬间")
-		c.has_advance = header.contains("进击")
-		c.has_defense = header.contains("防守")
-		c.first_strike = header.contains("先攻")
-		c.is_devout = header.contains("虔诚")
-		var shield_pattern := RegEx.new()
-		shield_pattern.compile("护盾\\((\\d+)\\)")
-		var shield_match := shield_pattern.search(header)
-		if shield_match:
-			c.shield_value = int(shield_match.get_string(1))
-		var army_pattern := RegEx.new()
-		army_pattern.compile("军团\\((\\d+)\\)")
-		var army_match := army_pattern.search(header)
-		if army_match:
-			c.army_limit = int(army_match.get_string(1))
-		c.damage_unpreventable = c.effect_text.contains("造成的伤害不能被防止")
-		register_card(c)
+				var c_idx := "火水风地光暗无".find(color)
+				if c_idx >= 0:
+					c.element_cost[c_idx] = amount
+	c.effect_text = str(row.get("effect", ""))
+	c.deck_trait_restriction = str(row.get("deck_restriction", ""))
+	var header := c.effect_text.get_slice("\n", 0)
+	if header.left(2) in ["触发","自动","起动","规则","效果"]:
+		header = ""
+	# 白皮书 924 / 410：额外构筑（含非阵型额外构筑卡）强制归入额外卡组
+	c.is_extra_deck = bool(row.get("extra", false)) or c.card_type == Enums.CardType.FORMATION or header.contains("额外构筑")
+	# 白皮书 907 / 908 / 909 / 911 / 922 / 925
+	c.is_unique_on_field = header.contains("场上唯一")
+	c.is_deck_unique = header.contains("卡组唯一")
+	c.is_round_unique = header.contains("回合唯一")
+	c.is_sanctuary = header.contains("圣域")
+	c.is_enchant = ("结界" in c.subtypes) or c.effect_text.contains("结界于")
+	# 修复导入数据中误标为普通「魔法」的持续魔法与结界魔法（共 540 张）
+	if c.card_type == Enums.CardType.SPELL and (header.contains("持续") or c.is_enchant):
+		c.card_type = Enums.CardType.CONTINUOUS_SPELL
+	c.has_ambush = header.contains("埋伏")
+	c.unlimited_copies = c.effect_text.contains("放入超过3张")
+	var ug_match := _rx_ug.search(header)
+	if ug_match:
+		c.unique_group = ug_match.get_string(1).strip_edges()
+		c.is_unique_on_field = true
+	# 白皮书 923：「A」限定(X) / 非「A」限定 / 「A」或「B」限定
+	if c.deck_trait_restriction.is_empty() and header.contains("限定"):
+		var neg_m := _rx_neg.search(header)
+		var or_m := _rx_or.search(header)
+		var lim_m := _rx_lim.search(header)
+		if neg_m:
+			c.deck_trait_restriction = neg_m.get_string(1).strip_edges()
+			c.deck_restriction_negated = true
+		elif or_m:
+			c.deck_restriction_or_traits.assign([or_m.get_string(1).strip_edges(), or_m.get_string(2).strip_edges()])
+			c.deck_trait_restriction = or_m.get_string(1).strip_edges() + "或" + or_m.get_string(2).strip_edges()
+		elif lim_m:
+			c.deck_trait_restriction = lim_m.get_string(1).strip_edges()
+			var min_str := lim_m.get_string(2)
+			if not min_str.is_empty():
+				c.deck_restriction_min_count = int(min_str)
+	c.has_piercing = header.contains("突袭")
+	c.has_flash = header.contains("闪现")
+	c.is_instant = header.contains("瞬间")
+	c.has_advance = header.contains("进击")
+	c.has_defense = header.contains("防守")
+	c.has_flying = header.contains("飞翔") or header.contains("飞行")
+	c.first_strike = header.contains("先攻")
+	c.is_devout = header.contains("虔诚")
+	var mr_match := _rx_mr.search(header)
+	if mr_match:
+		c.magic_resist = int(mr_match.get_string(1))
+	c.immune_to_magic_move = c.effect_text.contains("不能被魔法的效果移动")
+	var sp := shield_pattern if shield_pattern != null else _rx_shield
+	var shield_match := sp.search(header)
+	if shield_match:
+		c.shield_value = int(shield_match.get_string(1))
+	var reg_match := _rx_regen.search(header)
+	if reg_match:
+		c.regeneration_value = int(reg_match.get_string(1))
+	var ap := army_pattern if army_pattern != null else _rx_army
+	var army_match := ap.search(header)
+	if army_match:
+		c.army_limit = int(army_match.get_string(1))
+	c.damage_unpreventable = c.effect_text.contains("造成的伤害不能被防止")
+	# 白皮书 919 / 842：『A』载具(X) 搭载容量与特征
+	if header.contains("载具"):
+		var vm := _rx_vehicle.search(header)
+		if vm:
+			c.boarding_trait = vm.get_string(1).strip_edges()
+			c.boarding_capacity = int(vm.get_string(2))
+		elif header.contains("载具（∞）") or header.contains("载具(∞)"):
+			c.boarding_capacity = 99
+		if c.boarding_capacity > 0 and c.card_type == Enums.CardType.BATTLE_SPIRIT:
+			c.card_type = Enums.CardType.VEHICLE
+	if c.card_type == Enums.CardType.VEHICLE and c.boarding_capacity <= 0:
+		c.boarding_capacity = 1
+	# 白皮书 830：灵魂武装与『A』专用
+	c.has_soul_arm = header.contains("灵魂武装")
+	c.arm_ap_bonus = int(row.get("arm_ap", 0)) if row.get("arm_ap") != null else 0
+	c.arm_dp_bonus = int(row.get("arm_dp", 0)) if row.get("arm_dp") != null else 0
+	for tr_s: String in c.subtypes:
+		var dm := _rx_dedicated.search(tr_s)
+		if dm:
+			c.dedicated_target_name = dm.get_string(1).strip_edges()
+			break

@@ -24,6 +24,68 @@ var occupying_unit: UnitInstance = null
 
 var badge := preload("res://scenes/CombatBadge.gd").new()
 var portrait_backdrop := ColorRect.new()
+const TILT_SHADER := preload("res://assets/ui/perspective_tilt.gdshader")
+var _tilt_mat: ShaderMaterial = null
+var _tilt_amount: float = 0.0
+var _tilt_depth: float = 0.14
+var _tilt_lane: float = 0.0
+var _cur_bg_col: Color = Color(0.11, 0.17, 0.21, 0.72)
+var _cur_border_col: Color = Color(0.55, 0.65, 0.72, 0.65)
+var _cur_border_w: float = 2.0
+var _empty_panel_sb: StyleBoxEmpty = StyleBoxEmpty.new()
+
+func set_perspective(amount: float, depth_bias: float = 0.14, lane_offset: float = 0.0) -> void:
+	_tilt_amount = clampf(amount, 0.0, 1.0)
+	_tilt_depth = depth_bias
+	_tilt_lane = lane_offset
+	if _tilt_amount <= 0.005:
+		if art:
+			art.material = null
+		update_visuals()
+		queue_redraw()
+		return
+	if _tilt_mat == null:
+		_tilt_mat = ShaderMaterial.new()
+		_tilt_mat.shader = TILT_SHADER
+	_tilt_mat.set_shader_parameter("tilt_amount", _tilt_amount)
+	_tilt_mat.set_shader_parameter("depth_bias", _tilt_depth)
+	_tilt_mat.set_shader_parameter("lane_offset", _tilt_lane)
+	if art:
+		art.material = _tilt_mat
+	if panel:
+		panel.add_theme_stylebox_override("panel", _empty_panel_sb)
+	queue_redraw()
+
+func _draw() -> void:
+	if _tilt_amount <= 0.005:
+		return
+	var w := size.x
+	var h := size.y
+	if w <= 2.0 or h <= 2.0:
+		return
+	var t := _tilt_amount
+	var top_inset := w * _tilt_depth * t
+	var bot_expand := w * _tilt_depth * 0.18 * t
+	var shear_px := _tilt_lane * w * 0.065 * t
+	var tl := Vector2(top_inset + shear_px, 2.0)
+	var tr := Vector2(w - top_inset + shear_px, 2.0)
+	var br := Vector2(w + bot_expand, h - 2.0)
+	var bl := Vector2(-bot_expand, h - 2.0)
+	# 接地立体阴影
+	var sh := PackedVector2Array([
+		bl + Vector2(4, 7),
+		br + Vector2(4, 7),
+		br + Vector2(2, 1),
+		bl + Vector2(2, 1),
+	])
+	draw_colored_polygon(sh, Color(0, 0, 0, 0.36 * t))
+	# 梯形槽位底板
+	var poly := PackedVector2Array([tl, tr, br, bl])
+	draw_colored_polygon(poly, _cur_bg_col)
+	# 顶部微亮高光边 + 完整透视边框
+	var loop := PackedVector2Array([tl, tr, br, bl, tl])
+	draw_polyline(loop, _cur_border_col, _cur_border_w + 0.6, true)
+	draw_line(bl, br, Color(_cur_border_col.r, _cur_border_col.g, _cur_border_col.b, minf(1.0, _cur_border_col.a + 0.25)), _cur_border_w + 1.2, true)
 
 func _ready() -> void:
 	custom_minimum_size = Vector2(278, 150)
@@ -75,27 +137,54 @@ func _ready() -> void:
 	title_label.add_theme_color_override("font_color",Color("bad3df97"))
 	update_visuals()
 
+const ScanArtRef := preload("res://scenes/ScanArt.gd")
+
+func _apply_slot_texture(source_texture: Texture2D) -> void:
+	if not is_instance_valid(art) or source_texture == null:
+		return
+	var crop := AtlasTexture.new()
+	crop.atlas = source_texture
+	if not source_texture.resource_path.is_empty():
+		crop.region = preload("res://scenes/ArtFraming.gd").region(crop.atlas, "slot")
+	else:
+		# 动态加载的归档图：稳妥裁取中央人物主画幅，避免裁偏到角落
+		var sz := source_texture.get_size()
+		crop.region = Rect2(sz.x * 0.08, sz.y * 0.07, sz.x * 0.84, sz.y * 0.48)
+	art.texture = crop
+	art.visible = true
+	if is_instance_valid(unit_container):
+		unit_container.visible = false
+
 func set_unit(unit: UnitInstance) -> void:
+	var changed := (unit != occupying_unit)
+	occupying_unit = unit
 	if unit == null:
 		portrait_backdrop.visible = false
-	if art and unit != occupying_unit and unit:
+		if art:
+			art.texture = null
+			art.set_meta("on_tex_loaded", Callable())
+		update_visuals()
+		return
+	if art and (changed or art.texture == null):
 		art.texture = null
-		var source_texture := CardDatabase.get_art_texture(unit.card_data)
-		if source_texture and unit.card_data.art_path.begins_with("res://assets/prints/"):
-			var crop := AtlasTexture.new()
-			crop.atlas = source_texture
-			crop.region = preload("res://scenes/ArtFraming.gd").region(crop.atlas,"slot")
-			art.texture = crop
-		elif source_texture:
-			art.texture = source_texture
+		art.set_meta("on_tex_loaded", Callable())
 		var portrait := unit.card_data.id == "M8-01"
-		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if portrait else TextureRect.STRETCH_SCALE
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if portrait else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		portrait_backdrop.color = Color.WHITE
 		portrait_backdrop.visible = portrait
 		art.modulate = Color.WHITE
-		if art.texture:
-			art.modulate = Color.WHITE
-	occupying_unit = unit
+		var source_texture := CardDatabase.get_art_texture(unit.card_data)
+		if source_texture and unit.card_data.art_path.begins_with("res://assets/prints/"):
+			_apply_slot_texture(source_texture)
+		elif source_texture:
+			art.texture = source_texture
+		else:
+			var expected_id := unit.card_data.id
+			art.set_meta("on_tex_loaded", func(loaded_tex: Texture2D) -> void:
+				if occupying_unit != null and occupying_unit.card_data.id == expected_id:
+					_apply_slot_texture(loaded_tex)
+			)
+			ScanArtRef.render(art, expected_id, true)
 	update_visuals()
 
 func clear_slot() -> void:
@@ -127,9 +216,24 @@ func update_visuals(highlight_type: String = "NORMAL") -> void:
 		unit_name_label.text = occupying_unit.card_data.card_name
 		stats_label.text = "攻 %d / 防 %d" % [occupying_unit.current_ap, occupying_unit.current_dp]
 		var stealth_status := occupying_unit.has_stealth and highlight_type == "NORMAL"
-		status_label.visible = highlight_type in ["TARGET_VALID","ATTACKER"] or stealth_status
-		status_label.text = "避攻" if stealth_status else ""
-		status_label.modulate = Color("91dfff" if stealth_status else "89e3cf")
+		var is_veh := occupying_unit.card_data.card_type == Enums.CardType.VEHICLE
+		var veh_status := is_veh and highlight_type == "NORMAL"
+		var arm_status := (not occupying_unit.attached_arms.is_empty()) and highlight_type == "NORMAL"
+		status_label.visible = highlight_type in ["TARGET_VALID","ATTACKER"] or stealth_status or veh_status or arm_status
+		if stealth_status:
+			status_label.text = "避攻"
+			status_label.modulate = Color("91dfff")
+		elif veh_status:
+			var m_cnt := occupying_unit.mounted_spirits.size()
+			var cap := maxi(1, occupying_unit.card_data.boarding_capacity)
+			status_label.text = ("载具 0/%d · 需搭载" % cap) if m_cnt == 0 else ("搭载 %d/%d" % [m_cnt, cap])
+			status_label.modulate = Color("ffbb70" if m_cnt == 0 else "8df0b8")
+		elif arm_status:
+			status_label.text = "武装 ×%d" % occupying_unit.attached_arms.size()
+			status_label.modulate = Color("ffd97d")
+		else:
+			status_label.text = ""
+			status_label.modulate = Color("89e3cf")
 		if occupying_unit.has_stealth:
 			tooltip_text += " · 本回合不能成为攻击对象"
 		# 行动状态由 READY 绿框表达；不对卡图整体加灰蓝滤色，保持原画色彩。
@@ -204,7 +308,14 @@ func _apply_style(highlight_type: String, is_attack_zone: bool) -> void:
 			style.set_border_width_all(3)
 		style.shadow_size = 7
 		style.bg_color.a = 0.96
-	panel.add_theme_stylebox_override("panel", style)
+	_cur_bg_col = style.bg_color
+	_cur_border_col = style.border_color
+	_cur_border_w = float(style.border_width_left)
+	if _tilt_amount > 0.005:
+		panel.add_theme_stylebox_override("panel", _empty_panel_sb)
+		queue_redraw()
+	else:
+		panel.add_theme_stylebox_override("panel", style)
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:

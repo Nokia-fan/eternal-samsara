@@ -1,0 +1,3179 @@
+[
+  {
+    "id": "GT-03",
+    "name": "黑熊拳霸",
+    "series": "GT",
+    "type": "战魂",
+    "element": "火",
+    "cost": {
+      "无": 2,
+      "火": 2
+    },
+    "ap": 3,
+    "dp": 3,
+    "traits": [
+      "兽",
+      "武侠"
+    ],
+    "effect": "突袭\n触发 此卡进场时，可以展示我方手牌中的一张特征『武侠』的战魂，然后，此卡本回合得到+2/+2。\n规则 此卡被卡牌效果展示时，可以把此卡放置进我方战区。",
+    "flavor": "合天地于一气。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-02"
+  },
+  {
+    "id": "GT-04",
+    "name": "白熊掌风",
+    "series": "GT",
+    "type": "战魂",
+    "element": "火",
+    "cost": {
+      "无": 2,
+      "火": 2
+    },
+    "ap": 3,
+    "dp": 3,
+    "traits": [
+      "兽",
+      "武侠"
+    ],
+    "effect": "瞬间\n触发 此卡进场时，可以展示我方手牌中的一张特征『武侠』的战魂，然后，对场上的一张战魂造成3点火焰伤害。\n规则 此卡被卡牌效果展示时，我方场上的一张特征『武侠』的战魂本回合得到+1/+1。",
+    "flavor": "化干戈为知己。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-03"
+  },
+  {
+    "id": "GT-100",
+    "name": "紫萝舞者",
+    "series": "GT",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "暗": 2
+    },
+    "ap": 1,
+    "dp": 3,
+    "traits": [
+      "吸血鬼",
+      "灰瞳",
+      "歌手"
+    ],
+    "effect": "瞬间\n触发 此卡进场时，可以在场上的一张战魂上放置一个血红指示物。\n自动 我方场上所有战魂将受到的特殊伤害-1。",
+    "flavor": "血是最好的赏赐。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-75"
+  },
+  {
+    "id": "GT-101",
+    "name": "烈爪狼王—古尔修",
+    "series": "GT",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "无": 4,
+      "暗": 2
+    },
+    "ap": 7,
+    "dp": 5,
+    "traits": [
+      "狼人",
+      "烈爪",
+      "赤月",
+      "王"
+    ],
+    "effect": "场上唯一 瞬间 [暗2][无3]变幻『烈爪狼王』\n规则 我方墓地每存在一张特征『赤月』或『烈爪』的战魂时，手牌中的此卡便得到暗属性法力费用-1。\n触发 此组群对战魂造成的每一点伤害都变更为在其上放置一个-1/+0的指示物。",
+    "flavor": "因为你，我懂得了怜悯。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-57"
+  },
+  {
+    "id": "GT-103",
+    "name": "烈爪狼人",
+    "series": "GT",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "无": 1,
+      "暗": 2
+    },
+    "ap": 3,
+    "dp": 2,
+    "traits": [
+      "狼人",
+      "烈爪",
+      "赤月"
+    ],
+    "effect": "突袭 瞬间 先攻 [暗1][无1]变幻『烈爪』 军团（30）\n触发 我方玩家受到伤害时，可以在此卡上放置一个+1/+0的指示物。",
+    "flavor": "嗜血的冲动和赤血的宗旨是相违背的。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-63"
+  },
+  {
+    "id": "GT-104",
+    "name": "魔骸巨龙",
+    "series": "GT",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "暗": 3,
+      "无": 3
+    },
+    "ap": 5,
+    "dp": 4,
+    "traits": [
+      "龙",
+      "亡灵"
+    ],
+    "effect": "场上唯一 突袭\n规则 2暗→把我方墓地的三张特征『亡灵』或『龙』的战魂移出游戏，然后，把此卡从我方墓地或手牌放置进场。此效果只能在我方回合使用。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "AS-53"
+  },
+  {
+    "id": "GT-105",
+    "name": "梦魔—艾伦",
+    "series": "GT",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "无": 2,
+      "暗": 1
+    },
+    "ap": 3,
+    "dp": 3,
+    "traits": [
+      "恶魔"
+    ],
+    "effect": "场上唯一 瞬间 [暗1][无2]变幻『艾伦』\n触发 此卡进场时，可以检视我方卡组顶的十张牌，从中选择最多两张名称含有『艾伦』的战魂，展示并加入手牌，此后将卡组洗牌。",
+    "flavor": "从恶魔之蛋中诞生的魔界新星，身上的是蛋液。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M10-63"
+  },
+  {
+    "id": "GT-106",
+    "name": "盗梦者—忧虑",
+    "series": "GT",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "暗": 2,
+      "无": 1
+    },
+    "ap": 3,
+    "dp": 2,
+    "traits": [
+      "恶魔"
+    ],
+    "effect": "触发 此卡进场的场合，可以舍弃一张手牌，然后，抽一张牌。\n触发 我方名称叙述含有『梦』的卡牌使用并结算的场合，可以检视卡组顶的一张牌，然后，把该卡放回卡组顶或卡组底。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "FH-77"
+  },
+  {
+    "id": "GT-107",
+    "name": "幽灵蜡烛",
+    "series": "GT",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "无": 2,
+      "暗": 1
+    },
+    "ap": 1,
+    "dp": 2,
+    "traits": [
+      "亡灵"
+    ],
+    "effect": "规则 从手牌舍弃此卡→把我方墓地中一张合计法力费用4以下、特征『亡灵』的战魂移回手牌。",
+    "flavor": "寄宿着恶灵的蜡烛，是邪恶仪式的必备道具。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S8-124"
+  },
+  {
+    "id": "GT-11",
+    "name": "棋魂—帅",
+    "series": "GT",
+    "type": "战魂",
+    "element": "火",
+    "cost": {
+      "火": 4,
+      "无": 3
+    },
+    "ap": 6,
+    "dp": 5,
+    "traits": [
+      "机械",
+      "王"
+    ],
+    "effect": "场上唯一\n规则 我方场上每有一张名称叙述『棋魂』的战魂，此卡得到无属性费用-1。\n自动 我方场上所有名称叙述含有『棋魂』的战魂得到以下效果：[（起动1）：对对方玩家或一张战魂造成X点火焰伤害，此卡合计法力费用4以下的场合，X的值为1；合计法力费用5以上的场合，X的值为2。此效果只能在我方回合使用。]",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "DF-10"
+  },
+  {
+    "id": "GT-112",
+    "name": "大能猫",
+    "series": "GT",
+    "type": "战魂",
+    "element": "无",
+    "cost": {
+      "无": 4
+    },
+    "ap": 4,
+    "dp": 4,
+    "traits": [
+      "兽",
+      "熊猫",
+      "武侠"
+    ],
+    "effect": "场上唯一 瞬间\n起动1 展示我方手牌中的一张特征『武侠』的战魂。\n起动1 把场上一张特征『武侠』的战魂移回手牌。",
+    "flavor": "江湖声名鹊起新侠客，义胆仁心风流倜傥，为朋友两胁插刀，为红颜赴汤蹈火。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-96"
+  },
+  {
+    "id": "GT-113",
+    "name": "宿命的对决",
+    "series": "GT",
+    "type": "魔法",
+    "element": "火",
+    "cost": {
+      "无": 3,
+      "火": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "场上唯一 持续\n触发 此卡进场时，所有玩家选择其战区中的一张战魂，然后，把所有未被选择的战魂移回手牌。",
+    "flavor": "小红帽与大灰狼的邪恶与正义终极之战！一触即发！！！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M5-77"
+  },
+  {
+    "id": "GT-115",
+    "name": "烈焰锁",
+    "series": "GT",
+    "type": "魔法",
+    "element": "火",
+    "cost": {
+      "火": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "瞬间\n对对方场上一张战魂造成2点火焰伤害，此效果结算后，可以把我方墓地中的一张『烈焰锁』移出游戏，然后，把此卡移回手牌。",
+    "flavor": "火为链，炎为锁。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S9-18"
+  },
+  {
+    "id": "GT-116",
+    "name": "狮子吼",
+    "series": "GT",
+    "type": "魔法",
+    "element": "火",
+    "cost": {
+      "无": 2,
+      "火": 1
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "瞬间\n我方场上存在特征『武侠』的战魂时才能使用。对对方场上的所有战魂各造成2点火焰伤害。",
+    "flavor": "胜利将属于强者。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-79"
+  },
+  {
+    "id": "GT-117",
+    "name": "熊猫十八掌",
+    "series": "GT",
+    "type": "魔法",
+    "element": "火",
+    "cost": {
+      "无": 3
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [
+      "秘笈"
+    ],
+    "effect": "场上唯一 持续\n起动1 展示我方的一张手牌，然后，我方一张特征『武侠』的战魂本回合得到+1/+1，并且造成的伤害不能被防止\n自动 此卡免疫对方的战魂效果。",
+    "flavor": "天下武功，变化无穷。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-78"
+  },
+  {
+    "id": "GT-118",
+    "name": "烈焰打击",
+    "series": "GT",
+    "type": "魔法",
+    "element": "火",
+    "cost": {
+      "无": 1,
+      "火": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "瞬间\n对对方玩家或对方场上的一张战魂造成2点火焰伤害，然后，本回合中，我方场上所有卡牌造成的火焰伤害+1。",
+    "flavor": "充满愤怒的火焰，将会带来毁灭！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S9-17"
+  },
+  {
+    "id": "GT-119",
+    "name": "结界崩坏",
+    "series": "GT",
+    "type": "魔法",
+    "element": "火",
+    "cost": {
+      "无": 1
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "瞬间\n破坏对方场上一张合计法力费用2的魔法。然后，抽一张牌。",
+    "flavor": "以魔法反制魔法。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-09"
+  },
+  {
+    "id": "GT-122",
+    "name": "苍海祝福",
+    "series": "GT",
+    "type": "魔法",
+    "element": "水",
+    "cost": {
+      "水": 2,
+      "无": 2
+    },
+    "ap": null,
+    "dp": null,
+    "traits": [],
+    "effect": "治疗我方玩家10点伤害。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S13-B20"
+  },
+  {
+    "id": "GT-124",
+    "name": "星界脉搏",
+    "series": "GT",
+    "type": "魔法",
+    "element": "水",
+    "cost": {
+      "无": 1,
+      "水": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [
+      "结界"
+    ],
+    "effect": "场上唯一 瞬间 持续\n结界于我方场上的一张战魂。\n触发 此卡破坏时，检视卡组顶十二张卡牌，从中选择最多二张名称含有『黄道卫士』的战魂，展示并加入手牌，此后将卡组洗牌。",
+    "flavor": "星际的浩瀚无法估量。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G2-182"
+  },
+  {
+    "id": "GT-125",
+    "name": "黄道之环",
+    "series": "GT",
+    "type": "魔法",
+    "element": "水",
+    "cost": {
+      "水": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "圣域 持续\n起动1 场上的一张战魂本回合得到+1/+1。\n自动 我方手牌中所有名称叙述含有『黄道卫士』的战魂得到以下效果【[水2][无2]变幻『黄道卫士』】。",
+    "flavor": "永恒的运转，无尽的星光。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S9-45"
+  },
+  {
+    "id": "GT-126",
+    "name": "菊花宝典",
+    "series": "GT",
+    "type": "魔法",
+    "element": "风",
+    "cost": {
+      "无": 3
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [
+      "秘笈"
+    ],
+    "effect": "场上唯一 持续\n起动1 展示我方手牌中二张特征『武侠』的战魂，然后，抽一张牌，此效果只能在我方回合起动。\n自动 此卡免疫战魂的效果。",
+    "flavor": "武术至尊，以一化千。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-87"
+  },
+  {
+    "id": "GT-13",
+    "name": "棋魂—马",
+    "series": "GT",
+    "type": "战魂",
+    "element": "火",
+    "cost": {
+      "无": 2,
+      "火": 2
+    },
+    "ap": 3,
+    "dp": 3,
+    "traits": [
+      "机械",
+      "骑兵"
+    ],
+    "effect": "突袭\n触发 若此卡进行攻击，本回合得到+2/+0，并且不能成为对方魔法效果的对象。",
+    "flavor": "寄宿于魔法象棋中的灵魂。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S8-14"
+  },
+  {
+    "id": "GT-131",
+    "name": "魔法羽毛",
+    "series": "GT",
+    "type": "魔法",
+    "element": "风",
+    "cost": {
+      "风": 1
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "瞬间\n把场上一张合计法力费用3以下的战魂移回卡组底。",
+    "flavor": "犹如神速。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-29"
+  },
+  {
+    "id": "GT-133",
+    "name": "祈风仪式",
+    "series": "GT",
+    "type": "魔法",
+    "element": "风",
+    "cost": {
+      "风": 4
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "瞬间 回合唯一\n抽三张牌，然后，选择我方的二张牌放回卡组底。",
+    "flavor": "心之所安。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-A23"
+  },
+  {
+    "id": "GT-134",
+    "name": "孵化",
+    "series": "GT",
+    "type": "魔法",
+    "element": "风",
+    "cost": {
+      "无": 3,
+      "风": 1
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "场上唯一 持续\n起动1 宣言特征『龙』或『鸟』，展示我方卡组顶的五张牌，从中选择一张该特征的战魂放置进场，其余卡牌按本来的顺序放回卡组顶，然后，把我方场上一张该特征的战魂移回卡组底。此效果只能在我方回合起动。",
+    "flavor": "新的生命将延续辉煌！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-26"
+  },
+  {
+    "id": "GT-137",
+    "name": "螺旋穿击",
+    "series": "GT",
+    "type": "魔法",
+    "element": "地",
+    "cost": {
+      "无": 2,
+      "地": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "瞬间 回合唯一\n我方一张战斗中的战魂本回合得到+5/+0。于回合结束时，把该战魂移回卡组顶。",
+    "flavor": "一切都已经结束了！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-B17"
+  },
+  {
+    "id": "GT-138",
+    "name": "势均力敌",
+    "series": "GT",
+    "type": "魔法",
+    "element": "地",
+    "cost": {
+      "无": 1,
+      "地": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "瞬间\n我方场上一张战斗中的战魂本回合得到+0/+5。于回合结束时，把该战魂移回卡组顶。",
+    "flavor": "胜负难料。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-B18"
+  },
+  {
+    "id": "GT-139",
+    "name": "炮火掩护",
+    "series": "GT",
+    "type": "魔法",
+    "element": "地",
+    "cost": {
+      "无": 1,
+      "地": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "瞬间 持续\n自动 我方使用中的战魂免疫对方卡牌效果。\n规则 [地1]→此卡因对方卡牌效果送往墓地时，抽二张牌。",
+    "flavor": "火力全开。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-B19"
+  },
+  {
+    "id": "GT-14",
+    "name": "棋魂—兵",
+    "series": "GT",
+    "type": "战魂",
+    "element": "火",
+    "cost": {
+      "火": 2
+    },
+    "ap": 2,
+    "dp": 2,
+    "traits": [
+      "战士"
+    ],
+    "effect": "规则 此卡能在卡组中最多放入5张。\n规则 从手牌舍弃此卡→防止我方场上一张名称叙述含有『棋魂』的战魂本回合将受到的2点伤害。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "AS-25"
+  },
+  {
+    "id": "GT-140",
+    "name": "四圣天",
+    "series": "GT",
+    "type": "魔法",
+    "element": "地",
+    "cost": {
+      "无": 3,
+      "地": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "瞬间检视我方卡组顶的二十张牌，从中选择任意张合计法力费用4以下、名称含有『天王』的战魂放置进我方战区，此后将卡组洗牌。",
+    "flavor": "南方，增长天王掌剑，为“风”；东方，持国天王拿琵琶，为“调”；北方，多闻天王执伞，为“雨”；西方，广目天王持龙，为“顺”。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-88"
+  },
+  {
+    "id": "GT-141",
+    "name": "树林行者",
+    "series": "GT",
+    "type": "魔法",
+    "element": "地",
+    "cost": {
+      "无": 1,
+      "地": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "瞬间\n我方场上一张特征『人类』的战魂本回合不能成为对方卡牌效果的对象。",
+    "flavor": "树林永远是我们的盟友。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S8-67"
+  },
+  {
+    "id": "GT-142",
+    "name": "大地回春",
+    "series": "GT",
+    "type": "魔法",
+    "element": "地",
+    "cost": {
+      "地": 1,
+      "无": 2
+    },
+    "ap": null,
+    "dp": null,
+    "traits": [],
+    "effect": "把我方墓地中的一张特征『植物』的战魂移回手牌。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "SA-109"
+  },
+  {
+    "id": "GT-147",
+    "name": "圣葬·封恸",
+    "series": "GT",
+    "type": "魔法",
+    "element": "光",
+    "cost": {
+      "光": 3
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "瞬间\n破坏一张使用中，合计法力费用4以下的战魂。",
+    "flavor": "日炽焰，月寒光，惊恸恶魔之魂魄，圣光降临之刻！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-54"
+  },
+  {
+    "id": "GT-156",
+    "name": "时光倒流",
+    "series": "GT",
+    "type": "魔法",
+    "element": "光",
+    "cost": {
+      "无": 2,
+      "光": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "瞬间\n把我方墓地中的五张战魂按任意顺序移回卡组底，然后，治疗我方玩家7点伤害。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-53"
+  },
+  {
+    "id": "GT-157",
+    "name": "白骨博物馆",
+    "series": "GT",
+    "type": "持续魔法",
+    "element": "暗",
+    "cost": {
+      "暗": 2,
+      "无": 2
+    },
+    "ap": null,
+    "dp": null,
+    "traits": [],
+    "effect": "场上唯一 持续\n规则 此卡在墓地时，视为特征『亡灵』的战魂。\n起动1 把我方一张移出游戏、特征『亡灵』的战魂移回我方墓地，然后，抽一张牌。此效果只能在我方回合使用。",
+    "flavor": "黑暗中，沉睡的骸骨静候来访者。",
+    "data_status": "verified",
+    "extra": false,
+    "has_image": true
+  },
+  {
+    "id": "GT-158",
+    "name": "活体瘟疫",
+    "series": "GT",
+    "type": "魔法",
+    "element": "暗",
+    "cost": {
+      "无": 1,
+      "暗": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "持续\n规则 此卡在墓地时，视为特征『亡灵』的战魂。\n起动1 破坏此卡→场上一张战魂本回合得到+0/-X，X为我方墓地中特征『亡灵』的卡牌的数量。",
+    "flavor": "只有有生命，就会有瘟疫。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S8-128"
+  },
+  {
+    "id": "GT-159",
+    "name": "黑暗锁",
+    "series": "GT",
+    "type": "魔法",
+    "element": "暗",
+    "cost": {
+      "暗": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "瞬间\n对方场上最多二张战魂本回合得到+0/-1。此效果结算后，可以把我方墓地中的一张『黑暗锁』移出游戏，然后，把此卡移回手牌。",
+    "flavor": "连光也没法逃脱。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S8-130"
+  },
+  {
+    "id": "GT-160",
+    "name": "焚肉挫骨",
+    "series": "GT",
+    "type": "魔法",
+    "element": "暗",
+    "cost": {
+      "无": 1,
+      "暗": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "瞬间\n破坏一张攻击中、合计法力费用4以下的战魂。",
+    "flavor": "肉体消亡、灵魂蒸发，灵魂亦归于虚无。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-C19"
+  },
+  {
+    "id": "GT-163",
+    "name": "血红禁地",
+    "series": "GT",
+    "type": "魔法",
+    "element": "暗",
+    "cost": {
+      "无": 2,
+      "暗": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "圣域 持续\n自动 我方手牌中所有特征『吸血鬼』的战魂得到无属性法力费用-X，X为场上血红指示物的数量。\n触发 场上每有一个血红指示物被移除，便可以在场上的一张战魂上放置一个血红指示物。",
+    "flavor": "这片土地永世无法摆脱鲜血的诅咒。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-94"
+  },
+  {
+    "id": "GT-164",
+    "name": "黑夜的统治者",
+    "series": "GT",
+    "type": "持续魔法",
+    "element": "暗",
+    "cost": {
+      "暗": 2
+    },
+    "ap": null,
+    "dp": null,
+    "traits": [],
+    "effect": "持续\n触发 我方战魂对玩家造成战斗伤害时，治疗我方玩家1点伤害。",
+    "flavor": "",
+    "data_status": "verified",
+    "extra": false,
+    "has_image": true
+  },
+  {
+    "id": "GT-165",
+    "name": "愤怒的爪痕",
+    "series": "GT",
+    "type": "魔法",
+    "element": "暗",
+    "cost": {
+      "无": 1,
+      "暗": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [
+      "结界"
+    ],
+    "effect": "瞬间 持续\n结界于我方一张特征『赤月』或『烈爪』的战魂。\n起动1 对场上的一张战魂造成2点物理伤害。\n触发 此组群每破坏一张战魂，便抽一张牌。",
+    "flavor": "这双利爪灌注了仇恨与悲哀。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-79"
+  },
+  {
+    "id": "GT-166",
+    "name": "百鬼夜行",
+    "series": "GT",
+    "type": "魔法",
+    "element": "暗",
+    "cost": {
+      "无": 3,
+      "暗": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "把我方墓地中一张特征『亡灵』的战魂放置进我方攻击区，该战魂本回合不能进行攻击。",
+    "flavor": "夜已深，“他们”回来了。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-76"
+  },
+  {
+    "id": "GT-167",
+    "name": "血色之夜",
+    "series": "GT",
+    "type": "魔法",
+    "element": "暗",
+    "cost": {
+      "暗": 2,
+      "无": 1
+    },
+    "ap": null,
+    "dp": null,
+    "traits": [],
+    "effect": "持续 场上唯一\n起动1 检视卡组顶的二张牌，从中选择一张特征『赤月』的战魂，展示并加入手牌，其余的卡牌按任意顺序放回卡组底。此效果只能在我方回合使用。\n触发 每到回合结束时，对我方玩家造成1点暗影伤害。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "AS-90"
+  },
+  {
+    "id": "GT-168",
+    "name": "圣杯",
+    "series": "GT",
+    "type": "魔法",
+    "element": "无",
+    "cost": {
+      "无": 3
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "场上唯一 持续\n触发 我方每有一张特征『英灵』或『圆桌骑士』的战魂从场上送往墓地时，可以抽一张牌。\n起动1 破坏此卡，然后我方场上所有特征『英灵』或『圆桌骑士』的卡牌本回合不能成为对方魔法效果的对象。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-80"
+  },
+  {
+    "id": "GT-171",
+    "name": "百鸟归巢",
+    "series": "GT",
+    "type": "阵型",
+    "element": "无",
+    "cost": {},
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "条件：我方战区 二张特征『鸟』或『翼人』的战魂\n起动1 我方场上所有特征『鸟』或『翼人』的战魂本回合免疫对方的卡牌效果。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": true,
+    "has_image": true,
+    "reprint_of": "M7-89"
+  },
+  {
+    "id": "GT-18",
+    "name": "棋魂—炮",
+    "series": "GT",
+    "type": "战魂",
+    "element": "火",
+    "cost": {
+      "火": 2,
+      "无": 2
+    },
+    "ap": 2,
+    "dp": 3,
+    "traits": [
+      "人类",
+      "远程"
+    ],
+    "effect": "起动 1 此卡处于防守区，我方攻击区存在战魂的场合，对一张战魂造成2点火焰伤害。此效果只能在我方回合使用。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "SA-57"
+  },
+  {
+    "id": "GT-19",
+    "name": "黄道卫士—赫柏",
+    "series": "GT",
+    "type": "战魂",
+    "element": "水",
+    "cost": {
+      "无": 1,
+      "水": 2
+    },
+    "ap": 2,
+    "dp": 2,
+    "traits": [
+      "英灵"
+    ],
+    "effect": "瞬间\n自动 [水1]→此卡和我方玩家受到的所有伤害-2。",
+    "flavor": "水瓶宫的曙光平静而寒冷。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S9-33"
+  },
+  {
+    "id": "GT-20",
+    "name": "黄道卫士—阿路尔",
+    "series": "GT",
+    "type": "战魂",
+    "element": "水",
+    "cost": {
+      "无": 2,
+      "水": 2
+    },
+    "ap": 2,
+    "dp": 5,
+    "traits": [
+      "英灵",
+      "水族"
+    ],
+    "effect": "防守\n触发 此卡进场时，可以破坏场上的一张魔法。",
+    "flavor": "巨蟹宫的星光晦暗而诡异。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S9-35"
+  },
+  {
+    "id": "GT-21",
+    "name": "黄道卫士—里昂",
+    "series": "GT",
+    "type": "战魂",
+    "element": "水",
+    "cost": {
+      "无": 3,
+      "水": 2
+    },
+    "ap": 5,
+    "dp": 4,
+    "traits": [
+      "英灵"
+    ],
+    "effect": "突袭\n触发 此卡进场时，可以破坏场上一张战斗力5以下的战魂。",
+    "flavor": "狮子宫的气势高傲而凌厉。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M5-30"
+  },
+  {
+    "id": "GT-22",
+    "name": "黄道卫士—潘恩",
+    "series": "GT",
+    "type": "战魂",
+    "element": "水",
+    "cost": {
+      "无": 3,
+      "水": 2
+    },
+    "ap": 4,
+    "dp": 4,
+    "traits": [
+      "英灵",
+      "战士"
+    ],
+    "effect": "突袭\n触发 若此卡进场时，我方场上的一张战魂本回合可以进行二次攻击。",
+    "flavor": "魔蝎宫的步伐广阔而豪迈。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M5-29"
+  },
+  {
+    "id": "GT-23",
+    "name": "黄道卫士—罗拉",
+    "series": "GT",
+    "type": "战魂",
+    "element": "水",
+    "cost": {
+      "无": 2,
+      "水": 2
+    },
+    "ap": 1,
+    "dp": 4,
+    "traits": [
+      "英灵",
+      "昆虫",
+      "刺客"
+    ],
+    "effect": "瞬间\n触发 此卡进场时，可以在场上的一张战魂上放置一个+0/-2的指示物。",
+    "flavor": "天蝎宫的剧毒哀伤而无情。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S9-34"
+  },
+  {
+    "id": "GT-33",
+    "name": "沧海守护者—罗拉",
+    "series": "GT",
+    "type": "战魂",
+    "element": "水",
+    "cost": {
+      "水": 3,
+      "无": 2
+    },
+    "ap": 4,
+    "dp": 3,
+    "traits": [
+      "人鱼",
+      "战士"
+    ],
+    "effect": "场上唯一 突袭\n触发 此卡使用进场的场合，检视卡组顶10张牌，从中选择一张特征『人鱼』的战魂，支付其通常法力费用，然后，放置进场。此后将卡组洗牌。\n自动 我方场上所有特征『人鱼』的战魂得到防御力+1。\n触发 此卡被战斗破坏的场合，移出游戏。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "DF-25"
+  },
+  {
+    "id": "GT-34",
+    "name": "水晶龙公主—辰",
+    "series": "GT",
+    "type": "战魂",
+    "element": "水",
+    "cost": {
+      "无": 5,
+      "水": 1
+    },
+    "ap": 2,
+    "dp": 8,
+    "traits": [
+      "龙",
+      "水族"
+    ],
+    "effect": "场上唯一 防守\n规则 3水、从手牌舍弃此卡→一张战魂的起动式效果起动无效，然后，破坏该战魂。",
+    "flavor": "做这种事情，实在是太无礼了！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-12"
+  },
+  {
+    "id": "GT-36",
+    "name": "赤龙武尊",
+    "series": "GT",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "无": 2,
+      "风": 2
+    },
+    "ap": 3,
+    "dp": 3,
+    "traits": [
+      "龙",
+      "武侠"
+    ],
+    "effect": "飞翔\n触发 此卡进场时，可以展示我方手牌中的一张特征『武侠』的战魂，然后，此卡本回合得到+2/+0。\n规则 此卡被卡牌效果展示时，我方场上的一张特征『武侠』的战魂本回合得到特殊能力『飞翔』。",
+    "flavor": "不动如山。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-34"
+  },
+  {
+    "id": "GT-37",
+    "name": "银狼刀圣",
+    "series": "GT",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "无": 2,
+      "风": 2
+    },
+    "ap": 4,
+    "dp": 2,
+    "traits": [
+      "兽",
+      "武侠"
+    ],
+    "effect": "先攻\n触发 此卡进场时，可以展示我方手牌中的一张特征『武侠』的战魂，然后，把场上一张魔法移回卡组底。\n规则 此卡被卡牌效果展示时，我方场上的一张特征『武侠』的战魂本回合得到特殊能力『先攻』。",
+    "flavor": "刀剑无情。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-35"
+  },
+  {
+    "id": "GT-39",
+    "name": "云霄娘娘—青鸾",
+    "series": "GT",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "无": 1,
+      "风": 2
+    },
+    "ap": 2,
+    "dp": 3,
+    "traits": [
+      "鸟",
+      "妖精",
+      "道"
+    ],
+    "effect": "场上唯一 飞翔\n触发 此卡从场上送往墓地时，可以依次序展示我方卡组顶的卡牌，直至展示到名称叙述含有『娘娘』的卡牌为止，从展示的卡牌中选择一张特征『妖精』的卡牌加入手牌。此后将卡组洗牌。",
+    "flavor": "青鸾不独去，更有携手人。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G2-67"
+  },
+  {
+    "id": "GT-41",
+    "name": "碧霄娘娘—花翎鸟",
+    "series": "GT",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "无": 2,
+      "风": 2
+    },
+    "ap": 3,
+    "dp": 3,
+    "traits": [
+      "鸟",
+      "妖精",
+      "道"
+    ],
+    "effect": "场上唯一 瞬间 飞翔\n触发 此卡从场上送往墓地时，可以依次序展示我方卡组顶的卡牌，直至展示到名称叙述含有『娘娘』的卡牌为止，从展示的卡牌中选择二张特征『妖精』的卡牌舍弃，并将卡组洗牌，然后，抽二张牌。",
+    "flavor": "艳丽的花翎会让你眼花缭乱。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G2-68"
+  },
+  {
+    "id": "GT-42",
+    "name": "狼心虎将—魏延",
+    "series": "GT",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "风": 2
+    },
+    "ap": 4,
+    "dp": 0,
+    "traits": [
+      "人类",
+      "武将",
+      "三国"
+    ],
+    "effect": "场上唯一 突袭 瞬间\n触发 [无4]→回合结束时，破坏此卡。\n规则 若我方玩家受到的伤害比对方玩家多，则此卡得到+0/+10，并且免疫自动式效果。",
+    "flavor": "字文长。献“子午谷奇策”，惜脑后有反骨。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "P1-46"
+  },
+  {
+    "id": "GT-45",
+    "name": "掘岩角虫",
+    "series": "GT",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "风": 2
+    },
+    "ap": 2,
+    "dp": 2,
+    "traits": [
+      "昆虫"
+    ],
+    "effect": "触发 [风2]→此卡破坏并送往墓地时，可以舍弃一个卡组顶的四张牌。",
+    "flavor": "好大的隐藏甲壳，天生的掘地者。",
+    "data_status": "verified",
+    "extra": false,
+    "has_image": true
+  },
+  {
+    "id": "GT-48",
+    "name": "风灵护法师—伊娜",
+    "series": "GT",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "无": 1,
+      "风": 1
+    },
+    "ap": 1,
+    "dp": 3,
+    "traits": [
+      "英灵",
+      "魔法师"
+    ],
+    "effect": "瞬间\n起动1 防止一张战魂本回合将受到的所有特殊伤害。",
+    "flavor": "自然是神秘莫测的。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-A12"
+  },
+  {
+    "id": "GT-49",
+    "name": "微风雏龙",
+    "series": "GT",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "风": 2
+    },
+    "ap": 2,
+    "dp": 1,
+    "traits": [
+      "龙"
+    ],
+    "effect": "自动 在我方回合中，我方手牌中所有合计法力费用6以下、特征『龙』的风属性战魂得到[3风2无变幻『微风雏龙』]\n触发 此卡破坏的场合，抽一张牌。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "AS-09"
+  },
+  {
+    "id": "GT-50",
+    "name": "黄炎龙",
+    "series": "GT",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 4,
+      "地": 3
+    },
+    "ap": 7,
+    "dp": 5,
+    "traits": [
+      "龙"
+    ],
+    "effect": "场上唯一 突袭 防守\n规则 [地2][无3]→把此卡从手牌放置进场，然后，把我方场上一张特征『龙』的战魂移回手牌。\n起动5 场上的一张战魂本回合攻击力和防御力互换。",
+    "flavor": "混元之火，变化万千",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M4-104"
+  },
+  {
+    "id": "GT-51",
+    "name": "南蛮王—孟获",
+    "series": "GT",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 2,
+      "地": 1
+    },
+    "ap": 4,
+    "dp": 1,
+    "traits": [
+      "人类",
+      "武将",
+      "三国"
+    ],
+    "effect": "场上唯一 突袭 瞬间\n触发 此卡离场时，可以检视我方卡组顶的七张牌，从中选择最多二张特征『三国』的地属性卡牌，展示并加入手牌，并将卡组洗牌，然后，把此卡移回手牌。",
+    "flavor": "南蛮首领，当地夷、汉皆服。倾巢尽出抗诸葛，七擒七纵归蜀汉。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "P1-53"
+  },
+  {
+    "id": "GT-52",
+    "name": "祝融夫人",
+    "series": "GT",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 1,
+      "地": 1
+    },
+    "ap": 2,
+    "dp": 2,
+    "traits": [
+      "人类",
+      "武将",
+      "三国"
+    ],
+    "effect": "场上唯一 闪现\n自动 灵石：此卡产生的法力同视为风属性。\n规则 我方的『南蛮王-孟获』进场时，若我方法力石数量比对方少，则可以把此卡从战区或墓地放置进我方法力区。",
+    "flavor": "据传为火神祝融氏后裔，孟获之妻。武艺高强，善使飞刀，百发百中。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "P1-54"
+  },
+  {
+    "id": "GT-53",
+    "name": "木鹿大王",
+    "series": "GT",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 1,
+      "地": 2
+    },
+    "ap": 2,
+    "dp": 4,
+    "traits": [
+      "人类",
+      "武将",
+      "三国"
+    ],
+    "effect": "场上唯一 瞬间\n规则 若此卡在场上或墓地中，则我方手牌中所有『驱虫』、『驭兽兵』和『战象』均得到地属性法力费用-2。\n规则 我方的『战象』进场时，可以把此卡从墓地结界于我方场上的一张载具。",
+    "flavor": "深通法术，出则骑象，能呼风唤雨，常有虎豹豺狼、毒蛇恶蝎跟随。手下三万神兵，甚是英勇。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "P1-56"
+  },
+  {
+    "id": "GT-54",
+    "name": "藤甲兵",
+    "series": "GT",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 1,
+      "地": 2
+    },
+    "ap": 3,
+    "dp": 3,
+    "traits": [
+      "人类",
+      "武将",
+      "三国"
+    ],
+    "effect": "突袭 防守 军团（50）\n自动 此卡受到的战斗伤害-2，受到的特殊伤害+2。",
+    "flavor": "蛮兵不类人形，甚是丑恶，俱穿藤甲，善能防箭，刀砍枪刺不入，遇水不沉，所向披靡。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "P1-60"
+  },
+  {
+    "id": "GT-55",
+    "name": "战象",
+    "series": "GT",
+    "type": "载具",
+    "element": "地",
+    "cost": {
+      "无": 5,
+      "地": 2
+    },
+    "ap": 7,
+    "dp": 7,
+    "traits": [
+      "人类",
+      "兽",
+      "三国"
+    ],
+    "effect": "突袭 进击 『三国』载具（1） 军团（10）\n触发 此卡造成战斗伤害时，可以对对方防守区的所有战魂各造成等量的物理伤害。",
+    "flavor": "蛮荒巨兽，勇猛无敌，能破城门、毁营垒、折武器、踏敌军、陷敌阵。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "P1-57"
+  },
+  {
+    "id": "GT-59",
+    "name": "强袭钢钻",
+    "series": "GT",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 4,
+      "地": 2
+    },
+    "ap": 7,
+    "dp": 4,
+    "traits": [
+      "机械"
+    ],
+    "effect": "突袭\n起动1 灵石：[地2][无1]→场上一张特征『机械』的地属性战魂本回合得到+2/+2、对玩家造成的伤害不能被防止、并且免疫法力石的效果。",
+    "flavor": "适用搭载于斯罗所有近战形态的最强格斗战装备。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M7-21"
+  },
+  {
+    "id": "GT-60",
+    "name": "野猪浪客—高屯",
+    "series": "GT",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 4
+    },
+    "ap": 3,
+    "dp": 3,
+    "traits": [
+      "兽",
+      "武侠"
+    ],
+    "effect": "闪现\n触发 此卡进场时，可以展示我方手牌中一张特征『武侠』的战魂，然后，检视我方卡组，从中选择一张特征『秘笈』的魔法，展示并加入我方手牌，此后将卡组洗牌。",
+    "flavor": "疾如风。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-53"
+  },
+  {
+    "id": "GT-62",
+    "name": "持国天王",
+    "series": "GT",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 2,
+      "地": 2
+    },
+    "ap": 4,
+    "dp": 4,
+    "traits": [
+      "神"
+    ],
+    "effect": "场上唯一 瞬间 突袭 魔法抗性（4）\n起动1 把我方手牌中一张特征【『天王』专用】的卡牌放置进我方战区或结界于我方场上的一张战魂，然后，可以破坏场上的所有阵型。",
+    "flavor": "持国天王，护世四天王之一，主守东方，能护持国土。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-54"
+  },
+  {
+    "id": "GT-63",
+    "name": "广目天王",
+    "series": "GT",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 2,
+      "地": 2
+    },
+    "ap": 4,
+    "dp": 4,
+    "traits": [
+      "神"
+    ],
+    "effect": "场上唯一 突袭 进击 魔法抗性（4）\n自动 对方场上的所有战魂得到-1/-1。",
+    "flavor": "广目天王，护世四天王之一，主守西方，能以清净天眼观察护持世界。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-55"
+  },
+  {
+    "id": "GT-64",
+    "name": "增长天王",
+    "series": "GT",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 2,
+      "地": 2
+    },
+    "ap": 4,
+    "dp": 4,
+    "traits": [
+      "神"
+    ],
+    "effect": "场上唯一 先攻 突袭 魔法抗性（4）\n起动1 把我方场上一张特征【『天王』专用】的卡牌移回手牌，然后，我方场上所有特征『神』的卡牌本回合免疫对方合计法力费用5以上的战魂效果。",
+    "flavor": "增长天王，护世四天王之一，主守南方，能令众生增长善根护持佛法。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-56"
+  },
+  {
+    "id": "GT-65",
+    "name": "多闻天王",
+    "series": "GT",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 2,
+      "地": 2
+    },
+    "ap": 4,
+    "dp": 4,
+    "traits": [
+      "神"
+    ],
+    "effect": "场上唯一 瞬间 突袭 魔法抗性（4）\n起动1 把我方场上或我方墓地中一张特征【『天王』专用】的卡牌移回手牌。",
+    "flavor": "多闻天王，护世四天王之一，主守北方，能保护众生的财富。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-57"
+  },
+  {
+    "id": "GT-66",
+    "name": "紫金花狐貂",
+    "series": "GT",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 1,
+      "地": 2
+    },
+    "ap": 2,
+    "dp": 4,
+    "traits": [
+      "神",
+      "兽",
+      "『天王』专用"
+    ],
+    "effect": "场上唯一 瞬间 防守 魔法抗性（4）\n自动 我方回合中，防止我方场上特征『神』的战魂将受到的所有战斗伤害。",
+    "flavor": "广目天王所持法器，古书记载此物又称“蜃”，以“蜃”之音谐“顺。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-58",
+    "arm_ap": 1,
+    "arm_dp": 1
+  },
+  {
+    "id": "GT-67",
+    "name": "混元珍珠伞",
+    "series": "GT",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 1,
+      "地": 2
+    },
+    "ap": 2,
+    "dp": 4,
+    "traits": [
+      "神",
+      "兽",
+      "『天王』专用"
+    ],
+    "effect": "场上唯一 瞬间 防守 魔法抗性（4）\n触发 此卡进场时，可以检视我方卡组顶的八张牌，从中选择一张合计法力费用4以下、名称含有『天王』的战魂放置进我方战区。此后将卡组洗牌。",
+    "flavor": "多闻天王所持法器，以伞之义谐“雨”。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-59",
+    "arm_ap": 1,
+    "arm_dp": 1
+  },
+  {
+    "id": "GT-68",
+    "name": "风火琵琶",
+    "series": "GT",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 1,
+      "地": 2
+    },
+    "ap": 2,
+    "dp": 4,
+    "traits": [
+      "神",
+      "兽",
+      "『天王』专用"
+    ],
+    "effect": "场上唯一 瞬间 防守 魔法抗性（4）\n触发 此卡进场时，可以检视我方卡组顶的八张牌，从中选择一张特征【『天王』专用】的战魂放置进我方战区。此后将卡组洗牌。",
+    "flavor": "持国天王所持法器，以琵琶之义谐“调”。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-60",
+    "arm_ap": 1,
+    "arm_dp": 1
+  },
+  {
+    "id": "GT-69",
+    "name": "赤索游龙",
+    "series": "GT",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 1,
+      "地": 2
+    },
+    "ap": 2,
+    "dp": 4,
+    "traits": [
+      "神",
+      "龙",
+      "『天王』专用"
+    ],
+    "effect": "场上唯一 瞬间 防守 魔法抗性（4）\n自动 对方场上所有攻击力2以下的战魂失去其效果。",
+    "flavor": "广目天王所持法器，若见不诚心者，便以此龙作索捆缚，使其皈依。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-61",
+    "arm_ap": 1,
+    "arm_dp": 1
+  },
+  {
+    "id": "GT-70",
+    "name": "金豹腿王",
+    "series": "GT",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 2,
+      "地": 2
+    },
+    "ap": 3,
+    "dp": 3,
+    "traits": [
+      "兽",
+      "武侠"
+    ],
+    "effect": "瞬间\n起动1 若此卡在战斗中，展示我方手牌中一张特征『武侠』的战魂，然后，破坏对方场上一张合计法力费用4以下的战魂。\n规则 此卡被卡牌效果展示时，防止我方场上一张特征『武侠』的战魂本回合将受到的所有特殊伤害。",
+    "flavor": "拳脚无眼。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-51"
+  },
+  {
+    "id": "GT-71",
+    "name": "山猪长者",
+    "series": "GT",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 2,
+      "地": 2
+    },
+    "ap": 2,
+    "dp": 4,
+    "traits": [
+      "兽",
+      "武侠"
+    ],
+    "effect": "防守\n触发 此卡进场时，可以展示我方手牌中的一张特征『武侠』的战魂，然后，把场上的一张战魂移动战区。\n规则 此卡被卡牌效果展示时，我方场上一张特征『武侠』的战魂本回合免疫对方魔法效果。",
+    "flavor": "独自流浪的浪人，对各种招式都非常了解。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-52"
+  },
+  {
+    "id": "GT-81",
+    "name": "时间魔法师",
+    "series": "GT",
+    "type": "战魂",
+    "element": "光",
+    "cost": {
+      "光": 2,
+      "无": 1
+    },
+    "ap": 2,
+    "dp": 2,
+    "traits": [
+      "精灵",
+      "魔法师"
+    ],
+    "effect": "触发 此卡破坏时，可以把本回合送往我方墓地的一张魔法移回手牌。",
+    "flavor": "时挥之人掌握之时。",
+    "data_status": "verified",
+    "extra": false,
+    "has_image": true
+  },
+  {
+    "id": "GT-82",
+    "name": "亡灵镇压师—杰宇",
+    "series": "GT",
+    "type": "战魂",
+    "element": "光",
+    "cost": {
+      "无": 1,
+      "光": 2
+    },
+    "ap": 0,
+    "dp": 3,
+    "traits": [
+      "人类",
+      "圣灵",
+      "魔法师"
+    ],
+    "effect": "瞬间\n自动 我方场上所有特征『圣灵』的卡牌得到+1/+1。\n自动 墓地中的所有卡牌不能被对方魔法效果移动。",
+    "flavor": "无论是墓地还是虚无，都是亡灵安息的世界。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S8-102"
+  },
+  {
+    "id": "GT-83",
+    "name": "吸血鬼猎人—白玫瑰",
+    "series": "GT",
+    "type": "战魂",
+    "element": "光",
+    "cost": {
+      "无": 3,
+      "光": 2
+    },
+    "ap": 4,
+    "dp": 4,
+    "traits": [
+      "人类",
+      "圣灵",
+      "骑兵"
+    ],
+    "effect": "场上唯一 突袭\n规则 [光2][无1]→我方特征『圣灵』的卡牌破坏时，可以把此卡从手牌放置进场，然后，把墓地中的一张卡牌放置进我方法力区。\n触发 此卡离场时，把手牌一张合计法力费用6以下、特征『圣灵』的卡牌放置进我方战区。",
+    "flavor": "但愿我的银剑能慰藉你的饥渴！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-50"
+  },
+  {
+    "id": "GT-89",
+    "name": "工程机兵—稳固",
+    "series": "GT",
+    "type": "战魂",
+    "element": "光",
+    "cost": {
+      "光": 2,
+      "无": 1
+    },
+    "ap": 1,
+    "dp": 3,
+    "traits": [
+      "机械",
+      "工程"
+    ],
+    "effect": "防守\n触发 [光2]→此卡破坏并送往墓地时，可以舍弃卡组顶二张牌，然后，把此卡从墓地放置进场。同一效果一回合只能使用一次。",
+    "flavor": "我是做收尾的！",
+    "data_status": "verified",
+    "extra": false,
+    "has_image": true
+  },
+  {
+    "id": "GT-96",
+    "name": "鲜血女王—血蔷薇",
+    "series": "GT",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "无": 4,
+      "暗": 2
+    },
+    "ap": 5,
+    "dp": 5,
+    "traits": [
+      "吸血鬼",
+      "血源",
+      "王"
+    ],
+    "effect": "场上唯一 闪现 [暗2][无2]变幻『鲜血女王』\n起动1 对方场上的一张战魂本回合免疫其控制者的卡牌效果。\n自动 对方场上所有放置了血红指示物的战魂失去其效果和战斗修正。",
+    "flavor": "我可不像妹妹那样博爱！你的一切都只能属于我！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-71"
+  },
+  {
+    "id": "GT-97",
+    "name": "鲜血女王—殇百合",
+    "series": "GT",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "无": 4,
+      "暗": 2
+    },
+    "ap": 5,
+    "dp": 5,
+    "traits": [
+      "吸血鬼",
+      "血源",
+      "王"
+    ],
+    "effect": "场上唯一 瞬间 [暗2][无2]变幻『鲜血女王』\n触发 此卡进场时，把我方墓地中一张合计法力费用5以下、特征『灰瞳』的战魂放置进我方战区。\n起动1 把和此卡发生战斗并放置了血红指示物的战魂移动到我方战区。",
+    "flavor": "感受饥渴吧！宝贝，你无法抗拒我的意志！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-72"
+  },
+  {
+    "id": "GT-99",
+    "name": "黑棘术士",
+    "series": "GT",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "无": 3,
+      "暗": 2
+    },
+    "ap": 4,
+    "dp": 4,
+    "traits": [
+      "吸血鬼",
+      "灰瞳",
+      "魔法师"
+    ],
+    "effect": "瞬间 防守\n触发 此卡进场时，可以在场上的一张战魂上放置一个血红指示物。\n起动3 我方场上一张特征『吸血鬼』的战魂本回合得到-1/+1。",
+    "flavor": "我们需要学会仁慈，以免共侍女王时显得尴尬。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "M6-74"
+  },
+  {
+    "id": "S4-01",
+    "name": "天马骑士三姐妹―艾娜丝",
+    "series": "S4",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "无": 2,
+      "风": 2
+    },
+    "ap": 3,
+    "dp": 2,
+    "traits": [
+      "人类",
+      "飞马"
+    ],
+    "effect": "突袭\n自动 我方场上所有特征『飞马』的战魂，得到+1/+1。",
+    "flavor": "贝卡萨斯的大女儿，作为姐姐的她拥有强大的统率力。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-A06"
+  },
+  {
+    "id": "S4-02",
+    "name": "天马骑士三姐妹―卡莉丝",
+    "series": "S4",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "无": 2,
+      "风": 2
+    },
+    "ap": 3,
+    "dp": 3,
+    "traits": [
+      "人类",
+      "飞马"
+    ],
+    "effect": "防守\n触发 此卡进场时，若场上存在其他特征『飞马』的战魂，则可以检视我方卡组，从中选择一张特征『飞马』的战魂，展示并加入手牌。此后将卡组洗牌。",
+    "flavor": "贝卡萨斯的二女儿，自小便懂得和飞马沟通的。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-A07"
+  },
+  {
+    "id": "S4-03",
+    "name": "天马骑士三姐妹―普露丝",
+    "series": "S4",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "风": 2
+    },
+    "ap": 2,
+    "dp": 1,
+    "traits": [
+      "人类",
+      "飞马"
+    ],
+    "effect": "瞬间\n自动 我方场上所有战魂受到的特殊伤害均-1。\n自动 我方场上每有一张战魂，此卡便得到+0/+1。",
+    "flavor": "贝卡萨斯的第三个女儿，活泼可爱深得整个天马家族的喜爱。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-A08"
+  },
+  {
+    "id": "S4-04",
+    "name": "飞马公爵―索菲利娅",
+    "series": "S4",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "无": 3,
+      "风": 2
+    },
+    "ap": 4,
+    "dp": 4,
+    "traits": [
+      "人类",
+      "飞马"
+    ],
+    "effect": "突袭 瞬间\n规则 舍弃我方卡组顶的一张牌，并把此卡从手牌或墓地移回卡组底，然后，我方场上一张特征『飞马』的战魂本回合免疫对方卡牌效果。",
+    "flavor": "贝卡萨斯勇武的妻子，在丈夫战死后肩负着重建天马之都的重任。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-A05"
+  },
+  {
+    "id": "S4-10",
+    "name": "黄金统领―达修斯一世",
+    "series": "S4",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "无": 3,
+      "风": 2
+    },
+    "ap": 4,
+    "dp": 4,
+    "traits": [
+      "英灵",
+      "飞马",
+      "骑兵"
+    ],
+    "effect": "场上唯一 瞬间 突袭 飞翔\n触发 [风2]→此卡进场时，把我方卡组底的一张牌加入手牌。",
+    "flavor": "传说中的黄金统领，天马家族的初代家主。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-A10"
+  },
+  {
+    "id": "S4-11",
+    "name": "天空新星―卡拉尼娜",
+    "series": "S4",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "无": 2,
+      "风": 1
+    },
+    "ap": 3,
+    "dp": 2,
+    "traits": [
+      "人类",
+      "飞马"
+    ],
+    "effect": "飞翔\n规则 [风2][无1]→对方玩家受到伤害时，可以把此卡从手牌放置进我方战区。",
+    "flavor": "索菲利娅的妹妹，天马骑士团的耀眼新星。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-A09"
+  },
+  {
+    "id": "S4-12",
+    "name": "烈风螳螂",
+    "series": "S4",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "风": 1,
+      "无": 1
+    },
+    "ap": 1,
+    "dp": 2,
+    "traits": [
+      "昆虫"
+    ],
+    "effect": "触发 此卡进场时，可以对一张战魂造成2点物理伤害。",
+    "flavor": "生性暴烈的巨型螳螂，众多昆虫的天敌。",
+    "data_status": "verified",
+    "extra": false,
+    "has_image": true
+  },
+  {
+    "id": "S4-15",
+    "name": "烈焰蝴蝶",
+    "series": "S4",
+    "type": "战魂",
+    "element": "火",
+    "cost": {
+      "火": 2
+    },
+    "ap": 1,
+    "dp": 2,
+    "traits": [
+      "昆虫",
+      "元素"
+    ],
+    "effect": "闪现\n触发 此卡进场时，可以破坏场上一张合计法力费用3以下的魔法，然后，抽一张牌。",
+    "flavor": "由火元素演变而成的昆虫，以魔法能量为食。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "SP-49"
+  },
+  {
+    "id": "S4-30",
+    "name": "燃烧林地",
+    "series": "S4",
+    "type": "持续魔法",
+    "element": "无",
+    "cost": {
+      "火": 1,
+      "无": 1
+    },
+    "ap": null,
+    "dp": null,
+    "traits": [],
+    "effect": "持续\n触发 对方战魂攻击时，对对方玩家或对方场上的一张战魂造成1点火焰伤害。",
+    "flavor": "山火燎原，燃烧林地。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "SP-56"
+  },
+  {
+    "id": "S5-01",
+    "name": "女武神―布伦希尔德",
+    "series": "S5",
+    "type": "战魂",
+    "element": "光",
+    "cost": {
+      "无": 3,
+      "光": 2
+    },
+    "ap": 4,
+    "dp": 4,
+    "traits": [
+      "瓦尔基莉",
+      "战士",
+      "王"
+    ],
+    "effect": "场上唯一 防守 [光1][无2]变幻『布伦希尔德』 [光2][无2]变幻『女武神』\n起动1 舍弃我方手牌中的一张魔法，然后，把墓地中的一张特征『英灵』的战魂放置进我方战区。",
+    "flavor": "即使神不会怜悯你，我也会怜悯你。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-D04"
+  },
+  {
+    "id": "S5-02",
+    "name": "女武神―希格德莉法",
+    "series": "S5",
+    "type": "战魂",
+    "element": "光",
+    "cost": {
+      "无": 3,
+      "光": 2
+    },
+    "ap": 4,
+    "dp": 4,
+    "traits": [
+      "瓦尔基莉",
+      "战士",
+      "王"
+    ],
+    "effect": "场上唯一 防守 [光1][无2]变幻『布伦希尔德』 [光2][无2]变幻『女武神』\n起动1 舍弃我方手牌中的一张特征『英灵』的战魂，然后，把墓地中的一张魔法移回手牌。",
+    "flavor": "英灵的职责是为神而战，为神而牺牲。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-D05"
+  },
+  {
+    "id": "S5-03",
+    "name": "布伦希尔德",
+    "series": "S5",
+    "type": "战魂",
+    "element": "光",
+    "cost": {
+      "光": 1,
+      "无": 2
+    },
+    "ap": 1,
+    "dp": 4,
+    "traits": [
+      "英灵",
+      "王"
+    ],
+    "effect": "闪现 1光1无变幻『女武神』（规则）：此卡离开墓地时，抽一张牌。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-D10"
+  },
+  {
+    "id": "S5-04",
+    "name": "诗嘉古尔",
+    "series": "S5",
+    "type": "战魂",
+    "element": "光",
+    "cost": {
+      "光": 2,
+      "无": 2
+    },
+    "ap": 2,
+    "dp": 3,
+    "traits": [
+      "英灵"
+    ],
+    "effect": "规则 此卡名称视为含有『女武神』（触发）：此卡进场时，检视我方卡组顶的二张牌，从中选择一张特征『瓦尔基莉』或『英灵』的战魂，展示并加入手牌，其余的卡牌按任意顺序放回卡组底。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-D09"
+  },
+  {
+    "id": "S6-01",
+    "name": "迪亚比露",
+    "series": "S6",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "暗": 2,
+      "无": 1
+    },
+    "ap": 1,
+    "dp": 4,
+    "traits": [
+      "人类",
+      "恶魔"
+    ],
+    "effect": "场上唯一 暗1无1变幻「迪亚比露」\n起动1 把我方手牌中一张合计法力费用X的卡牌移出游戏，然后，检视我方卡组顶的X张牌，从中选择一张名称含有「迪亚比露」或「迪亚波罗」的战魂，展示并加入手牌，此后将卡组洗牌。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S12-C02"
+  },
+  {
+    "id": "S6-02",
+    "name": "迪亚比露(封印解除17%)",
+    "series": "S6",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "暗": 2,
+      "无": 2
+    },
+    "ap": 3,
+    "dp": 3,
+    "traits": [
+      "恶魔",
+      "魔使"
+    ],
+    "effect": "场上唯一 变幻『迪亚比露』\n触发 此卡进场的场合，治疗我方玩家一点伤害，然后对对方一张战魂造成一点黑暗伤害。\n规则 1暗→手牌中的此卡被移出游戏的场合，抽二张牌。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "FH-72"
+  },
+  {
+    "id": "S6-03",
+    "name": "迪亚比露(封印解除23%)",
+    "series": "S6",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "暗": 2,
+      "无": 3
+    },
+    "ap": 4,
+    "dp": 4,
+    "traits": [
+      "恶魔",
+      "魔使"
+    ],
+    "effect": "场上唯一 瞬间 变幻『迪亚比露』\nKS-63(稀有度：R)——\n迪亚比露(封印解除23%)\n——支付费用:2暗3无\n规则 此卡被移出游戏时,抽一张牌。\n起动1 对所有玩家和此卡以外的所有战魂各造成1点黑暗伤害。\n攻击力:4 防御力:4\n特征:恶魔_魔使(法力色:暗)",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "KS-63"
+  },
+  {
+    "id": "S6-04",
+    "name": "迪亚比露(封印解除40%)",
+    "series": "S6",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "暗": 3,
+      "无": 3
+    },
+    "ap": 4,
+    "dp": 5,
+    "traits": [
+      "恶魔",
+      "魔使"
+    ],
+    "effect": "场上唯一 突袭 3暗2无变化『迪亚比露』\n触发 此卡进场的场合，场上所有特征『魔使』以外的战魂本回合得到攻击力-1和防御力-1。然后，对我方玩家造成2点黑暗伤害。\n规则 此卡的变幻效果不受『一回合只能使用一次』的限制。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "DF-65"
+  },
+  {
+    "id": "S6-08",
+    "name": "破坏魔神―迪亚波罗",
+    "series": "S6",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "暗": 6,
+      "无": 6
+    },
+    "ap": 13,
+    "dp": 13,
+    "traits": [
+      "恶魔"
+    ],
+    "effect": "场上唯一 突袭 暗4无3变幻「迪亚比露」\n触发 暗4无3→此卡攻击时，把场上三张卡牌移出游戏。\n自动 此卡免疫魔法的效果。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S12-C09"
+  },
+  {
+    "id": "S6-29",
+    "name": "异界支援",
+    "series": "S6",
+    "type": "魔法",
+    "element": "水",
+    "cost": {
+      "水": 2,
+      "无": 2
+    },
+    "ap": null,
+    "dp": null,
+    "traits": [],
+    "effect": "瞬间\n把一张被移出游戏的卡牌移回卡组底，然后，治疗我方玩家5点伤害。",
+    "flavor": "欢迎回来。",
+    "data_status": "verified",
+    "extra": false,
+    "has_image": true
+  },
+  {
+    "id": "S7-01",
+    "name": "天启・制裁",
+    "series": "S7",
+    "type": "战魂",
+    "element": "光",
+    "cost": {
+      "无": 2,
+      "光": 2
+    },
+    "ap": 4,
+    "dp": 3,
+    "traits": [
+      "机械",
+      "圣骸",
+      "反抗军",
+      "天启"
+    ],
+    "effect": "场上唯一 闪现 瞬间 突袭 防守\n自动 此卡免疫对方的战魂效果。",
+    "flavor": "出拳！还要更快！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-39"
+  },
+  {
+    "id": "S7-02",
+    "name": "萨卡（天启降临）",
+    "series": "S7",
+    "type": "战魂",
+    "element": "光",
+    "cost": {
+      "无": 2,
+      "光": 2
+    },
+    "ap": 4,
+    "dp": 4,
+    "traits": [
+      "人类",
+      "机械",
+      "反抗军"
+    ],
+    "effect": "场上唯一 瞬间 突袭 先攻\n触发 此卡进场时，检视我方卡组顶六张牌，从中选择最多二张特征『天启』的战魂，展示并加入手牌，此后将卡组洗牌。\n自动 我方场上所有特征『天启』的战魂得到+2/+2。",
+    "flavor": "我们一个都不能牺牲！！！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-40"
+  },
+  {
+    "id": "S7-03",
+    "name": "天启・审判",
+    "series": "S7",
+    "type": "战魂",
+    "element": "光",
+    "cost": {
+      "无": 2,
+      "光": 2
+    },
+    "ap": 3,
+    "dp": 4,
+    "traits": [
+      "机械",
+      "圣骸",
+      "反抗军",
+      "天启"
+    ],
+    "effect": "场上唯一 闪现 瞬间 突袭 防守\n自动 此卡免疫对方的战魂效果。",
+    "flavor": "防守还要更强！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-41"
+  },
+  {
+    "id": "S7-04",
+    "name": "羔羊―凯文",
+    "series": "S7",
+    "type": "战魂",
+    "element": "光",
+    "cost": {
+      "无": 2,
+      "光": 2
+    },
+    "ap": 1,
+    "dp": 5,
+    "traits": [
+      "人类",
+      "反抗军"
+    ],
+    "effect": "场上唯一 瞬间 防守\n起动1 把此卡移到法力区，然后，把我方法力区中一张本来特征『圣骸』的卡牌移到战区。",
+    "flavor": "丝丝美要听话哦，偏食就长不高了。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-45"
+  },
+  {
+    "id": "S7-11",
+    "name": "诺亚的鸽子",
+    "series": "S7",
+    "type": "战魂",
+    "element": "光",
+    "cost": {
+      "无": 1,
+      "光": 1
+    },
+    "ap": 1,
+    "dp": 2,
+    "traits": [
+      "鸟"
+    ],
+    "effect": "触发 此卡离场时，抽一张牌。",
+    "flavor": "为了完成使命，我天生嘲讽面···诺亚！我来了！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-D12"
+  },
+  {
+    "id": "S7-111",
+    "name": "血唇魅影—瑰",
+    "series": "S7",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "无": 2,
+      "暗": 2
+    },
+    "ap": 3,
+    "dp": 4,
+    "traits": [
+      "吸血鬼",
+      "血源",
+      "歌手"
+    ],
+    "effect": "场上唯一 瞬间 飞翔\n触发 此卡进场时，可以把我方墓地中一张合计法力费用4以下的魔法移回手牌。",
+    "flavor": "可怖的新人王，血溅登场。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-67"
+  },
+  {
+    "id": "S7-112",
+    "name": "卢梭尔",
+    "series": "S7",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "无": 1,
+      "暗": 2
+    },
+    "ap": 3,
+    "dp": 3,
+    "traits": [
+      "狼人",
+      "银鬃"
+    ],
+    "effect": "场上唯一 瞬间 魔法抗性（3）\n起动1 把此卡移回手牌。",
+    "flavor": "我···我一定行！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-64"
+  },
+  {
+    "id": "S7-113",
+    "name": "尼采特",
+    "series": "S7",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "无": 2,
+      "暗": 2
+    },
+    "ap": 4,
+    "dp": 4,
+    "traits": [
+      "狼人",
+      "银鬃"
+    ],
+    "effect": "场上唯一 突袭 防守 魔法抗性（3）\n起动1 此卡本回合得到-2/+2。",
+    "flavor": "一分钟解决你们！足够了！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-65"
+  },
+  {
+    "id": "S7-117",
+    "name": "魔灵战将",
+    "series": "S7",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "暗": 2,
+      "无": 2
+    },
+    "ap": 4,
+    "dp": 4,
+    "traits": [
+      "幽冥",
+      "铠战士"
+    ],
+    "effect": "突袭\n触发 此卡进场时，可以把墓地中的一张卡牌移出游戏。",
+    "flavor": "被我吞噬是你的荣幸！",
+    "data_status": "verified",
+    "extra": false,
+    "has_image": true
+  },
+  {
+    "id": "S7-122",
+    "name": "宝箱怪",
+    "series": "S7",
+    "type": "战魂",
+    "element": "暗",
+    "cost": {
+      "暗": 1,
+      "无": 1
+    },
+    "ap": 0,
+    "dp": 3,
+    "traits": [
+      "恶魔"
+    ],
+    "effect": "触发 此卡从场上送往墓地时，把我方卡组底的一张牌加入手牌。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S11-C10"
+  },
+  {
+    "id": "S7-123",
+    "name": "烈爪凭依",
+    "series": "S7",
+    "type": "魔法",
+    "element": "暗",
+    "cost": {
+      "无": 2,
+      "暗": 1
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [
+      "结界",
+      "灵魂"
+    ],
+    "effect": "瞬间 持续 先攻\n结界于我方场上一张特征『银鬃』的战魂。\n自动 此卡结界的战魂得到+2/+0。",
+    "flavor": "释放我，赐你割裂空间。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-73"
+  },
+  {
+    "id": "S7-124",
+    "name": "蛮牙凭依",
+    "series": "S7",
+    "type": "魔法",
+    "element": "暗",
+    "cost": {
+      "无": 2,
+      "暗": 1
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [
+      "结界",
+      "灵魂"
+    ],
+    "effect": "瞬间 持续\n结界于我方场上一张特征『银鬃』的战魂。\n自动 此卡结界的战魂得到+0/+2和特殊能力『再生（2）』。",
+    "flavor": "释放我，赐你撕碎钢铁。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-72"
+  },
+  {
+    "id": "S7-23",
+    "name": "柏骥",
+    "series": "S7",
+    "type": "战魂",
+    "element": "火",
+    "cost": {
+      "无": 2,
+      "火": 2
+    },
+    "ap": 4,
+    "dp": 4,
+    "traits": [
+      "龙人",
+      "豪杰"
+    ],
+    "effect": "场上唯一 瞬间 先攻 突袭 [火1][无2]变幻『柏骥』\n自动 此卡不能被魔法的效果移动。\n触发 此卡进场时，可以把我方墓地中一张特征『玄兵』的卡牌移回手牌，然后，抽一张牌。",
+    "flavor": "命若天定谁人怜？竹简随身映界行。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-01"
+  },
+  {
+    "id": "S7-24",
+    "name": "柏骥（战龙变）",
+    "series": "S7",
+    "type": "战魂",
+    "element": "火",
+    "cost": {
+      "火": 2,
+      "无": 3
+    },
+    "ap": 5,
+    "dp": 5,
+    "traits": [
+      "龙人",
+      "豪杰"
+    ],
+    "effect": "场上唯一 突袭 先攻 [火1][无2]变幻『柏骥』\n自动 此卡不能被魔法的效果移动。\n触发 此卡破坏战魂时，可以对一位玩家造成5点火焰伤害。",
+    "flavor": "神轰一变空遗恨，家伙未拔身已伤！",
+    "data_status": "verified",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-02"
+  },
+  {
+    "id": "S7-25",
+    "name": "墨灵",
+    "series": "S7",
+    "type": "战魂",
+    "element": "火",
+    "cost": {
+      "火": 1
+    },
+    "ap": 0,
+    "dp": 2,
+    "traits": [
+      "精灵"
+    ],
+    "effect": "场上唯一 瞬间\n规则 此卡从场上或手牌送往墓地时，可以检视我方卡组，从中选择一张名称叙述含有『柏骥』的战魂，展示并加入手牌，此后将卡组洗牌。",
+    "flavor": "栖身书海枕名篇，烟拂云梢淡墨痕。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-06"
+  },
+  {
+    "id": "S7-32",
+    "name": "斗龙校尉",
+    "series": "S7",
+    "type": "战魂",
+    "element": "火",
+    "cost": {
+      "无": 2,
+      "火": 1
+    },
+    "ap": 2,
+    "dp": 3,
+    "traits": [
+      "龙人",
+      "豪杰"
+    ],
+    "effect": "瞬间 突袭 [火2][无1]变幻『斗龙』\n触发 此卡进场时，可以对场上的一张战魂造成2点火焰伤害。",
+    "flavor": "此身曾惹千年货，身怀绝技潜水眠。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S8-11"
+  },
+  {
+    "id": "S7-33",
+    "name": "萤火虫",
+    "series": "S7",
+    "type": "战魂",
+    "element": "火",
+    "cost": {
+      "火": 1
+    },
+    "ap": 1,
+    "dp": 1,
+    "traits": [
+      "昆虫"
+    ],
+    "effect": "瞬间\n触发 若此卡使用进场，于回合结束时抽一张牌。",
+    "flavor": "十四期福利真多······",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-07"
+  },
+  {
+    "id": "S7-39",
+    "name": "火种",
+    "series": "S7",
+    "type": "魔法",
+    "element": "火",
+    "cost": {
+      "火": 1,
+      "无": 1
+    },
+    "ap": null,
+    "dp": null,
+    "traits": [],
+    "effect": "瞬间对场上的一张战魂或者对方玩家造成1点火焰伤害，抽一张牌。",
+    "flavor": "",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-10"
+  },
+  {
+    "id": "S7-41",
+    "name": "斗龙巨剑",
+    "series": "S7",
+    "type": "持续魔法",
+    "element": "火",
+    "cost": {
+      "火": 2,
+      "无": 2
+    },
+    "ap": null,
+    "dp": null,
+    "traits": [
+      "结界",
+      "玄兵"
+    ],
+    "effect": "场上唯一 持续 突袭\n结界于我方场上一张特征「豪杰」或「龙人」的战魂。\n自动 此组群得到+3/+0。\n触发 [火2]→此卡被移出游戏时，可以把此卡移回手牌。",
+    "flavor": "巨剑如山，威名远播。",
+    "data_status": "verified",
+    "extra": false,
+    "has_image": true
+  },
+  {
+    "id": "S7-43",
+    "name": "命运的相会",
+    "series": "S7",
+    "type": "魔法",
+    "element": "火",
+    "cost": {
+      "无": 1,
+      "火": 1
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "瞬间\n把我方手牌一张合计法力费用4以下的战魂放置进场，然后，于回合结束时，把该战魂移出游戏。",
+    "flavor": "沿着命运的纺线在此相见。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-08"
+  },
+  {
+    "id": "S7-44",
+    "name": "絮飞",
+    "series": "S7",
+    "type": "战魂",
+    "element": "水",
+    "cost": {
+      "无": 1,
+      "水": 2
+    },
+    "ap": 2,
+    "dp": 4,
+    "traits": [
+      "龙人",
+      "豪杰"
+    ],
+    "effect": "场上唯一 瞬间\n触发 若此卡进场，防止我方玩家本回合将受到的所有伤害。",
+    "flavor": "轰巴！查查！你俩趁我不在又惹祸啦？",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-11"
+  },
+  {
+    "id": "S7-45",
+    "name": "天才领航员―杰克",
+    "series": "S7",
+    "type": "战魂",
+    "element": "水",
+    "cost": {
+      "无": 1,
+      "水": 1
+    },
+    "ap": 1,
+    "dp": 2,
+    "traits": [
+      "海底人",
+      "水族"
+    ],
+    "effect": "先攻\n触发 此组群对玩家造成战斗伤害时，抽一张牌。",
+    "flavor": "杰克对这片海洋的认知比多诺对海底人全部知识的理解还要深。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-13"
+  },
+  {
+    "id": "S7-47",
+    "name": "钢心司令―戈娜",
+    "series": "S7",
+    "type": "战魂",
+    "element": "水",
+    "cost": {
+      "无": 3,
+      "水": 2
+    },
+    "ap": 3,
+    "dp": 4,
+    "traits": [
+      "海底人",
+      "战士"
+    ],
+    "effect": "场上唯一 瞬间 突袭 防守\n规则 此组群得到+1/+1。\n触发 此组群对玩家造成战斗伤害时，可以破坏场上的一张魔法。",
+    "flavor": "蓝斯，歌声并不能赢得战争的胜利。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-14"
+  },
+  {
+    "id": "S7-48",
+    "name": "S3000―必沉号",
+    "series": "S7",
+    "type": "载具",
+    "element": "水",
+    "cost": {
+      "无": 1,
+      "水": 1
+    },
+    "ap": 1,
+    "dp": 4,
+    "traits": [
+      "海底人",
+      "机械"
+    ],
+    "effect": "『海底人』载具（2） 瞬间 闪现\n触发 此卡破坏时，治疗我方玩家3点伤害。",
+    "flavor": "我们的船不是上浮的。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-15"
+  },
+  {
+    "id": "S7-55",
+    "name": "激流术·瀑白龙",
+    "series": "S7",
+    "type": "魔法",
+    "element": "水",
+    "cost": {
+      "水": 1,
+      "无": 2
+    },
+    "ap": null,
+    "dp": null,
+    "traits": [
+      "玄术"
+    ],
+    "effect": "瞬间\n把一个白龙指示物（战魂、水属性、攻4防4、特征：龙）放置进场。",
+    "flavor": "激瀑白龙卧。",
+    "data_status": "verified",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-17"
+  },
+  {
+    "id": "S7-56",
+    "name": "激流术・止水镜",
+    "series": "S7",
+    "type": "魔法",
+    "element": "水",
+    "cost": {
+      "无": 2,
+      "水": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [
+      "玄术"
+    ],
+    "effect": "瞬间\n场上一张战魂本回合将受到的下一次伤害由其控制者承受。",
+    "flavor": "云消风止水镜净。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-16"
+  },
+  {
+    "id": "S7-58",
+    "name": "寒冰箭",
+    "series": "S7",
+    "type": "魔法",
+    "element": "水",
+    "cost": {
+      "无": 2,
+      "水": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [
+      "结界"
+    ],
+    "effect": "瞬间 回合唯一\n对对方玩家或一张战魂造成2点冰霜伤害。\n规则 [水2]→此卡被移出游戏时，可以把此卡移回手牌。",
+    "flavor": "寒冷直透心底。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S8-45"
+  },
+  {
+    "id": "S7-66",
+    "name": "雨艺",
+    "series": "S7",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "无": 1,
+      "风": 2
+    },
+    "ap": 2,
+    "dp": 4,
+    "traits": [
+      "天行者",
+      "流云"
+    ],
+    "effect": "场上唯一 瞬间 闪现 飞翔\n触发 此卡进场时，可以把我方场上的一张战魂移动战区。",
+    "flavor": "移动什么的最讨厌了！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-20"
+  },
+  {
+    "id": "S7-67",
+    "name": "长空护卫―紫风",
+    "series": "S7",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "无": 2,
+      "风": 2
+    },
+    "ap": 3,
+    "dp": 4,
+    "traits": [
+      "天行者",
+      "流云",
+      "战士"
+    ],
+    "effect": "场上唯一 瞬间 飞翔\n规则 从手牌舍弃此卡，然后，防止我方场上一张特征『天行者』的战魂本回合将受到的所有伤害。",
+    "flavor": "为什么总有人说我赖皮呢？",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-22"
+  },
+  {
+    "id": "S7-68",
+    "name": "独臂勇者―且风",
+    "series": "S7",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "无": 3,
+      "风": 2
+    },
+    "ap": 5,
+    "dp": 4,
+    "traits": [
+      "天行者",
+      "流云",
+      "英灵",
+      "战士"
+    ],
+    "effect": "场上唯一 飞翔\n触发 此卡进场时，可以把场上的一张战魂移回手牌。",
+    "flavor": "想入侵，从我的尸体上过去！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-21"
+  },
+  {
+    "id": "S7-69",
+    "name": "暴雨力士―特木尔",
+    "series": "S7",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "无": 2,
+      "风": 2
+    },
+    "ap": 3,
+    "dp": 4,
+    "traits": [
+      "天行者",
+      "飘雨",
+      "战士"
+    ],
+    "effect": "场上唯一 突袭 防守\n触发 若此卡移动战区，此卡本回合得到+3/+0。",
+    "flavor": "在我面前你连被瞧一眼的价值都没有！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "S9-55"
+  },
+  {
+    "id": "S7-71",
+    "name": "菱光彩蝶―小宇",
+    "series": "S7",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "无": 2,
+      "风": 2
+    },
+    "ap": 3,
+    "dp": 3,
+    "traits": [
+      "虫人",
+      "羽系",
+      "琉璃"
+    ],
+    "effect": "场上唯一 瞬间 飞翔\n规则 [风2]→从手牌舍弃此卡，然后，我方场上一张战魂本回合得到特殊能力『魔法抗性（3）』，并且造成的伤害不能被防止。",
+    "flavor": "愿以彩翼为祭，祈愿天佑吾皇。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-23"
+  },
+  {
+    "id": "S7-77",
+    "name": "小妖精",
+    "series": "S7",
+    "type": "战魂",
+    "element": "风",
+    "cost": {
+      "风": 1
+    },
+    "ap": 1,
+    "dp": 1,
+    "traits": [
+      "妖精"
+    ],
+    "effect": "触发 此卡从场上送往墓地时，抽一张牌。",
+    "flavor": "要珍惜临别的幸运馈赠。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-24"
+  },
+  {
+    "id": "S7-86",
+    "name": "信风",
+    "series": "S7",
+    "type": "魔法",
+    "element": "风",
+    "cost": {
+      "无": 1,
+      "风": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [],
+    "effect": "瞬间\n抽二张牌，然后，选择一张手牌舍弃。",
+    "flavor": "冲上云端吧！飞行鸡中队！",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-25"
+  },
+  {
+    "id": "S7-89",
+    "name": "铃兰圣女",
+    "series": "S7",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 2,
+      "地": 1
+    },
+    "ap": 1,
+    "dp": 4,
+    "traits": [
+      "木灵",
+      "植物",
+      "魔法师",
+      "歌手"
+    ],
+    "effect": "场上唯一 瞬间\n触发 此卡使用进场时，可以把我方墓地中一张合计法力费用3以下的战魂移回手牌。",
+    "flavor": "夜风中的清香将逝去的战士唤醒。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-31"
+  },
+  {
+    "id": "S7-90",
+    "name": "木棉勇者",
+    "series": "S7",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 1,
+      "地": 2
+    },
+    "ap": 1,
+    "dp": 3,
+    "traits": [
+      "木灵",
+      "植物",
+      "战士"
+    ],
+    "effect": "场上唯一 闪现 防守\n触发 若此卡发生战斗，此卡本回合得到+2/+2。",
+    "flavor": "血红的甲胄，纯白的心灵。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-32"
+  },
+  {
+    "id": "S7-91",
+    "name": "红叶刺客",
+    "series": "S7",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 2,
+      "地": 2
+    },
+    "ap": 3,
+    "dp": 6,
+    "traits": [
+      "木灵",
+      "植物",
+      "刺客"
+    ],
+    "effect": "瞬间 再生（5）\n触发 此卡被具有特殊能力『突袭』的战魂攻击时，对我方玩家造成3点物理伤害。",
+    "flavor": "红叶飘散尽，秋风连复来。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-33"
+  },
+  {
+    "id": "S7-92",
+    "name": "螳刃—猎戈利",
+    "series": "S7",
+    "type": "战魂",
+    "element": "地",
+    "cost": {
+      "无": 2,
+      "地": 2
+    },
+    "ap": 4,
+    "dp": 3,
+    "traits": [
+      "虫人",
+      "甲系",
+      "沙怒",
+      "战士"
+    ],
+    "effect": "场上唯一 突袭 先攻\n自动 此卡在我方回合可以进行二次攻击。\n自动 防止此卡将受到的所有特殊伤害。",
+    "flavor": "我，猎戈利······",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G1-30"
+  }
+]

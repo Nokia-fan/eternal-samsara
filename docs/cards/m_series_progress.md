@@ -4,7 +4,9 @@
 
 ## 本机 PDF 清点与游戏数据现况
 
-PDF 数量按当前本机 CMYK 参考图鉴各系列目录统计。游戏行数按 `data/cards/prints.json` 和 `data/cards/expansion.json` 统计；它们代表已载入图鉴数据，不等于全部效果已可玩。
+> **2026-12-25 全量扩展卡池接入说明**：已新增 [tools/export_playable_catalog.py](../../tools/export_playable_catalog.py) 从 `docs/cards/lookup/dist/catalog.json` 导出其余 **3,852 张**可玩类型卡牌（67 个系列，含 `reviewed` 3,655、`ocr` 101、`missing` 96）至 `data/cards/catalog_cards.json`（1.85 MB，gzip 355 KB），并通过 `CardDatabase` 独立加载至扩展池（与核心 270 张精校实卡合计 **4,122 张实卡**，不破坏核心构筑与自动化测试）。这代表已载入可玩版图鉴/数据结构，**不等于全部卡牌效果已实现自动对战结算**。
+
+PDF 数量按当前本机 CMYK 参考图鉴各系列目录统计。游戏行数按 `data/cards/prints.json` 和 `data/cards/expansion.json` 统计；它们代表已载入核心精校图鉴数据，不等于全部效果已可玩。
 
 |系列|PDF 文件数|当前数据行数|本轮状态|
 |---|---:|---:|---|

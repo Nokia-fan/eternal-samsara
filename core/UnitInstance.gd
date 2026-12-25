@@ -16,11 +16,13 @@ var max_dp: int = 0
 ## 攻击频次控制：支持单回合单次或多次攻击 (如怒帝·李玄飞)
 var attacks_performed_this_turn: int = 0
 var has_attacked_this_turn: bool = false
+var has_defended_this_turn: bool = false
 var temporary_max_attacks_per_turn: int = 0
 
 ## 状态标签
 var is_frozen: bool = false
 var has_stealth: bool = false
+var temporary_element: int = -1
 var temporary_defense := false
 var temporary_attack_from_defense := false
 ## 本回合失去卡牌效果及临时战斗修正（M1-18、M1-20）。
@@ -51,7 +53,7 @@ func get_max_attacks_per_turn() -> int:
 	return 1
 
 func can_defend() -> bool:
-	return not effects_suppressed_this_turn and card_data != null and (temporary_defense or card_data.has_defense or "S12-C03" in s12_copied_effects)
+	return not has_defended_this_turn and not effects_suppressed_this_turn and card_data != null and (temporary_defense or card_data.has_defense or "S12-C03" in s12_copied_effects)
 
 func can_receive_stat_modifiers() -> bool:
 	return card_data == null or not card_data.is_devout or effects_suppressed_this_turn
@@ -74,7 +76,9 @@ func is_destroyed() -> bool:
 func reset_turn_flags() -> void:
 	attacks_performed_this_turn = 0
 	has_attacked_this_turn = false
+	has_defended_this_turn = false
 	temporary_max_attacks_per_turn = 0
+	temporary_element = -1
 
 var temporary_first_strike := false
 var temporary_ap_bonus := 0
@@ -82,6 +86,10 @@ var temporary_dp_bonus := 0
 var temporary_piercing := false
 ## S12-C01 已获得的可起动效果编号，按实例保存。
 var s12_copied_effects: Array[String] = []
+## 白皮书 919 / 842：载具已搭载的战魂卡牌
+var mounted_spirits: Array[CardData] = []
+## 白皮书 830：此战魂当前结界的灵魂武装（每张战魂最多 2 张，每项 {"card": CardData, "ap": int, "dp": int}）
+var attached_arms: Array[Dictionary] = []
 
 func strikes_first() -> bool:
 	return not effects_suppressed_this_turn and (temporary_first_strike or card_data.first_strike)

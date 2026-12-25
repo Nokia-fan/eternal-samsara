@@ -1,0 +1,163 @@
+class_name RulesHelpDialog
+extends ColorRect
+## 《永恒之轮》游戏内规则帮助（依据《规则白皮书 1.22》整理）
+
+const UIThemeRef := preload("res://core/UITheme.gd")
+
+static func open(parent: Node) -> ColorRect:
+	var existing := parent.get_node_or_null("RulesHelpOverlay") as ColorRect
+	if existing:
+		existing.queue_free()
+	var dlg := (load("res://scenes/RulesHelpDialog.gd") as GDScript).new() as ColorRect
+	dlg.name = "RulesHelpOverlay"
+	parent.add_child(dlg)
+	return dlg
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	color = Color(0.02, 0.04, 0.07, 0.82)
+	z_index = 65
+	UIThemeRef.apply_to(self)
+
+	var center := CenterContainer.new()
+	center.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
+	add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(1040, 720)
+	panel.theme_type_variation = "CardPanel"
+	center.add_child(panel)
+
+	var root := VBoxContainer.new()
+	root.add_theme_constant_override("separation", 12)
+	panel.add_child(root)
+
+	var header := HBoxContainer.new()
+	root.add_child(header)
+	var title := Label.new()
+	title.text = "《永恒之轮》规则帮助 · 白皮书 1.22 速查"
+	title.size_flags_horizontal = SIZE_EXPAND_FILL
+	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_color_override("font_color", UIThemeRef.get_palette().accent_bright)
+	header.add_child(title)
+	var close_btn := Button.new()
+	close_btn.text = "关闭"
+	close_btn.theme_type_variation = "Primary"
+	close_btn.custom_minimum_size = Vector2(100, 40)
+	close_btn.pressed.connect(func() -> void: queue_free())
+	header.add_child(close_btn)
+
+	root.add_child(HSeparator.new())
+
+	var tabs := TabContainer.new()
+	tabs.size_flags_vertical = SIZE_EXPAND_FILL
+	root.add_child(tabs)
+
+	tabs.add_child(_tab_text(
+"""[b]胜负条件（103）[/b]
+• 双方初始生命值 [b]30 点[/b]，归零判负。
+• 需要抽牌（含卡组底抽）而牌库为空时立即判负（Deck Out）。
+
+[b]卡组构筑（100.2 / 206.5 / 924）[/b]
+• 主卡组：[b]50 ～ 60 张[/b]；额外卡组：上限 [b]25 张[/b]（可为 0）。
+• 同名卡在主卡组与额外卡组合共最多 [b]3 张[/b]（『卡组唯一』限 1 张，『军团(X)』限 X 张，规则写明“放入超过3张”的卡牌豁免）。
+• 同名阵型在额外卡组最多 [b]1 张[/b]；具 [b]额外构筑[/b] 的卡牌必须放入额外卡组，被移回手牌/卡组时改为移出游戏。
+
+[b]两套法力充能规则（可在「设置 → 对局与操作」随时切换）[/b]
+• [b]标准实卡（默认）[/b]：每回合限 1 次，将手牌倒置作为对应属性法力石置入法力区；法力门槛为非消耗制（出牌不扣除法力石）。
+• [b]双通道自由法力[/b]：每回合限 1 次，可二选一——① 点击顶部「挑选法力」直接 +1 任意属性法力（不消耗手牌）；② 仍可将手牌倒置作为法力石（可触发灵石与回收联动）。
+• 黑色/无属性费用可用任意属性法力充抵。"""
+	))
+	tabs.set_tab_title(0, "基础与双法力规则")
+
+	tabs.add_child(_tab_text(
+"""[b]回合流程（500–504）[/b]
+1. 抽牌阶段（抽牌前自由时机 → 抽牌 → 抽牌后自由时机）
+2. 行动阶段：每回合限部署 [b]1 张非闪现战魂[/b]、[b]1 张载具[/b]、[b]1 次法力充能[/b]、[b]1 张阵型[/b]，以及任意张魔法。
+3. 战斗阶段（行动阶段内每单位攻击时独立插入）：
+   攻击宣言 → 选择攻击对象 → 自由时机 1（防守拦截/瞬间） → 发生战斗 → 自由时机 2 → 伤害结算。
+   先手第 1 回合禁止攻击（503.1）。
+4. 结束阶段：手牌调整至上限 7 张，清理临时修正与回合标记。
+
+[b]攻击锁敌铁律（503.4）[/b]
+• 对方防守区有单位时，只能攻击对方防守区（[b]飞翔[/b] 可无视防区直击玩家）。
+• 我方防守区有单位且对方防守区为空时，只能攻击对方玩家（503.4.c）。
+• 双方防守区均为空时，可攻击对方攻击区单位或玩家本体。
+
+[b]战斗关键词（901–906 / 920）[/b]
+• [b]瞬间[/b]：可在双方行动阶段与自由时机响应使用。
+• [b]闪现[/b]：完全不计入每回合 1 张战魂/载具限制。
+• [b]突袭[/b]：击破单位后的溢出伤害同时给予其控制者。
+• [b]飞翔[/b]：可越过对方防守区直接攻击玩家。
+• [b]先攻[/b]：仅在[b]主动攻击卡牌[/b]时提前结算伤害；击破目标则不受反击。
+• [b]防守[/b]：对方攻击时可拦截转移目标，每单位每回合限 [b]1 次[/b]。
+• [b]进击[/b]：在防守区也可主动发起攻击。"""
+	))
+	tabs.set_tab_title(1, "回合与战斗铁律")
+
+	tabs.add_child(_tab_text(
+"""[b]各种唯一规则（907–911 / 922）[/b]
+• [b]场上唯一（907）[/b]：己方战区或魔法区同时最多存在 1 张同名卡（法力石不受限制）。
+• [b]卡组唯一（908）[/b]：构筑主+额外卡组合共最多 1 张。
+• [b]回合唯一（909）[/b]：同一回合内最多使用 1 张同名卡。
+• [b]圣域（911）[/b]：己方场上同时最多 1 张圣域卡；己方圣域魔法免疫对方卡牌效果对象。
+• [b]『A』唯一（922）[/b]：若己方对应区域已存在名称含有『A』的卡牌，则具『A』唯一的卡牌不能进入或使用。
+
+[b]限定与额外构筑（923 / 924 / 206.5）[/b]
+• [b]『A』限定（X）[/b]：标注 X 时，主卡组至少放入 X 张『A』特征战魂；未标 X 时，主卡组与额外卡组所有战魂均须具『A』特征。
+• [b]非『A』限定[/b]：主/额外卡组不得放入『A』特征战魂。
+• [b]额外构筑[/b]：仅能放入额外卡组；离开战场并移回手牌或卡组时改为移出游戏（924.3）。
+• [b]阵型[/b]：置于额外卡组，同名限 1；被卡牌效果破坏/移动时移出游戏（206.5.f）。"""
+	))
+	tabs.set_tab_title(2, "唯一、限定与额外构筑")
+
+	tabs.add_child(_tab_text(
+"""[b]载具与搭载（919 / 842）[/b]
+• 具『A』载具(X) 的载具每回合可主动将己方场上最多 X 张『A』特征战魂搭载其上（无『A』则任意战魂）。
+• 搭载期间可从载具起动按钮解放至空战区；载具离场时乘员默认送墓（如 M1-28 蓝海豚改为回手并抽 1 牌）。
+
+[b]灵魂武装（830 / 206.7）[/b]
+• 卡面攻防以斜杠分隔（战魂值 / 武装修正），[b]每回合共享 1 次[/b]武装行动：① 场上灵魂武装结界到另一张战魂；② 解放已结界武装回战区；③ 手牌『A』专用武装付通常费用直接结界于名称含『A』的己方战魂。
+• 每张战魂最多结界 [b]2 张[/b]武装（830.6）；结界期间视为武装，不再是战魂。
+
+[b]命运之海（840）[/b]
+• 由『M11-80 生命之泉』（卡组唯一 + 额外构筑）开启的[b]非公开区域[/b]，不视为魔法区。
+• 玩家受到对方伤害时随机翻开 1 张尝试入场；若因场上唯一或满场无法入场，则[b]还原盖放且不触发任何效果[/b]（840.3）。
+
+[b]其他关键机制[/b]
+• [b]连锁（304）[/b]：双方连续让过后按后发先致（LIFO）结算。
+• [b]变幻『A』（913）[/b]：规则效果，不进连锁，每位玩家每回合 1 次，不能在同名卡间变幻。
+• [b]虔诚（914）[/b]：攻防免疫一切效果修正。
+• [b]护盾(X)（915）[/b]：每次受伤害防止 X 点（可叠加）。
+• [b]再生(X)（916）[/b]：每次受伤害且未破坏时治疗 X 点（涵盖战斗与效果伤害）。
+• [b]魔法抗性(X)（917）[/b]：免疫对方合计法力费用 X 以下的魔法对象（不叠加）。
+• [b]埋伏（925）[/b]：可盖放使用，免属性门槛与场上唯一限制；盖放期间无效果、不可攻击。"""
+	))
+	tabs.set_tab_title(3, "载具 / 武装 / 命运之海 / 连锁")
+
+	gui_input.connect(func(ev: InputEvent) -> void:
+		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
+			if not panel.get_global_rect().has_point(ev.global_position):
+				queue_free()
+	)
+
+func _tab_text(bbcode: String) -> Control:
+	var scroll := ScrollContainer.new()
+	scroll.size_flags_horizontal = SIZE_EXPAND_FILL
+	scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	var margin := MarginContainer.new()
+	margin.size_flags_horizontal = SIZE_EXPAND_FILL
+	margin.add_theme_constant_override("margin_left", 20)
+	margin.add_theme_constant_override("margin_right", 20)
+	margin.add_theme_constant_override("margin_top", 16)
+	margin.add_theme_constant_override("margin_bottom", 16)
+	scroll.add_child(margin)
+	var rtl := RichTextLabel.new()
+	rtl.bbcode_enabled = true
+	rtl.fit_content = true
+	rtl.size_flags_horizontal = SIZE_EXPAND_FILL
+	rtl.add_theme_font_size_override("normal_font_size", 16)
+	rtl.add_theme_font_size_override("bold_font_size", 17)
+	rtl.text = bbcode
+	margin.add_child(rtl)
+	return scroll

@@ -6,27 +6,28 @@ engine="${GODOT:-$HOME/.cache/eternal-samsara/godot-4.7}"
 mkdir -p "$w/src" "$w/out"
 cp -r assets core scenes data project.godot "$w/src/"
 cd "$w/src"
-# M1/M8 have a verified PDF WebP for every playable print. Keep the original
-# JPGs in the source project, but omit their duplicate imports from this build.
+# All 270 assets/prints cards already exist in archive/ & thumbs/ on the server
+# and load on-demand via ScanArt.render(). Keep only the 3 arena formation
+# preview textures in the cold .pck bundle so first-load shrinks by ~15 MB.
 python3 - <<'PY'
-import json
 from pathlib import Path
 
-for row in json.loads(Path("data/cards/prints.json").read_text()):
-    card_id = row["id"]
-    webp = Path("assets/prints/webp") / f"{card_id}.webp"
-    jpg = Path("assets/prints") / f"{card_id}.jpg"
-    if webp.is_file() and jpg.is_file():
-        jpg.unlink()
-        Path(str(jpg) + ".import").unlink(missing_ok=True)
-        Path(str(jpg) + ".uid").unlink(missing_ok=True)
+keep = {"M1-144", "M1-145", "M1-146"}
+for folder in [Path("assets/prints"), Path("assets/prints/webp")]:
+    if not folder.is_dir():
+        continue
+    for f in list(folder.iterdir()):
+        if not f.is_file():
+            continue
+        if f.suffix in (".jpg", ".webp", ".png"):
+            if f.stem not in keep:
+                f.unlink()
+                Path(str(f) + ".import").unlink(missing_ok=True)
+                Path(str(f) + ".uid").unlink(missing_ok=True)
 PY
-sed -i 's/compress\/mode=0/compress\/mode=1/;s/compress\/lossy_quality=0.7/compress\/lossy_quality=0.65/;s/process\/size_limit=0/process\/size_limit=680/' assets/{ui,prints,alternate}/*.import assets/prints/webp/*.import
-# Full card views are compact UI panels; the source WebP is 735 px and can be
-# resized further for the browser's first download budget.
-sed -i 's/compress\/lossy_quality=0.65/compress\/lossy_quality=0.58/;s/process\/size_limit=680/process\/size_limit=600/' assets/prints/webp/*.import
-# Keep more PDF text detail on the playable cards within the cold-download budget.
-sed -i "s/size_limit=680/size_limit=735/;s/lossy_quality=0.65/lossy_quality=0.68/" assets/prints/*.import
+shopt -s nullglob
+sed -i 's/compress\/mode=0/compress\/mode=1/;s/compress\/lossy_quality=0.7/compress\/lossy_quality=0.65/;s/process\/size_limit=0/process\/size_limit=680/' assets/ui/*.import assets/alternate/*.import assets/prints/*.import assets/prints/webp/*.import 2>/dev/null || true
+shopt -u nullglob
 sed -i 's/="mobile"/="gl_compatibility"/' project.godot
 cat >export_presets.cfg <<END
 [preset.0]
@@ -54,6 +55,20 @@ cd ../out
 sed -i "s/<title>.*<\/title>/<title>永恒之轮<\/title>/" index.html
 cp ../OFL.txt .
 gzip -kf9 index.wasm index.js index.pck
-wc -c *.gz index.html
+pck_hash=$(sha256sum index.pck.gz | cut -c1-10)
+rm -f index.*.pck index.*.pck.gz
+cp -f index.pck "index.${pck_hash}.pck"
+cp -f index.pck.gz "index.${pck_hash}.pck.gz"
+python3 - "$pck_hash" <<'PY'
+import re, sys
+from pathlib import Path
+h = sys.argv[1]
+p = Path("index.html")
+html = p.read_text(encoding="utf-8")
+html = html.replace('"index.pck":', f'"index.{h}.pck":')
+html = html.replace('"executable":"index",', f'"executable":"index","mainPack":"index.{h}.pck",')
+p.write_text(html, encoding="utf-8")
+PY
+wc -c index.js.gz index.wasm.gz "index.${pck_hash}.pck.gz" index.html
 test "$(wc -c <index.wasm.gz)" -gt 0
-test "$(cat *.gz index.html *.png *worklet.js | wc -c)" -lt 29900000
+test "$(cat index.js.gz index.wasm.gz index.pck.gz index.html *.png *worklet.js | wc -c)" -lt 29900000

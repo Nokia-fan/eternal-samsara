@@ -2,6 +2,7 @@ extends RefCounted
 
 const MENU := ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M8-69","M8-72"]
 const Damage = preload("res://core/DamageResolver.gd")
+const G1G2 = preload("res://core/PrintG1G2.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 
@@ -11,7 +12,8 @@ static func legal(s: GameState,p: int,c: CardData) -> bool:
 static func choices(s: GameState,p: int,c: CardData) -> Dictionary:
 	var options := {}
 	if not legal(s,p,c): return options
-	match c.id:
+	var cid := CardDatabase.canonical_id(c)
+	match cid:
 		"M8-69","M8-72":
 			var board := s.boards[p]
 			if not s.used.has("shift") and _m8_shift_legal(s,p,c):
@@ -81,6 +83,8 @@ static func choices(s: GameState,p: int,c: CardData) -> Dictionary:
 						if s.boards[p].is_slot_empty(zone,i):
 							var label := "%s · %s区 %d" % [relic.card_name,"攻击" if zone == ATK else "防守",i+1]
 							options[label] = _play.bind(s,p,c,_revive.bind(s,p,relic,zone,i))
+	if options.is_empty() and G1G2.is_g1g2(c):
+		return G1G2.spell_choices(s,p,c)
 	return options
 
 static func _m8_shift_legal(s: GameState,p: int,c: CardData) -> bool:
@@ -175,7 +179,8 @@ static func _quake(s: GameState,p: int) -> Dictionary:
 	for owner in 2:
 		var board := s.boards[owner]
 		if board.formation_slot:
-			s.graveyard[owner].append(board.formation_slot)
+			# 白皮书 206.5.f：阵型被卡牌效果移动（破坏）时移出游戏
+			s.removed[owner].append(board.formation_slot)
 			board.formation_slot = null
 	s.draw_card(p)
 	return {}

@@ -18,23 +18,19 @@ func run() -> void:
 			ids.append(card.id)
 		if ids.size() == 50: break
 	assert(ids.size() == 50)
-	var sparse := DeckManager.validate_deck(ids,[])
-	assert(sparse.errors.is_empty())
-	var has_warning := false
-	for warning:String in sparse.warnings:
-		if "S·E·R·S限定" in warning: has_warning = true
-	assert(has_warning)
-	var expanded := 0
-	for card:CardData in candidates:
-		if card.id in ids: continue
-		card.subtypes.append("S·E·R·S")
-		expanded += 1
-		if expanded == 17: break
-	assert(expanded == 17)
-	var complete := DeckManager.validate_deck(ids,[])
+	var validated := DeckManager.validate_deck(ids,[])
 	var has_restriction_error := false
-	for error:String in complete.errors:
+	for error:String in validated.errors:
 		if "S·E·R·S" in error: has_restriction_error = true
-	assert(has_restriction_error)
-	print("PASS S·E·R·S deck restriction warning and full-pool rejection")
+	assert(has_restriction_error, "full S·E·R·S pool (23 spirits across M8-M13) must reject illegal mixing")
+	var pure_ids:Array[String] = []
+	for c:CardData in CardDatabase.get_main_deck_cards():
+		if c.card_type == Enums.CardType.BATTLE_SPIRIT and "S·E·R·S" in c.subtypes:
+			for copy in 3:
+				if pure_ids.size() < 50:
+					pure_ids.append(c.id)
+	assert(pure_ids.size() == 50)
+	var pure_result := DeckManager.validate_deck(pure_ids,[])
+	assert(pure_result.errors.is_empty(), "pure S·E·R·S deck should be legal, got %s" % str(pure_result.errors))
+	print("PASS S·E·R·S full-pool deck restriction rejects mixing and accepts pure deck")
 	quit()

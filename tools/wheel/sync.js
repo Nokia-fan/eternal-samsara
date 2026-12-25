@@ -1,6 +1,7 @@
-let [profile, albumText, revision] = PLAYER_DATA;
+let [profile, albumText, revision, decksText] = PLAYER_DATA;
 window.ewProfile = profile;
-window.ewAlbum = JSON.parse(albumText);
+window.ewAlbum = JSON.parse(albumText || '{}');
+window.ewDecks = JSON.parse(decksText || '{}');
 let queue = Promise.resolve(), failed = false;
 function post(action,data) {
     return fetch('/wheel/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(data),keepalive:true})
@@ -14,6 +15,15 @@ window.ewSave = text => {
         await post('save',{id:profile,album,rev:revision});
         revision++;
     }).catch(()=>{failed=true;alert('收藏未同步。请检查网络或其他窗口的登录状态，刷新后再操作。')});
+};
+window.ewSaveDecks = text => {
+    window.ewDecks = JSON.parse(text);
+    const decks = window.ewDecks;
+    queue = queue.then(async()=>{
+        if(failed) return;
+        await post('save',{id:profile,decks,rev:revision});
+        revision++;
+    }).catch(()=>{failed=true;alert('卡组未同步到云端，已暂存本地。请检查网络或刷新后重试。')});
 };
 window.addEventListener('DOMContentLoaded',()=>{
     const exit = document.createElement('button');

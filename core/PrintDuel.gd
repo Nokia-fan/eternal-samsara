@@ -3,6 +3,8 @@ extends RefCounted
 
 const Spells = preload("res://core/PrintSpells.gd")
 const S12 = preload("res://core/PrintS12.gd")
+const G1G2 = preload("res://core/PrintG1G2.gd")
+const EffectRuntime = preload("res://core/CardEffectRuntime.gd")
 const Damage = preload("res://core/DamageResolver.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
@@ -25,12 +27,17 @@ static func start(s: GameState, ids: Array) -> String:
 	return rival
 
 static func support(c: CardData) -> String:
-	if c.id == "M1-10": return "规则待核 · 暂不可部署"
-	if c.id in Spells.MENU: return "点击施放魔法选择目标"
-	if c.id in SPELLS: return "点选战魂" + ("或玩家" if c.id == FIRE else "")
+	var cid := CardDatabase.canonical_id(c)
+	if cid == "M1-10": return "规则待核 · 暂不可部署"
+	if cid in Spells.MENU or G1G2.has_spell_menu(c): return "点击施放魔法选择目标"
+	if cid in SPELLS: return "点选战魂" + ("或玩家" if cid == FIRE else "")
 	if c.is_extra_deck: return "仅额外构筑"
 	if c.card_type > 1 or c.defense_power <= 0: return "仅构筑与充能"
 	var parts := PackedStringArray(["基础战斗"])
+	if not c.reprint_of.is_empty(): parts.append("复刻自 " + c.reprint_of)
+	if G1G2.is_g1g2(c):
+		for tag: String in G1G2.support_tags(c):
+			if tag not in parts: parts.append(tag)
 	if c.id in ["M1-41","M1-42"]: parts.append("法力区起动灵石")
 	if c.id in ["M1-34","M1-35","M1-36","M1-37"]: parts.append("离场触发")
 	if c.id == "M1-38": parts.append("起动 · 法力区沙怒战魂进场并补充法力")
@@ -44,6 +51,12 @@ static func support(c: CardData) -> String:
 	if c.army_limit > 0: parts.append("军团%d" % c.army_limit)
 	if c.is_devout: parts.append("虔诚 · 攻防不变")
 	if c.shield_value > 0: parts.append("护盾%d" % c.shield_value)
+	if c.regeneration_value > 0: parts.append("再生%d" % c.regeneration_value)
+	if c.magic_resist > 0: parts.append("魔抗%d" % c.magic_resist)
+	if c.is_deck_unique: parts.append("卡组唯一")
+	if c.is_round_unique: parts.append("回合唯一")
+	if c.is_sanctuary: parts.append("圣域")
+	if c.has_ambush: parts.append("埋伏")
 	if c.id in ["M1-67","M1-68","M1-69","M1-74"]: parts.append("防止伤害触发")
 	if c.id in ["M1-70","M1-73"]: parts.append("全体护盾光环")
 	if c.id == "M1-71": parts.append("进场回收秩序魔法 · 伤害不能被防止")
@@ -72,8 +85,12 @@ static func support(c: CardData) -> String:
 	if c.id in PILOTS: parts.append("圣骸换装")
 	if c.id == "M8-32": parts.append("起动抽牌")
 	if c.id == "M1-24": parts.append("起动回收载具")
+	if c.boarding_capacity > 0:
+		parts.append("%s载具(%d)" % [("「%s」" % c.boarding_trait) if not c.boarding_trait.is_empty() else "", c.boarding_capacity])
+	if c.has_soul_arm:
+		parts.append("灵魂武装(+%d/+%d)" % [c.arm_ap_bonus, c.arm_dp_bonus])
 	if c.id == "M1-17": parts.append("起动 · 展示武侠后造成冰霜伤害")
-	if c.id == "M1-21": parts.append("起动 · 回手；载具结界待附着模型")
+	if c.id == "M1-21": parts.append("起动 · 回手")
 	if c.id == "M1-25": parts.append("起动 · 移动敌方单位战区")
 	if c.id == "M1-26": parts.append("起动 · 破坏己方战魂并造成物理伤害")
 	if c.id == "M1-29": parts.append("战斗 · 压制对手效果")
@@ -81,33 +98,50 @@ static func support(c: CardData) -> String:
 	if c.id == "M1-11": parts.append("四张赤炎战魂在墓地时可从手牌特召")
 	if c.id in ["M8-69","M8-72"]: parts.append("昼夜变幻 · 卡组检索")
 	if c.id == "M8-07": parts.append("昼夜起动技")
+	if cid.begins_with("M8-"):
+		var m8_sum := EffectRuntime.rule_summary(c)
+		if not m8_sum.is_empty():
+			for part: String in m8_sum.split(" · ", false):
+				if part not in parts: parts.append(part)
 	return " · ".join(parts)
 
-static func deploy(s: GameState, p: int, c: CardData, z: Enums.ZoneType, i: int, interactive: bool = false) -> bool:
+static func deploy(s: GameState, p: int, c: CardData, z: Enums.ZoneType, i: int, interactive: bool = false, logs: Array[String] = []) -> bool:
 	var special_m1_11 := ActionValidator.is_m1_11_special_deploy(s,p,c)
 	if ActionValidator.can_play_card(s,p,c,z,i) != Enums.ActionResult.SUCCESS: return false
 	var u := UnitInstance.new(c,p,i,z)
 	if not s.boards[p].place_unit(u,z,i): return false
 	s.hand[p].erase(c)
+	if c.is_round_unique:
+		s.used["ru_%d_%s" % [p, c.card_name]] = true
 	if c.card_type == Enums.CardType.BATTLE_SPIRIT:
 		if not c.has_flash and not special_m1_11:
 			if p == s.active_player_id: s.has_summoned_spirit_this_turn = true
 			else: s.used["spirit%d" % p] = true
-	else: s.used["vehicle"] = true
-	if c.id == "M1-22": resolve(s.draw_card.bind(p))
+	elif c.card_type == Enums.CardType.VEHICLE:
+		if not c.has_flash:
+			s.used["vehicle_%d" % p] = true
+	if c.id == "M1-22":
+		resolve(s.draw_card.bind(p))
+		logs.append("↳ 进场触发 " + c.card_name + " · 抽1张牌")
 	if not interactive:
 		var options := entry_options(s,u)
 		if not options.is_empty() and not str(options.keys()[0]).begins_with("己方"):
+			var chosen_label := str(options.keys()[0])
+			logs.append("↳ 进场触发 %s · %s" % [c.card_name, chosen_label])
 			var follow := resolve(options.values()[0])
 			if c.id == "M1-08" and not follow.is_empty():
+				logs.append("↳ 后续结算 %s · %s" % [c.card_name, str(follow.keys()[0])])
 				resolve(follow.values()[0])
 			elif c.id == "M1-12":
 				for label: String in follow:
 					if label.begins_with("对手"):
+						logs.append("↳ 后续结算 %s · %s" % [c.card_name, label])
 						resolve(follow[label])
 						break
 			elif c.id in ["M1-02","M1-16","M1-18","M1-19","M1-30","M1-49","M1-63","M1-71"]:
-				while not follow.is_empty(): follow = resolve(follow.values()[0])
+				while not follow.is_empty():
+					logs.append("↳ 后续结算 %s · %s" % [c.card_name, str(follow.keys()[0])])
+					follow = resolve(follow.values()[0])
 	return true
 
 static func resolve(effect: Callable) -> Dictionary:
@@ -119,21 +153,37 @@ static func resolve(effect: Callable) -> Dictionary:
 	return {}
 
 static func player_choices(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictionary:
-	if c.id == "S12-C01": return S12.hand_choices(s,p,c)
-	if c.id in Spells.MENU: return Spells.choices(s,p,c)
+	var cid := CardDatabase.canonical_id(c)
+	if cid == "S12-C01": return S12.hand_choices(s,p,c)
+	if cid in Spells.MENU: return Spells.choices(s,p,c)
+	if cid == "M11-81": return _m11_81_choices(s,p,c)
 	if not Spells.legal(s,p,c): return {}
-	if (c.id == FIRE and not u) or (c.id == "M1-118" and u and u.owner_id != p and u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT):
+	if (cid == FIRE and not u) or (cid == "M1-118" and u and u.owner_id != p and u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT):
 		return {"对手 · 3 点火焰伤害":cast.bind(s,p,c,u,1-p),"自己 · 3 点火焰伤害":cast.bind(s,p,c,u,p)}
+	if G1G2.is_g1g2(c):
+		return G1G2.spell_choices(s,p,c)
+	if c.is_enchant:
+		return EffectRuntime.enchant_choices(s,p,c)
+	if cid.begins_with("M8-") and cid not in ["M8-69","M8-72"]:
+		return EffectRuntime.spell_choices(s,p,c)
 	return {}
 
 static func has_menu(c: CardData) -> bool:
-	return c.id in Spells.MENU or c.id == FIRE
+	var cid := CardDatabase.canonical_id(c)
+	if cid in Spells.MENU or cid == FIRE or cid == "M11-81" or G1G2.has_spell_menu(c) or EffectRuntime.has_enchant_rule(c):
+		return true
+	return cid.begins_with("M8-") and EffectRuntime.has_spell_rule(c)
 
 ## 起动来源菜单；hand 只给替代部署/起动，不含普通魔法施放。
 static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String) -> Dictionary:
 	if c == null or p < 0 or p > 1: return {}
 	match zone:
-		"hand": return S12.hand_choices(s,p,c) if c.id == "S12-C01" else {}
+		"hand":
+			if c.id == "S12-C01": return S12.hand_choices(s,p,c)
+			var h_out := EffectRuntime.hand_discard_options(s,p,c) if c.art_source == "archive" else {}
+			if c.has_soul_arm and not c.dedicated_target_name.is_empty():
+				h_out.merge(_soul_arm_hand_options(s,p,c))
+			return h_out
 		"graveyard": return S12.graveyard_choices(s,p,c)
 		"removed": return S12.removed_choices(s,p,c)
 		"field":
@@ -142,6 +192,10 @@ static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String) ->
 				if u.card_data.id != c.id: continue
 				var choices := activation_options(s,u)
 				for label:String in choices: out["%s%d · %s" % ["攻" if u.current_zone==ATK else "防",u.slot_index+1,label]] = choices[label]
+			for m_slot in 3:
+				var magic: CardData = s.boards[p].magic_slots[m_slot]
+				if magic and magic.id == c.id:
+					out.merge(EffectRuntime.magic_activation_options(s,p,m_slot,magic))
 			return out
 	return {}
 
@@ -199,8 +253,28 @@ static func leave_trigger_options(s: GameState) -> Dictionary:
 			"不发动 · 木灵魔法留在墓地 · %s" % card.card_name:_skip_leave_trigger.bind(s,card),
 			"离场触发 · 将木灵魔法 %s 放置进法力区" % card.card_name:_m1_44_magic.bind(s,card,p)
 		}
-	if card.id == "M1-36":
+	if str(trigger.get("kind","unit")) == "magic_leave":
+		var ml_opts := {"不发动 · %s" % card.card_name:_skip_leave_trigger.bind(s,card)}
+		ml_opts.merge(EffectRuntime.leave_options(s, card, p))
+		return ml_opts
+	if card.id in ["M1-36", "G1-24"]:
 		return {"离场触发 · 抽一张牌":_m1_36_leave.bind(s,card,p)}
+	if card.id == "G1-06":
+		var moling_opts := {"不发动 · %s" % card.card_name:_skip_leave_trigger.bind(s,card)}
+		for cand: CardData in s.deck[p]:
+			if cand.card_type == Enums.CardType.BATTLE_SPIRIT and cand.card_name.contains("柏骥"):
+				moling_opts["检索『柏骥』 · " + cand.card_name] = func() -> void:
+					if not s.pending_leave_triggers.is_empty() and s.pending_leave_triggers[0].card == card:
+						s.pending_leave_triggers.pop_front()
+					if s.deck[p].has(cand):
+						s.deck[p].erase(cand)
+						s.hand[p].append(cand)
+						s.deck[p].shuffle()
+		return moling_opts
+	if card.art_source == "archive" and EffectRuntime.has_trigger(card, "ON_LEAVE"):
+		var dsl_leave := {"不发动 · %s" % card.card_name:_skip_leave_trigger.bind(s,card)}
+		dsl_leave.merge(EffectRuntime.leave_options(s, card, p))
+		return dsl_leave
 	var options := {"不发动 · %s" % card.card_name:_skip_leave_trigger.bind(s,card)}
 	if card.id == "M1-34":
 		for stone: CardData in s.stones[p]:
@@ -962,8 +1036,9 @@ static func entry_options(s: GameState,u: UnitInstance) -> Dictionary:
 		var dream_triggers := resolution_trigger_options(s,u.owner_id,u.card_data)
 		if not dream_triggers.is_empty(): return dream_triggers
 	if u.card_data.id == "M9-64" or "迪亚比露" in u.card_data.card_name: return S12.entry_options(s,u)
+	var cid := CardDatabase.canonical_id(u.card_data)
 	var p := u.owner_id
-	match u.card_data.id:
+	match cid:
 		"G2-42":
 			var healing := {}
 			for side: int in [p,1-p]:
@@ -1066,7 +1141,7 @@ static func entry_options(s: GameState,u: UnitInstance) -> Dictionary:
 				if spell.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] and "秩序" in spell.subtypes:
 					options["秩序魔法回手 · " + spell.card_name] = _m1_71_recover.bind(s,p,spell)
 			return options
-		"M1-07","M1-14": return damage_options(s,p,3 if u.card_data.id == "M1-07" else 1,true,false,false)
+		"M1-07","M1-14": return damage_options(s,p,3 if cid == "M1-07" else 1,true,false,false)
 		"M1-06": return damage_options(s,p,3,false,true,true)
 		"M1-11": return damage_options(s,p,5,false,true,true)
 		"M1-83":
@@ -1078,6 +1153,12 @@ static func entry_options(s: GameState,u: UnitInstance) -> Dictionary:
 			return options
 		"M8-08":
 			return _cook_options(s,u)
+		"M11-49":
+			return _m11_49_entry_options(s,u)
+	if G1G2.is_g1g2(u.card_data):
+		return G1G2.entry_options(s,u)
+	if cid.begins_with("M8-") and cid != "M8-08":
+		return EffectRuntime.entry_options(s,u)
 	return {}
 
 static func _m1_02_burn(s: GameState,p: int,shown: CardData) -> Dictionary:
@@ -1119,22 +1200,20 @@ static func _cook_options(s: GameState,u: UnitInstance) -> Dictionary:
 	for shown: CardData in s.hand[p]:
 		if shown.card_type != Enums.CardType.BATTLE_SPIRIT or shown.attack_power > 4 or "昼夜行者" not in shown.subtypes: continue
 		if shown.is_unique_on_field and board.has_unit_named(shown.card_name): continue
-		var group_conflict := false
-		if not shown.unique_group.is_empty():
-			for other: UnitInstance in board.get_attack_units()+board.get_guard_units():
-				if other.card_data.unique_group == shown.unique_group: group_conflict = true
-		if group_conflict: continue
-		for slot in 3:
-			if board.is_slot_empty(DEF,slot):
-				options["放置进防守区 %d · %s，然后抽三张" % [slot+1,shown.card_name]] = _cook_place.bind(s,u,shown,slot)
+		if not shown.unique_group.is_empty() and board.has_card_name_containing(shown.unique_group): continue
+		for zone: Enums.ZoneType in [DEF, ATK]:
+			var zlabel := "防守区" if zone == DEF else "攻击区"
+			for slot in 3:
+				if board.is_slot_empty(zone,slot):
+					options["放置进%s %d · %s，然后抽三张" % [zlabel,slot+1,shown.card_name]] = _cook_place.bind(s,u,shown,zone,slot)
 	options["不放置战魂 · 抽三张牌"] = _cook_draw.bind(s,u)
 	return options
 
-static func _cook_place(s: GameState,u: UnitInstance,shown: CardData,slot: int) -> void:
+static func _cook_place(s: GameState,u: UnitInstance,shown: CardData,zone: Enums.ZoneType,slot: int) -> void:
 	var p := u.owner_id
 	if u not in s.boards[p].attack_slots+s.boards[p].defense_slots or not s.hand[p].has(shown): return
-	if not s.boards[p].is_slot_empty(DEF,slot): return
-	if not s.boards[p].place_unit(UnitInstance.new(shown,p,slot,DEF),DEF,slot): return
+	if not s.boards[p].is_slot_empty(zone,slot): return
+	if not s.boards[p].place_unit(UnitInstance.new(shown,p,slot,zone),zone,slot): return
 	s.hand[p].erase(shown)
 	for i in 3:
 		if not s.draw_card(p): break
@@ -1148,25 +1227,59 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 	var options := {}
 	if not u or not s.has_priority(u.owner_id): return options
 	if u.effects_suppressed_this_turn: return options
-	if u.card_data.id.begins_with("S12-"): return S12.activation_options(s,u)
-	if u.card_data.id == "M1-15" and s.response_player >= 0: return options
-	if u.card_data.id == "M8-07":
+	var p := u.owner_id
+	# 白皮书 919.3 / 842：载具挂载与解放战魂
+	if u.card_data.card_type == Enums.CardType.VEHICLE and u.card_data.boarding_capacity > 0 and s.active_player_id == p and s.current_phase == Enums.Phase.ACTION:
+		var m_key := "mount_%d" % u.get_instance_id()
+		if not s.used.has(m_key) and u.mounted_spirits.size() < u.card_data.boarding_capacity:
+			for ally: UnitInstance in s.boards[p].get_attack_units() + s.boards[p].get_guard_units():
+				if ally == u or ally.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: continue
+				if not u.card_data.boarding_trait.is_empty() and u.card_data.boarding_trait not in ally.card_data.subtypes: continue
+				options["搭载战魂 · %s (%d/%d)" % [ally.card_data.card_name, u.mounted_spirits.size() + 1, u.card_data.boarding_capacity]] = _mount_spirit.bind(s, u, ally, m_key)
+		for idx in u.mounted_spirits.size():
+			var rider: CardData = u.mounted_spirits[idx]
+			for z: Enums.ZoneType in [ATK, DEF]:
+				for sl in 3:
+					if s.boards[p].is_slot_empty(z, sl):
+						options["解放乘员 · %s → %s区%d" % [rider.card_name, "攻" if z == ATK else "防", sl + 1]] = _unmount_spirit.bind(s, u, idx, z, sl)
+						break
+	# 白皮书 830.2：灵魂武装（每回合共享 1 次：结界变武装 / 解放）
+	if s.active_player_id == p and s.current_phase == Enums.Phase.ACTION and not s.used.has("soul_arm_%d" % p):
+		if u.card_data.has_soul_arm and u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT:
+			for host: UnitInstance in s.boards[p].get_attack_units() + s.boards[p].get_guard_units():
+				if host == u or host.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or host.attached_arms.size() >= 2: continue
+				options["灵魂武装结界 → %s (+%d/+%d)" % [host.card_data.card_name, u.card_data.arm_ap_bonus, u.card_data.arm_dp_bonus]] = _equip_soul_arm_field.bind(s, u, host)
+		for a_idx in u.attached_arms.size():
+			var arm_c: CardData = u.attached_arms[a_idx].get("card")
+			if arm_c == null: continue
+			for z: Enums.ZoneType in [ATK, DEF]:
+				for sl in 3:
+					if s.boards[p].is_slot_empty(z, sl):
+						options["解放武装 · %s → %s区%d" % [arm_c.card_name, "攻" if z == ATK else "防", sl + 1]] = _liberate_soul_arm.bind(s, u, a_idx, z, sl)
+						break
+	var cid := CardDatabase.canonical_id(u.card_data)
+	if cid.begins_with("S12-"):
+		var s12_opts := S12.activation_options(s,u)
+		s12_opts.merge(options)
+		return s12_opts
+	if cid == "M1-15" and s.response_player >= 0: return options
+	if cid == "M8-07":
 		return _m8_day_night_abilities(s,u)
-	if u.card_data.id == "M1-25":
+	if cid == "M1-25":
 		return {} if s.used.has(_m1_25_key(u)) else _m1_25_options(s,u)
-	if u.card_data.id == "M1-21":
+	if cid == "M1-21":
 		if not s.used.has(_m1_21_key(u)):
 			options["起动 · 将希露德·达克尔移回手牌"] = _m1_21_return.bind(s,u)
 		return options
-	if u.card_data.id == "M1-26":
+	if cid == "M1-26":
 		return _m1_26_options(s,u)
-	if u.card_data.id == "M1-38":
+	if cid == "M1-38":
 		return {} if s.used.has(_m1_38_key(u)) or s.response_player >= 0 else _m1_38_options(s,u)
-	if u.card_data.id == "M1-47":
+	if cid == "M1-47":
 		return _m1_47_options(s,u)
-	if u.card_data.id == "M1-48":
+	if cid == "M1-48":
 		return {} if s.used.has(u) or s.response_player >= 0 else _m1_48_options(s,u)
-	if u.card_data.id == "M1-56":
+	if cid == "M1-56":
 		return _m1_56_options(s,u)
 	if u.card_data.id == "M1-72":
 		return _m1_72_options(s,u)
@@ -1209,7 +1322,7 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 		for vehicle: CardData in s.graveyard[u.owner_id]:
 			if vehicle.card_type == Enums.CardType.VEHICLE and vehicle.defense_power <= 3:
 				options["回收载具 · " + vehicle.card_name] = _use.bind(s,u,_recover_vehicle.bind(s,u.owner_id,vehicle))
-	if u.card_data.id == "M1-77":
+	if cid == "M1-77":
 		for owner: int in [u.owner_id,1-u.owner_id]:
 			var board := s.boards[owner]
 			for target: UnitInstance in board.get_guard_units() + board.get_attack_units():
@@ -1217,14 +1330,18 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 				if owner != u.owner_id and target.immune_to_opponent_battle_spirit_effects(): continue
 				var name := "%s%s%d · %s" % ["己方" if owner == u.owner_id else "敌方","攻" if target.current_zone == Enums.ZoneType.ATTACK_ZONE else "防",target.slot_index+1,target.card_data.card_name]
 				options[name] = _use.bind(s,u,target.set.bind("temporary_first_strike",true))
-	if u.card_data.id == "M1-79":
+	if cid == "M1-79":
 		var targets := damage_options(s,u.owner_id,2,true,true,false)
 		for label: String in targets:
 			options[label] = _use.bind(s,u,targets[label])
-	if u.card_data.id in PILOTS:
+	if cid in PILOTS:
 		for relic: CardData in s.stones[u.owner_id]:
 			if "圣骸" in relic.subtypes and relic.defense_power > 0 and not s.boards[u.owner_id].has_unit_named(relic.card_name):
 				options["换装 · " + relic.card_name] = activate.bind(s,u,relic)
+	if options.is_empty() and G1G2.is_g1g2(u.card_data):
+		return G1G2.activation_options(s,u)
+	if options.is_empty() and cid.begins_with("M8-") and cid not in ["M8-07","M8-32"]:
+		return EffectRuntime.activation_options(s,u)
 	return options
 
 static func _m1_01_options(s: GameState,u: UnitInstance) -> Dictionary:
@@ -1325,6 +1442,8 @@ static func cast(s: GameState, p: int, c: CardData, u: UnitInstance = null, vict
 	if u and u.owner_id != p and s.boards[u.owner_id].immune_to_opponent_magic_effects(u): return false
 	s.hand[p].erase(c)
 	s.graveyard[p].append(c)
+	if c.is_round_unique:
+		s.used["ru_%d_%s" % [p, c.card_name]] = true
 	if not u:
 		s.apply_damage_to_player(victim,3)
 		return true
@@ -1349,12 +1468,29 @@ static func prepare(s: GameState,p: int,logs: Array[String],level: int = 1) -> v
 	for c: CardData in cards:
 		if not ActionValidator.is_m1_11_special_deploy(s,p,c): chargeable.append(c)
 	if not chargeable.is_empty() and s.mana_zone[p].size() < 8:
-		for c: CardData in chargeable:
-			if s.mana_zone[p].count(c.primary_element) < 2:
-				s.place_card_as_mana(p,c)
-				break
-		if not s.has_placed_mana_this_turn and (chargeable.size() > 1 or chargeable[0].total_cost > s.mana_zone[p].size()):
-			s.place_card_as_mana(p,chargeable[0])
+		if s.allow_free_mana:
+			# 双通道自由法力规则：AI 优先直接挑选最缺属性法力，保留手牌资源
+			var weights := {}
+			for c: CardData in chargeable:
+				for elem_key in c.element_cost:
+					weights[elem_key] = int(weights.get(elem_key, 0)) + int(c.element_cost[elem_key])
+			var best_el: Enums.Element = chargeable[0].primary_element
+			var best_w := -1
+			for ek in weights:
+				var need := int(weights[ek]) - s.mana_zone[p].count(ek)
+				if need > best_w:
+					best_w = need
+					best_el = ek as Enums.Element
+			if s.place_mana(p, best_el):
+				var el_names := ["火","水","风","地","光","暗","无"]
+				logs.append("自由法力 +1 · 【%s】（保留手牌）" % el_names[clampi(int(best_el), 0, 6)])
+		else:
+			for c: CardData in chargeable:
+				if s.mana_zone[p].count(c.primary_element) < 2:
+					s.place_card_as_mana(p,c)
+					break
+			if not s.has_placed_mana_this_turn and (chargeable.size() > 1 or chargeable[0].total_cost > s.mana_zone[p].size()):
+				s.place_card_as_mana(p,chargeable[0])
 	for card:CardData in cards:
 		if card.id != "S12-C01" or card not in s.hand[p]: continue
 		var transform := zone_activation_options(s,p,card,"hand")
@@ -1394,8 +1530,13 @@ static func prepare(s: GameState,p: int,logs: Array[String],level: int = 1) -> v
 		for i in 6:
 			var guard := level == 2 and not s.boards[p].has_guard_units() and danger >= s.player_hp[p] and c.attack_power < s.player_hp[1-p]
 			var z := Enums.ZoneType.ATTACK_ZONE if (i < 3) != guard else Enums.ZoneType.DEFENSE_ZONE
-			if deploy(s,p,c,z,i%3):
-				logs.append("部署 " + c.card_name)
+			var entry_logs: Array[String] = []
+			if deploy(s,p,c,z,i%3,false,entry_logs):
+				var ztag := "攻击区" if z == Enums.ZoneType.ATTACK_ZONE else "防守区"
+				var ftag := "（闪现 · 不占每回合1战魂限制）" if c.has_flash else ""
+				logs.append("部署 %s → %s%d%s" % [c.card_name, ztag, (i%3)+1, ftag])
+				for el: String in entry_logs:
+					logs.append(el)
 				break
 	for u: UnitInstance in s.boards[p].attack_slots + s.boards[p].defense_slots:
 		if s.is_game_over: break
@@ -1558,6 +1699,10 @@ static func stone_options(s: GameState,p: int,i: int) -> Dictionary:
 	if i < 0 or i >= s.stones[p].size() or i >= s.mana_zone[p].size():
 		return options
 	var card: CardData = s.stones[p][i]
+	# 全卡池灵石起动效果（白皮书 918）
+	var runtime_stone := EffectRuntime.stone_activate_options(s, p, i, card)
+	for k: String in runtime_stone:
+		options[k] = runtime_stone[k]
 	if card.id not in ["M1-41","M1-42"]:
 		return options
 	var jump := card.id == "M1-41"
@@ -1649,3 +1794,132 @@ static func _banish_pair(s: GameState,u: UnitInstance,target: UnitInstance) -> v
 	if s.leave_field(u,s.removed[u.owner_id]):
 		s.used[u] = true
 		s.leave_field(target,s.removed[target.owner_id])
+
+# --- 白皮书 919 / 842：载具与搭载 ---
+static func _mount_spirit(s: GameState, vehicle: UnitInstance, ally: UnitInstance, m_key: String) -> void:
+	var p := vehicle.owner_id
+	if vehicle not in s.boards[p].attack_slots + s.boards[p].defense_slots: return
+	if ally not in s.boards[p].attack_slots + s.boards[p].defense_slots: return
+	if vehicle.mounted_spirits.size() >= vehicle.card_data.boarding_capacity or s.used.has(m_key): return
+	s.boards[p].remove_unit(ally.current_zone, ally.slot_index)
+	vehicle.mounted_spirits.append(ally.card_data)
+	s.used[m_key] = true
+
+static func _unmount_spirit(s: GameState, vehicle: UnitInstance, idx: int, zone: Enums.ZoneType, slot: int) -> void:
+	var p := vehicle.owner_id
+	if idx < 0 or idx >= vehicle.mounted_spirits.size() or not s.boards[p].is_slot_empty(zone, slot): return
+	var rider: CardData = vehicle.mounted_spirits[idx]
+	if s.boards[p].place_unit(UnitInstance.new(rider, p, slot, zone), zone, slot):
+		vehicle.mounted_spirits.remove_at(idx)
+
+# --- 白皮书 830：灵魂武装（结界 / 解放 / 手牌专用直装） ---
+static func _equip_soul_arm_field(s: GameState, arm_unit: UnitInstance, host: UnitInstance) -> void:
+	var p := arm_unit.owner_id
+	if s.used.has("soul_arm_%d" % p) or host.attached_arms.size() >= 2: return
+	if arm_unit not in s.boards[p].attack_slots + s.boards[p].defense_slots: return
+	if host not in s.boards[p].attack_slots + s.boards[p].defense_slots: return
+	var c := arm_unit.card_data
+	s.boards[p].remove_unit(arm_unit.current_zone, arm_unit.slot_index)
+	var ap_b := c.arm_ap_bonus if host.can_receive_stat_modifiers() else 0
+	var dp_b := c.arm_dp_bonus if host.can_receive_stat_modifiers() else 0
+	host.current_ap += ap_b
+	host.current_dp += dp_b
+	host.max_dp += dp_b
+	host.attached_arms.append({"card": c, "ap": ap_b, "dp": dp_b})
+	s.used["soul_arm_%d" % p] = true
+
+static func _liberate_soul_arm(s: GameState, host: UnitInstance, a_idx: int, zone: Enums.ZoneType, slot: int) -> void:
+	var p := host.owner_id
+	if s.used.has("soul_arm_%d" % p) or a_idx < 0 or a_idx >= host.attached_arms.size(): return
+	if not s.boards[p].is_slot_empty(zone, slot): return
+	var info: Dictionary = host.attached_arms[a_idx]
+	var arm_c: CardData = info.get("card")
+	if arm_c and s.boards[p].place_unit(UnitInstance.new(arm_c, p, slot, zone), zone, slot):
+		host.current_ap -= int(info.get("ap", 0))
+		host.current_dp -= int(info.get("dp", 0))
+		host.max_dp -= int(info.get("dp", 0))
+		host.attached_arms.remove_at(a_idx)
+		s.used["soul_arm_%d" % p] = true
+
+static func _soul_arm_hand_options(s: GameState, p: int, c: CardData) -> Dictionary:
+	var opts := {}
+	if s.active_player_id != p or s.current_phase != Enums.Phase.ACTION: return opts
+	if s.used.has("soul_arm_%d" % p) or not s.hand[p].has(c): return opts
+	if not ActionValidator.check_mana_threshold(c, s.mana_zone[p]): return opts
+	for host: UnitInstance in s.boards[p].get_attack_units() + s.boards[p].get_guard_units():
+		if host.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or host.attached_arms.size() >= 2: continue
+		if not host.card_data.card_name.contains(c.dedicated_target_name): continue
+		opts["专用武装结界 → %s (+%d/+%d)" % [host.card_data.card_name, c.arm_ap_bonus, c.arm_dp_bonus]] = _equip_soul_arm_hand.bind(s, p, c, host)
+	return opts
+
+static func _equip_soul_arm_hand(s: GameState, p: int, c: CardData, host: UnitInstance) -> void:
+	if s.used.has("soul_arm_%d" % p) or not s.hand[p].has(c) or host.attached_arms.size() >= 2: return
+	if not ActionValidator.check_mana_threshold(c, s.mana_zone[p]): return
+	s.hand[p].erase(c)
+	var ap_b := c.arm_ap_bonus if host.can_receive_stat_modifiers() else 0
+	var dp_b := c.arm_dp_bonus if host.can_receive_stat_modifiers() else 0
+	host.current_ap += ap_b
+	host.current_dp += dp_b
+	host.max_dp += dp_b
+	host.attached_arms.append({"card": c, "ap": ap_b, "dp": dp_b})
+	s.used["soul_arm_%d" % p] = true
+
+# --- 白皮书 840：命运之海（M11-80 / M11-49 / M11-81） ---
+static func activate_destiny_sea(s: GameState, p: int) -> bool:
+	var fountain: CardData = null
+	for c: CardData in s.extra_deck[p]:
+		if c and c.id == "M11-80":
+			fountain = c
+			break
+	if fountain == null or s.destiny_sea_active[p]: return false
+	s.extra_deck[p].erase(fountain)
+	var slot := s.boards[p].magic_slots.find(null)
+	if slot >= 0:
+		s.boards[p].place_magic(fountain, slot)
+	s.destiny_sea_active[p] = true
+	return true
+
+static func _m11_49_entry_options(s: GameState, u: UnitInstance) -> Dictionary:
+	var p := u.owner_id
+	var candidates: Array[CardData] = []
+	var seen := {}
+	for c: CardData in s.deck[p]:
+		if "二重命运" in c.subtypes and not seen.has(c.card_name):
+			seen[c.card_name] = true
+			candidates.append(c)
+			if candidates.size() >= 3: break
+	if candidates.is_empty(): return {}
+	return {"置入命运之海（最多 %d 张『二重命运』）" % candidates.size(): _m11_49_place.bind(s, p, candidates)}
+
+static func _m11_49_place(s: GameState, p: int, cards: Array[CardData]) -> void:
+	for c: CardData in cards:
+		if s.deck[p].has(c):
+			s.deck[p].erase(c)
+			s.destiny_sea[p].append(c)
+	s.destiny_sea_active[p] = true
+	s.deck[p].shuffle()
+
+static func _m11_81_choices(s: GameState, p: int, c: CardData) -> Dictionary:
+	if not Spells.legal(s, p, c): return {}
+	var matches: Array[CardData] = []
+	for h: CardData in s.hand[p]:
+		if h != c and "二重命运" in h.subtypes:
+			matches.append(h)
+			if matches.size() >= 2: break
+	if matches.is_empty(): return {}
+	return {"盖放 %d 张『二重命运』入命运之海并抽 %d 牌" % [matches.size(), matches.size() * 2]: _m11_81_exec.bind(s, p, c, matches)}
+
+static func _m11_81_exec(s: GameState, p: int, c: CardData, cards: Array[CardData]) -> Dictionary:
+	if not s.hand[p].has(c): return {}
+	s.hand[p].erase(c)
+	s.graveyard[p].append(c)
+	var placed := 0
+	for target: CardData in cards:
+		if s.hand[p].has(target):
+			s.hand[p].erase(target)
+			s.destiny_sea[p].append(target)
+			placed += 1
+	s.destiny_sea_active[p] = true
+	for i in placed * 2:
+		if not s.draw_card(p): break
+	return {}

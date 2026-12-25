@@ -52,6 +52,8 @@ func setup_card(data: CardData) -> void:
 		background_panel.add_child(art)
 		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		art.texture = CardDatabase.get_art_texture(data)
+		if art.texture == null and (data.art_source != "archive" or data.has_archive_art):
+			preload("res://scenes/ScanArt.gd").render(art, data.id, true)
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		tooltip_text = data.id + " " + data.card_name + "\n" + PrintDuel.support(data)
 		return
@@ -149,23 +151,29 @@ func _apply_element_style(elem: Enums.Element) -> void:
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_LEFT:
-			if mb.pressed:
-				_start_drag(mb.global_position)
-			else:
-				_end_drag(mb.global_position)
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			_start_drag(get_global_mouse_position())
 	elif event is InputEventScreenTouch:
 		var st: InputEventScreenTouch = event as InputEventScreenTouch
 		if st.pressed:
 			_start_drag(get_global_transform() * st.position)
-		else:
-			_end_drag(get_global_transform() * st.position)
-	elif event is InputEventMouseMotion and is_dragging:
-		var mm: InputEventMouseMotion = event as InputEventMouseMotion
-		_update_drag(mm.global_position)
-	elif event is InputEventScreenDrag and is_dragging:
+
+func _input(event: InputEvent) -> void:
+	if not is_dragging:
+		return
+	if event is InputEventMouseMotion:
+		_update_drag(get_global_mouse_position())
+	elif event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
+			_end_drag(get_global_mouse_position())
+	elif event is InputEventScreenDrag:
 		var sd: InputEventScreenDrag = event as InputEventScreenDrag
-		_update_drag(get_global_transform() * sd.position)
+		_update_drag(sd.position)
+	elif event is InputEventScreenTouch:
+		var st: InputEventScreenTouch = event as InputEventScreenTouch
+		if not st.pressed:
+			_end_drag(st.position)
 
 func _start_drag(input_pos: Vector2) -> void:
 	if is_dragging: return

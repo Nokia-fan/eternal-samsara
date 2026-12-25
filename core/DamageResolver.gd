@@ -8,9 +8,14 @@ const Enums = preload("res://core/Enums.gd")
 ## Damage after active 【护盾 X】 keywords. M1-71 makes damage from this unit unpreventable.
 static func adjusted_amount(s: GameState,u: UnitInstance,amount: int,source: UnitInstance = null) -> int:
 	if amount <= 0 or u == null or u.card_data == null: return maxi(0,amount)
+	var final_amount := amount
+	var opp_board := s.boards[1 - u.owner_id]
+	for enemy: UnitInstance in opp_board.get_attack_units() + opp_board.get_guard_units():
+		if not enemy.effects_suppressed_this_turn and enemy.card_data and enemy.card_data.id == "G1-05":
+			final_amount += 2
 	if source and source.card_data and source.card_data.damage_unpreventable and not source.effects_suppressed_this_turn:
-		return amount
-	return maxi(0,amount-s.boards[u.owner_id].shield_value_for(u))
+		return final_amount
+	return maxi(0,final_amount-s.boards[u.owner_id].shield_value_for(u))
 
 ## Applies one damage packet and records effects triggered by damage or its prevention.
 static func deal(s: GameState,u: UnitInstance,amount: int,source: UnitInstance = null) -> bool:
@@ -26,6 +31,9 @@ static func deal(s: GameState,u: UnitInstance,amount: int,source: UnitInstance =
 				s.pending_damage_prevention_triggers.append({"owner_id":u.owner_id,"card_id":"M1-74","source":ally,"prevented_unit":u})
 	if applied <= 0: return false
 	var destroyed := u.take_damage(applied)
+	# 白皮书 916.2–3：再生(X) 在每次受到伤害但未破坏时触发治疗
+	if not destroyed and u.card_data != null and not u.effects_suppressed_this_turn and u.card_data.regeneration_value > 0:
+		u.current_dp = mini(u.max_dp, u.current_dp + u.card_data.regeneration_value)
 	if s.print_mode and u.card_data and u.card_data.id == "M1-03" and not u.effects_suppressed_this_turn:
 		s.pending_unit_damage_triggers.append({"owner_id":u.owner_id,"card_name":u.card_data.card_name})
 	return destroyed

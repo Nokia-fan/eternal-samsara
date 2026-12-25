@@ -32,12 +32,87 @@
 
 这些差异未自动重写 M1–M14 全局结论；具体卡面、适用系列与官方勘误仍需单独核实。
 
+## 1.22 全量构筑、额外构筑、唯一、限定、词条与「命运之海」核查（2026-12-25）
+
+基于 `antiword` 提取的 1.22 原文（共 1,644 行，存档 `assets/reference/永恒之轮-规则白皮书-1.22.doc`）与当前全量 4,119 张导入卡牌交叉核查，已修正一批底层缺失：
+
+### 1. 已落实修正
+
+| 条文 | 白皮书 1.22 原文要点 | 卡池涉及数 | 本次代码修正 |
+| --- | --- | ---: | --- |
+| 100.2 / 206.5.b / 410 / 924 | 主卡组 50–60 张；**额外卡组上限 25 张（可为 0）**；同名卡在主+额外+备牌合共 ≤ 3 张；同名阵型在额外卡组 ≤ 1 张；`额外构筑` 强制放入额外卡组，**被移回手牌或卡组时改为移出游戏**。 | 227 张（49 阵型 + **178 非阵型 `额外构筑`**） | `CardDatabase._populate_print_card` 解析 `header.contains("额外构筑")`（修复 174 张 JSON 未标 `extra` 的卡牌）；`DeckManager` 改 `MAX_EXTRA_DECK_SIZE = 25`、主+额外合并同名计数、阵型同名 ≤ 1；`GameState.leave_field` 落实 `924.3` 额外构筑回手/回卡组→移出游戏；`CardEffectRuntime` 落实 `206.5.f` 破坏阵型→移出游戏。 |
+| 907 / 908 / 909 / 911 / 922 | `场上唯一`（1,855）、`卡组唯一`（39）、`回合唯一`（72）、`圣域`（61，场上唯一且圣域魔法免疫对方效果对象）、`『A』唯一`（243，己方对应区域若存在名称含 `A` 的卡牌即禁止入场/使用）。 | 见左 | `CardData` 新增 `is_round_unique`、`is_sanctuary`；`CardDatabase` 补齐 `卡组唯一`/`回合唯一`/`圣域` 解析并将 `『A』唯一` 正则扩展至 `[『「【]...唯 一` 全行匹配；`BoardState` 新增 `has_card_name_containing()`、`has_sanctuary()` 及圣域法免；`ActionValidator` 接入上述全部校验。 |
+| 923 / 836.1 | `『A』限定（X）`：有 X 时主卡组最少放 X 张 `A` 特征战魂；**无 X 时主卡组、额外卡组与备牌的战魂均须含 `A` 特征**。 | 132 张 | `CardDatabase` 解析 `『A』限定`、`『A』限定(X)`、`非『A』限定`、`『A』或『B』限定`；`DeckManager` 同时从主+额外卡组收集限定规则并按 923.2/836.1 校验。 |
+| 915 / 916 / 917 / 921 | `军团（X）`、`护盾（X）`、`再生（X）`、`魔法抗性（X）`（兼容全角/半角括号）。 | 68 / 71 / 54 / 215 | `CardDatabase` 正则改为 `[（(](\\d+)[）)]` 并补齐 `regeneration_value`（再生）；`DeckManager` 同步支持 `放入超过3张`（如 `SA-12/21/33/52`、`FH-41`）。 |
+| 925 | `埋伏`：可盖放使用，免属性门槛与场上唯一限制，盖放状态不能攻击/无效果/免疫非特指效果。 | 34 张 | `CardData` / `CardDatabase` 已解析 `has_ambush` 标记；盖放/翻开完整 UI 与战斗流程待后续专案接入。 |
+
+### 2. 「命运之海」是什么（白皮书 840）
+
+- **定义**：属于**非公开区域**（840.1），**不视为魔法区**（840.2）；翻开后若因场上唯一等限制无法进入战区，则**还原盖放状态**，且翻开与还原动作不触发任何其他效果（840.3）。
+- **卡池全部 12 张关联卡牌（M11–M14「二重命运」体系）**：
+  - 核心场地：`M11-80 生命之泉`（**卡组唯一 + 额外构筑**，将己方魔法区变更为「命运之海」，受伤害时随机翻开进战区）
+  - 命运女神：`M11-48 往昔女神—兀尔德`、`M11-49 未来女神—诗蔻蒂`、`M12-32 现在女神—维尔丹蒂`
+  - 铺场/联动：`M11-22 天空霸皇—雷迪亚`、`M11-23 飞马骑士—贝卡萨丝莉公爵`、`M11-81 命运十字路`、`M12-03 东国战霸—孙策`、`M13-20 苍蓝剑姬—罗拉`、`M13-27 人形城壁-加荷里斯`、`M13-51 魔目王—艾斯`、`M14-39 沙怒战神—猎戈利`
+- **当前状态**：`M11-80` 已正确归入「额外构筑 + 卡组唯一」；「命运之海」专属非公开盖放区 UI 与受击随机翻开机制尚未实现。
+
+### 3. 全卡池其余主要词条统计（4,119 张）
+
+`场上唯一` 1,855 · `变幻` 478 · `闪现` 354 · `进击` 348 · `飞翔` 219 · `魔法抗性` 215 · `灵石` 190 · `额外构筑` 178（另阵型 49） · `限定` 132 · `灵魂武装` 107 · `载具（X）` 75 · `回合唯一` 72 · `护盾（X）` 71 · `虔诚` 69 · `军团` 68 · `圣域` 61 · `再生（X）` 54 · `卡组唯一` 39 · `埋伏` 34 · `计谋` 16 · `命运之海` 12 · `搭载` 4。
+
+### 4. 结界 / 持续魔法链路修复与 7 项 P0 对局规则修正（2026-12-25 续）
+
+- **结界与持续魔法（解决 `G2-212 神键—铳` 等“直接从手牌打出送墓造成伤害”及“效果无法启动”）**：
+  - `CardData` / `CardDatabase` 新增 `is_enchant` 并自动修正导入数据中 **540 张**误标为普通 `魔法` 的 `持续魔法`/`结界` 卡牌（升级为 `CONTINUOUS_SPELL`）。
+  - `BoardState` 新增 `enchant_bonuses` 按槽记录精准攻防修正（离场按原值回退）；`CardEffectRuntime` 新增 `enchant_choices()`（覆盖 **245 张**结界魔法：按 `结界于` 特征过滤目标→进 `magic_slots`→加 buff 并尊重 `虔诚`→随宿主或自身离场入墓后才触发 `ON_LEAVE`）和 `magic_activation_options()`。
+  - `PrintG1G2` / `PrintDuel` 严禁结界或持续魔法落入一次性魔法正则兜底。
+  - `DuelArena` 将左右两翼 `P0MagicPanel`/`P1MagicPanel` 改为可点击，打开“魔法区”浏览窗并直接起动持续/结界魔法的 `ACTIVATE` 效果。
+- **编译器反向误编译清理**（`tools/compile_card_effects.py` 重编后 `compiled_effects.json` 含 3,413 张，gzip -9 `38,764 B`）：
+  - `不能被防止` → 误编译 `PREVENT_*`：**54 → 3**；
+  - `不能被破坏`/`每破坏`/`被破坏` → 误编译 `DESTROY_UNIT`：**32 → 0**（修复 `G1-79`、`SP-104`、`WD-70` 等）；
+  - `移出游戏时` → 误编译 `BANISH_SELF`：**26 → 3**（修复 `G2-222 神剑·创世` 等）。
+- **7 项 P0 对局流程规则修正**（新增回归 `tests/test_enchant_and_p0.gd`，全套 **11/11 通过**）：
+  - `503.4.c`（`ActionValidator.gd`）：我方防区有单位且敌方防区为空时，仅能攻击敌方玩家。
+  - `905.2`（`CombatResolver.gd`）：`先攻` 仅在主动攻击卡牌时生效。
+  - `906.1`（`CombatResolver.gd` + `UnitInstance.gd`）：`防守` 拦截每单位每回合限 1 次。
+  - `916.2`（`DamageResolver.gd`）：`再生（X）` 覆盖非致命效果/魔法伤害（移除战斗内重复结算）。
+  - `914.2`（`CardEffectRuntime.gd`）：所有 `BUFF_*` 尊重 `虔诚`（`can_receive_stat_modifiers()`）。
+  - `909.1`（`PrintDuel.gd` + `CardEffectRuntime.gd`）：`回合唯一` 成功使用后写入 `used["ru_<p>_<name>"]`。
+  - `206.5.f`（`PrintSpells.gd`）：`_quake` 破坏阵型改为移出游戏。
+
+### 5. 两轮白皮书 1.22 深度复核与补修（2026-12-25 续）
+
+新增永久回归 [test_whitepaper_122.gd](../../tests/test_whitepaper_122.gd)，共补修 9 项遗漏：
+
+- **预设卡组全面合规（21/21 全合法）**：拆分并重整此前违规混组的 3 套 `M8` 预设（`M8 · 星武装机`、`M8 · 轩辕变幻`、`M8 · 天机`），消除 `M8-08`（`『昼夜行者』限定`）与 `S·E·R·S` / `幻典战灵` 的限定冲突（并同步补齐 `M8-07` / `M8-08` 实卡图原文及 AI `闪现`/进场触发透明战报日志）。
+- **907.3 `场上唯一`（魔法区）**：`BoardState` 新增 `has_magic_named()`，`ActionValidator` 与 `CardEffectRuntime.enchant_choices()` 同步拦截同名 `场上唯一` 持续魔法。
+- **911.4 `圣域` 魔法免疫**：`CardEffectRuntime`（`DESTROY_MAGIC` / `BOUNCE_MAGIC_TO_BOTTOM`）与 `PrintG1G2._destroy_magic_and_draw()` 跳过对手的 `圣域` 魔法；`DESTROY_MAGIC` 移除附着魔法入墓时补挂 `magic_leave`。
+- **924.3 `额外构筑` 魔法离场**：`BOUNCE_MAGIC_TO_BOTTOM` 遇到 `is_extra_deck` 魔法时改为移出游戏。
+- **922.2 / 911.2 / 909.1（`PrintShift` 与召唤）**：`PrintShift` 改用 `card_name.contains(unique_group)` 并补齐 `圣域` / `回合唯一`；`CardEffectRuntime` 新增 `_can_enter_board()` 拦截 `REVIVE_GRAVE` / `SUMMON_FROM_HAND` / `SEARCH_DECK(BOARD)`；`PrintDuel.cast` 与 `PrintG1G2._play_spell` 补写 `used["ru_<p>_<name>"]`。
+- **831.2 `免疫` > `失去效果`**：`CombatResolver` 中 `SA-03` 现遵守 `immune_to_opponent_battle_spirit_effects()`。
+- **914.2 `虔诚`**：`CombatResolver` 中 `SA-25` 与 `PrintG1G2._buff_unit_and_draw()` 补齐 `can_receive_stat_modifiers()`。
+- **603 `cannot_be_moved_by_card_effect_this_turn`**：`CardEffectRuntime` 的 `MOVE_ZONE` 现遵守禁移标记。
+- **103.2 `DRAW_BOTTOM`**：空牌库底抽现触发判负（Deck Out）；`SET_ELEMENT` 改用 `UnitInstance.temporary_element`，避免污染共享 `CardData`。
+- **DeckBuilder 同步（100.2 / 921）**：[DeckBuilder.gd](../../scenes/DeckBuilder.gd) 补齐主+额外合并同名计数、`army_limit`、`unlimited_copies` 及“25 张上限”提示。
+
+### 6. 双法力规则、载具/搭载、灵魂武装（含 67 处 Excel 日期损坏修复）、命运之海、白皮书帮助与触发滚动（2026-12-25 续）
+
+- **两套法力充能规则**（`core/GameSettings.gd`、`core/GameState.gd`、`core/PrintDuel.gd`、`scenes/SettingsDialog.gd`、`scenes/DuelArena.gd`）：
+  - `standard`（默认）：仅手牌倒置作法力石。
+  - `free_mana`（双通道自由法力）：每回合共享 1 次充能，既可点顶部「挑选法力」直接 +1 属性（不耗手牌），也可将手牌倒置作法力石（AI 同步支持）。
+- **载具与搭载（919 / 842）**：`CardData` / `CardDatabase` 解析 `boarding_capacity` 与 `boarding_trait`；`UnitInstance.mounted_spirits` 支持每回合搭载与解放至空位；`GameState.leave_field()` 清理乘员（`M1-28` 回手并抽 1 牌，其余送墓）。
+- **灵魂武装（830 / 206.7）与 Excel 日期损坏修复**：恢复 **67 处**因 Excel 将 `"5/2"` 等斜杠数值自动转为日期序号（`43831..44076`）而损坏的 `灵魂武装` 攻防数据（经 `M4-49.webp` 核验 `5/2/3/2` → 战魂 `5/3`、武装 `+2/+2`）；支持场上结界、解放回场、手牌 `『A』专用` 直装、每战魂最多 2 张武装、每回合共享 1 次武装行动与离场送墓。
+- **命运之海（840）**：`GameState` 新增非公开区 `destiny_sea` 与 `destiny_sea_active`（不视为魔法区）；接入 `M11-80 生命之泉`、`M11-49 未来女神—诗蔻蒂`、`M11-81 命运十字路`；受伤害时随机翻开 1 张尝试入场，受唯一/满场阻碍时还原盖放且不触发任何效果（840.3）。
+- **白皮书 1.22 游戏内规则帮助**：新增 4 标签弹窗 [RulesHelpDialog.gd](../../scenes/RulesHelpDialog.gd)，主菜单「规则帮助」与对局顶部「规则」均可随时打开。
+- **触发溢出与返回战报修复**（`scenes/DuelArena.gd`）：`_choose_effect` 与侧栏 `activation_panel` 全部常驻 `ScrollContainer` 且将「放弃/不发动」固定在滚动区外；侧栏增加「← 返回战报记录」与顶部「战报」按钮，一键切回对战记录。
+
 ## 仍待处理
 
 - 规则书 1.22 的来源和适用系列未确认。
 - 全局 LIFO 连锁已接入并有对局回归；UI 仍只在普通动作后及项目已接入的攻击前、结束阶段等时点开放窗口，没有把规则书提到的每一种自由时机都映射成界面窗口。
+- **专有交互待补齐**：`埋伏`（34 张盖放/翻开）、`灵魂武装`（107 张结界变武装/解放）、`命运之海`（12 张非公开盖放区与受击翻开）、`计谋`（16 张谋士条件变更）、`SP-92/105/117/149`（额外构筑改写主/额外构筑限制的元规则卡）。
+- `回合唯一` 在 `ActionValidator` 已加拦截，后续还需在每次卡牌成功进入结算/使用处写入 `used["ru_<p>_<name>"]`。
+- `DeckBuilder` 的单卡复制上限提示后续需同步 `unlimited_copies` 与主+额外合并计数显示。
 - AI 会按难度决定是否响应，能执行自己连锁中的多步目标选择；目标文本用轻量标签评分选择，复杂策略仍有限。
-- 若未来扩展卡牌从其他卡牌效果中获得效果，应继续按 834 检查效果来源、区域条件及重复效果，不要只复制起动文字。
 
 ## 修订记录
 
@@ -45,3 +120,4 @@
 | --- | --- | --- | --- |
 | 2026-12-22 | 按 1.22 与 1.20 原文差异核对 S12 起动和区域流程，记录 C09 三目标在结算前全部指定的实现。 | 补上规则原件归档后尚未进行的实际核对。 | `core/PrintS12.gd`、`tests/test_s12.gd`、`docs/cards/s12/README.md` |
 | 2026-12-22 | 补入通用优先权、双让过和 LIFO 连锁流程，并记录 AI 响应和 UI 窗口覆盖范围。 | 将 304、701 条文从设计说明落实到可对局的共享状态与结算流程。 | `core/EffectChain.gd`、`core/GameState.gd`、`scenes/DuelArena.gd`、`tests/test_effect_chain.gd` |
+| 2026-12-25 | 全量核查 1.22 额外构筑、唯一、限定、圣域、军团、再生、埋伏与命运之海；修正 174 张非阵型额外构筑归类、`MAX_EXTRA_DECK_SIZE=25`、主+额外合并计数及阵型限 1。 | 补齐构筑与核心规则关键字的系统性缺失。 | `core/CardData.gd`、`data/cards/CardDatabase.gd`、`core/DeckManager.gd`、`core/BoardState.gd`、`core/ActionValidator.gd`、`core/GameState.gd` |

@@ -168,6 +168,14 @@
 - **`S1`–`S3` 全量升级**：18 张全部从旧查卡器 `106×149` 缩略图升级为飞书 `213×300` 级清晰图；抽查证实 `S4`/`S5` 内有 133–166 KB 高清卡图。
 - 全站最新：**4,207 张 · 68 系列，4,129 张有图（98.1%），仅剩 78 张在飞书内也为空的缺图**；双端 SHA-256、`nginx -t` 及公网 11 张新图 URL 均返回 200。
 
+### 2026-12-24 飞书 OpenAPI 全量同步全部 65 张系列表（3,904 / 3,904 零失败，`releases/20261224T080000Z`）
+
+- 借助用户创建的只读飞书自建应用 `el`（仅开通 `bitable:app:readonly`、`drive:drive:readonly`，临时 `user_access_token` 仅经进程环境变量传递、未落盘），升级 [tools/download_feishu_attachments.py](file:///mnt/M/永恒之轮/tools/download_feishu_attachments.py) 为批量 `5 个/请求` 获取 `tmp_download_url` + 8 并发 CDN 下载 + `--series-only`。
+- **全量下载完成**：全部 65 张系列表共 **`3,904 / 3,904` 个附件（100.00%，`failed=0`）**，原件留存于 [docs/cards/sources/feishu/attachments/](file:///mnt/M/永恒之轮/docs/cards/sources/feishu/attachments/)（**15 GB**），断点清单 `docs/cards/lookup/feishu_attachments_manifest.json`。
+- **自动只升不降转换**：共升级/新增 **`3,801` 张 WebP（355 MB）**，本地与远端 `/opt/wheel-auth/game/archive/` 同步达到 **`4,130` 张 WebP**；`SA`/`WD`/`AS`/`DF`/`FH`/`QX`/`KS`/`MR`/`GT`/`S1`–`S7`/`ST`/`ST2`/`ST3`/`SF` 等早期经典系列均已从旧查卡器 `106×149` 缩略图批量升级为飞书 `213×300` / `431×600` / `600×828` PDF 渲染清晰图。
+- 原子发布 `/opt/eternal-wheel-card-lookup/releases/20261224T080000Z`（含 `.gz` 预压缩静态文件）；`root` / `www-data` 双端 SHA-256、`nginx -t` 及公网 `home`/`SA-01`/`WD-01`/`AS-01`/`S7-01`/`M4-56`/`M1-34SP` 均返回 200。远端磁盘剩余 `3.8G`（94%）。
+- 遗留与提醒：远端磁盘使用率已达 94%，后续如需继续传大文件建议先清理旧 release；飞书临时 `user_access_token` 约 2 小时过期，且未写入任何文件。
+
 ### 2026-12-24 飞书 1,446 张导入卡全面清洗与 `M1-34` 异画线索补齐（`releases/20261224T054601Z`）
 
 - 排查并修复飞书/旧查卡器导入卡的 7 类系统性解析缺陷（同步更新 [tools/build_card_lookup.py](tools/build_card_lookup.py) 的 `normalize_feishu_fields()` 与 [tools/import_feishu_missing.py](tools/import_feishu_missing.py)）：
@@ -185,3 +193,134 @@
 - **前端体验与文案**：[docs/cards/lookup/app.js](docs/cards/lookup/app.js) 启用内存搜索索引、手机端自适应每页 `24` 张、动态填充 `index.html` 顶部真实系列与卡牌数（修复旧的 `43 个系列、2,634 张卡牌` 文案）。
 - **Nginx 加速与缓存**：更新 `server66:/etc/nginx/conf.d/el-homekey-top.conf`（已备份 `/tmp/el-homekey-top.conf.bak`），开启 `gzip on; gzip_static on; gzip_vary on;`，添加 `/thumbs/` 映射，带 `?v=` 的静态文件返回 `Cache-Control: public, max-age=31536000, immutable`，不带 `?v=` 保持 `no-cache`。
 - 实测验证：`el.homekey.top` → `200`（`index.html` `2,002 B`），`8463` → `200`，`POST` → `403`；`S8-117` `20.1 KB` vs `171.4 KB`、`G1-10` `19.6 KB` vs `135.6 KB`、`AS-87` `18.7 KB` vs `164.2 KB`。
+
+### 2026-12-25 可玩版导入全量扩展卡牌数据（+3,852 张，合计 4,122 张实卡）
+
+- 新增 [tools/export_playable_catalog.py](tools/export_playable_catalog.py)，从已清洗的 `docs/cards/lookup/dist/catalog.json` 导出全部可玩类型（`战魂`/`载具`/`魔法`/`持续魔法`/`阵型`）且不在 `prints.json`/`expansion.json` 的新卡至 `data/cards/catalog_cards.json`：**3,852 张 · 67 个系列**（原始 `1,853,906 B`，gzip -9 仅 `354,979 B`）。
+  - 分类：`战魂` 2,488、`魔法` 1,207、`载具` 88、`阵型` 52、`持续魔法` 17。
+  - 状态：`reviewed` 3,655（王道全牌表/飞书清洗）、`ocr` 101、`missing` 96；含效果正文 `3,552 / 3,852`、含本地/远端 `archive/` WebP 卡图 `3,813 / 3,852`。
+- 扩展 [core/CardData.gd](core/CardData.gd)（新增 `series_code`、`data_status`、`art_source`、`has_archive_art`、`is_catalog_card()`）与 [data/cards/CardDatabase.gd](data/cards/CardDatabase.gd)：抽出共用 `_populate_print_card()` 并新增 `_load_catalog()`，`get_card()` 支持全量 **4,153 张**（301 核心 + 3,852 扩展）查询；`get_all_cards()` 保持核心池 301 张不变以兼容现有测试与构筑逻辑，另提供 `get_catalog_cards()`、`get_all_playable_cards()`、`get_catalog_series()`、`get_catalog_cards_by_series()`。
+- 升级 [scenes/DeckBuilder.gd](scenes/DeckBuilder.gd) 与 [scenes/ScanArt.gd](scenes/ScanArt.gd)：补齐全部 67 个扩展系列下拉筛选、扩展搜索（匹配卡名/特征/效果/风味），右侧详情完整展示结构化卡面字段及数据状态徽记，无图卡友好占位不再报错。
+- 验证：新增 [tests/test_catalog_cards.gd](tests/test_catalog_cards.gd) 及回归 `test_print_duel.gd`、`test_expansion.gd`、`test_s12.gd`、`test_effect_chain.gd`、`test_deck_restriction.gd` 均通过；`DeckBuilder.gd` 与 `ScanArt.gd` `--check-only` 通过。
+- 遗留与下一步：这 3,852 张扩展卡已进入可玩版数据库与构筑浏览界面，但**对战规则效果脚本仍按系列逐步补齐**（目前核心可对局规则仍集中在 M1/M8/S12 与少量扩展卡）；如需开放部分“无效果白板/基础关键词”扩展卡直接入组试玩，可再放开 `DeckManager` 与 `DeckBuilder` 的构筑开关。
+
+### 2026-12-25 G1 + G2 全量 345 张实卡升格为真正可玩卡池
+
+- 新增 [tools/export_g1g2_playable.py](tools/export_g1g2_playable.py)，导出 **`data/cards/g1g2.json`（339 张：`G1` 84、`G2` 255，全部有 `archive/` 高清 WebP 卡图）** 和 **`data/cards/reprints.json`（72 张同名复刻映射至已实现 `M1`/`M8`/`M2` 核心卡号）**；与 `expansion.json` 原有 6 张 G2 合计 **`G1` 84 + `G2` 261 = 345 张**，核心可构筑实卡总数跃升至 **`609` 张**。同步重跑 `export_playable_catalog.py`，`catalog_cards.json` 降至 3,513 张零重复。
+- 升级 [core/CardData.gd](core/CardData.gd)（`is_print_id()` 覆盖 `G1-*`、新增 `reprint_of`）、[data/cards/CardDatabase.gd](data/cards/CardDatabase.gd)（加载 `g1g2.json`、支持 `canonical_id()` 复刻桥接、桌面端直接缓存加载 `res://archive/<id>.webp`）、[scenes/CardView.gd](scenes/CardView.gd) 与 [scenes/DeckBuilder.gd](scenes/DeckBuilder.gd)（Web 端按需走 `ScanArt.render()`，下拉框 `G1`/`G2` 直接进入可构筑视图）。
+- 升级 [core/PrintShift.gd](core/PrintShift.gd)：支持 `变幻『...』` / `变幻「...」` 方括号费用及**双变幻**（如 `G2-104 飞断&苍雷`），直接解锁 **G1 20 张 + G2 38 张 = 58 张变幻卡**。
+- 新增 [core/PrintG1G2.gd](core/PrintG1G2.gd) 并接入 [core/PrintDuel.gd](core/PrintDuel.gd) / [core/PrintSpells.gd](core/PrintSpells.gd)：
+  - 全部 **72 张同名复刻卡**通过 `CardDatabase.canonical_id()` 直接复用已实现的 `M1`/`M8`/`M2` 魔法、进场、起动逻辑。
+  - 专属实现招牌卡：`G1-01 柏骥`、`G1-07 萤火虫`、`G1-08 命运的相会`、`G1-09 结界崩坏`、`G1-10`/`G1-10-SP37 火种`、`G1-11 絮飞`、`G2-01 查查`、`G2-02 轰巴`、`G2-05 烈焰锻造师`、`G2-10 少年怒帝—李玄飞`、`G2-100 丝丝美`、`G2-101 凯文`。
+  - 数据驱动解析其余 G1/G2 魔法与进场触发的常见效果（伤害、抽牌、治疗、破坏战魂/魔法、移回手牌、临时 `+AP/+DP` 强化）。
+- 在 [core/DeckManager.gd](core/DeckManager.gd) 新增两套合法 50 张实卡预组：`G1 · 升龙柏骥`、`G2 · 双色精选`。
+- 验证：新增 [tests/test_g1g2.gd](tests/test_g1g2.gd) 通过（`G1=84 G2=261 reprints=72`，复刻桥接、单/双变幻解析与实机变幻、单卡结算、两套预组合法校验及各 5 场 AI 完整自动对局均通过）；回归 `test_print_duel.gd`（90 场 AI 对局）、`test_shift.gd`、`test_s12.gd`、`test_effect_chain.gd` 全部 0 错误通过。
+- 遗留与下一步：部分高复杂度 G1/G2 单卡的特殊规则（如组群、载具附着、多段条件检索、指示物细节）目前只按基础/通用分支结算，后续可按实战反馈逐张精修。
+
+### 2026-12-25 全部 M1–M14 系列升格为可构筑可对战卡池（+1,172 张，核心可构筑达 1,781 张）
+
+- 新增 [tools/export_m_series_playable.py](tools/export_m_series_playable.py)，导出 **`data/cards/m_series.json`（1,172 张，`1,172 / 1,172` 全部有 `archive/` 高清 WebP 卡图，gzip -9 仅 `150,955 B`）**，排除 1 条无图重复记录 `待识别-王道卡表-832`。
+  - 覆盖：`M1` 151（+3）、`M2` 121（+116）、`M3` 120、`M4` 103、`M5` 116、`M6` 102、`M7` 90、`M8` 100、`M9` 100（+99）、`M10` 100、`M11` 84（+83）、`M12` 84、`M13` 78、`M14` 78（**`M1`–`M14` 合计 `1,427` 张**）。
+  - 扩展 `data/cards/reprints.json` 至 **`210` 条**（本批新增 **`138` 张** M 系列同名复刻映射到已实现核心卡）。
+  - 同步重跑 `export_playable_catalog.py`，剩余 `catalog_cards.json` 降至 `2,338` 张（53 个系列，零重复）。
+- [data/cards/CardDatabase.gd](data/cards/CardDatabase.gd) 统一循环加载 `g1g2.json` 与 `m_series.json`，核心可构筑实卡总数跃升至 **`1,781` 张**（含 31 张演示卡共 **`1,812` 张**；加上其余扩展池共 **`4,150` 张**）。
+- [core/PrintG1G2.gd](core/PrintG1G2.gd) 作用域修正为 `c.art_source == "archive" and CardData.is_print_id(c.id)`：覆盖全部 **`1,511` 张新增可玩实卡（G1/G2/M1–M14）**，同时**绝不覆盖** `prints.json` / `expansion.json` 中 270 张核心精校卡的专属规则（修复了测试发现的 `M1 · 海底人` vs `M8 · 星武装机` 第 7 回合卡牌守恒 `total=50` 误触发问题）。
+- [scenes/DeckBuilder.gd](scenes/DeckBuilder.gd) 将 `M1`–`M14`、`G1`、`G2` 全部纳入可构筑视图。
+- [core/DeckManager.gd](core/DeckManager.gd) 新增 4 套合法 50+ 张实卡预组：`M2 · 龙魂圣盾`、`M9 · 昼夜行者`、`M11 · 童话星辉`、`M13 · 新纪精选`。
+- 验证：新增 [tests/test_m_all.gd](tests/test_m_all.gd)（`M1-M14 total=1427 reprints=138 shift_parsed=146`，4 套新预组合法 + AI 完整对局 + 全程 `total == 51` 守恒）、`test_g1g2.gd`、`test_print_duel.gd`（全部 `M` 预组 **130 场 AI 对局**）全部 0 错误通过。
+- 遗留与下一步：所有 `M1`–`M14`、`G1`、`G2` 现已可构筑可对战（复刻桥接 + 关键词 + 146 张 M 系列变幻 + 通用魔法/进场结算）；复杂单卡（组群、附着、多段条件检索等）后续按实战需要逐系列精修。
+
+### 2026-12-25 G1 首批（G1-01～G1-24）逐卡精修与断言验证
+
+- 逐张对照 `data/cards/g1g2.json` 卡面原文，在 [core/PrintG1G2.gd](core/PrintG1G2.gd)、[core/DamageResolver.gd](core/DamageResolver.gd)、[core/PrintDuel.gd](core/PrintDuel.gd) 中精修以下 `G1` 卡牌的精确效果：
+  - `G1-01 柏骥`：修正为精确回收墓地特征『玄兵』卡牌并抽 1 牌。
+  - `G1-04 龙王—辰轩`：进场检视卡组顶 10 张，将名称含『长老』的战魂加入手牌并洗牌。
+  - `G1-05 龙王—辰轩（升龙）`：自动光环，对方战魂受到的所有伤害均 +2（接入 `DamageResolver.adjusted_amount()`）。
+  - `G1-06 墨灵`：离场触发检索名称含『柏骥』的战魂加入手牌并洗牌。
+  - `G1-17 激流术·瀑白龙`：召唤 `4/4` 水属性特征「龙」的「水龙指示物」放置进我方战区。
+  - `G1-20 雨艺`：进场将我方场上一张战魂移动战区。
+  - `G1-21 独臂勇者—且风`：进场将场上一张战魂移回手牌。
+  - `G1-24 小妖精`：从场上送墓时抽 1 张牌。
+- 回归测试：`test_g1g2.gd`（新增 `G1-05` +2 光环、`G1-17` 4/4 水龙指示物、`G1-04` 顶 10 检索断言）、`test_print_duel.gd`、`test_m_all.gd` 全部 0 错误通过。
+- 待续（按批精修）：`G1-12/13/14/15/16/18/19/22/23` 中涉及手牌舍弃反制、组群、载具附着、持续魔法结界的卡，以及 `G1-25～G1-84`；之后依次推进 `G2` 与 `M2`–`M14`。
+
+### 2026-12-25 全量原子效果编译管线与 DSL 运行时上线（3,073 张已编译，覆盖全部 4,150 张已导入卡）
+
+- 新增离线原子效果编译器 [tools/compile_card_effects.py](tools/compile_card_effects.py)，对 `g1g2.json`（339）+ `m_series.json`（1,172）+ `catalog_cards.json`（2,338）全部 **`3,849` 张**非核心卡牌进行结构化原子编译，输出：
+  - [data/cards/compiled_effects.json](data/cards/compiled_effects.json)：含 **`3,073` 张**有结构化规则的卡牌（原始 `416,405 B`，gzip -9 仅 **`32,476 B`**）。
+  - [docs/cards/effect_coverage_report.md](docs/cards/effect_coverage_report.md)：透明覆盖报告（绝不虚报）：
+    - `g1g2`（339）：`226` 已编译 + `72` 复刻 + `21` 纯关键词 + `20` 持续/光环，**`unparsed = 0`**。
+    - `m_series`（1,172）：`790` 已编译 + `138` 复刻 + `100` 纯关键词 + `127` 持续/光环，**`unparsed = 17`（1.4%）**。
+    - `catalog`（2,338）：`1,469` 已编译 + `520` 纯关键词/白板 + `262` 持续/光环，**`unparsed = 87`（3.7%）**。
+- 扩充底层规则支持：[core/CardData.gd](core/CardData.gd) 与 [data/cards/CardDatabase.gd](data/cards/CardDatabase.gd) 新增 `magic_resist`（`魔法抗性(X)`）、`immune_to_magic_move`、`has_flying`；[core/BoardState.gd](core/BoardState.gd) 启用 `魔法抗性(X)` 拦截低费魔法；[core/GameState.gd](core/GameState.gd) 启用 `prevent_player_dmg` 挡玩家伤害及自动将扩展卡 `ON_LEAVE` 规则入队。
+- 新增统一原子 DSL 运行时 [core/CardEffectRuntime.gd](core/CardEffectRuntime.gd)（30+ 种原子操作、成本校验与扣除、起动次数限制、`SPELL`/`ON_ENTER`/`ON_LEAVE`/`ACTIVATE`/`ON_COMBAT_DMG`/`ON_BATTLE_KILL`/`HAND_DISCARD` 统一接口），按优先级接入 [core/PrintG1G2.gd](core/PrintG1G2.gd) 与 [core/PrintDuel.gd](core/PrintDuel.gd)（核心 270 张 > 210 张复刻 > G1/G2 手工精修 > 编译原子 DSL）。
+- `S·E·R·S` 战魂池因 `M8`–`M13` 补齐正式增至 **23 张**，更新 [tests/test_deck_restriction.gd](tests/test_deck_restriction.gd) 验证完整池拒绝非法混编并接受纯 `S·E·R·S` 卡组。
+- 验证：新增 [tests/test_all_effects.gd](tests/test_all_effects.gd) 通过（`Total imported=4150 with_dsl=3073 spell=386 enter=356 leave=359 activate=707`，验证 `prevent_player_dmg`、`魔法抗性(5)`、`G1-76 百鬼夜行`、`G1-24 小妖精` 及 100 张随机原子魔法烟测零错误）；全量回归 `test_g1g2`、`test_m_all`、`test_print_duel`、`test_s12`、`test_effect_chain`、`test_shift`、`test_deck_restriction` 全部 0 错误通过。
+- 遗留与下一步：仍有 **104 张**（`m_series` 17 + `catalog` 87）复杂异能标为 `unparsed`（如《泡沫悲歌》《十一点五十六分》等特殊胜利条件、多段替换/拷贝/宣言、载具附着、组群机制），以及部分 `CONTINUOUS`/`ENCHANT` 光环需逐卡精修；后续如需把这 104 张特殊卡逐张手写补齐，可对照 `effect_coverage_report.md` 逐批推进。
+
+### 2026-12-25 预组系列升格、10 套官方主题预组复现、图片加载优化与双站上云
+
+- **预组实卡与复现**：新增 [tools/export_precons_playable.py](tools/export_precons_playable.py) 导出 `data/cards/precons.json`（**621 张**，`C1`/`S8`/`S9`/`S11`/`S12`/`S13`/`SD`/`SF`/`ST`/`ST2`/`ST3`，gzip -9 仅 48 KB，`597 / 621` 有图），`reprints.json` 增至 **331 条**，`compiled_effects.json` 覆盖 **3,094 张**（gzip -9 32.9 KB；`g1g2` unparsed=0、`m_series` unparsed=13、`precons` unparsed=5、`catalog` unparsed=78）。核心可构筑实卡增至 **`2,402` 张**。
+- 在 [core/DeckManager.gd](core/DeckManager.gd) 复现 10 套官方主题预组（`S12-A` 穿镜奇缘、`S12-B` 女帝号令、`S11-A` 天马骑士团、`S11-B` 斯罗战团、`S11-C` 符文学院、`S11-D` 女武神英灵、`C1` 血族联动、`ST` 吕布、`ST2` 魏军、`ST3` 曹丕）。新增 [tests/test_precons.gd](tests/test_precons.gd) 验证 **10 套全部合法并完成各 2 场 AI 完整对局 + 全程 `total == 51` 守恒**。
+- **修复图片加载过慢与网格空白**：
+  - 重写 [scenes/ScanArt.gd](scenes/ScanArt.gd)：网格优先拉取 240px `/thumbs/<id>.webp`（404 自动回退 `/archive/`）、6 路并发流式队列、独立双缓存（240 缩略图 + 48 大图）。
+  - 修复 [scenes/DeckBuilder.gd](scenes/DeckBuilder.gd)：统一 5×5（25 张/页）流畅分页，修复 `_load_visible()` 误清空可视按钮图标及对 `res://archive/` 误调 `load()` 的问题。
+- **双站原子上云（`server66`）**：
+  - Web 构建冷载总计 **`28,516,530 B`**（低于 29.9 MB 预算），SHA-256：`index.html` `17349b41...`、`index.js.gz` `3e716eb7...`、`index.pck.gz` `9445280a...`、`index.wasm.gz` `282610a7...`。
+  - 更新 `/opt/eternal-wheel` 与 `/opt/wheel-auth/game`，备份于 `/opt/eternal-wheel-backup-20261225` 与 `/root/wheel-auth-game-backup-20261225`。
+  - 硬链接补齐 `/opt/eternal-wheel/archive`（`4,130` 张）与 `/opt/eternal-wheel/thumbs`（`2,802` 张，零额外大文件磁盘占用，根盘余 `3.6G`）。
+  - 更新 `/etc/nginx/conf.d/homekey-top.conf`（备份 `/tmp/homekey-top.conf.bak-20261225`），补充 `image/webp webp;` 并以更长 `^~` 前缀为 `/eternal-wheel/thumbs/` 与 `/eternal-wheel/archive/` 开启 `Cache-Control "private, max-age=86400"`。
+  - 验证：`nginx -t` 通过，`nginx`/`wheel` active；匿名私人入口/缩略图 303，公开登录页 200，公开 PCK/缩略图 401，卡查 `el.homekey.top` 200。
+
+### 2026-12-25 经典老卡与小卡包全量扩充（核心可构筑达 3,807 张）+ 错别字纠正 + 搁置清单 + 上云
+
+- 新增 [tools/export_classic_and_packs.py](tools/export_classic_and_packs.py)：
+  - 自动纠正 **`40` 处**错别字/防和谐拆字（`木仓→枪` 15、`弓单→弹` 8、`－→—` 4、`登陆→登录` 3、`申一海格力斯→神—海格力斯` 1、`。。→。` 1、` 』→』` 1、` ）→）` 1）并剥离 `6` 处旧查卡器重复头。
+  - 新增升格 **`data/cards/classic_and_packs.json`（`1,405` 张，100% 有高清 WebP 卡图，gzip -9 仅 `133,947 B`，`unparsed = 0`）**：
+    - 经典 8 系列（`839` 张）：`AS` 106、`DF` 102、`FH` 110、`KS` 112、`MR` 109、`QX` 114、`SA` 92、`WD` 94。
+    - 小卡包/专题（`566` 张）：`P1` 104、`P2` 100、`P3` 83、`SP` 138、`GG` 25、`SS` 24、`JX` 15、`SX` 13、`EL` 10、`S10` 7、`PN` 7、`S1`/`S2`/`S3` 各 6、`BX` 5、`PA` 3、`ST1` 3、`5TH`/`6TH`/`CB` 各 2、`4TH`/`T0`/`T2`/`TW`/`YY` 各 1。
+  - `reprints.json` 增至 **`511` 条**（新增 180 条同名复刻）；`compiled_effects.json` 维持 **`3,179` 张**（gzip -9 `33,904 B`）；剩余 `catalog_cards.json` 仅 **`312` 张**搁置卡（gzip -9 `12.4 KB`）。
+  - 生成透明搁置清单 [docs/cards/shelved_cards_list.md](docs/cards/shelved_cards_list.md)（共 **330** 条：231 张缺效果正文 + 99 条特殊/模糊/缺图卡）。
+- `CardData.gd`、`CardDatabase.gd`、`DeckBuilder.gd` 全面接入 60 个可构筑实卡系列；`昼夜行者` 战魂池因 `M7`–`M9` 补齐正式增至 **24 张**，同步更新 [tests/test_m8_day_night.gd](tests/test_m8_day_night.gd)。
+- **全量回归 10/10 全部通过（10s）**：`test_print_duel`、`test_m8_day_night`、`test_all_effects`、`test_precons`、`test_g1g2`、`test_m_all`、`test_s12`、`test_effect_chain`、`test_shift`、`test_deck_restriction`。
+- **双站原子上云（`server66`）**：Web 冷载 **`28,590,765 B`**，两站 `index.pck.gz` SHA-256 一致（`b026e099fb1cd2c22b78fd1c94385da2b63473145dd537fc838fa9e82c0b00c6`），公网 `private=303`、`wheel=200`、`pck=401`。
+
+
+### 2026-12-25 前端页面全面美化、自由/剧情模式分流、设置系统与拟真开包
+
+- **多系列动态主题与设置持久化（纯代码着色，零外部生图）**：
+  - 新增 [core/GameSettings.gd](file:///mnt/M/永恒之轮/core/GameSettings.gd)（持久化至 `user://settings.cfg`，Web 按 profile 隔离，管理主题、音量/静音、动画节奏、默认难度、操作习惯）与 [core/UITheme.gd](file:///mnt/M/永恒之轮/core/UITheme.gd)（6 套官方阵营/系列主题：`映界星穹`、`反抗军·赤炎鬼莲`、`希望圣域·天使`、`星武装机`、`元气幻兽`、`幻典战灵`，动态生成全套 Godot 控件样式）。
+  - 升级 [assets/ui/table.gdshader](file:///mnt/M/永恒之轮/assets/ui/table.gdshader) 与 [scenes/ArenaBackground.gd](file:///mnt/M/永恒之轮/scenes/ArenaBackground.gd)，通过 [core/EventBus.gd](file:///mnt/M/永恒之轮/core/EventBus.gd) `theme_changed` 信号实时驱动全站背景星空与 UI 控件同步换肤。
+  - 新增统一设置弹窗 [scenes/SettingsDialog.gd](file:///mnt/M/永恒之轮/scenes/SettingsDialog.gd)（主题切换、对局与操作节奏、音频滑条与卡图缓存清理），可在大厅、构筑器、剧情模式、对战台随时呼出。
+- **新版主大厅 + 自由/剧情模式分流**：
+  - 重构 [scenes/Home.gd](file:///mnt/M/永恒之轮/scenes/Home.gd)：顶部导航状态栏（当前卡组/收藏计数/主题徽章/设置）、核心双模式主卡片（**自由模式**：人机对战+难度选择+双控沙盒；**剧情模式**：直达章节界面）、底部功能坞（卡组构筑/开包收藏/卡面鉴赏/设置）。
+  - 新增剧情模式入口 [scenes/StoryMode.tscn](file:///mnt/M/永恒之轮/scenes/StoryMode.tscn) / [scenes/StoryMode.gd](file:///mnt/M/永恒之轮/scenes/StoryMode.gd)：展示 4 大篇章（萨卡篇序章可试玩 + 希望圣域/星武装机/迪亚比露筹备中占位）与详情面板。
+- **拟真铝膜开包模拟器**：
+  - 新增 [scenes/PackOpener.gd](file:///mnt/M/永恒之轮/scenes/PackOpener.gd)：调研 [docs/cards/pack_history.md](file:///mnt/M/永恒之轮/docs/cards/pack_history.md) 与 `/mnt/TheFirst/永轮图鉴v3.3/永轮发展史1/2.jpg` 确认实体补充包形态后，使用官方核心卡原画 + 程序化锯齿铝膜压边与镭射扫光合成 8 款卡包封面，支持**货架选包 → 拖拽/点击撕开封口 + 闪光爆裂 → 逐张翻牌 / 全部翻开 + 压轴高光槽 + NEW 徽章 + 大图预览**，默认 8 张/包（可切 5 张速开）。
+- **卡组构筑器与对战台精修**：
+  - [core/DeckManager.gd](file:///mnt/M/永恒之轮/core/DeckManager.gd) 过滤 `__active_duel_deck__` 内部文件，新增 `list_saved_decks_detailed()` 与 `rename_deck_file()`。
+  - [scenes/ScanArt.gd](file:///mnt/M/永恒之轮/scenes/ScanArt.gd) 提速至 8 路并发 + 在途请求合并去重 + LRU 缓存 + 桌面端优先读 `thumbs/`。
+  - [scenes/DeckBuilder.gd](file:///mnt/M/永恒之轮/scenes/DeckBuilder.gd) 补齐搜索防抖、独立搜索结果输出栏（不再搜不到时隐藏中间卡组栏）、可视区懒加载、实时卡类/均费统计条与全屏暗色遮罩卡组管理弹窗。
+  - [scenes/DuelArena.gd](file:///mnt/M/永恒之轮/scenes/DuelArena.gd) 接入 `UITheme`、双方 30 HP 动态血条、顶栏设置按钮与动画速度倍率。
+- **验证**：新增 [tests/test_ui_polish.gd](file:///mnt/M/永恒之轮/tests/test_ui_polish.gd)，联合 [tests/test_arena_scene.gd](file:///mnt/M/永恒之轮/tests/test_arena_scene.gd)、[tests/test_lobby.gd](file:///mnt/M/永恒之轮/tests/test_lobby.gd) 全部 0 错误通过。
+- **双端云端发布（2026-12-25）**：Web 冷载总计 **`28,574,251 B`**（已修复 `UITheme._get_font()` 优先加载 `res://subset.ttf` 保证 Web 中文字体清晰），同步更新 `/opt/eternal-wheel` 与 `/opt/wheel-auth/game`；SHA-256：`index.html` `49e70c26...`、`index.js.gz` `070cfc6f...`、`index.pck.gz` `c3c72504...`、`index.wasm.gz` `8f74a367...`（双端逐字节一致）；回退备份位于 `/opt/eternal-wheel-backup-20261225-ui` 与 `/root/wheel-auth-game-backup-20261225-ui`；`nginx`/`wheel` active，公网匿名私人 `303`、公开登录 `200`、未登录 PCK `401`，根盘余 `3.5G`。
+
+### 2026-12-25 卡图直读 + 复刻匹配恢复 S4–S7 与 GT（核心可构筑达 3,950 张）+ 上云
+
+- 对剩余 `231` 张缺效果正文卡（`GT` 174、`S7` 38、`S4` 9、`S6` 6、`S5` 4）完成分析：
+  - **实测拒用低置信度 OCR**：`190×266`～`223×312` 小图放大 3× 后 RapidOCR 置信度仅 `0.53–0.65` 且乱码严重，未采纳进游戏。
+  - **精确/标点归一化复刻匹配 `132` 张 + 直接 `read_file` 肉眼读图核对 `11` 张**（`S4-12 烈风螳螂`、`S6-29 异界支援`、`S7-117 魔灵战将`、`S7-24 柏骥（战龙变）`、`S7-41 斗龙巨剑`、`S7-55 激流术·瀑白龙`、`GT-157 白骨博物馆`、`GT-164 黑夜的统治者`、`GT-45 掘岩角虫`、`GT-81 时间魔法师`、`GT-89 工程机兵—稳固`）→ 新增 [tools/recover_s4_s7_gt.py](tools/recover_s4_s7_gt.py) 输出 **`data/cards/s4_s7_gt.json`（`143` 张，gzip -9 仅 `13.6 KB`）**。
+  - 修正旧表错标：`S7-55` 真卡名为 `激流术·瀑白龙`（复刻 `G1-17`）、`GT-45` 真实属性为 `风`。
+- **现已完成**：`S4`（9/9）、`S5`（4/4）、`S6`（6/6）、`S7`（38/38）全部 100% 完结；`GT` 恢复 86/174（仅剩 88 张 `213×298` 低清糊图且无复刻）；核心可构筑实卡突破 **`3,950` 张**，`reprints.json` 达 **`645` 条**，`compiled_effects.json` 达 **`3,315` 张**（gzip -9 `35.3 KB`）；剩余 `catalog_cards.json` 仅 **`169` 张**（gzip `8.9 KB`）。
+- **全量回归 10/10 通过（10s）**；Web 冷载 **`28,636,806 B`** 原子部署至 `server66` 两站（`index.pck.gz` SHA-256 `e32a3a3b0ff87fe7654bec079809e8292ba1461a900d7aec5cef853787876821`），公网 `private=303`、`wheel=200`、`pck=401`。
+
+### 2026-12-25 卡组拖拽构筑 + 对战台真伪 3D 透视 Shader + 中央直击靶区双端上云
+
+- **卡组构筑器交互升级**（[scenes/DeckBuilder.gd](file:///mnt/M/永恒之轮/scenes/DeckBuilder.gd)）：
+  - 支持**拖拽入组 / 拖出移走**（左侧卡池拖动卡牌带半透明幽灵预览，中间卡组区亮起“松手加入主卡组/额外卡组”落点光框；卡组列表拖出即移走 1 张；移动端保留竖向滑动、横向拖动触发拖拽）。
+  - 支持**左键双击 / 右键快捷 +1、卡组列表右键 -1**；列表自动按费用排序，每条带属性色竖条与费用圆标；新增 **7 柱迷你费用曲线图（0–6+）**。
+- **对战台真伪 3D 透视 & 中央直击区**（[assets/ui/perspective_tilt.gdshader](file:///mnt/M/永恒之轮/assets/ui/perspective_tilt.gdshader)、[scenes/BoardSlot.gd](file:///mnt/M/永恒之轮/scenes/BoardSlot.gd)、[scenes/DuelArena.gd](file:///mnt/M/永恒之轮/scenes/DuelArena.gd)）：
+  - 新增 2D 单点透视梯形变形 Shader，开启 `45°` 视角时对每张场上单位卡牌按排深与左右列位置进行真实的梯形透视拉伸、平滑过渡与地面阴影，不再只是平面压扁。
+  - 在对战台正上方中央新增醒目的 **「对手领袖直击靶区」**（`HeroDirectTarget`），选中攻击者或开始拖拽时直击可用则亮红金大框并显示预计伤害，被护卫阻挡则提示护卫保护；拖拽攻击线升级为发光外描边 + 动态旋转箭头尖端。
+- **顺手修复**：[core/CardEffectRuntime.gd](file:///mnt/M/永恒之轮/core/CardEffectRuntime.gd) 第 646 行 `trait` 参数名（Godot 4.7 关键字冲突）改为 `trait_filter`。
+- **验证与双端上云**：`test_ui_polish.gd`、`test_attack_preview.gd` 通过；Web 冷载 **`28,610,190 B`**，同步部署 `/opt/eternal-wheel` 与 `/opt/wheel-auth/game`，4 文件 SHA-256（`92a6a182...` / `c6e90cef...` / `b6128b1e...` / `0a51859d...`）双端逐字节一致，`nginx`/`wheel` active，公网 `303`/`200`/`401`。

@@ -1287,6 +1287,9 @@ def main():
     index_html = (OUTPUT / "index.html").read_text(encoding="utf-8")
     index_html = index_html.replace('href="./app.css"', f'href="./app.css?v={ver}"').replace('src="./app.js"', f'src="./app.js?v={ver}"')
     (OUTPUT / "index.html").write_text(index_html, encoding="utf-8")
+    # Generate SEO metadata, prerendered series pages, sitemap.xml, robots.txt and IndexNow key.
+    from build_lookup_seo import generate_seo_assets
+    seo_stats = generate_seo_assets(slim_catalog, SOURCE, OUTPUT)
     # Pre-compress static text assets for Nginx gzip_static (zero runtime CPU).
     import gzip
     for name in ("catalog.json", "app.js", "app.css", "index.html"):
@@ -1308,6 +1311,7 @@ def main():
         "raw_scan_ocr_records": sum(bool(item["ocr_text"]) for item in scans),
         "scan_index_term_records": sum(bool(item["index_terms"]) for item in scans),
         "scan_ocr_manual_fix_records": sum(item["ocr_has_manual_fixes"] for item in scans),
+        **seo_stats,
     }
     (OUTPUT / "build_manifest.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     files = sorted(path for path in OUTPUT.rglob("*") if path.is_file() and path.name != "site.sha256")

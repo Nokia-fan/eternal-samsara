@@ -21,9 +21,10 @@ func run() -> void:
 	var count := 0
 	for c: CardData in CardDatabase.get_all_cards():
 		if CardData.is_print_id(c.id):
-			assert(ResourceLoader.exists(c.art_path))
+			if c.art_source != "archive" or c.has_archive_art:
+				assert(ResourceLoader.exists(c.art_path) or FileAccess.file_exists(c.art_path), "missing art: %s (%s)" % [c.id, c.art_path])
 			count += 1
-	assert(count >= 252)
+	assert(count >= 2400)
 	var presets := DeckManager.get_preset_decks()
 	var invalid: Array = presets["M1 · 赤炎"].main.duplicate()
 	invalid[0] = "EL-G1-BS-001"
@@ -41,7 +42,7 @@ func run() -> void:
 				for side in 2:
 					var b := state.boards[side]
 					var total: int = state.hand[side].size()+state.graveyard[side].size()+state.removed[side].size()+state.stones[side].size()+state.deck[side].size()+b.get_guard_units().size()+b.get_attack_units().size()+b.magic_slots.size()-b.magic_slots.count(null)
-					assert(total == 51 and state.stones[side].size()==state.mana_zone[side].size())
+					assert(total == 51 and state.stones[side].size()==state.mana_zone[side].size(), "conservation fail %s game=%d turn=%d side=%d total=%d stones=%d mana=%d" % [title, game, state.current_turn, side, total, state.stones[side].size(), state.mana_zone[side].size()])
 				state.next_turn()
 			assert(state.is_game_over and state.winner_id in [0,1])
 	var arena: DuelArena = load("res://scenes/DuelArena.tscn").instantiate()

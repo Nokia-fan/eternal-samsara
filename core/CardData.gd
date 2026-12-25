@@ -27,9 +27,17 @@ const Enums = preload("res://core/Enums.gd")
 @export_multiline var flavor_text: String = ""
 
 ## 官方卡牌构筑与出场规则标志
-@export var is_extra_deck: bool = false       ## 属于额外卡组 (如阵型卡、特定战魂)
+@export var is_extra_deck: bool = false       ## 属于额外卡组 (如阵型卡、额外构筑卡)
 @export var is_unique_on_field: bool = false  ## 【场上唯一】：己方战场同时只允许存在 1 张同名卡
 @export var is_deck_unique: bool = false      ## 【卡组唯一】：构筑中限 1 张
+@export var is_round_unique: bool = false     ## 【回合唯一】：本回合限使用 1 张同名卡
+@export var is_sanctuary: bool = false        ## 【圣域】：己方场上同时只允许 1 张圣域，圣域魔法免疫对方效果对象
+@export var is_enchant: bool = false          ## 【结界】：附着于战魂/载具的持续魔法，不能作为一次性魔法直接送墓
+@export var has_ambush: bool = false          ## 【埋伏】：可盖放使用，免属性门槛与场上唯一限制
+@export var unlimited_copies: bool = false    ## 规则允许在卡组中放入超过 3 张
+@export var deck_restriction_min_count: int = 0 ## 「A」限定(X)：X>0 表示主卡组最少 X 张；0 表示全部战魂均须符合
+@export var deck_restriction_negated: bool = false ## 非「A」限定
+@export var deck_restriction_or_traits: Array[String] = [] ## 「A」或「B」限定
 
 ## 官方真实战斗关键字与状态词条
 @export var is_instant := false
@@ -42,11 +50,18 @@ const Enums = preload("res://core/Enums.gd")
 @export var has_defense: bool = false         ## 【防守】：拦截转移敌方攻击目标
 @export var is_devout: bool = false           ## 【虔诚】：AP/DP 免疫一切敌我效果变动
 @export var shield_value: int = 0             ## 【护盾 X】：每次受创固定减免 X 点伤害
+@export var magic_resist: int = 0             ## 【魔法抗性 X】：免疫对方合计法力费用 X 以下的魔法效果
+@export var immune_to_magic_move: bool = false ## 不能被魔法的效果移动
 @export var army_limit: int = 0                ## 【军团 X】：同名战魂在主卡组中的张数上限
 @export var damage_unpreventable: bool = false ## 此卡造成的伤害不能被防止
 @export var regeneration_value: int = 0       ## 【再生 X】：战斗生还后恢复 X 点 DP
 @export var transfiguration_name: String = "" ## 【变幻『A』】：可从手牌直接替换场上目标 A
-@export var boarding_capacity: int = 0        ## 【搭乘】：载具可搭乘战魂数量
+@export var boarding_capacity: int = 0        ## 【载具(X) / 搭载】：载具可搭载战魂数量
+@export var boarding_trait: String = ""       ## 【『A』载具(X)】：限定特征 A
+@export var has_soul_arm: bool = false        ## 【灵魂武装】：可结界变武装或解放
+@export var arm_ap_bonus: int = 0             ## 武装态提供的攻击修正
+@export var arm_dp_bonus: int = 0             ## 武装态提供的防御修正
+@export var dedicated_target_name: String = "" ## 『A』专用特征对应的名称关键字
 
 ## 卡牌结构化原子效果列表 (数据驱动，便于直接配置与扩充)
 ## 格式: [{ "trigger": "ON_ENTER_BOARD", "op": "DRAW_CARD", "target": "OWNER_PLAYER", "value": 1 }]
@@ -80,6 +95,17 @@ func _init(
 @export var unique_group: String = ""
 @export var variable_cost: bool = false
 @export var deck_trait_restriction: String = "" ## 「A」限定：主卡组的战魂需具有 A 特征
+@export var series_code: String = "" ## 系列代码（如 M1、M2、G2、SA、S12）
+@export var data_status: String = "verified" ## verified / reviewed / ocr / missing
+@export var art_source: String = "" ## "" = 内嵌资源，archive = 从 archive/<id>.webp 按需加载
+@export var has_archive_art: bool = false
+@export var reprint_of: String = "" ## 若为同名复刻卡，记录对应的核心卡号（如 M1-05）
 
 static func is_print_id(code: String) -> bool:
-	return code.begins_with("M") or code.begins_with("G2-") or code.begins_with("S12-")
+	return (
+		not code.is_empty()
+		and not code.begins_with("EL-G1-")
+	)
+
+static func is_catalog_card(card: CardData) -> bool:
+	return card != null and card.art_source == "archive" and not is_print_id(card.id)

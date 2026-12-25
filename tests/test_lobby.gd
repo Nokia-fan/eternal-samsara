@@ -84,10 +84,12 @@ func run() -> void:
 	assert(not arena.ai_busy)
 	assert(arena.get_node_or_null("AITurnBlocker") == null)
 	assert(ai_state.active_player_id == 0)
-	# Every print card should resolve to a loadable texture through the fallback route.
+	# Every print card with art should resolve to a loadable texture through the fallback route.
 	var missing_art: Array[String] = []
 	for card: CardData in CardDatabase.get_all_cards():
 		if CardData.is_print_id(card.id):
+			if card.art_source == "archive" and not card.has_archive_art:
+				continue
 			if not CardDatabase.get_art_texture(card) is Texture2D: missing_art.append(card.id)
 	assert(missing_art.is_empty(), "missing/unloadable art: %s" % ", ".join(missing_art))
 	# Full player AI handoff reaches an opponent attack that opens a manual defense prompt.

@@ -9,6 +9,14 @@ const EffectChainModel = preload("res://core/EffectChain.gd")
 
 ## 玩家生命值 (标准为各 30 点生命值)
 var print_mode := false
+## 双通道自由法力规则：true 时每回合可二选一（直接挑选属性 +1 或手牌倒置作法力石），共享 1 次上限
+var allow_free_mana := false
+## 额外法力石规则（白皮书 206.6）：true 时每回合可从额外卡组置入纯法力石或用手牌当灵石（必须用卡当灵石）
+var allow_extra_stone := false
+var free_mana_count: Array[int] = [0, 0]
+## 白皮书 840：命运之海（非公开区域，不视为魔法区）
+var destiny_sea_active: Array[bool] = [false, false]
+var destiny_sea: Array[Array] = [[], []]
 var response_player := -1
 var effect_chain: EffectChainModel
 
@@ -134,6 +142,9 @@ func _init() -> void:
 	extra_deck = [[], []]
 	hand = [[], []]
 	mana_zone = [[], []]
+	free_mana_count = [0, 0]
+	destiny_sea_active = [false, false]
+	destiny_sea = [[], []]
 	graveyard = [[], []]
 	pending_unit_damage_triggers = []
 	pending_damage_prevention_triggers = []
@@ -201,11 +212,38 @@ func queue_banish_trigger(player_id:int,card:CardData,source_zone:String) -> voi
 	if card.id == "M9-64" or (has_dark_two and source_zone == "hand" and card.id in ["S12-C03","S12-C04","S12-C05","S12-C06"]):
 		pending_leave_triggers.append({"kind":"banish","owner_id":player_id,"card":card,"from_zone":source_zone})
 
+## 判断当前是否可直接挑选属性增加法力（双通道自由法力规则下每回合限 1 次，与手牌作灵石共享次数）
+func can_use_free_mana(player_id: int) -> bool:
+	return allow_free_mana and not is_game_over and player_id == active_player_id and not has_placed_mana_this_turn
+
+## 判断当前是否可从额外卡组置入纯法力石（白皮书 206.6：必须用卡当灵石，与手牌作灵石共享每回合 1 次）
+func get_extra_mana_stones(player_id: int) -> Array[CardData]:
+	var out: Array[CardData] = []
+	for c: CardData in extra_deck[player_id]:
+		if c != null and c.card_type == Enums.CardType.MANA_STONE:
+			out.append(c)
+	return out
+
+func can_use_extra_stone(player_id: int) -> bool:
+	return allow_extra_stone and not is_game_over and player_id == active_player_id and not has_placed_mana_this_turn and not get_extra_mana_stones(player_id).is_empty()
+
+func place_extra_mana_stone(player_id: int, stone_card: CardData) -> bool:
+	if not can_use_extra_stone(player_id) or stone_card == null:
+		return false
+	if not extra_deck[player_id].has(stone_card) or stone_card.card_type != Enums.CardType.MANA_STONE:
+		return false
+	extra_deck[player_id].erase(stone_card)
+	stones[player_id].append(stone_card)
+	mana_zone[player_id].append(stone_card.primary_element)
+	has_placed_mana_this_turn = true
+	return true
+
 ## 放置法力石进入法力区 (每回合限 1 次)
 func place_mana(player_id: int, element: Enums.Element) -> bool:
-	if player_id != active_player_id or has_placed_mana_this_turn:
+	if is_game_over or player_id != active_player_id or has_placed_mana_this_turn:
 		return false
 	mana_zone[player_id].append(element)
+	free_mana_count[player_id] += 1
 	has_placed_mana_this_turn = true
 	return true
 
@@ -228,9 +266,40 @@ func place_card_as_mana(player_id: int, card: CardData) -> bool:
 func apply_damage_to_player(player_id: int, amount: int) -> void:
 	if is_game_over or amount <= 0:
 		return
+	if used.has("prevent_player_dmg%d" % player_id):
+		return
 	player_hp[player_id] = max(0, player_hp[player_id] - amount)
 	if player_hp[player_id] <= 0:
 		trigger_loss(player_id, "生命值归零")
+		return
+	# 白皮书 840 & M11-80 生命之泉：玩家受伤害后从命运之海随机翻开 1 张尝试入场
+	if destiny_sea_active[player_id] and not destiny_sea[player_id].is_empty():
+		flip_destiny_sea(player_id)
+
+## 白皮书 840.3：从命运之海随机翻开 1 张；若因场上唯一/满场无法入场则还原盖放且不触发效果
+func flip_destiny_sea(player_id: int) -> CardData:
+	if destiny_sea[player_id].is_empty():
+		return null
+	var idx := randi() % destiny_sea[player_id].size()
+	var card: CardData = destiny_sea[player_id][idx]
+	var board := boards[player_id]
+	var can_enter := card.card_type in [Enums.CardType.BATTLE_SPIRIT, Enums.CardType.VEHICLE]
+	if can_enter and card.is_unique_on_field and board.has_unit_named(card.card_name):
+		can_enter = false
+	if can_enter and not card.unique_group.is_empty() and board.has_card_name_containing(card.unique_group):
+		can_enter = false
+	if can_enter and card.is_sanctuary and board.has_sanctuary():
+		can_enter = false
+	if can_enter:
+		for zone: Enums.ZoneType in [Enums.ZoneType.DEFENSE_ZONE, Enums.ZoneType.ATTACK_ZONE]:
+			for slot in 3:
+				if board.is_slot_empty(zone, slot):
+					var unit := UnitInstance.new(card, player_id, slot, zone)
+					if board.place_unit(unit, zone, slot):
+						destiny_sea[player_id].remove_at(idx)
+						return card
+	# 无法进场：原位还原盖放，不触发任何其他效果
+	return null
 
 ## 宣告失败
 func trigger_loss(loser_id: int, reason: String) -> void:
@@ -278,6 +347,12 @@ func next_turn() -> void:
 	# 结束阶段清理
 	current_phase = Enums.Phase.END
 	if print_mode:
+		var end_draws := int(used.get("pending_end_draw_%d" % active_player_id, 0))
+		if end_draws > 0:
+			used.erase("pending_end_draw_%d" % active_player_id)
+			for i in end_draws:
+				if not draw_card(active_player_id):
+					break
 		used.clear()
 		exile_on_leave.clear()
 		pending_unit_damage_triggers.clear()
@@ -298,6 +373,8 @@ func next_turn() -> void:
 					unit.has_stealth = false
 					unit.effects_suppressed_this_turn = false
 					unit.cannot_be_moved_by_card_effect_this_turn = false
+					unit.temporary_element = -1
+					unit.has_defended_this_turn = false
 					if unit.owner_id == active_player_id:
 						unit.is_frozen = false
 	
@@ -323,7 +400,27 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 			send_magic_to_grave(p,shield)
 			if shield.id in ["M2-94","G2-211"]: draw_card(p)
 			elif shield.id in ["M2-93","G2-213"]: player_hp[p] = mini(30,player_hp[p]+3)
+			elif print_mode and shield.art_source == "archive" and preload("res://core/CardEffectRuntime.gd").has_trigger(shield, "ON_LEAVE"):
+				pending_leave_triggers.append({"kind":"magic_leave","owner_id":p,"card":shield})
+	# 白皮书 919 / 842：载具离场时结算搭载的战魂（M1-28 回手，其余送墓）
+	if not unit.mounted_spirits.is_empty():
+		var m_dest := hand[p] if unit.card_data.id == "M1-28" else graveyard[p]
+		for rider: CardData in unit.mounted_spirits:
+			m_dest.append(rider)
+		unit.mounted_spirits.clear()
+		if unit.card_data.id == "M1-28" and not is_game_over:
+			draw_card(p)
+	# 白皮书 830：战魂离场时，结界于其上的灵魂武装送往墓地
+	if not unit.attached_arms.is_empty():
+		for arm_info: Dictionary in unit.attached_arms:
+			var arm_card: CardData = arm_info.get("card")
+			if arm_card:
+				graveyard[p].append(arm_card)
+		unit.attached_arms.clear()
 	var banished := exile_on_leave.has(unit) or (effect_destroyed and unit.card_data.id == "M1-96" and destination == graveyard[p])
+	# 白皮书 924.3：在卡组构筑时放入额外卡组的卡牌被移回卡组或手牌时，改为移出游戏
+	if unit.card_data.is_extra_deck and (is_same(destination, hand[p]) or is_same(destination, deck[p])):
+		banished = true
 	if source and source.card_data.id in ["M1-09","M1-23","M1-24","M1-75"] and unit.card_data.card_type == Enums.CardType.BATTLE_SPIRIT:
 		banished = true
 	if banished:
@@ -336,7 +433,9 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 		destination.push_front(unit.card_data)
 	else:
 		destination.append(unit.card_data)
-	if print_mode and unit.card_data.id in ["M1-34","M1-35","M1-36","M1-37"]:
+	if print_mode and unit.card_data.id in ["M1-34","M1-35","M1-36","M1-37","G1-06","G1-24"]:
+		pending_leave_triggers.append({"kind":"unit","owner_id":p,"card":unit.card_data})
+	elif print_mode and unit.card_data.art_source == "archive" and preload("res://core/CardEffectRuntime.gd").has_trigger(unit.card_data,"ON_LEAVE"):
 		pending_leave_triggers.append({"kind":"unit","owner_id":p,"card":unit.card_data})
 	return not banished
 

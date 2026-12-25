@@ -44,8 +44,6 @@ static func can_play_card(
 	
 	if not game_state.permits_card(player_id,card):
 		return Enums.ActionResult.FAIL_INVALID_TARGET
-	if game_state.print_mode and card.id == "M1-10":
-		return Enums.ActionResult.FAIL_INVALID_TARGET
 	var m1_11_special_deploy := is_m1_11_special_deploy(game_state,player_id,card)
 	
 	if game_state.print_mode:
@@ -55,19 +53,31 @@ static func can_play_card(
 			return Enums.ActionResult.FAIL_INVALID_TARGET
 		if unit_play and (card.defense_power <= 0 or target_zone not in [Enums.ZoneType.ATTACK_ZONE,Enums.ZoneType.DEFENSE_ZONE]):
 			return Enums.ActionResult.FAIL_INVALID_TARGET
-		if card.card_type == Enums.CardType.VEHICLE and (game_state.used.has("vehicle") or target_zone != Enums.ZoneType.ATTACK_ZONE): return Enums.ActionResult.FAIL_INVALID_TARGET
+		if card.card_type == Enums.CardType.VEHICLE and game_state.used.has("vehicle_%d" % player_id) and not card.has_flash:
+			return Enums.ActionResult.FAIL_LIMIT_REACHED
 	# 战魂每回合限部署 1 张 (【闪现】词条可豁免一回合一战魂限制)
 	if card.card_type == Enums.CardType.BATTLE_SPIRIT and game_state.spirit_used(player_id):
 		if not card.has_flash and not m1_11_special_deploy:
 			return Enums.ActionResult.FAIL_LIMIT_REACHED
 	
-	if not card.unique_group.is_empty():
-		var board := game_state.boards[player_id]
-		for other: UnitInstance in board.attack_slots + board.defense_slots:
-			if other and other.card_data.unique_group == card.unique_group: return Enums.ActionResult.FAIL_UNIQUE_RESTRICTION
-	# 【场上唯一】核验：己方战场若已存在完全同名卡，禁止重复登场
-	if card.is_unique_on_field and game_state.boards[player_id].has_unit_named(card.card_name):
+	# 白皮书 909【回合唯一】
+	if card.is_round_unique and game_state.used.has("ru_%d_%s" % [player_id, card.card_name]):
 		return Enums.ActionResult.FAIL_UNIQUE_RESTRICTION
+	# 白皮书 911【圣域】
+	if card.is_sanctuary and game_state.boards[player_id].has_sanctuary():
+		return Enums.ActionResult.FAIL_UNIQUE_RESTRICTION
+	# 白皮书 922【『A』唯一】：己方对应区域若存在名称含有『A』的卡牌（即使对方不带『A』唯一）
+	if not card.unique_group.is_empty():
+		var include_magic := card.card_type in [Enums.CardType.SPELL, Enums.CardType.CONTINUOUS_SPELL]
+		if game_state.boards[player_id].has_card_name_containing(card.unique_group, include_magic):
+			return Enums.ActionResult.FAIL_UNIQUE_RESTRICTION
+	# 【场上唯一】核验：己方战场若已存在完全同名卡，禁止重复登场（白皮书 907.2–3：战区与魔法区）
+	if card.is_unique_on_field:
+		if card.card_type in [Enums.CardType.SPELL, Enums.CardType.CONTINUOUS_SPELL]:
+			if game_state.boards[player_id].has_magic_named(card.card_name):
+				return Enums.ActionResult.FAIL_UNIQUE_RESTRICTION
+		elif game_state.boards[player_id].has_unit_named(card.card_name):
+			return Enums.ActionResult.FAIL_UNIQUE_RESTRICTION
 	
 	# 法力门槛核验
 	if not m1_11_special_deploy and not check_mana_threshold(card, game_state.mana_zone[player_id]):
@@ -150,10 +160,12 @@ static func can_declare_attack(
 			if opponent_board.defense_slots[target_slot].has_stealth:
 				return Enums.ActionResult.FAIL_INVALID_TARGET
 	else:
-		# 防守区全空时，可合法攻击敌方攻击区单位或直击玩家本体
+		# 防守区全空时：白皮书 503.4.c——当我方防守区存在战魂或载具且对方防守区为空时，只能攻击对方玩家
 		if target_type == Enums.TargetType.DEFENSE_ZONE:
 			return Enums.ActionResult.FAIL_INVALID_TARGET
 		elif target_type == Enums.TargetType.ATTACK_ZONE:
+			if game_state.boards[attacker.owner_id].has_guard_units():
+				return Enums.ActionResult.FAIL_GUARD_BLOCKED
 			if target_slot < 0 or target_slot > 2 or opponent_board.attack_slots[target_slot] == null:
 				return Enums.ActionResult.FAIL_INVALID_TARGET
 			if opponent_board.attack_slots[target_slot].has_stealth:

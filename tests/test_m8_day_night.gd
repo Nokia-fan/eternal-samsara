@@ -38,10 +38,10 @@ func run() -> void:
 	assert(day.deck_trait_restriction == "昼夜行者" and night.deck_trait_restriction == "昼夜行者")
 
 	var bad_deck := DeckManager.validate_deck(["M8-08","M1-07"],[])
-	var restriction_deferred := false
-	for message: String in bad_deck.warnings:
-		if "昼夜行者限定" in message and "后续系列" in message: restriction_deferred = true
-	assert(restriction_deferred)
+	var restriction_enforced := false
+	for message: String in bad_deck.errors:
+		if "昼夜行者" in message: restriction_enforced = true
+	assert(restriction_enforced, "full 昼夜行者 pool (24 spirits across M7-M9) must reject illegal mixing")
 
 	var s := state()
 	s.hand[0] = [day]

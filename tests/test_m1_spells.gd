@@ -75,7 +75,7 @@ func run() -> void:
 	await process_frame
 	select_spell(132)
 	choose("萨卡")
-	assert(s.stones[0].size() == 5 and s.hand[0].has(card(132)))
+	assert(s.stones[0].size() == 5 and card(132) not in s.hand[0] and s.effect_chain.has_pending(card(132)))
 	await pass_chain()
 	assert(s.stones[0].size()==4 and s.hand[0].has(card(149)) and s.deck[0].size()==1)
 	await capture("M1-recover")

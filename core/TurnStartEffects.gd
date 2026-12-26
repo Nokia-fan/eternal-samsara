@@ -5,20 +5,36 @@ const DEF := Enums.ZoneType.DEFENSE_ZONE
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 const HAND_RULES := ["M7-56","M7-65","M8-92","M14-21","SP-125"]
 const GRAVE_RULES := ["M4-92","M7-56","M7-65","M8-92","M13-39","SP-125"]
+const RETURN_TO_HAND := ["M1-50","M1-51","M1-52","M1-53","M1-54","M1-55"]
 
 ## 只收集回合开始时已在指定区域的卡。重新开放优先权不会再次触发。
 static func collect(s: GameState) -> Array[Dictionary]:
 	var events: Array[Dictionary] = []
 	var active := s.active_player_id
 	if not s.print_mode: return events
-	for magic: CardData in s.boards[active].magic_slots:
+	var board := s.boards[active]
+	for slot in board.magic_slots.size():
+		var magic: CardData = board.magic_slots[slot]
 		if magic and magic.id == "M1-140":
-			events.append({"owner_id":active, "card":magic})
-	for stone: CardData in s.stones[active]:
+			events.append({"owner_id":active,"card":magic,"origin":"魔法区%d" % (slot+1),
+				"slot":slot,"generation":board.magic_generation[slot]})
+	for index in s.stones[active].size():
+		var stone: CardData = s.stones[active][index]
 		if stone.id == "M8-30" and not s.deck[active].is_empty():
-			events.append({"owner_id":active, "card":stone, "private":true})
+			events.append({"owner_id":active,"card":stone,"origin":"灵石%d" % (index+1),
+				"stone_id":s.stone_id(active,index),"private":true})
 	# 未限定「我方回合」的时点双方都检查。只记录时点到来时已经满足条件的来源。
 	for p: int in [active,1-active]:
+		if s.mana_zone[p].count(Enums.Element.DARK) >= 2 and s.mana_zone[p].size() >= 3:
+			for inventor: UnitInstance in s.boards[p].face_up_units():
+				if inventor.card_data.id != "M8-58" or preload("res://core/FantasyEvents.gd").triggers_blocked(s,inventor): continue
+				var event := {"owner_id":p,"card":inventor.card_data,"inventor":inventor,"origin":"战区"}
+				if not _choices(s,event).is_empty(): events.append(event)
+		if p != active:
+			for unit: UnitInstance in s.boards[p].face_up_units():
+				if unit.card_data.id in RETURN_TO_HAND:
+					var area := "攻击" if unit.current_zone == ATK else "防守"
+					events.append({"owner_id":p,"card":unit.card_data,"return_unit":unit,"origin":area+str(unit.slot_index+1)})
 		for zone: String in ["graveyard","hand","extra_deck"]:
 			var source: Array = s.get(zone)[p]
 			for c: CardData in source:
@@ -29,9 +45,69 @@ static func collect(s: GameState) -> Array[Dictionary]:
 				if not _choices(s,event).is_empty(): events.append(event)
 	return events
 
+## 102.5–6 同时点按控制者分组。先由回合玩家决定哪方先，再由各自选择下一项。
+static func _needs_side_order(s: GameState) -> bool:
+	var events := s.pending_turn_start
+	return not s.turn_start_sides_ordered and events.size() > 1 and events[0].owner_id != events.back().owner_id
+
+static func order_player(s: GameState) -> int:
+	var events := s.pending_turn_start
+	if s.is_game_over or events.size() < 2: return -1
+	if _needs_side_order(s): return s.active_player_id
+	if events[0].get("selected",false) or events[0].owner_id != events[1].owner_id: return -1
+	return events[0].owner_id
+
 static func options(s: GameState) -> Dictionary:
-	if s.pending_turn_start.is_empty() or s.is_game_over: return {}
-	return _choices(s,s.pending_turn_start[0])
+	var events := s.pending_turn_start
+	if events.is_empty() or s.is_game_over: return {}
+	var player := order_player(s)
+	if player < 0: return _choices(s,events[0])
+	var choices := {}
+	if _needs_side_order(s):
+		for p: int in [player,1-player]:
+			choices["先结算 P%d 的效果" % p] = _choose_side.bind(s,events[0],p)
+		return choices
+	for i in events.size():
+		var event := events[i]
+		if event.owner_id != player: break
+		var origin: String = {"hand":"手牌","graveyard":"墓地","extra_deck":"额外卡组"}.get(event.get("zone",""),event.get("origin",""))
+		var label := "%d · %s · %s  %s" % [i+1,origin,event.card.id,event.card.card_name]
+		choices[label] = _choose_event.bind(s,events[0],event)
+	return choices
+
+static func _choose_side(s: GameState,first: Dictionary,p: int) -> void:
+	if not _needs_side_order(s) or s.is_game_over or not is_same(first,s.pending_turn_start[0]): return
+	s.turn_start_sides_ordered = true
+	# collect 已按控制者分组。换组时保持每组中同名副本及各来源的独立身份。
+	while s.pending_turn_start[0].owner_id != p:
+		s.pending_turn_start.push_back(s.pending_turn_start.pop_front())
+	s.refresh_start_effects()
+
+static func _choose_event(s: GameState,first: Dictionary,selected: Dictionary) -> void:
+	if _needs_side_order(s) or order_player(s) != selected.owner_id or not is_same(first,s.pending_turn_start[0]): return
+	for i in s.pending_turn_start.size():
+		if not is_same(selected,s.pending_turn_start[i]): continue
+		s.pending_turn_start.remove_at(i)
+		selected["selected"] = true
+		s.pending_turn_start.push_front(selected)
+		s.refresh_start_effects()
+		return
+
+## 只重查这批事件。先结界的圣域、已离区的来源和被占用的空位都可能改变后续选择。
+static func advance(s: GameState) -> void:
+	var events := s.pending_turn_start
+	while not s.is_game_over:
+		for i in range(events.size()-1,-1,-1):
+			var event := events[i]
+			if event.has("return_unit"):
+				var board := s.boards[event.owner_id]
+				if event.return_unit not in board.face_up_units(): events.remove_at(i)
+			elif _choices(s,event).is_empty():
+				events.remove_at(i)
+		# 琉璃回手没有目标选择。只在它已排到最前且无需再排序时自动结算。
+		if events.is_empty() or order_player(s) >= 0 or not events[0].has("return_unit"): return
+		var next: Dictionary = events.pop_front()
+		s.leave_field(next.return_unit,s.hand[next.owner_id])
 
 static func _choices(s: GameState,event: Dictionary) -> Dictionary:
 	var p: int = event.owner_id
@@ -39,12 +115,31 @@ static func _choices(s: GameState,event: Dictionary) -> Dictionary:
 	if event.has("zone") and card not in s.get(event.zone)[p]: return {}
 	var skip := s.complete_start_effect.bind(event)
 	match card.id:
+		"M8-58":
+			var choices := {}
+			var b := s.boards[p]
+			if event.inventor not in b.face_up_units(): return {}
+			for c: CardData in s.graveyard[p]:
+				if "达芬奇" not in c.card_name: continue
+				choices.merge(PrintDuel.placement_options(s,p,c,s.graveyard[p],false,skip))
+				if not b.magic_slots.has(null): continue
+				for u: UnitInstance in b.face_up_units():
+					if u.card_data.card_type != Enums.CardType.VEHICLE or not u.allows_enchant(p,c): continue
+					var zone := "攻" if u.current_zone == ATK else "防"
+					var key := "%s · 结界于%s%d %s" % [c.card_name,zone,u.slot_index+1,u.card_data.card_name]
+					choices[key] = _attach_inventor.bind(s,event,c,u)
+			if not choices.is_empty(): choices["不发动 · 达芬奇"] = skip
+			return choices
 		"M8-30":
+			var index := s.stone_index(p,event.stone_id)
+			if index < 0 or s.stones[p][index] != card or s.deck[p].is_empty(): return {}
 			return {
 				"灵石 · 检视并重排卡组顶的三张牌": _order_options.bind(s,event,0),
 				"不发动 · 保留原顺序": skip
 			}
 		"M1-140":
+			var board := s.boards[p]
+			if board.magic_slots[event.slot] != card or board.magic_generation[event.slot] != event.generation: return {}
 			return {
 				"对方玩家 · 造成2点黑暗伤害并治疗我方": _drain.bind(s,event,1-p),
 				"我方玩家 · 造成2点黑暗伤害并治疗我方": _drain.bind(s,event,p)
@@ -64,7 +159,7 @@ static func _choices(s: GameState,event: Dictionary) -> Dictionary:
 	return {}
 
 static func _current(s: GameState,event: Dictionary) -> bool:
-	return not s.is_game_over and not s.pending_turn_start.is_empty() and is_same(s.pending_turn_start[0],event)
+	return not s.is_game_over and not s.pending_turn_start.is_empty() and is_same(s.pending_turn_start[0],event) and order_player(s) < 0
 
 static func _order_options(s: GameState,event: Dictionary,offset: int) -> Dictionary:
 	if not _current(s,event): return {}
@@ -94,20 +189,32 @@ static func _return_to_top(s: GameState,event: Dictionary) -> void:
 		s.deck[p].push_front(event.card)
 	s.complete_start_effect(event)
 
+static func _attach_inventor(s: GameState, event: Dictionary, c: CardData, u: UnitInstance) -> void:
+	if not _current(s,event): return
+	var p: int = event.owner_id
+	var b := s.boards[p]
+	if c not in s.graveyard[p] or u not in b.face_up_units() or not u.allows_enchant(p,c): return
+	var slot := b.magic_slots.find(null)
+	if not b.place_magic(c,slot): return
+	b.shield_targets[slot] = u
+	b.shield_stat_applied[slot] = false
+	s.graveyard[p].erase(c)
+	s.complete_start_effect(event)
+
 static func _drain(s: GameState,event: Dictionary,target: int) -> void:
 	if not _current(s,event): return
 	var p: int = event.owner_id
 	var before := s.player_hp[target]
 	s.apply_damage_to_player(target,2)
 	if not s.is_game_over:
-		s.player_hp[p] = mini(30,s.player_hp[p]+before-s.player_hp[target])
+		s.heal_by_magic(p,before-s.player_hp[target])
 	s.complete_start_effect(event)
 
 static func _can_place(b: BoardState,c: CardData) -> bool:
+	if c.card_type == SPIRIT: return b.allows_unit(c)
 	if c.is_sanctuary and b.has_sanctuary(): return false
-	if not c.unique_group.is_empty() and b.has_card_name_containing(c.unique_group,c.card_type != SPIRIT): return false
-	if not c.is_unique_on_field: return true
-	return not b.has_unit_named(c.card_name) if c.card_type == SPIRIT else not b.has_magic_named(c.card_name)
+	if not c.unique_group.is_empty() and b.has_card_name_containing(c.unique_group,true): return false
+	return not c.is_unique_on_field or not b.has_magic_named(c.card_name)
 
 static func _sword_options(s: GameState,event: Dictionary) -> Dictionary:
 	var p: int = event.owner_id
@@ -115,7 +222,7 @@ static func _sword_options(s: GameState,event: Dictionary) -> Dictionary:
 	if event.card.id == "M7-65" and s.mana_zone[p].count(Enums.Element.WATER) < 2: return {}
 	if not b.magic_slots.has(null) or not _can_place(b,event.card): return {}
 	var choices := {}
-	for u: UnitInstance in b.face_up_units():
+	for u: UnitInstance in b.face_up_units(true):
 		if u.card_data.card_type != SPIRIT or "魔剑士" not in u.card_data.subtypes: continue
 		var label := "从%s结界于%s%d · %s" % ["手牌" if event.zone == "hand" else "墓地","攻" if u.current_zone == ATK else "防",u.slot_index+1,u.card_data.card_name]
 		choices[label] = _enchant.bind(s,event,u)
@@ -126,7 +233,7 @@ static func _enchant(s: GameState,event: Dictionary,u: UnitInstance) -> void:
 	var p: int = event.owner_id
 	var b := s.boards[p]
 	var slot := b.magic_slots.find(null)
-	if event.card in s.get(event.zone)[p] and u in b.attack_slots+b.defense_slots and _can_place(b,event.card) and b.place_magic(event.card,slot):
+	if event.card in s.get(event.zone)[p] and u in b.face_up_units() and _can_place(b,event.card) and b.place_magic(event.card,slot):
 		s.get(event.zone)[p].erase(event.card)
 		b.shield_targets[slot] = u
 		b.shield_stat_applied[slot] = false
@@ -179,7 +286,7 @@ static func _summon_options(s: GameState,event: Dictionary) -> Dictionary:
 			if witch and Enums.Element.LIGHT not in mana: return {}
 			var trait_name := "恶魔" if witch else "刺客"
 			for zone: String in (["graveyard"] if witch else ["graveyard","hand","field"]):
-				var cards: Array = b.face_up_units() if zone == "field" else s.get(zone)[p]
+				var cards: Array = b.face_up_units(true) if zone == "field" else s.get(zone)[p]
 				for target: Variant in cards:
 					var cost: CardData = target.card_data if zone == "field" else target
 					if cost.card_type != SPIRIT or trait_name not in cost.subtypes: continue
@@ -214,8 +321,10 @@ static func _summon(s: GameState,event: Dictionary,cost_zone: String,cost: Varia
 		s.removed[p].append(cost)
 	elif c.id == "M7-56":
 		s.move_card_to_removed(p,cost,cost_zone)
+	var unit := UnitInstance.new(c,p,i,z)
+	unit.entered_turn = s.current_turn
+	if not b.place_unit(unit,z,i): return {}
 	s.get(event.zone)[p].erase(c)
-	b.place_unit(UnitInstance.new(c,p,i,z),z,i)
 	if c.id == "M13-39": s.draw_card(p)
 	if c.id == "M7-56":
 		var follow := {}
@@ -234,6 +343,5 @@ static func _summon(s: GameState,event: Dictionary,cost_zone: String,cost: Varia
 static func _summon_ally(s: GameState,event: Dictionary,c: CardData,z: Enums.ZoneType,i: int) -> void:
 	if not _current(s,event): return
 	var p: int = event.owner_id
-	if c in s.hand[p] and s.boards[p].place_unit(UnitInstance.new(c,p,i,z),z,i):
-		s.hand[p].erase(c)
+	PrintDuel._place_by_effect(s,p,c,s.hand[p],z,i,false,Callable())
 	s.complete_start_effect(event)

@@ -396,9 +396,9 @@ func test_story_flow_and_ui_binding() -> void:
 	var arena_scene: PackedScene = load("res://scenes/DuelArena.tscn")
 	assert_true(arena_scene != null, "DuelArena.tscn 场景加载成功")
 	
-	var arena = arena_scene.instantiate()
+	var arena := arena_scene.instantiate() as DuelArena
 	root.add_child(arena)
-	arena._ready()
+	assert_true(arena.is_node_ready(), "战场已随场景树挂载完成初始化")
 	
 	assert_true(arena.get_node("Background") != null, "奇幻映界星轨背景 ArenaBackground 成功挂载")
 	assert_true(arena.get_node("StoryBanner") != null, "剧情对白弹幕框 StoryBanner 正常就绪")

@@ -15,6 +15,7 @@ func run() -> void:
 	_delayed_cards()
 	for owner in 2:
 		await _two_players(owner)
+	await _p3_spells()
 	await _field_activation()
 	await _rule_responses()
 	await _trigger_before_cleanup()
@@ -164,6 +165,36 @@ func _two_players(owner: int) -> void:
 	assert(s.current_phase == Enums.Phase.ACTION and s.hand[other].size() == 2)
 	assert(not arena.response_window_running and not arena.has_node("TurnStartBlocker"))
 	print("PASS P%d end and next start, both seats played and selected targets" % owner)
+
+func _p3_spells() -> void:
+	var s := _state(1)
+	s.hand[0] = [card("P3-S38"),card("P3-X35")]
+	s.mana_zone[0] = [2,2,2,2]
+	var strategist := UnitInstance.new(card("P3-S07"),0,0,ATK)
+	var monkey := UnitInstance.new(card("P3-X01"),0,1,ATK)
+	var immune := UnitInstance.new(card("M3-47"),1,0,ATK)
+	var hidden := UnitInstance.new(card("M13-14"),1,0,DEF)
+	hidden.face_down = true
+	for u: UnitInstance in [strategist,monkey,immune,hidden]:
+		assert(s.boards[u.owner_id].place_unit(u,u.current_zone,u.slot_index))
+	arena._refresh_ui()
+	await press(arena.btn_end_turn,true)
+	await pass_priority(1)
+	await _pick("借刀杀人",true)
+	await _pick("周瑜攻击力",true)
+	await both_pass()
+	assert(immune.current_dp == 1 and s.graveyard[0] == [card("P3-S38")])
+	await both_pass()
+	assert(s.current_phase == Enums.Phase.TURN_START and immune.current_dp == 4)
+	await _pick("大闹天宫",true)
+	await _pick("移出此卡",true)
+	await both_pass()
+	assert(s.removed[0] == [card("P3-X35")] and s.graveyard[1] == [immune.card_data])
+	assert(hidden.face_down and hidden.current_dp == hidden.max_dp and s.hand[0].is_empty())
+	await pass_priority(0)
+	await pass_priority(1)
+	assert(s.current_phase == Enums.Phase.ACTION and s.hand[0].size() == 1)
+	print("PASS touch P3-S38 at opponent end and P3-X35 before draw")
 
 func _field_activation() -> void:
 	var s := _state(1)

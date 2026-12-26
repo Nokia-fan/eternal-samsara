@@ -64,6 +64,27 @@ func run() -> void:
 	arena._refresh_ui()
 	var from := arena.p0_atk_slots[0].get_global_rect().get_center()
 	var to := arena.p1_hp_label.get_global_rect().get_center()
+	var finger := InputEventScreenTouch.new()
+	finger.index = 2
+	finger.pressed = true
+	finger.position = from
+	arena._input(finger)
+	var slide := InputEventScreenDrag.new()
+	slide.position = to
+	slide.index = 2
+	arena._input(slide)
+	assert(arena.attack_drag_started and arena.attack_drag_line)
+	var release := InputEventScreenTouch.new()
+	release.index = 3
+	release.position = to
+	arena._input(release)
+	assert(arena.attack_drag_started and s.player_hp[1] == 29)
+	release.index = 2
+	release.canceled = true
+	arena._input(release)
+	assert(s.player_hp[1] == 29 and not attacker.has_attacked_this_turn)
+	assert(not arena.attack_drag_started and arena.selected_attacker_slot == null)
+	assert(not arena.attack_drag_line and not arena.attack_drag_head and not arena.attack_drag_glow)
 	var down := InputEventMouseButton.new()
 	down.button_index = MOUSE_BUTTON_LEFT
 	down.pressed = true
@@ -159,6 +180,17 @@ func run() -> void:
 	arena._refresh_ui()
 	await process_frame
 	var hand_view := arena.hand_container.get_child(0) as CardView
+	var drops := [0]
+	hand_view.card_dropped.connect(func(_card: CardView, _pos: Vector2) -> void: drops[0] += 1)
+	hand_view._start_drag(hand_view.global_position, 2)
+	release.index = 3
+	release.canceled = false
+	hand_view._input(release)
+	assert(hand_view.is_dragging and drops[0] == 0)
+	release.index = 2
+	release.canceled = true
+	hand_view._input(release)
+	assert(not hand_view.is_dragging and drops[0] == 0)
 	arena._on_hand_card_selected(hand_view)
 	assert(arena.btn_charge_mana.text == "施放 / 起动")
 	assert(not arena.btn_draw_card.disabled, "selected hand card should enable the large art button")

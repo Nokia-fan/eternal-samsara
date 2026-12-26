@@ -153,8 +153,13 @@ static func validate_deck(main_card_ids: Array, extra_card_ids: Array, side_card
 
 	# 白皮书 923：「A」限定(X) / 非「A」限定 / 「A」或「B」限定（来源含主卡组与额外卡组）
 	var restriction_rules: Dictionary = {}
-	for id_val in main_card_ids + extra_card_ids:
+	var source_code := extra_card_ids.has("SP-105")
+	var restricted_pool := context_ids + side_card_ids
+	for id_val in context_ids:
 		var rc: CardData = CardDatabase.get_card(str(id_val))
+		# 源代码只豁免幻典战灵战魂自身的限定，不取消魔法的限定或规则式张数要求。
+		if source_code and rc and rc.card_type == Enums.CardType.BATTLE_SPIRIT and "幻典战灵" in rc.subtypes:
+			continue
 		if rc and not rc.deck_trait_restriction.is_empty() and not restriction_rules.has(rc.deck_trait_restriction):
 			restriction_rules[rc.deck_trait_restriction] = {
 				"source": rc.card_name,
@@ -179,14 +184,14 @@ static func validate_deck(main_card_ids: Array, extra_card_ids: Array, side_card
 				errors.append("【%s】要求主卡组至少放入 %d 张「%s」特征战魂 (当前: %d 张)" % [rule.source, min_count, trait_name, matched])
 			continue
 		if negated:
-			for id_val in main_card_ids + extra_card_ids:
+			for id_val in restricted_pool:
 				var cand: CardData = CardDatabase.get_card(str(id_val))
 				if cand and cand.card_type == Enums.CardType.BATTLE_SPIRIT and trait_name in cand.subtypes:
-					errors.append("【%s】要求主/额外卡组不能含有「%s」特征战魂，当前含有【%s】" % [rule.source, trait_name, cand.card_name])
+					errors.append("【%s】要求主卡组、额外卡组和备牌不能含有「%s」特征战魂，当前含有【%s】" % [rule.source, trait_name, cand.card_name])
 					break
 			continue
 		if not or_traits.is_empty():
-			for id_val in main_card_ids + extra_card_ids:
+			for id_val in restricted_pool:
 				var cand: CardData = CardDatabase.get_card(str(id_val))
 				if cand and cand.card_type == Enums.CardType.BATTLE_SPIRIT:
 					var ok_any := false
@@ -205,10 +210,10 @@ static func validate_deck(main_card_ids: Array, extra_card_ids: Array, side_card
 		if available_trait_spirits * MAX_COPIES_PER_CARD < MIN_MAIN_DECK_SIZE:
 			warnings.append("「%s限定」暂未完成校验：当前实卡池只有 %d 种对应战魂，等待导入后续系列后复核" % [trait_name,available_trait_spirits])
 			continue
-		for id_val in main_card_ids + extra_card_ids:
+		for id_val in restricted_pool:
 			var candidate: CardData = CardDatabase.get_card(str(id_val))
 			if candidate and candidate.card_type == Enums.CardType.BATTLE_SPIRIT and trait_name not in candidate.subtypes:
-				errors.append("【%s】要求主/额外卡组战魂均具有「%s」特征，当前含有不符合的战魂【%s】" % [rule.source,trait_name,candidate.card_name])
+				errors.append("【%s】要求主卡组、额外卡组和备牌战魂均具有「%s」特征，当前含有不符合的战魂【%s】" % [rule.source,trait_name,candidate.card_name])
 				break
 	
 	_validate_rule_line_constraints(main_card_ids, extra_card_ids, errors)
@@ -266,6 +271,23 @@ static func _element_from_cn(ch: String) -> int:
 static func _is_spell_card(c: CardData) -> bool:
 	return c != null and c.card_type in [Enums.CardType.SPELL, Enums.CardType.CONTINUOUS_SPELL]
 
+static func _validate_source_code(main: Array[CardData], extra: Array[CardData], errors: Array[String]) -> void:
+	var elements := {}
+	for c: CardData in main:
+		if c.primary_element != Enums.Element.NEUTRAL: elements[c.primary_element] = true
+	if elements.size() < 2: return
+	var spells := {}
+	var spirits := {}
+	for c: CardData in extra:
+		if _is_spell_card(c):
+			spells[c.card_name] = true
+		elif c.card_type == Enums.CardType.BATTLE_SPIRIT and "幻典战灵" in c.subtypes:
+			if spirits.has(c.card_name):
+				errors.append("【源代码】多属性主卡组的额外卡组每款幻典战灵战魂限一张，【%s】重复" % c.card_name)
+			spirits[c.card_name] = true
+	if spells.size() > 2:
+		errors.append("【源代码】多属性主卡组的额外卡组最多放入两款魔法，当前 %d 款" % spells.size())
+
 static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, errors: Array[String]) -> void:
 	var main_cards: Array[CardData] = []
 	var extra_cards: Array[CardData] = []
@@ -276,6 +298,7 @@ static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, e
 		var c := CardDatabase.get_card(str(id_v))
 		if c: extra_cards.append(c)
 	var all_cards: Array[CardData] = main_cards + extra_cards
+	if extra_ids.has("SP-105"): _validate_source_code(main_cards,extra_cards,errors)
 
 	# 预编译常用正则
 	var rx_attr_limit := RegEx.new()
@@ -763,12 +786,14 @@ static func list_saved_decks_detailed() -> Array[Dictionary]:
 		if info.get("success", false):
 			var main_arr: Array = info.get("main", [])
 			var extra_arr: Array = info.get("extra", [])
-			var val := validate_deck(main_arr, extra_arr)
+			var side_arr: Array = info.get("side", [])
+			var val := validate_deck(main_arr, extra_arr, side_arr)
 			list.append({
 				"file_key": base_name,
 				"name": str(info.get("deck_name", base_name)),
 				"main_count": main_arr.size(),
 				"extra_count": extra_arr.size(),
+				"side_count": side_arr.size(),
 				"saved_at": str(info.get("saved_at", "")),
 				"is_legal": bool(val.get("is_legal", false)),
 			})
@@ -782,7 +807,7 @@ static func rename_deck_file(old_name: String, new_name: String) -> bool:
 	var loaded := load_deck_from_file(old_name)
 	if not loaded.get("success", false):
 		return false
-	if not save_deck_to_file(clean_new, loaded.main, loaded.extra):
+	if not save_deck_to_file(clean_new, loaded.main, loaded.extra, loaded.get("side", [])):
 		return false
 	var clean_old := _safe_deck_name(old_name.trim_suffix(".json"))
 	if clean_old != clean_new:

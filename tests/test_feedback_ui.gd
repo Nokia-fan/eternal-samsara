@@ -276,7 +276,7 @@ func battle_stones() -> void:
 	arena._refresh_ui()
 	await frame()
 	assert(PrintDuel.stone_options(s,0,0).is_empty())
-	arena._battle_stone_response(attacker,Enums.TargetType.PLAYER,0)
+	arena._resolve_player_attack(arena.p1_atk_slots[0],Enums.TargetType.PLAYER,0)
 	await pass_priority(1)
 	var panel := arena.get_node("InstantResponse")
 	await press(button(panel,"法力石1"))

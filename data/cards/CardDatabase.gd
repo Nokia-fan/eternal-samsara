@@ -682,7 +682,7 @@ static func _ensure_regexes() -> void:
 	_rx_neg = RegEx.new()
 	_rx_neg.compile("非[『「]([^』」]+)[』」]限定")
 	_rx_or = RegEx.new()
-	_rx_or.compile("[『「]([^』」]+)[』」]或[『「]([^』」]+)[』」]限定")
+	_rx_or.compile("(?:[『「]([^』」]+)[』」]、)?[『「]([^』」]+)[』」]或[『「]([^』」]+)[』」]限定")
 	_rx_lim = RegEx.new()
 	_rx_lim.compile("[『「]([^』」]+)[』」]限定[（(]?(\\d*)[）)]?")
 	_rx_mr = RegEx.new()
@@ -754,17 +754,23 @@ static func _populate_print_card(
 	if ug_match:
 		c.unique_group = ug_match.get_string(1).strip_edges()
 		c.is_unique_on_field = true
-	# 白皮书 923：「A」限定(X) / 非「A」限定 / 「A」或「B」限定
-	if c.deck_trait_restriction.is_empty() and header.contains("限定"):
-		var neg_m := _rx_neg.search(header)
-		var or_m := _rx_or.search(header)
-		var lim_m := _rx_lim.search(header)
+	# M10 的幻典战灵限定单独占一行，不能把后续规则正文中的「限定」当成关键词。
+	var restriction := header
+	var second_line := c.effect_text.get_slice("\n",1).strip_edges()
+	if second_line.contains("幻典战灵") and second_line.ends_with("限定"):
+		restriction = second_line
+	if c.deck_trait_restriction.is_empty() and restriction.contains("限定"):
+		var neg_m := _rx_neg.search(restriction)
+		var or_m := _rx_or.search(restriction)
+		var lim_m := _rx_lim.search(restriction)
 		if neg_m:
 			c.deck_trait_restriction = neg_m.get_string(1).strip_edges()
 			c.deck_restriction_negated = true
 		elif or_m:
-			c.deck_restriction_or_traits.assign([or_m.get_string(1).strip_edges(), or_m.get_string(2).strip_edges()])
-			c.deck_trait_restriction = or_m.get_string(1).strip_edges() + "或" + or_m.get_string(2).strip_edges()
+			for i in range(1,4):
+				var term := or_m.get_string(i).strip_edges()
+				if not term.is_empty(): c.deck_restriction_or_traits.append(term)
+			c.deck_trait_restriction = "或".join(c.deck_restriction_or_traits)
 		elif lim_m:
 			c.deck_trait_restriction = lim_m.get_string(1).strip_edges()
 			var min_str := lim_m.get_string(2)
@@ -781,6 +787,11 @@ static func _populate_print_card(
 	var mr_match := _rx_mr.search(header)
 	if mr_match:
 		c.magic_resist = int(mr_match.get_string(1))
+	# 仅接入独立的常驻自动效果，昼夜、费用或回合条件不能当作永久免疫。
+	for line: String in c.effect_text.split("\n"):
+		if line.strip_edges().replace(" ","").trim_suffix("。") in ["自动此卡免疫对方卡牌效果","自动此卡免疫对方的卡牌效果"]:
+			c.immune_to_opponent_effects = true
+			break
 	c.immune_to_magic_move = c.effect_text.contains("不能被魔法的效果移动")
 	var sp := shield_pattern if shield_pattern != null else _rx_shield
 	var shield_match := sp.search(header)

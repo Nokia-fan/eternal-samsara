@@ -3,6 +3,12 @@ extends SceneTree
 const CardDatabaseRef := preload("res://data/cards/CardDatabase.gd")
 const DeckManagerRef := preload("res://core/DeckManager.gd")
 const AIPresetsScene := preload("res://scenes/AIPresets.tscn")
+const DEVICES := {
+	"ai_huandian_1":["M10-73","M8-79"],
+	"ai_huandian_2":["SP-101","M9-83"],
+	"ai_huandian_wind_earth":["SP-91","M9-83"],
+	"ai_huandian_pure_fire":["SP-137","M9-70"]
+}
 
 func _init() -> void:
 	CardDatabaseRef.initialize()
@@ -19,6 +25,7 @@ func _init() -> void:
 		"变形师", "昼夜行者", "植物", "羽系", "逆行者", "天行者"
 	]
 	var combined_names := ""
+	var checked_devices := {}
 	for p: Variant in presets:
 		assert(p is Dictionary, "preset item must be Dictionary")
 		var d: Dictionary = p
@@ -30,10 +37,21 @@ func _init() -> void:
 		assert(CardDatabaseRef.get_card(cover_id) != null, "Invalid cover_id %s in %s" % [cover_id, pid])
 		var main_ids: Array = d.get("main", [])
 		var extra_ids: Array = d.get("extra", [])
+		if "M10-74" in extra_ids:
+			assert("M10-12" in main_ids, "美鞭缺少薛西斯 "+pid)
+		if DEVICES.has(pid):
+			for device: String in DEVICES[pid]:
+				assert(device in main_ids,"%s 主卡组缺少 %s" % [pid,device])
+			var count := 0
+			for id: String in main_ids + extra_ids:
+				if "Device" in CardDatabaseRef.get_card(id).card_name: count += 1
+			assert(count <= 6,"%s 中有 %d 张 Device" % [pid,count])
+			checked_devices[pid] = true
 		var val: Dictionary = DeckManagerRef.validate_deck(main_ids, extra_ids)
 		assert(val.is_legal, "Preset %s (%s) illegal: %s" % [pid, pname, str(val.errors)])
 		assert(val.warnings.is_empty(), "Preset %s (%s) has warnings: %s" % [pid, pname, str(val.warnings)])
 
+	assert(checked_devices.size() == DEVICES.size(),"幻典战灵预组缺失")
 	for t: String in required_themes:
 		assert(combined_names.contains(t), "Missing required theme: %s" % t)
 
@@ -88,13 +106,19 @@ func _init() -> void:
 	var p_flower := DeckManagerRef.card_zone_permission(flower, [])
 	assert(bool(p_flower.can_main) and bool(p_flower.can_extra), "Flower god should allow both main and extra")
 
-	# 备牌校验（15张以内合法，超15张报错）
-	var side_ok := DeckManagerRef.validate_deck(presets[0].main, presets[0].extra, ["M1-01", "M1-02"])
-	assert(side_ok.is_legal and int(side_ok.side_count) == 2, "Valid side deck rejected: %s" % str(side_ok.errors))
+	# 923.2 备牌内的战魂也要满足限定，普通魔法不受影响。
+	var fantasy: Dictionary = presets.filter(func(d: Dictionary) -> bool: return d.id == "ai_huandian_1").front()
+	var side := ["M9-05","M9-08","M1-98","M1-99","M1-100","M1-101","M1-102","M1-103","M1-104","M1-105"]
+	var side_ok := DeckManagerRef.validate_deck(fantasy.main,fantasy.extra,side)
+	assert(side_ok.is_legal and side_ok.side_count == 10,str(side_ok.errors))
+	side[0] = "M1-01"
+	var mixed := DeckManagerRef.validate_deck(fantasy.main,fantasy.extra,side)
+	assert(not mixed.is_legal and "幻典战灵" in str(mixed.errors),str(mixed.errors))
+	# 使用 16 张不同魔法，排除同名上限、特征限定等额外失败原因。
 	var side_too_many := []
-	for i in 16: side_too_many.append("M1-01")
-	var side_bad := DeckManagerRef.validate_deck(presets[0].main, presets[0].extra, side_too_many)
-	assert(not side_bad.is_legal, "16-card side deck should be rejected")
+	for i in range(98,114): side_too_many.append("M1-%d" % i)
+	var side_bad := DeckManagerRef.validate_deck(fantasy.main,fantasy.extra,side_too_many)
+	assert(not side_bad.is_legal and side_bad.errors.size() == 1 and "备牌" in side_bad.errors[0],str(side_bad.errors))
 
 	print("AI_PRESETS_OK count=%d themes=%d" % [presets.size(), required_themes.size()])
 	quit(0)

@@ -5,13 +5,14 @@ static var focus: Dictionary = {}
 static var config := ConfigFile.new()
 static var path := ""
 
-static func region(tex: Texture2D, mode: String, offset := Vector2.ZERO) -> Rect2:
+static func region(tex: Texture2D, mode: String, offset := Vector2.ZERO, card_id := "") -> Rect2:
 	if path.is_empty():
 		path = DeckManager._decks_dir().trim_suffix("/") + "_framing.cfg"
 		if FileAccess.file_exists(path):
 			config.load(path)
 		focus = JSON.parse_string(FileAccess.get_file_as_string(FOCUS_PATH))
-	var id := tex.resource_path.get_file().get_basename()
+	# Web 归档使用 ImageTexture，资源路径为空。对战端直接传入公开卡号。
+	var id := card_id if not card_id.is_empty() else tex.resource_path.get_file().get_basename()
 	var dims := tex.get_size()
 	var slot := mode == "slot"
 	var portrait_crop := slot or mode == "background"
@@ -30,6 +31,10 @@ static func region(tex: Texture2D, mode: String, offset := Vector2.ZERO) -> Rect
 		origin.y = 0.0
 	var min_origin := Vector2(0.17*dims.x,0.0) if slot and id == "M8-01" else (Vector2(0.17*dims.x,0.02*dims.y) if portrait_crop else Vector2(0.02,0.025)*dims)
 	var max_origin := Vector2((0.83*dims.x-span.x),0.05*dims.y) if slot and id == "M8-01" else (Vector2(0.83*dims.x-span.x,0.55*dims.y-span.y) if portrait_crop else Vector2(0.98,0.57)*dims-span)
+	# 爆锤力士的头部紧贴左侧。战位从该张实卡的剑徽下方取景，保留头盔和发光的双眼。
+	if slot and id == "M1-07":
+		min_origin = Vector2(0.012,0.133)*dims
+		origin.x = dims.x*0.024
 	origin = origin.clamp(min_origin,max_origin)
 	if config.has_section_key(mode,id):
 		origin = config.get_value(mode,id)*dims

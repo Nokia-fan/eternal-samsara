@@ -155,21 +155,8 @@ static func _battle_hit(s: GameState, p: int, serial: int, u: UnitInstance, dest
 	if destroy: s.leave_field(u,s.graveyard[u.owner_id],null,false,true)
 	else: PrintDuel._hit(s,u,2,false)
 
-## 保存实际攻守双方供战斗限定的灵石查询。没有合法选项时不增加响应步骤。
-static func begin_battle(s: GameState, attacker: UnitInstance, kind: Enums.TargetType, slot: int, interceptor: UnitInstance = null, automatic: bool = true) -> bool:
-	if not s.print_mode or s.battle_attacker or not attacker: return false
-	var has_card := false
-	for p in 2:
-		for stone: CardData in s.stones[p]:
-			if stone.id in ["FH-60","FH-114"]:
-				has_card = true
-				break
-	if not has_card or ActionValidator.can_declare_attack(s,attacker,kind,slot) != Enums.ActionResult.SUCCESS: return false
-	s.battle_attacker = attacker
-	s.battle_defender = CombatResolver.defense_redirect(s,attacker,kind,slot) if automatic else interceptor
-	if not s.battle_defender and kind != Enums.TargetType.PLAYER:
-		var enemy := s.boards[1-attacker.owner_id]
-		s.battle_defender = enemy.defense_slots[slot] if kind == Enums.TargetType.DEFENSE_ZONE else enemy.attack_slots[slot]
+## 灵石与战斗限定魔法共用已确认攻守双方的响应时点。
+static func has_battle_options(s: GameState) -> bool:
 	for p in 2:
 		for i in s.stones[p].size():
 			var stone: CardData = s.stones[p][i]
@@ -177,21 +164,4 @@ static func begin_battle(s: GameState, attacker: UnitInstance, kind: Enums.Targe
 			var serial := s.stone_id(p,i)
 			var key := PrintDuel.Stones._key(p,serial,stone) + ("_battle" if stone.id == "FH-114" else "")
 			if not s.used.has(key) and not battle_choices(s,p,serial,stone).is_empty(): return true
-	s.battle_attacker = null
-	s.battle_defender = null
 	return false
-
-static func end_battle(s: GameState, kind: Enums.TargetType, slot: int, original: UnitInstance) -> bool:
-	var attacker := s.battle_attacker
-	var defender := s.battle_defender
-	s.battle_attacker = null
-	s.battle_defender = null
-	if s.is_game_over or not attacker or attacker not in s.boards[attacker.owner_id].face_up_units(): return false
-	var enemy := s.boards[1-attacker.owner_id]
-	var valid := ActionValidator.can_declare_attack(s,attacker,kind,slot) == Enums.ActionResult.SUCCESS
-	if kind != Enums.TargetType.PLAYER:
-		var row := enemy.defense_slots if kind == Enums.TargetType.DEFENSE_ZONE else enemy.attack_slots
-		valid = valid and row[slot] == original
-	if defender and defender not in enemy.get_guard_units() + enemy.get_attack_units(): valid = false
-	if not valid: attacker.record_attack()
-	return valid

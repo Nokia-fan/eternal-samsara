@@ -27,8 +27,17 @@ static func entry_line(c: CardData, played: bool) -> String:
 			return line
 	return ""
 
+static func is_device(c: CardData) -> bool:
+	return c != null and c.id in FANTASY_ELEMENTS
+
 static func has_search(c: CardData) -> bool:
-	return c.id in SEARCH_TOP or c.id in FANTASY_ELEMENTS
+	return c.id in SEARCH_TOP or is_device(c)
+
+## 沙和尚保护的是对方卡组。魔法区使用和法力区使用均不能绕过此免疫。
+static func deck_immune_to_magic_and_stones(s: GameState, p: int) -> bool:
+	for u: UnitInstance in s.boards[1-p].face_up_units():
+		if u.card_data.id == "P2-16" and not u.effects_suppressed_this_turn: return true
+	return false
 
 static func choices(s: GameState, p: int, c: CardData, played: bool, from_stone: bool = false) -> Dictionary:
 	if not c or s.is_game_over: return {}
@@ -37,14 +46,17 @@ static func choices(s: GameState, p: int, c: CardData, played: bool, from_stone:
 	var options := {}
 	var m := s.mana_zone[p]
 	var hand := s.hand_for_stone(p) if from_stone else s.hand[p]
+	var magic_entry := not from_stone and is_device(c)
 	if has_search(c):
+		if (from_stone or c.card_type in MAGIC) and deck_immune_to_magic_and_stones(s,p): return {}
 		if c.id in ["SP-52","G2-81","P2-34"] and m.count(EARTH) < 2: return {}
 		if c.id == "P2-34" and m.size() < 3: return {}
 		if c.id in ["P2-34","G2-81"] and not s.boards[p].magic_slots.has(null): return {}
 		var top := int(SEARCH_TOP.get(c.id,10))
 		var label := "检视牌库顶 %d 张" % top if top else "检视牌库"
 		if c.id == "P1-103": label += " · 水属性「三国」「武将」战魂"
-		options["灵石触发 · " + label] = _start_search.bind(s,p,c,top)
+		var prefix := "魔法触发 · " if magic_entry else "灵石触发 · "
+		options[prefix + label] = _start_search.bind(s,p,c,top,from_stone)
 	elif c.id == "M8-63":
 		for cost: CardData in hand:
 			if cost.card_type in MAGIC and "魔法剑" in cost.subtypes:
@@ -97,7 +109,7 @@ static func choices(s: GameState, p: int, c: CardData, played: bool, from_stone:
 	else:
 		options = CardEffectRuntime.compiled_stone_entry(s,p,c)
 	if not options.is_empty() and "可以" in line:
-		options["不发动 · 灵石进场"] = func() -> void: pass
+		options["不发动 · 魔法进场" if magic_entry else "不发动 · 灵石进场"] = func() -> void: pass
 	return options
 
 static func _draw(s: GameState, p: int, count: int) -> void:
@@ -107,15 +119,16 @@ static func _draw(s: GameState, p: int, count: int) -> void:
 static func _discard_draw(s: GameState, p: int, c: CardData) -> void:
 	if s.discard_card(p,c): s.draw_card(p)
 
-static func _start_search(s: GameState, p: int, c: CardData, top: int) -> Dictionary:
+static func _start_search(s: GameState, p: int, c: CardData, top: int, from_stone: bool = true) -> Dictionary:
+	if (from_stone or c.card_type in MAGIC) and deck_immune_to_magic_and_stones(s,p): return {}
 	var pool := s.deck[p].slice(0,top) if top > 0 else s.deck[p].duplicate()
 	if c.id in ["P2-34","G2-81"]:
 		var land := _magic_options(s,p,c,pool)
 		if land.is_empty() and c.id == "G2-81": s.deck[p].shuffle()
 		return land
 	var limit := 1
-	if c.id in FANTASY_ELEMENTS:
-		limit = 3 if c.id in ["SP-90","SP-136"] else 2
+	if is_device(c):
+		limit = 3 if c.id in ["SP-90","SP-101","SP-102","SP-136"] else 2
 		if s.mana_zone[p].size() < s.mana_zone[1-p].size():
 			limit = 6 if c.id in ["GG2015-04","GG2015-04v2"] else 4
 	elif c.id in ["M5-66","M5-66v1"]: limit = 7
@@ -148,7 +161,9 @@ static func _matches(source: CardData, candidate: CardData) -> bool:
 		"M9-01": return kind in MAGIC and "星武技" in traits and element == FIRE
 		"P3-X21": return kind in MAGIC and "西游" in traits and candidate.is_sanctuary
 		"SP-17": return kind == SPIRIT and "四灵" in traits
-	var colors := str(FANTASY_ELEMENTS.get(source.id,""))
+	if not is_device(source): return false
+	var colors: String = FANTASY_ELEMENTS[source.id]
+	# SP-136 印刷为「幻具战灵」，在确认官方勘误前按原文匹配。
 	var tag := "幻具战灵" if source.id == "SP-136" else "幻典战灵"
 	return tag in traits and (colors == "全部" or "火水风地光暗无"[element] in colors)
 
@@ -166,7 +181,7 @@ static func _pick(s: GameState, p: int, source: CardData, pool: Array, left: int
 			options = _destroy_options(s,p,source,1)
 			if not options.is_empty(): options["不破坏对方卡牌"] = func() -> void: pass
 	# 832、833。「可以」在开始前决定，开始检视且有合法对象时至少选一张。
-	elif not names.is_empty() and (source.id in FANTASY_ELEMENTS or source.id in ["M5-66","M5-66v1","SP-50","M7-32"]):
+	elif not names.is_empty() and (is_device(source) or source.id in ["M5-66","M5-66v1","SP-50","M7-32"]):
 		options["结束检视并洗牌"] = _finish.bind(s,p,source)
 	return options
 

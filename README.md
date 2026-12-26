@@ -16,6 +16,9 @@
 
 ---
 
+- [重新开局与二重命运](docs/cards/print_play.md) · [重开回归](tests/test_restart.gd) · [二重命运规则](core/DoubleDestiny.gd) · [进场与手牌回归](tests/test_double_destiny.gd) · [命运之海](tests/test_vehicle_arm_destiny.gd)
+- [幻典战灵及谴责](docs/rules/fantasy.md) · [128 个编号核对](docs/rules/fantasy_cases.md) · [结算回归](tests/test_condemn.gd) · [战场操作回归](tests/test_fantasy_ui.gd)
+
 ## 📚 文档中心
 
 项目严格实行 **Living Docs（活文档）同步开发模式**，所有设计与规则均在代码变更时同步保持最新：
@@ -87,10 +90,15 @@ godot --headless -s tests/test_runner.gd
 *涵盖：30 HP 终局判定、牌库摸空判负、防守区护卫强制拦截器、复杂属性法力门槛充抵、战斗反击击破进墓、出牌与充能频次限制、烈刃穿透打脸、长距狙击越障、怒帝双重攻击、卡组 50-60 卡自检、同名卡限3、`ES://` 便携卡组代码导入导出回环、持续魔法与阵型落场。实卡模块另有分组回归，见下方链接。*
 
 ### 2. 运行移动对战主场景 (Visual Duel Arena)
+
+- [战场美术与布局](docs/design/duel_visuals.md) · [战斗场景](scenes/DuelArena.tscn) · [布局与控件](scenes/duel/) · [原卡背](assets/ui/back.png) · [实卡属性纹章](assets/duel/attributes.webp) · [属性导入](tools/import_duel_marks.gd) · [持续魔法位](scenes/duel/MagicZone.gd) · [手牌缩小采样](assets/duel/hand_card.gdshader) · [布局与触摸回归](tests/test_duel_layout.gd)
+
+左侧查看生命、牌库和法力，中线标记行动方。右侧点墓地或移出计数、额外卡背、在场魔法可分别查看。点右栏插画放大，右上「菜单」可切换自动对手、构筑或返回主菜单。「设置 → 对局与操作 → 战场显示」可切换 45° 视角和伤害预估。
+
 ```bash
 godot scenes/DuelArena.tscn
 ```
-*支持手牌触控拖拽放置、下牌绿光提示、护卫强制拦截蓝光指示、长距狙击越障红光、攻击区对撞结算、烈刃穿透溢出扣血、一键跳转卡组构筑终端。*
+*支持拖拽出牌和点按选目标。绿框标出可攻击单位，青框标出选中的攻击者，橙框标出合法目标。可直击时点对手生命条或把攻击者拖到生命条上。*
 
 ### 3. 运行卡组构筑终端 (Deck Builder)
 ```bash
@@ -121,15 +129,16 @@ godot scenes/DeckBuilder.tscn
 
 - [阵型背景试看](docs/cards/print_play.md) · [半场背景](scenes/ArenaBackground.gd) · [切换测试](tests/test_field_art.gd)
 
-- [主菜单与新绘牌匾](scenes/Home.gd) · [牌匾素材](assets/ui/menu-plaque.png) · [牌堆图标](scenes/PileButton.gd) · [战场单位、攻防显示与持续魔法摘要](scenes/) · [界面测试](tests/test_lobby.gd) · [滚动及卡图测试](tests/test_catalog_scroll.gd) · [Web 构建](tools/build_web.sh) · [分发说明](docs/architecture/system_design.md)
+- [主菜单与新绘牌匾](scenes/Home.gd) · [牌匾素材](assets/ui/menu-plaque.png) · [牌堆与计数](scenes/PileButton.gd) · [战位与攻防显示](scenes/BoardSlot.gd) · [界面测试](tests/test_lobby.gd) · [滚动及卡图测试](tests/test_catalog_scroll.gd) · [Web 构建](tools/build_web.sh) · [分发说明](docs/architecture/system_design.md)
 
 - [PDF 清单](docs/cards/pdf_archive.json) · [扫描图按需加载](scenes/ScanArt.gd) · [攻防徽标](scenes/CombatBadge.gd) · [灵石与图鉴测试](tests/test_expansion.gd) · [AI 难度验证](tests/test_ai_levels.gd)
 
 - [扩展实卡数据](data/cards/expansion.json) · [PDF 导入](tools/import_alpha.py) · [阿尔法及神键测试](tests/test_alpha.gd) · [主题效果](tests/test_theme_skills.gd) · [包装资料](docs/cards/pack_history.md) · [密语账号服务](tools/wheel/service.py) · [账号测试](tools/wheel/test_service.py) · [收藏重置测试](tests/test_album.gd)
 
 - [瞬间响应](core/PrintResponse.gd) · [变幻](core/PrintShift.gd) · [响应实机测试](tests/test_response.gd) · [变幻测试](tests/test_shift.gd) · [黄道与神键测试](tests/test_zodiac.gd) · [琉璃测试](tests/test_glass.gd) · [魔法补充测试](tests/test_more_spells.gd)
-- [回合开始效果](core/TurnStartEffects.gd) · [抽牌前优先权测试](tests/test_turn_start.gd) · [对局测试步骤](tests/TurnSteps.gd)
+- [回合开始效果](core/TurnStartEffects.gd) · [同时点顺序测试](tests/test_turn_start.gd) · [抽牌前优先权测试](tests/test_turn_priority.gd) · [对局测试步骤](tests/TurnSteps.gd)
 - [优先权与手牌调整界面](scenes/PriorityPanel.gd) · [回合结束和双向出牌测试](tests/test_turn_end.gd)
+- [借刀杀人与大闹天宫](core/PrintP3.gd) · [盖放、攻击力与免疫测试](tests/test_p3_spells.gd)
 - [LIFO 响应连锁](core/EffectChain.gd) · [连锁状态与优先权](core/GameState.gd) · [连锁及 AI 响应回归](tests/test_effect_chain.gd)
 
 - [取景与卡底小字](docs/cards/print_play.md) · [取景组件](scenes/ArtFraming.gd) · [取景测试](tests/test_framing.gd) · [M1 系列效果](docs/rules/series.md) · [系列测试](tests/test_series.gd)

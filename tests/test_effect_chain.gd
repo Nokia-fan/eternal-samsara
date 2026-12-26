@@ -19,7 +19,10 @@ func run() -> void:
 	assert(state.begin_priority_window(0))
 	assert(state.queue_chain_effect(0,CardDatabase.get_card("M1-01"),"field","P0 起动",Callable(self,"_record").bind(1),false))
 	assert(state.has_priority(1) and not state.has_priority(0))
+	state.hand[1] = [CardDatabase.get_card("M1-04")]
+	state.mana_zone[1] = [0,0,0]
 	assert(state.queue_chain_effect(1,CardDatabase.get_card("M1-04"),"hand","P1 瞬间",Callable(self,"_record").bind(2),true))
+	assert(state.hand[1].is_empty())
 	assert(state.has_priority(0) and state.effect_chain.items.size()==2)
 	assert(not state.pass_response_priority(0))
 	assert(state.response_player==1)
@@ -34,6 +37,7 @@ func run() -> void:
 	assert(int(top.controller)==0 and state.can_resolve_effect_for(0))
 	PrintDuel.resolve(top.effect)
 	assert(effect_order==[2,1],"links must resolve in LIFO order")
+	assert(state.graveyard[1] == [CardDatabase.get_card("M1-04")],"unplaced card goes to the graveyard once")
 	state.finish_chain_resolution()
 	assert(state.response_player==-1 and state.effect_chain.items.is_empty())
 

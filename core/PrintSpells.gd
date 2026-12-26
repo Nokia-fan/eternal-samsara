@@ -1,26 +1,30 @@
 extends RefCounted
 
-const MENU := ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M1-140","M8-69","M8-72"]
+const P3 := preload("res://core/PrintP3.gd")
+const MENU := P3.IDS + ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M1-140","M8-69","M8-72","SP-119"]
 const Damage = preload("res://core/DamageResolver.gd")
 const G1G2 = preload("res://core/PrintG1G2.gd")
+const StoneEntry = preload("res://core/PrintStoneEntry.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 
 static func legal(s: GameState,p: int,c: CardData) -> bool:
-	return s.permits_card(p,c) and s.hand[p].has(c) and not s.used.has("silence%d" % p) and ActionValidator.check_mana_threshold(c,s.mana_zone[p])
+	return s.permits_card(p,c) and s.has_spell_source(p,c)
 
-static func choices(s: GameState,p: int,c: CardData) -> Dictionary:
+static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,preferred: UnitInstance = null) -> Dictionary:
+	if c.id in P3.IDS: return P3.choices(s,p,c,preferred)
 	var options := {}
 	if not legal(s,p,c): return options
 	var cid := CardDatabase.canonical_id(c)
+	if cid in ["M1-140","SP-119"] or c.id in G1G2.RAINBOW or StoneEntry.is_device(c):
+		for slot in s.boards[p].magic_slots.size():
+			if ActionValidator.can_play_card(s,p,c,Enums.ZoneType.MAGIC_ZONE,slot) == Enums.ActionResult.SUCCESS:
+				options["部署%s · 魔法区 %d" % [c.card_name,slot+1]] = _place_continuous.bind(s,p,c,slot)
+		return options
 	match cid:
-		"M1-140":
-			for slot in s.boards[p].magic_slots.size():
-				if ActionValidator.can_play_card(s,p,c,Enums.ZoneType.MAGIC_ZONE,slot) == Enums.ActionResult.SUCCESS:
-					options["部署饮血蔷薇 · 魔法区 %d" % (slot+1)] = _place_rose.bind(s,p,c,slot)
 		"M8-69","M8-72":
 			var board := s.boards[p]
-			options = shift_choices(s,p,c)
+			if include_rules: options = shift_choices(s,p,c)
 			for slot in board.magic_slots.size():
 				if board.magic_slots[slot] == null:
 					options["部署持续魔法 · %s区 %d" % [c.card_name,slot+1]] = _play_day_night.bind(s,p,c,slot,false)
@@ -28,7 +32,7 @@ static func choices(s: GameState,p: int,c: CardData) -> Dictionary:
 			var board := s.boards[p]
 			if not board.magic_slots.has(null): return {}
 			for u: UnitInstance in board.face_up_units(true):
-				if _can_enchant(u):
+				if _can_enchant(u) and u.allows_enchant(p,c):
 					var zone := "攻击" if u.current_zone == ATK else "防守"
 					options["结界 · %s区 %d · %s" % [zone,u.slot_index+1,u.card_data.card_name]] = _shield.bind(s,p,c,u)
 		"M1-102":
@@ -48,7 +52,7 @@ static func choices(s: GameState,p: int,c: CardData) -> Dictionary:
 			if not _has_seafolk_vehicle(s,p): return {}
 			for owner: int in 2:
 				for u: UnitInstance in s.boards[owner].face_up_units(true):
-					if owner != p and s.boards[owner].immune_to_opponent_magic_effects(u): continue
+					if not u.allows_effect(p,c) or (owner != p and s.boards[owner].immune_to_opponent_magic_effects(u,c)): continue
 					var zone := "攻击" if u.current_zone == ATK else "防守"
 					options["移回手牌 · %s · %s%s区 %d" % [u.card_data.card_name,"己方" if owner==p else "对方",zone,u.slot_index+1]] = _play.bind(s,p,c,_bounce_draw.bind(s,p,owner,u))
 		"M1-111":
@@ -57,7 +61,7 @@ static func choices(s: GameState,p: int,c: CardData) -> Dictionary:
 				for owner: int in 2:
 					for u: UnitInstance in s.boards[owner].face_up_units(true):
 						if u == carrier: continue
-						if owner != p and s.boards[owner].immune_to_opponent_magic_effects(u): continue
+						if not u.allows_effect(p,c) or (owner != p and s.boards[owner].immune_to_opponent_magic_effects(u,c)): continue
 						var prefix := "收回 %s%d · " % [carrier.card_data.card_name,carrier.slot_index+1]
 						options[prefix+"对 %s · %s%s%d 伤害 4" % [u.card_data.card_name,"己方" if owner==p else "对方","攻" if u.current_zone==ATK else "防",u.slot_index+1]] = _play.bind(s,p,c,_carrier_damage.bind(s,p,carrier,owner,u))
 		"M1-117":
@@ -87,10 +91,12 @@ static func choices(s: GameState,p: int,c: CardData) -> Dictionary:
 		return G1G2.spell_choices(s,p,c)
 	return options
 
-static func _place_rose(s: GameState,p: int,c: CardData,slot: int) -> void:
-	if not legal(s,p,c) or ActionValidator.can_play_card(s,p,c,Enums.ZoneType.MAGIC_ZONE,slot) != Enums.ActionResult.SUCCESS: return
+static func _place_continuous(s: GameState,p: int,c: CardData,slot: int) -> Dictionary:
+	if not legal(s,p,c) or ActionValidator.can_play_card(s,p,c,Enums.ZoneType.MAGIC_ZONE,slot) != Enums.ActionResult.SUCCESS: return {}
 	if s.boards[p].place_magic(c,slot):
-		s.hand[p].erase(c)
+		s.consume_play_source(p,c)
+		if StoneEntry.is_device(c): return StoneEntry.choices(s,p,c,true)
+	return {}
 
 ## 昼夜变幻是规则效果，只检查变幻门槛，不开放普通持续魔法部署。
 static func shift_choices(s: GameState,p: int,c: CardData) -> Dictionary:
@@ -123,7 +129,7 @@ static func _play_day_night(s: GameState,p: int,c: CardData,slot: int,shifting: 
 	else:
 		if board.magic_slots[slot] != null: return {}
 	if not board.place_magic(c,slot): return {}
-	s.hand[p].erase(c)
+	s.consume_play_source(p,c)
 	var wanted := "M8-72" if c.id == "M8-69" else "M8-69"
 	var options := {}
 	for found: CardData in s.deck[p]:
@@ -140,13 +146,13 @@ static func _search_day_night(s: GameState,p: int,found: CardData) -> void:
 
 static func _play(s: GameState,p: int,c: CardData,effect: Callable) -> Dictionary:
 	if not legal(s,p,c): return {}
-	s.hand[p].erase(c)
+	s.consume_play_source(p,c)
 	s.graveyard[p].append(c)
 	return effect.call()
 
 static func _burn(s: GameState,source_owner: int,owner: int,row: Array) -> Dictionary:
 	for u: UnitInstance in row:
-		if owner != source_owner and s.boards[owner].immune_to_opponent_magic_effects(u): continue
+		if u.immune_to_card_effects() or (owner != source_owner and s.boards[owner].immune_to_opponent_magic_effects(u)): continue
 		if s.boards[owner].prevents_special_damage(u): continue
 		if Damage.deal(s,u,3):
 			s.leave_field(u,s.graveyard[owner],null,false,true)
@@ -172,14 +178,14 @@ static func _is_seafolk_vehicle(u: UnitInstance) -> bool:
 	return u.card_data.card_type == Enums.CardType.VEHICLE and "海底人" in u.card_data.subtypes
 
 static func _bounce_draw(s: GameState,p: int,owner: int,u: UnitInstance) -> Dictionary:
-	if u not in s.boards[owner].face_up_units(true): return {}
+	if s.blocks_effect_move(u,p) or u not in s.boards[owner].face_up_units(true): return {}
 	s.leave_field(u,s.hand[owner])
 	s.draw_card(p)
 	return {}
 
 static func _carrier_damage(s: GameState,p: int,carrier: UnitInstance,owner: int,u: UnitInstance) -> Dictionary:
 	if not _is_seafolk_vehicle(carrier) or carrier not in s.boards[p].face_up_units(true): return {}
-	if owner != p and s.boards[owner].immune_to_opponent_magic_effects(u): return {}
+	if not u.allows_effect(p) or (owner != p and s.boards[owner].immune_to_opponent_magic_effects(u)): return {}
 	s.leave_field(carrier,s.hand[p])
 	if u in s.boards[owner].face_up_units(true) and not s.boards[owner].prevents_special_damage(u) and Damage.deal(s,u,4):
 		s.leave_field(u,s.graveyard[owner],null,false,true)
@@ -229,10 +235,10 @@ static func _can_enchant(u: UnitInstance) -> bool:
 
 static func _shield(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictionary:
 	var board := s.boards[p]
-	if not legal(s,p,c) or not _can_enchant(u) or u not in board.face_up_units(true): return {}
+	if not legal(s,p,c) or not _can_enchant(u) or not u.allows_enchant(p,c) or u not in board.face_up_units(true): return {}
 	var slot := board.magic_slots.find(null)
 	if not board.place_magic(c,slot): return {}
-	s.hand[p].erase(c)
+	s.consume_play_source(p,c)
 	board.shield_targets[slot] = u
 	var applies_stats := u.can_receive_stat_modifiers()
 	board.shield_stat_applied[slot] = applies_stats

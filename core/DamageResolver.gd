@@ -5,38 +5,110 @@ const GameState = preload("res://core/GameState.gd")
 const UnitInstance = preload("res://core/UnitInstance.gd")
 const Enums = preload("res://core/Enums.gd")
 
-## 精灵树只转移下一次伤害。预览不消耗，替代承受者先离场时照常伤害原对象。
-static func _receiver(s: GameState, u: UnitInstance) -> UnitInstance:
-	var other: UnitInstance = s.damage_transfers.get(u)
-	if other and other in s.boards[u.owner_id].face_up_units() and not other.is_destroyed(): return other
-	return null
+const Fantasy := preload("res://core/FantasyDamage.gd")
+const FantasyHits := preload("res://core/FantasyHits.gd")
 
-## Damage after active 【护盾 X】 keywords. M1-71 makes damage from this unit unpreventable.
-static func adjusted_amount(s: GameState,u: UnitInstance,amount: int,source: UnitInstance = null) -> int:
-	if u and u.face_down: return 0
-	if amount <= 0 or u == null or u.card_data == null: return maxi(0,amount)
-	if _receiver(s,u): return 0
-	var final_amount := amount
-	var opp_board := s.boards[1 - u.owner_id]
-	for enemy: UnitInstance in opp_board.face_up_units(true):
+## 预览和结算共用伤害去向。仅在实际结算时消耗一次性转移、防止和伤害上限。
+class Hit:
+	var target: Variant
+	var amount := 0
+	var prevented := 0
+	var unpreventable := false
+	var combat := false
+	var spent: Dictionary
+
+	func received_by(who: Variant) -> int:
+		return amount if is_same(target,who) else 0
+
+## 829.2–3：最近的转移优先，互相转移时仍由原对象承受。
+static func _receiver(s: GameState, original: Variant, consume: bool, spent: Dictionary) -> Variant:
+	var target: Variant = original
+	var seen := {}
+	while not seen.has(target):
+		seen[target] = true
+		if target is UnitInstance:
+			var unit: UnitInstance = target
+			if unit.is_fantasy_reader():
+				target = unit.owner_id
+				continue
+			var next: UnitInstance = s.damage_transfers.get(unit)
+			if next and not spent.has(unit) and next in s.boards[unit.owner_id].face_up_units():
+				spent[unit] = true
+				if consume: s.damage_transfers.erase(unit)
+				target = next
+				continue
+		var other := Fantasy.receiver(s,target)
+		if not other: return target
+		target = other
+	return original
+
+static func hit(s: GameState, target: Variant, amount: int, source: UnitInstance = null,
+		combat: bool = false, consume: bool = false, unpreventable: bool = false, spent: Dictionary = {}, allow_transfer: bool = true) -> Hit:
+	var result := Hit.new()
+	result.target = target
+	result.combat = combat
+	result.spent = spent
+	if amount <= 0 or not Fantasy.can_deal(s,source,combat,spent): return result
+	if target is UnitInstance and (target.face_down or target.is_destroyed()): return result
+	if target is UnitInstance and Fantasy.forbids_friendly_damage(s,source,target): return result
+	if source and source.card_data and not source.effects_suppressed_this_turn:
+		var innate := source.card_data.damage_unpreventable and (source.card_data.id != "M10-01" or s.mana_zone[source.owner_id].has(Enums.Element.FIRE))
+		unpreventable = unpreventable or source.temporary_unpreventable or innate
+	result.unpreventable = unpreventable
+	if allow_transfer: result.target = _receiver(s,target,consume,spent)
+	if result.target is int:
+		if unpreventable or not s.prevents_player_damage(result.target):
+			result.amount = Fantasy.player_amount(s,source,amount,consume)
+		return result
+	var u: UnitInstance = result.target
+	if not is_same(u,target) and Fantasy.forbids_friendly_damage(s,source,u): return result
+	var modified := amount + Fantasy.group_bonus(source,u,s,spent)
+	for enemy: UnitInstance in s.boards[1-u.owner_id].face_up_units(true):
 		if not enemy.effects_suppressed_this_turn and enemy.card_data and enemy.card_data.id == "G1-05":
-			final_amount += 2
-	if source and source.card_data and source.card_data.damage_unpreventable and not source.effects_suppressed_this_turn:
-		return final_amount
-	return maxi(0,final_amount-s.boards[u.owner_id].shield_value_for(u))
+			modified += 2
+	result.amount = modified
+	if not unpreventable:
+		if Fantasy.prevents(s,u,combat,consume,spent):
+			result.amount = 0
+		else:
+			result.amount = maxi(0,modified-s.boards[u.owner_id].shield_value_for(u))
+		result.prevented = modified-result.amount
+	return result
 
-## Applies one damage packet and records effects triggered by damage or its prevention.
-static func deal(s: GameState,u: UnitInstance,amount: int,source: UnitInstance = null) -> bool:
+static func adjusted_amount(s: GameState,u: UnitInstance,amount: int,source: UnitInstance = null,combat: bool = false) -> int:
+	if not u or not u.card_data: return maxi(0,amount)
+	return hit(s,u,amount,source,combat).received_by(u)
+
+## 非战斗玩家伤害仍经 GameState 入口。岳飞指定的承受者已离场则回到原结算。
+static func redirect_player_damage(s: GameState,p: int,amount: int,unpreventable: bool = false) -> bool:
+	if not Fantasy.receiver(s,p): return false
+	var result := hit(s,p,amount,null,false,true,unpreventable)
+	if result.target is int: return false
+	apply_hit(s,p,result)
+	return true
+
+static func deal_natural(s: GameState,u: UnitInstance,amount: int,source: UnitInstance = null) -> bool:
+	return deal(s,u,amount,source,true)
+
+static func deal(s: GameState,u: UnitInstance,amount: int,source: UnitInstance = null,
+		natural: bool = false,combat: bool = false) -> bool:
 	if s.is_game_over or not u or u.face_down: return false
 	if amount <= 0 or u.is_destroyed(): return u.is_destroyed()
-	var other := _receiver(s,u)
-	if other:
-		s.damage_transfers.erase(u)
-		if deal(s,other,amount,source):
-			s.leave_field(other,s.graveyard[other.owner_id],source,false,source == null)
+	return apply_hit(s,u,hit(s,u,amount,source,combat,true),source,natural)
+
+## 只向原受击者的调用者返回击破。代受者的退场在这里处理。
+static func apply_hit(s: GameState, original: Variant, result: Hit, source: UnitInstance = null, natural: bool = false) -> bool:
+	if s.is_game_over: return false
+	if result.target is int:
+		var before := s.player_hp[result.target]
+		s.apply_damage_to_player(result.target,result.amount,result.unpreventable,source.owner_id if source else -1)
+		if s.player_hp[result.target] < before:
+			FantasyHits.dealt(s,source,result.target,result.combat,result.spent)
 		return false
-	var applied := adjusted_amount(s,u,amount,source)
-	var prevented := amount-applied
+	var u: UnitInstance = result.target
+	if not u or u.is_destroyed(): return false
+	var applied := result.amount
+	var prevented := result.prevented
 	if s.print_mode and prevented > 0:
 		if u.card_data and u.card_data.id in ["M1-67","M1-68","M1-69"] and not u.effects_suppressed_this_turn:
 			s.pending_damage_prevention_triggers.append({"owner_id":u.owner_id,"card_id":u.card_data.id,"source":u,"shield":s.boards[u.owner_id].shield_value_for(u)})
@@ -44,12 +116,19 @@ static func deal(s: GameState,u: UnitInstance,amount: int,source: UnitInstance =
 			if ally.card_data.id == "M1-74" and not ally.effects_suppressed_this_turn:
 				s.pending_damage_prevention_triggers.append({"owner_id":u.owner_id,"card_id":"M1-74","source":ally,"prevented_unit":u})
 	if applied <= 0: return false
+	if s.print_mode: Fantasy.sync_stats(s,u)
 	var destroyed := u.take_damage(applied)
+	FantasyHits.dealt(s,source,u,result.combat,result.spent)
+	FantasyHits.received(s,u,source,applied,result.combat)
+	if natural: Fantasy.natural_hit(s,u)
 	# 白皮书 916.2–3：再生(X) 在每次受到伤害但未破坏时触发治疗
 	if not destroyed and u.card_data != null and not u.effects_suppressed_this_turn and u.card_data.regeneration_value > 0:
 		u.current_dp = mini(u.max_dp, u.current_dp + u.card_data.regeneration_value)
 	if s.print_mode and u.card_data and u.card_data.id == "M1-03" and not u.effects_suppressed_this_turn:
 		s.pending_unit_damage_triggers.append({"owner_id":u.owner_id,"card_name":u.card_data.card_name})
+	if destroyed and not is_same(u,original):
+		s.leave_field(u,s.graveyard[u.owner_id],source,false,source == null)
+		return false
 	return destroyed
 
 ## Resolves AI-owned triggers and exposes the next human-owned trigger as choices.

@@ -136,7 +136,7 @@ func run() -> void:
 	# Pass during P1's pre-draw window, then during the pre-attack window.
 	for i in 900:
 		await process_frame
-		if arena.get_child_count()>0 and arena.get_child(-1) is ColorRect: break
+		if arena.has_node("DefenseResponse"): break
 		var panel := arena.get_node_or_null("InstantResponse") as PanelContainer
 		if panel and guard_state.response_player==0:
 			(panel.find_child("PassPriority",true,false) as Button).pressed.emit()
@@ -150,7 +150,7 @@ func run() -> void:
 		push_error("AI blocker missing during opponent attack")
 		quit(1)
 		return
-	var defense_prompt := arena.get_child(-1) as ColorRect
+	var defense_prompt := arena.get_node_or_null("DefenseResponse") as ColorRect
 	if defense_prompt == null or defense_prompt.z_index <= ai_blocker.z_index:
 		push_error("defense prompt is hidden behind the AI blocker")
 		quit(1)
@@ -162,8 +162,14 @@ func run() -> void:
 		return
 	var intercept := prompt_buttons[0] as Button
 	intercept.pressed.emit()
-	await create_timer(0.5).timeout
-	var trigger_overlay := arena.get_child(-1) as ColorRect
+	# 拦截后仍保留战斗中的优先权。双方让过后，才出现受伤触发选择。
+	for frame in 900:
+		await process_frame
+		if arena.has_node("EffectPicker"): break
+		var panel := arena.get_node_or_null("InstantResponse") as Control
+		if panel and guard_state.has_priority(0):
+			(panel.find_child("PassPriority",true,false) as Button).pressed.emit()
+	var trigger_overlay := arena.get_node_or_null("EffectPicker") as ColorRect
 	if trigger_overlay == null or trigger_overlay.z_index <= ai_blocker.z_index:
 		push_error("damage-trigger choice is hidden behind the AI blocker")
 		quit(1)

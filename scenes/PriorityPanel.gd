@@ -46,8 +46,9 @@ func _setup(title: String,summary: String,can_pass: bool) -> void:
 	name = "InstantResponse" if can_pass else "HandAdjustment"
 	z_index = 30
 	focus_behavior_recursive = FOCUS_BEHAVIOR_ENABLED
-	set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
-	anchor_top = 0.72
+	if not can_pass:
+		set_anchors_and_offsets_preset(PRESET_BOTTOM_WIDE)
+		anchor_top = 0.72
 	grow_vertical = GROW_DIRECTION_BEGIN
 	var skin := StyleBoxFlat.new()
 	skin.bg_color = Color("081725")

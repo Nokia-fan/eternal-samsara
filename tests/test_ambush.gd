@@ -116,7 +116,11 @@ func test_flip_chain() -> void:
 	var options := PrintDuel.activation_options(s,u)
 	assert(options.has("翻开埋伏"))
 	assert(s.queue_chain_effect(0,u.card_data,"field","翻开埋伏",options.values()[0]))
-	assert(s.queue_chain_effect(1,CardDatabase.get_card("M1-98"),"hand","响应",s.apply_damage_to_player.bind(0,1),true))
+	var response := CardDatabase.get_card("G1-10")
+	s.hand[1].append(response)
+	s.mana_zone[1] = [0,0,0]
+	var actions := PrintDuel.player_choices(s,1,response,null)
+	assert(s.queue_chain_effect(1,response,"hand","响应",actions.values()[0],true))
 	pass_both(s)
 	PrintDuel.resolve(s.pop_chain_effect().effect)
 	assert(u.face_down and s.player_hp[0] == 29)

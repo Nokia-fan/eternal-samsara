@@ -44,7 +44,7 @@ variant/thread_support=false
 html/ensure_cross_origin_isolation_headers=false
 progressive_web_app/enabled=false
 END
-cat scenes/*.{gd,tscn} core/*.gd data/cards/*.{gd,json} >../text
+find scenes core data/cards -type f \( -name '*.gd' -o -name '*.tscn' -o -name '*.json' \) -exec cat {} + >../text
 "$w/venv/bin/pyftsubset" ../noto.ttf --text-file=../text --unicodes=U+0020-007E --output-file=subset.ttf
 "$w/venv/bin/fonttools" varLib.instancer subset.ttf wght=520 -o subset.ttf
 sed -i '/^\[sub_resource type="SystemFont"/,/^$/d;s/SubResource("zh")/ExtResource("zh")/;1a [ext_resource type="FontFile" path="res://subset.ttf" id="zh"]' assets/ui/arena.tres
@@ -54,6 +54,7 @@ printf "\n[gui]\ntheme/custom_font=\"res://subset.ttf\"\n" >>project.godot
 cd ../out
 sed -i "s/<title>.*<\/title>/<title>永恒之轮<\/title>/" index.html
 cp ../OFL.txt .
+cp ../src/assets/duel/duel-title-OFL.txt .
 gzip -kf9 index.wasm index.js index.pck
 pck_hash=$(sha256sum index.pck.gz | cut -c1-10)
 rm -f index.*.pck index.*.pck.gz

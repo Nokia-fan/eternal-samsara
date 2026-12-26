@@ -128,7 +128,7 @@ static func _actions(s: GameState, p: int, serial: int, c: CardData) -> Dictiona
 	elif c.id in SWAP:
 		var carriage := c.id == "M10-35"
 		if c.id == "M8-36":
-			if m.size() < 2: return {}
+			if m.count(WIND) < 2: return {}
 		elif m.count(WIND if carriage else EARTH) < 2 or m.size() < (4 if carriage else 3): return {}
 		for u: UnitInstance in b.face_up_units():
 			if not _can_swap(b,p,c,u): continue
@@ -141,7 +141,7 @@ static func _actions(s: GameState, p: int, serial: int, c: CardData) -> Dictiona
 				return Attachments.choices(s,p,serial,c)
 			"M7-21","GT-59","M8-35","P2-72":
 				if c.id in ["M7-21","GT-59"] and (m.count(EARTH) < 2 or m.size() < 3): return {}
-				if c.id == "M8-35" and m.size() < 2: return {}
+				if c.id == "M8-35" and m.count(WIND) < 2: return {}
 				for side: int in [p,1-p]:
 					for target: UnitInstance in s.boards[side].face_up_units():
 						var bonus := _grant_label(c,p,target)
@@ -417,6 +417,17 @@ static func _swap(s: GameState, p: int, serial: int, card: CardData, target: Uni
 	var old := target.card_data
 	s.take_stone(p,i)
 	s.add_stone(p,old,false,true)
+	replace_print(s,target,card)
+	if card.id == "M8-36":
+		target.temporary_immunity_cost = 6
+		s.used["M8-36:activate:%d" % target.get_instance_id()] = true
+	if target.is_destroyed(): s.leave_field(target,s.graveyard[p])
+
+## 804.2–8。两张场上卡互换时均先替换，再统一检查受伤后的击破。
+static func replace_print(s: GameState, target: UnitInstance, card: CardData) -> void:
+	var p := target.owner_id
+	var board := s.boards[p]
+	var old := target.card_data
 	target.card_data = card
 	target.current_ap += card.attack_power-old.attack_power
 	target.max_dp += card.defense_power-old.defense_power
@@ -426,8 +437,7 @@ static func _swap(s: GameState, p: int, serial: int, card: CardData, target: Uni
 		var traits := CardEffectRuntime._parse_enchant_traits(board.magic_slots[slot].effect_text)
 		if not traits.is_empty() and not traits.any(func(tag: String) -> bool: return tag in card.subtypes):
 			s.send_magic_to_grave(p,board.remove_magic(slot))
-	if card.id == "M8-36": target.temporary_immunity_cost = 6
-	if target.is_destroyed(): s.leave_field(target,s.graveyard[p])
+	target.has_attacked_this_turn = target.attacks_performed_this_turn >= target.get_max_attacks_per_turn()
 
 static func _bottom(s: GameState, p: int, dead: CardData, draw: bool) -> Dictionary:
 	if dead not in s.graveyard[p]: return {}
@@ -565,7 +575,8 @@ static func _last_stand(s: GameState, p: int, slot: int, magic: CardData) -> Dic
 	return options
 
 static func _grant_label(source: CardData, p: int, u: UnitInstance) -> String:
-	if u.card_data.card_type != SPIRIT or not u.allows_effect(p,source,true): return ""
+	if not u.allows_effect(p,source,true): return ""
+	if source.id != "M8-35" and u.card_data.card_type != SPIRIT: return ""
 	var traits := u.card_data.subtypes
 	match source.id:
 		"M7-21","GT-59":
@@ -591,18 +602,23 @@ static func _grant(s: GameState, p: int, source: CardData, u: UnitInstance) -> v
 			u.temporary_own_immunity = true
 
 static func record_hit(s: GameState, u: UnitInstance, victim: UnitInstance, damage: int) -> void:
-	if damage <= 0 or not u.temporary_heal_on_hit or u.effects_suppressed_this_turn: return
+	if damage <= 0 or not u.temporary_heal_on_hit or preload("res://core/FantasyEvents.gd").triggers_blocked(s,u): return
 	s.pending_leave_triggers.append({"kind":"stone_hit","owner_id":u.owner_id,"card":u.card_data,"target":victim})
 
 static func hit_choices(s: GameState, event: Dictionary) -> Dictionary:
 	var p: int = event.owner_id
 	var victim: UnitInstance = event.target
 	var choices := {}
+	var heal := true
+	if event.card.card_type == SPIRIT and "幻典战灵" in event.card.subtypes:
+		for extra: CardData in s.extra_deck[p]:
+			if extra.id == "SP-105": heal = false
 	if victim in s.boards[victim.owner_id].face_up_units() and victim.allows_effect(p,event.card):
-		choices["治疗 2 点并破坏"+_label(p,victim)] = _heal_hit.bind(s,p,victim)
-	choices["仅治疗 2 点"] = _heal_hit.bind(s,p,null)
+		var label := ("治疗 2 点并破坏" if heal else "破坏") + _label(p,victim)
+		choices[label] = _heal_hit.bind(s,p,victim,heal)
+	choices["仅治疗 2 点" if heal else "不破坏"] = _heal_hit.bind(s,p,null,heal)
 	return choices
 
-static func _heal_hit(s: GameState, p: int, target: UnitInstance) -> void:
-	s.player_hp[p] = mini(30,s.player_hp[p]+2)
+static func _heal_hit(s: GameState, p: int, target: UnitInstance, heal: bool) -> void:
+	if heal: s.player_hp[p] = mini(30,s.player_hp[p]+2)
 	if target: s.leave_field(target,s.graveyard[target.owner_id],null,false,true)

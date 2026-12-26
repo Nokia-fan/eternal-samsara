@@ -23,15 +23,15 @@
 
 项目严格实行 **Living Docs（活文档）同步开发模式**，所有设计与规则均在代码变更时同步保持最新：
 
-1. **[总设计文档 (GDD Master)](file:///run/media/lu/Shared/永恒之轮/docs/design/gdd_master.md)**：项目总体愿景、设定全景、TCG 核心玩法、Godot 架构与移动触控设计。
-2. **[AI 代理开发准则 (AGENTS.md)](file:///run/media/lu/Shared/永恒之轮/AGENTS.md)**：开发核心规范、Agent 协作指南与交付检查清单。
+1. **[总设计文档 (GDD Master)](docs/design/gdd_master.md)**：项目总体愿景、设定全景、TCG 核心玩法、Godot 架构与移动触控设计。
+2. **[AI 代理开发准则 (AGENTS.md)](AGENTS.md)**：开发核心规范、Agent 协作指南与交付检查清单。
 3. **[世界观与势力设定 (Lore & Factions)](docs/worldview/lore_and_factions.md)**：映界背景、永恒之轮、三大势力（希望圣域/坏灭/峰渊古境）、命运逆行者、鬼莲小队与圣骸兵装。
    - [世界观故事来源索引](docs/worldview/lore_source_archive.md)：来源级别、故事线索、S12 迪亚比露卡面叙事、预组资料缺口与再创作边界。
-4. **[TCG 核心对战规则全书 (Core Rules)](file:///run/media/lu/Shared/永恒之轮/docs/rules/tcg_core_rules.md)**：胜负条件、双层阵地（攻击区/防守区护卫机制）、法力石门槛体系、卡牌四大分类、回合战斗流程；[规则白皮书 1.22 原件及历史版本](docs/rules/source_archive.md) · [起动/优先权核查](docs/rules/whitepaper_1.22_audit.md)。
-5. **[系统架构设计方案 (System Architecture)](file:///run/media/lu/Shared/永恒之轮/docs/architecture/system_design.md)**：纯逻辑规则引擎分层、状态机模型、护卫拦截器与事件驱动拓扑。
-6. **[文档同步更新铁律 (Doc Sync Protocol)](file:///run/media/lu/Shared/永恒之轮/docs/workflow/doc_sync_protocol.md)**：代码与文档同步提交规则与工作流自检要求。
-7. **[系列卡牌概览与编码规范 (Series Overview)](file:///run/media/lu/Shared/永恒之轮/docs/cards/series_overview.md)**：系列历史、卡牌编号规则（EL-G1-BS-xxx）、罕贵度体系与数据契约。
-8. **[首期核心卡池图鉴 (Card Pool G1)](file:///run/media/lu/Shared/永恒之轮/docs/cards/card_pool_g1.md)**：首批 80 卡核心基盘（鬼莲小队、圣骸机甲、天使战团、怒帝坏灭、女武神、魔法与法力石）。
+4. **[TCG 核心对战规则全书 (Core Rules)](docs/rules/tcg_core_rules.md)**：胜负条件、双层阵地（攻击区/防守区护卫机制）、法力石门槛体系、卡牌四大分类、回合战斗流程；[规则白皮书 1.22 原件及历史版本](docs/rules/source_archive.md) · [起动/优先权核查](docs/rules/whitepaper_1.22_audit.md)。
+5. **[系统架构设计方案 (System Architecture)](docs/architecture/system_design.md)**：纯逻辑规则引擎分层、状态机模型、护卫拦截器与事件驱动拓扑。
+6. **[文档同步更新铁律 (Doc Sync Protocol)](docs/workflow/doc_sync_protocol.md)**：代码与文档同步提交规则与工作流自检要求。
+7. **[系列卡牌概览与编码规范 (Series Overview)](docs/cards/series_overview.md)**：系列历史、卡牌编号规则（EL-G1-BS-xxx）、罕贵度体系与数据契约。
+8. **[首期核心卡池图鉴 (Card Pool G1)](docs/cards/card_pool_g1.md)**：首批 80 卡核心基盘（鬼莲小队、圣骸机甲、天使战团、怒帝坏灭、女武神、魔法与法力石）。
 
 ---
 

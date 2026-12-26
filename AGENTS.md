@@ -22,19 +22,19 @@
 
 ## 2. Godot 与移动卡牌 Skill 自动挂载指南 (Skills Protocol)
 
-针对 Godot 4.7 项目中涉及的不同开发场景，Agent 必须自动加载并严格遵循以下位于 [`.agents/skills/`](file:///run/media/lu/Shared/永恒之轮/.agents/skills) 的专属专业规范：
+针对 Godot 4.7 项目中涉及的不同开发场景，Agent 必须自动加载并严格遵循以下位于 [`.agents/skills/`](.agents/skills) 的专属专业规范：
 
 | 开发任务场景 | 强制参考 Skill 模块 | 核心工作规范与防坑要点 |
 | :--- | :--- | :--- |
-| **卡牌系统与连锁结算** | [`godot-genre-card-game`](file:///run/media/lu/Shared/永恒之轮/.agents/skills/godot-genre-card-game/SKILL.md) / [`card-game`](file:///run/media/lu/Shared/永恒之轮/.agents/skills/card-game/SKILL.md) | 严禁在 UI 脚本硬编码卡牌逻辑；卡牌效果统一采用 Callable/Command 的 LIFO 栈式结算；严禁卡牌瞬移（统一采用 `create_tween()` 补间链）；手牌使用 Curve2D 弧形排布；严禁在 `_process` 轮询攻防。 |
-| **安卓/移动触控端适配** | [`godot-adapt-desktop-to-mobile`](file:///run/media/lu/Shared/永恒之轮/.agents/skills/godot-adapt-desktop-to-mobile/SKILL.md) | 触摸事件使用 `InputEventScreenTouch`/`Drag` 替代鼠标；刘海屏调用 `DisplayServer.get_display_safe_area()`；触控按钮不低于 48dp 并避开手指遮挡；后台暂停降帧省电（`NOTIFICATION_APPLICATION_PAUSED`）。 |
-| **GDScript 2.0 编写** | [`godot-gdscript`](file:///run/media/lu/Shared/永恒之轮/.agents/skills/godot-gdscript/SKILL.md) | 必须启用全面静态类型（`:=` / `-> void`）；节点必须在 `@onready` 获取；暴露变量使用 `@export`；避免滥用 polling，统一使用 signal + await。 |
-| **UI 界面与触控布局** | [`godot-ui-control`](file:///run/media/lu/Shared/永恒之轮/.agents/skills/godot-ui-control/SKILL.md) | 采用 Container 节点体系，响应式 Anchor 锚点布局；分离 Theme 资源；避免硬编码绝对像素坐标。 |
-| **卡牌数据与资源架构** | [`godot-resources`](file:///run/media/lu/Shared/永恒之轮/.agents/skills/godot-resources/SKILL.md) | 卡牌定义派生自自定义 `Resource`；`_init()` 必须提供无参构造；数据与节点表现严格解耦。 |
-| **解耦事件与战斗总线** | [`godot-signals-groups`](file:///run/media/lu/Shared/永恒之轮/.agents/skills/godot-signals-groups/SKILL.md) | 跨模块通信使用 Global EventBus 单例信号解耦；严格避免深层 `get_parent().get_parent()` 强耦合调用。 |
-| **安卓打包与 CLI 导出** | [`godot-export`](file:///run/media/lu/Shared/永恒之轮/.agents/skills/godot-export/SKILL.md) | 配置 `export_presets.cfg`，支持安卓 Debug/Release 签名与 CLI 自动化无头导出。 |
-| **卡组持久化存储** | [`save-systems`](file:///run/media/lu/Shared/永恒之轮/.agents/skills/save-systems/SKILL.md) | 导出运行时必须读写 `user://` 目录，严禁在运行时向 `res://` 写入存档或自定义卡组。 |
-| **音效与打击反馈** | [`godot-audio`](file:///run/media/lu/Shared/永恒之轮/.agents/skills/godot-audio/SKILL.md) | 音频总线分流（BGM / SFX / Voice），出牌、重击、被击破打击音效及触觉振动反馈。 |
+| **卡牌系统与连锁结算** | [`godot-genre-card-game`](.agents/skills/godot-genre-card-game/SKILL.md) / [`card-game`](.agents/skills/card-game/SKILL.md) | 严禁在 UI 脚本硬编码卡牌逻辑；卡牌效果统一采用 Callable/Command 的 LIFO 栈式结算；严禁卡牌瞬移（统一采用 `create_tween()` 补间链）；手牌使用 Curve2D 弧形排布；严禁在 `_process` 轮询攻防。 |
+| **安卓/移动触控端适配** | [`godot-adapt-desktop-to-mobile`](.agents/skills/godot-adapt-desktop-to-mobile/SKILL.md) | 触摸事件使用 `InputEventScreenTouch`/`Drag` 替代鼠标；刘海屏调用 `DisplayServer.get_display_safe_area()`；触控按钮不低于 48dp 并避开手指遮挡；后台暂停降帧省电（`NOTIFICATION_APPLICATION_PAUSED`）。 |
+| **GDScript 2.0 编写** | [`godot-gdscript`](.agents/skills/godot-gdscript/SKILL.md) | 必须启用全面静态类型（`:=` / `-> void`）；节点必须在 `@onready` 获取；暴露变量使用 `@export`；避免滥用 polling，统一使用 signal + await。 |
+| **UI 界面与触控布局** | [`godot-ui-control`](.agents/skills/godot-ui-control/SKILL.md) | 采用 Container 节点体系，响应式 Anchor 锚点布局；分离 Theme 资源；避免硬编码绝对像素坐标。 |
+| **卡牌数据与资源架构** | [`godot-resources`](.agents/skills/godot-resources/SKILL.md) | 卡牌定义派生自自定义 `Resource`；`_init()` 必须提供无参构造；数据与节点表现严格解耦。 |
+| **解耦事件与战斗总线** | [`godot-signals-groups`](.agents/skills/godot-signals-groups/SKILL.md) | 跨模块通信使用 Global EventBus 单例信号解耦；严格避免深层 `get_parent().get_parent()` 强耦合调用。 |
+| **安卓打包与 CLI 导出** | [`godot-export`](.agents/skills/godot-export/SKILL.md) | 配置 `export_presets.cfg`，支持安卓 Debug/Release 签名与 CLI 自动化无头导出。 |
+| **卡组持久化存储** | [`save-systems`](.agents/skills/save-systems/SKILL.md) | 导出运行时必须读写 `user://` 目录，严禁在运行时向 `res://` 写入存档或自定义卡组。 |
+| **音效与打击反馈** | [`godot-audio`](.agents/skills/godot-audio/SKILL.md) | 音频总线分流（BGM / SFX / Voice），出牌、重击、被击破打击音效及触觉振动反馈。 |
 
 ## 3. 核心资料速查索引（Knowledge Base）
 
@@ -44,12 +44,12 @@
 
 | 领域 | 核心内容提要 | 详尽参考文档 |
 | :--- | :--- | :--- |
-| **总设计文档 (GDD)** | 项目愿景、玩法规则、系统架构、移动端触控人体工学与路线图总览。 | [`docs/design/gdd_master.md`](file:///run/media/lu/Shared/永恒之轮/docs/design/gdd_master.md) |
+| **总设计文档 (GDD)** | 项目愿景、玩法规则、系统架构、移动端触控人体工学与路线图总览。 | [`docs/design/gdd_master.md`](docs/design/gdd_master.md) |
 | **世界观设定与来源** | 映界（不稳定平行时空）、永恒之轮（因果主宰）、三大逆行者（圣童·宙、怒帝李玄飞、徘徊之菲朵拉）、三大势力（希望圣域、坏灭、峰渊古境）、反抗军鬼莲小队（萨卡、乌玛、钢多、伊娃）、上古圣骸兵装（亚火、不破）。正史来源、证据级别、缺口及 S12 迪亚比露材料见来源索引。 | [`docs/worldview/lore_and_factions.md`](docs/worldview/lore_and_factions.md) · [`docs/worldview/lore_source_archive.md`](docs/worldview/lore_source_archive.md) |
-| **TCG 对战规则** | 胜负条件（累计 30 点伤害或牌库摸空）、卡组构筑（50-60 张，同名卡最多 3 张）、六大属性（红/蓝/绿/黄/白/紫）+ 无属性（黑）、法力门槛系统（非消耗制）、双层战场机制（3 格攻击区 + 3 格防守区，防守区护卫锁敌屏障）、四大卡牌类别（战魂、载具、魔法、阵型）、行动阶段内嵌独立战斗子流程。原始规则资料与来源状态见 [`docs/rules/source_archive.md`](docs/rules/source_archive.md)。 | [`docs/rules/tcg_core_rules.md`](file:///run/media/lu/Shared/永恒之轮/docs/rules/tcg_core_rules.md) |
-| **卡牌图鉴与编码** | G1 核心卡池（80卡基盘）、战魂/载具/魔法/阵型/法力石数值、技能效果、卡图占位规范。 | [`docs/cards/card_pool_g1.md`](file:///run/media/lu/Shared/永恒之轮/docs/cards/card_pool_g1.md) / [`docs/cards/series_overview.md`](file:///run/media/lu/Shared/永恒之轮/docs/cards/series_overview.md) |
-| **系统架构规划** | 规则引擎分层、游戏控制器、状态数据模型（GameState/BoardState）、防守区强制拦截器、状态机转换协议。 | [`docs/architecture/system_design.md`](file:///run/media/lu/Shared/永恒之轮/docs/architecture/system_design.md) |
-| **文档同步规范** | 文档驱动开发（Living Docs）、同步原子提交原则、变更自检清单。 | [`docs/workflow/doc_sync_protocol.md`](file:///run/media/lu/Shared/永恒之轮/docs/workflow/doc_sync_protocol.md) |
+| **TCG 对战规则** | 胜负条件（累计 30 点伤害或牌库摸空）、卡组构筑（50-60 张，同名卡最多 3 张）、六大属性（红/蓝/绿/黄/白/紫）+ 无属性（黑）、法力门槛系统（非消耗制）、双层战场机制（3 格攻击区 + 3 格防守区，防守区护卫锁敌屏障）、四大卡牌类别（战魂、载具、魔法、阵型）、行动阶段内嵌独立战斗子流程。原始规则资料与来源状态见 [`docs/rules/source_archive.md`](docs/rules/source_archive.md)。 | [`docs/rules/tcg_core_rules.md`](docs/rules/tcg_core_rules.md) |
+| **卡牌图鉴与编码** | G1 核心卡池（80卡基盘）、战魂/载具/魔法/阵型/法力石数值、技能效果、卡图占位规范。 | [`docs/cards/card_pool_g1.md`](docs/cards/card_pool_g1.md) / [`docs/cards/series_overview.md`](docs/cards/series_overview.md) |
+| **系统架构规划** | 规则引擎分层、游戏控制器、状态数据模型（GameState/BoardState）、防守区强制拦截器、状态机转换协议。 | [`docs/architecture/system_design.md`](docs/architecture/system_design.md) |
+| **文档同步规范** | 文档驱动开发（Living Docs）、同步原子提交原则、变更自检清单。 | [`docs/workflow/doc_sync_protocol.md`](docs/workflow/doc_sync_protocol.md) |
 
 ---
 
@@ -57,9 +57,9 @@
 
 ### 铁律一：文档同步更新铁律（Living Docs Protocol，最高优先级）
 **代码与文档必须严格保持原子同步，严禁“先写代码、文档滞后”！**
-1. **规则与数值变动**：凡修改战斗公式、区域逻辑、伤害判定或卡牌数值，必须在同一会话中同步更新 [`docs/rules/tcg_core_rules.md`](file:///run/media/lu/Shared/永恒之轮/docs/rules/tcg_core_rules.md) 或相关数据文档。
-2. **架构与模块变动**：凡调整目录结构、重构核心接口、变更状态机定义，必须同步更新 [`docs/architecture/system_design.md`](file:///run/media/lu/Shared/永恒之轮/docs/architecture/system_design.md)。
-3. **世界观与内容变动**：凡涉及剧情战役、新阵营设定或新人物，必须同步更新 [`docs/worldview/lore_and_factions.md`](file:///run/media/lu/Shared/永恒之轮/docs/worldview/lore_and_factions.md)。
+1. **规则与数值变动**：凡修改战斗公式、区域逻辑、伤害判定或卡牌数值，必须在同一会话中同步更新 [`docs/rules/tcg_core_rules.md`](docs/rules/tcg_core_rules.md) 或相关数据文档。
+2. **架构与模块变动**：凡调整目录结构、重构核心接口、变更状态机定义，必须同步更新 [`docs/architecture/system_design.md`](docs/architecture/system_design.md)。
+3. **世界观与内容变动**：凡涉及剧情战役、新阵营设定或新人物，必须同步更新 [`docs/worldview/lore_and_factions.md`](docs/worldview/lore_and_factions.md)。
 4. **根文件索引一致性**：保持本文件（`AGENTS.md`）和 `README.md` 的架构索引与实际工程文件结构 100% 一致。
 
 ### 铁律二：规则保真度与逻辑严密性（Rule Fidelity）

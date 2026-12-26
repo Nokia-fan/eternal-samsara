@@ -115,7 +115,7 @@ static func _sword_options(s: GameState,event: Dictionary) -> Dictionary:
 	if event.card.id == "M7-65" and s.mana_zone[p].count(Enums.Element.WATER) < 2: return {}
 	if not b.magic_slots.has(null) or not _can_place(b,event.card): return {}
 	var choices := {}
-	for u: UnitInstance in b.get_attack_units()+b.get_guard_units():
+	for u: UnitInstance in b.face_up_units():
 		if u.card_data.card_type != SPIRIT or "魔剑士" not in u.card_data.subtypes: continue
 		var label := "从%s结界于%s%d · %s" % ["手牌" if event.zone == "hand" else "墓地","攻" if u.current_zone == ATK else "防",u.slot_index+1,u.card_data.card_name]
 		choices[label] = _enchant.bind(s,event,u)
@@ -179,7 +179,7 @@ static func _summon_options(s: GameState,event: Dictionary) -> Dictionary:
 			if witch and Enums.Element.LIGHT not in mana: return {}
 			var trait_name := "恶魔" if witch else "刺客"
 			for zone: String in (["graveyard"] if witch else ["graveyard","hand","field"]):
-				var cards: Array = b.get_attack_units()+b.get_guard_units() if zone == "field" else s.get(zone)[p]
+				var cards: Array = b.face_up_units() if zone == "field" else s.get(zone)[p]
 				for target: Variant in cards:
 					var cost: CardData = target.card_data if zone == "field" else target
 					if cost.card_type != SPIRIT or trait_name not in cost.subtypes: continue

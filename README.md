@@ -2,9 +2,10 @@
 
 本机运行 `bash 启动游戏.sh`，从主菜单进入单机练习、人机对战、开包、鉴赏或卡组构筑。详见[玩法与效果范围](docs/cards/print_play.md)。
 
+「设置 → 对局与操作」可选双方起手 5 张或 7 张。点有埋伏的手牌再点空位可盖放，点己方法力区可选择实体石起动。详见[规则与卡号](docs/rules/ambush_and_stones.md)。
 开局时双方各可选择一次「保留手牌」或「整手重抽」。重抽会将整手洗回自己的主卡组，再抽相同张数。参见[起手换牌测试](tests/test_opening_hand.gd)。
 
-每回合先处理回合开始效果，再由回合玩家先获得优先权。点「让过优先权」交给对方。双方在空连锁上连续让过，才会执行本回合的通常抽牌。详见[实卡练习局](docs/cards/print_play.md)。
+抽牌前和结束阶段都有自由时机。轮到你持有优先权时，点亮起的卡牌，再选效果、目标或区域。双方连续让过后先结算连锁，再由回合玩家先操作。只有空连锁上的连续两次让过才推进到抽牌或结束结算。详见[实卡练习局](docs/cards/print_play.md)。
 
 > 官方依据优先。按版本核对规则书、对应编号实卡及适用的官方勘误和裁定。项目约定、旧测试与转载不能代替官方裁定，有冲突时标明待核。
 
@@ -128,6 +129,7 @@ godot scenes/DeckBuilder.tscn
 
 - [瞬间响应](core/PrintResponse.gd) · [变幻](core/PrintShift.gd) · [响应实机测试](tests/test_response.gd) · [变幻测试](tests/test_shift.gd) · [黄道与神键测试](tests/test_zodiac.gd) · [琉璃测试](tests/test_glass.gd) · [魔法补充测试](tests/test_more_spells.gd)
 - [回合开始效果](core/TurnStartEffects.gd) · [抽牌前优先权测试](tests/test_turn_start.gd) · [对局测试步骤](tests/TurnSteps.gd)
+- [优先权与手牌调整界面](scenes/PriorityPanel.gd) · [回合结束和双向出牌测试](tests/test_turn_end.gd)
 - [LIFO 响应连锁](core/EffectChain.gd) · [连锁状态与优先权](core/GameState.gd) · [连锁及 AI 响应回归](tests/test_effect_chain.gd)
 
 - [取景与卡底小字](docs/cards/print_play.md) · [取景组件](scenes/ArtFraming.gd) · [取景测试](tests/test_framing.gd) · [M1 系列效果](docs/rules/series.md) · [系列测试](tests/test_series.gd)
@@ -136,3 +138,5 @@ godot scenes/DeckBuilder.tscn
 - [M1–M14 卡池实装进度](docs/cards/m_series_progress.md) · [M1 连续批次回归](tests/test_m_series_step.gd)
 - [统一单位伤害与受伤触发](core/DamageResolver.gd)
 - [攻击拖拽、防守与启动回归](tests/test_combat_controls.gd) · [插画上角裁切](assets/ui/art_corners.gdshader)
+- [开局调度、埋伏与灵石核对表](docs/rules/ambush_and_stones.md) · [盖放与翻开](core/PrintAmbush.gd) · [灵石起动](core/PrintStones.gd) · [起动命令](core/StoneAction.gd) · [旧版法力石起动](core/LegacyStoneActions.gd) · [灵石规则效果](core/StoneRules.gd) · [灵石进场](core/PrintStoneEntry.gd) · [灵石与结界](core/StoneAttachments.gd)
+- [埋伏回归](tests/test_ambush.gd) · [起手与灵石回归](tests/test_opening_stones.gd) · [点选、触屏与响应走查](tests/test_feedback_ui.gd)

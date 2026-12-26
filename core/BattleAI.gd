@@ -33,6 +33,7 @@ static func choose_response(s:GameState,p:int,level:int) -> Dictionary:
 	for action:Dictionary in PrintResponse.activated_effect_options(s,p):
 		var choices:Dictionary = action.options
 		for label:Variant in choices:
+			if EffectChain.is_immediate_rule(choices[label]): continue
 			candidates.append({"card":action.card,"unit":action.get("unit"),"source":str(action.source),"label":str(label),"effect":choices[label],"source_label":str(action.get("source_label",action.label)),"immediate":action.get("immediate",false)})
 	var best:Dictionary = {}
 	var best_score := -INF
@@ -87,7 +88,7 @@ static func resolve_turn_start_effect(s: GameState) -> void:
 ## 执行完整的 AI 回合行动决策
 ## 返回执行步骤的文本日志列表 Array[String]
 static func take_ai_turn(game_state: GameState, ai_player_id: int,level: int = 1) -> Array[String]:
-	if game_state.before_action(): return []
+	if game_state.normal_actions_blocked(): return []
 	if game_state.print_mode:
 		var actions: Array[String] = []
 		if ai_player_id == game_state.active_player_id and not game_state.is_game_over:
@@ -309,6 +310,9 @@ static func choose_attack(s: GameState,p: int,level: int) -> Dictionary:
 			var score := 0.0
 			if index == 0:
 				score = 10000.0 if prediction.opponent_remaining_hp <= 0 else prediction.damage_dealt*3.0
+			elif prediction.get("defender_hidden",false):
+				# 和玩家看到的预估一致，不读盖放战魂的攻防。
+				score = float(u.current_ap) if index <= 3 else 0.0
 			else:
 				var target: UnitInstance = (enemy.defense_slots if index<=3 else enemy.attack_slots)[slot]
 				if level == 1 and index > 3:

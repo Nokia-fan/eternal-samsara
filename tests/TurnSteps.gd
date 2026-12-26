@@ -1,6 +1,21 @@
 class_name TurnSteps
 extends RefCounted
 
+## 固定牌局走完整的结束自由时机。默认让过且从手牌末尾调整。
+static func end_turn(s: GameState) -> void:
+	if s.is_game_over: return
+	s.next_turn()
+	var p := s.active_player_id
+	assert(s.current_phase == Enums.Phase.END and s.has_priority(p))
+	s.pass_response_priority(p)
+	s.pass_response_priority(1-p)
+	if s.current_phase == Enums.Phase.END_EFFECTS:
+		PrintDuel.resolve_ai_leave_triggers(s,-1)
+		s.complete_end_effects()
+	while s.current_phase == Enums.Phase.HAND_ADJUST:
+		if not s.adjust_hand(p,s.hand[p].size()-1): break
+	assert(s.is_game_over or s.current_phase == Enums.Phase.TURN_START)
+
 ## 固定场景和批量对局在抽牌前选择双方让过，仍然走实际优先权逻辑。
 static func pass_start(s: GameState) -> void:
 	while not s.pending_turn_start.is_empty() and not s.is_game_over:

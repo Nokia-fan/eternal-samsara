@@ -103,10 +103,10 @@ func run() -> void:
 	assert(PrintDuel.activation_options(duel,ice).is_empty())
 	duel.deck[0] = [CardDatabase.get_card("M1-01")]
 	duel.deck[1] = [CardDatabase.get_card("M1-01")]
-	duel.next_turn()
+	TurnSteps.end_turn(duel)
 	TurnSteps.pass_start(duel)
 	assert(target.is_frozen)
-	duel.next_turn()
+	TurnSteps.end_turn(duel)
 	TurnSteps.pass_start(duel)
 	assert(not target.is_frozen)
 

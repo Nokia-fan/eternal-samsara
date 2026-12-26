@@ -11,6 +11,9 @@ const UnitInstance = preload("res://core/UnitInstance.gd")
 @export var slot_index: int = 0
 @export var slot_owner_id: int = 0
 
+const CARD_BACK = preload("res://assets/ui/back.png")
+var _showing_back := false
+var _shown_card: CardData
 var ready_to_attack := false
 var occupying_unit: UnitInstance = null
 @onready var art: TextureRect = $Panel/UnitContainer/ArtRect
@@ -156,8 +159,22 @@ func _apply_slot_texture(source_texture: Texture2D) -> void:
 		unit_container.visible = false
 
 func set_unit(unit: UnitInstance) -> void:
-	var changed := (unit != occupying_unit)
+	var covered := unit != null and unit.face_down
+	var next_card := unit.card_data if unit and not covered else null
+	var changed := unit != occupying_unit or covered != _showing_back or next_card != _shown_card
+	_shown_card = next_card
+	_showing_back = covered
 	occupying_unit = unit
+	if changed and art:
+		art.set_meta("scan","")
+		art.set_meta("on_tex_loaded",Callable())
+	if covered:
+		portrait_backdrop.visible = false
+		art.texture = CARD_BACK
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.modulate = Color.WHITE
+		update_visuals()
+		return
 	if unit == null:
 		portrait_backdrop.visible = false
 		if art:
@@ -181,15 +198,14 @@ func set_unit(unit: UnitInstance) -> void:
 		else:
 			var expected_id := unit.card_data.id
 			art.set_meta("on_tex_loaded", func(loaded_tex: Texture2D) -> void:
-				if occupying_unit != null and occupying_unit.card_data.id == expected_id:
+				if occupying_unit != null and not occupying_unit.face_down and occupying_unit.card_data.id == expected_id:
 					_apply_slot_texture(loaded_tex)
 			)
 			ScanArtRef.render(art, expected_id, true)
 	update_visuals()
 
 func clear_slot() -> void:
-	occupying_unit = null
-	update_visuals()
+	set_unit(null)
 
 func update_visuals(highlight_type: String = "NORMAL") -> void:
 	if not is_inside_tree():
@@ -206,6 +222,17 @@ func update_visuals(highlight_type: String = "NORMAL") -> void:
 		art.hide()
 		unit_container.visible = false
 		title_label.visible = true
+	elif occupying_unit.face_down:
+		art.show()
+		title_label.hide()
+		unit_container.hide()
+		unit_name_label.text = ""
+		stats_label.text = ""
+		badge.hide()
+		tooltip_text = "埋伏 · 战斗伤害结算时翻开"
+		status_label.show()
+		status_label.text = "埋伏"
+		status_label.modulate = Color("#ffe29a")
 	else:
 		art.visible = art.texture != null
 		unit_container.visible = not art.visible
@@ -244,6 +271,9 @@ func update_visuals(highlight_type: String = "NORMAL") -> void:
 
 func show_forecast(result: Dictionary) -> void:
 	update_visuals("TARGET_VALID")
+	if result.get("defender_hidden",false):
+		status_label.text = "盖放 · 伤害未知"
+		return
 	var hit := "击破" if result.defender_destroyed else "伤%d" % result.damage_to_defender
 	if result.get("piercing_damage_dealt",0)>0: hit += " 溢出%d" % result.piercing_damage_dealt
 	var counter := "己方被击破" if result.attacker_destroyed else "反击%d" % result.counter_damage_to_attacker

@@ -116,6 +116,7 @@
 
 - [瞬间响应](core/PrintResponse.gd) · [变幻](core/PrintShift.gd) · [响应实机测试](tests/test_response.gd) · [变幻测试](tests/test_shift.gd) · [黄道与神键测试](tests/test_zodiac.gd) · [琉璃测试](tests/test_glass.gd) · [魔法补充测试](tests/test_more_spells.gd)
 - [回合开始效果](core/TurnStartEffects.gd) · [抽牌前优先权测试](tests/test_turn_start.gd) · [对局测试步骤](tests/TurnSteps.gd)
+- [优先权与手牌调整界面](scenes/PriorityPanel.gd) · [回合结束和双向出牌测试](tests/test_turn_end.gd)
 - [LIFO 响应连锁](core/EffectChain.gd) · [连锁状态与优先权](core/GameState.gd) · [连锁及 AI 响应回归](tests/test_effect_chain.gd)
 
 - [取景与卡底小字](docs/cards/print_play.md) · [取景组件](scenes/ArtFraming.gd) · [取景测试](tests/test_framing.gd) · [M1 系列效果](docs/rules/series.md) · [系列测试](tests/test_series.gd)
@@ -127,3 +128,5 @@
 - [攻击拖拽、防守与启动回归](tests/test_combat_controls.gd) · [插画上角裁切](assets/ui/art_corners.gdshader)
 - [独立公开卡查](docs/cards/lookup/README.md) · [静态查询页](docs/cards/lookup/index.html) · [数据与压缩图片构建](tools/build_card_lookup.py) · [Nginx 端口配置](docs/cards/lookup/nginx.conf) · [项目交接](HANDOFF.md)
 - [AI 预组库页面](scenes/AIPresets.gd) · [AI 预组数据](data/cards/ai_presets.json) · [预组生成脚本](tools/build_ai_presets.py) · [预组与命名回归测试](tests/test_ai_presets.gd)
+- [开局调度、埋伏与灵石核对表](docs/rules/ambush_and_stones.md) · [盖放与翻开](core/PrintAmbush.gd) · [灵石起动](core/PrintStones.gd) · [起动命令](core/StoneAction.gd) · [旧版法力石起动](core/LegacyStoneActions.gd) · [灵石规则效果](core/StoneRules.gd) · [灵石进场](core/PrintStoneEntry.gd) · [灵石与结界](core/StoneAttachments.gd)
+- [埋伏回归](tests/test_ambush.gd) · [起手与灵石回归](tests/test_opening_stones.gd) · [点选、触屏与响应走查](tests/test_feedback_ui.gd)

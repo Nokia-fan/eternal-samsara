@@ -82,16 +82,12 @@ func run() -> void:
 	assert(s.player_hp[1] == 29 and s.hand[0].has(deck_filler))
 	print("  OK G1-10 火种 damage + draw")
 
-	# 6. Verify G1-07 萤火虫 entry draw
-	s.deck[0] = [deck_filler]
-	s.hand[0] = []
+	# 6. 放置萤火虫不会触发「使用进场」，也不会立刻抽牌。
 	var u_07 := UnitInstance.new(deck_filler, 0, 1, ATK)
 	s.boards[0].place_unit(u_07, ATK, 1)
-	var e_07 := PrintDuel.entry_options(s, u_07)
-	assert(e_07.size() == 1)
-	PrintDuel.resolve(e_07.values()[0])
-	assert(s.hand[0].has(deck_filler))
-	print("  OK G1-07 萤火虫 entry draw")
+	assert(PrintDuel.entry_options(s, u_07, false).is_empty())
+	assert(not s.used.has("pending_end_draw_0"))
+	print("  OK G1-07 萤火虫 placement")
 
 	# 7. Verify G1-09 结界崩坏 destroys enemy magic + draws 1
 	var g1_09 := CardDatabase.get_card("G1-09")
@@ -166,9 +162,7 @@ func run() -> void:
 			while not ds.is_game_over and ds.current_turn < 100:
 				var p := ds.active_player_id
 				BattleAI.take_ai_turn(ds, p)
-				while ds.hand[p].size() > 7:
-					ds.graveyard[p].append(ds.hand[p].pop_back())
-				ds.next_turn()
+				TurnSteps.end_turn(ds)
 				TurnSteps.pass_start(ds)
 			assert(ds.is_game_over and ds.winner_id in [0, 1], "%s game %d failed to conclude" % [title, game])
 		print("  OK preset %s legal + 5 AI duels completed" % title)

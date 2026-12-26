@@ -17,6 +17,7 @@ static var _data: Dictionary = {
 	"reduce_motion": false,
 	"default_difficulty": 1,
 	"mana_rule_mode": "standard",
+	"opening_hand_size": 0,
 	"active_deck_name": "",
 }
 
@@ -66,6 +67,10 @@ static func set_val(key: String, value: Variant, persist: bool = true) -> void:
 static func get_theme_id() -> String:
 	return str(get_val("theme_id", "samsara"))
 
+static func opening_hand_preference() -> int:
+	var value: Variant = get_val("opening_hand_size", 0)
+	return int(value) if value is int and value in [5, 7] else 0
+
 static func get_anim_scale() -> float:
 	var speed := float(get_val("anim_speed", 1.0))
 	return 1.0 / clampf(speed, 0.5, 3.0)
@@ -98,6 +103,7 @@ static func reset_defaults() -> void:
 		"reduce_motion": false,
 		"default_difficulty": 1,
 		"mana_rule_mode": "standard",
+		"opening_hand_size": 0,
 		"active_deck_name": "",
 	}
 	apply_audio()

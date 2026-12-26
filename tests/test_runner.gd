@@ -17,6 +17,9 @@ var passed_tests: int = 0
 var failed_tests: int = 0
 
 func _init() -> void:
+	run.call_deferred()
+
+func run() -> void:
 	print("\n=======================================================")
 	print("  《永恒之轮》纯逻辑规则引擎 自动化测试运行器 (Headless) ")
 	print("=======================================================\n")
@@ -232,7 +235,7 @@ func test_turn_and_phase_flow() -> void:
 	var test_card: CardData = saka
 	game.deck[1] = [test_card]
 	var p1_hand_before: int = game.hand[1].size()
-	game.next_turn() # 轮到 P1 (第 2 回合)
+	TurnSteps.end_turn(game) # 轮到 P1 (第 2 回合)
 	TurnSteps.pass_start(game)
 	assert_eq(game.active_player_id, 1, "成功移交控制权给 P1")
 	assert_eq(game.current_turn, 2, "推进到第 2 回合")

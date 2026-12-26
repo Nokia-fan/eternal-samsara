@@ -51,7 +51,7 @@ static func removed_choices(_s:GameState,_p:int,_c:CardData) -> Dictionary:
 
 static func activation_options(s:GameState,u:UnitInstance) -> Dictionary:
 	if not u or not s.has_priority(u.owner_id) or u.effects_suppressed_this_turn: return {}
-	if u not in s.boards[u.owner_id].attack_slots+s.boards[u.owner_id].defense_slots: return {}
+	if u not in s.boards[u.owner_id].face_up_units(true): return {}
 	match u.card_data.id:
 		"S12-C01": return _copy_effect_options(s,u)
 		"S12-C02": return _search_options(s,u,"S12-C02")
@@ -295,7 +295,7 @@ static func _field_targets(s:GameState,source_owner:int,include_units:bool,inclu
 				var slots:Array = board.attack_slots if zone == ATK else board.defense_slots
 				for slot in slots.size():
 					var unit:UnitInstance = slots[slot]
-					if not unit or (spirits_only and unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT): continue
+					if not unit or unit.face_down or (spirits_only and unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT): continue
 					if exclude_source and unit == source: continue
 					if owner != source_owner and unit.immune_to_opponent_battle_spirit_effects(): continue
 					out.append({"kind":"unit","owner":owner,"zone":zone,"slot":slot,"unit":unit,"card":unit.card_data})
@@ -307,7 +307,9 @@ static func _field_targets(s:GameState,source_owner:int,include_units:bool,inclu
 		if include_stones:
 			for slot in s.stones[owner].size():
 				var card:CardData = s.stones[owner][slot]
-				if slot < s.mana_zone[owner].size(): out.append({"kind":"stone","owner":owner,"slot":slot,"card":card})
+				var serial := s.stone_id(owner,slot)
+				if slot < s.mana_zone[owner].size() and s.can_target_stone(owner,serial,source_owner):
+					out.append({"kind":"stone","owner":owner,"slot":slot,"card":card,"serial":serial,"controller":source_owner})
 	return out
 
 static func _target_label(target:Dictionary,source_owner:int) -> String:
@@ -319,7 +321,7 @@ static func _target_label(target:Dictionary,source_owner:int) -> String:
 			return "%s%s%d · %s" % [owner_text,zone_text,int(target.slot)+1,card.card_name]
 		"magic": return "%s魔法 · %s" % [owner_text,card.card_name]
 		"formation": return "%s阵型 · %s" % [owner_text,card.card_name]
-		"stone": return "%s法力石 · %s" % [owner_text,card.card_name]
+		"stone": return "%s法力石%d · %s" % [owner_text,int(target.slot)+1,card.card_name]
 	return "%s · %s" % [owner_text,card.card_name]
 
 static func _target_is_on_field(s:GameState,target:Dictionary) -> bool:
@@ -332,12 +334,13 @@ static func _target_is_on_field(s:GameState,target:Dictionary) -> bool:
 			return slot >= 0 and slot < board.magic_slots.size() and board.magic_slots[slot] == target.card
 		"formation": return board.formation_slot == target.card
 		"stone":
-			var slot:int = int(target.slot)
+			if not s.can_target_stone(owner,target.serial,target.controller): return false
+			var slot := s.stone_index(owner,target.serial)
 			return slot >= 0 and slot < s.stones[owner].size() and s.stones[owner][slot] == target.card and slot < s.mana_zone[owner].size()
 	return false
 
 static func _unit_is_on_field(s:GameState,unit:UnitInstance) -> bool:
-	return unit != null and unit in s.boards[unit.owner_id].attack_slots+s.boards[unit.owner_id].defense_slots
+	return unit != null and unit in s.boards[unit.owner_id].face_up_units(true)
 
 static func _remove_field_card(s:GameState,target:Dictionary,banish:bool) -> bool:
 	if not _target_is_on_field(s,target): return false
@@ -363,9 +366,9 @@ static func _remove_field_card(s:GameState,target:Dictionary,banish:bool) -> boo
 			else: s.graveyard[owner].append(formation)
 			return true
 		"stone":
-			var slot:int = int(target.slot)
-			var stone:CardData = s.stones[owner].pop_at(slot)
-			s.mana_zone[owner].remove_at(slot)
+			var slot := s.stone_index(owner,target.serial)
+			var stone:CardData = s.take_stone(owner,slot)
+			if not stone: return false
 			if banish:
 				s.removed[owner].append(stone)
 				s.queue_banish_trigger(owner,stone,"field")

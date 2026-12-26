@@ -13,6 +13,7 @@ var defense_slots: Array = [null, null, null]
 
 ## 持续魔法区（3 个槽位）
 var shield_targets: Dictionary[int, UnitInstance] = {}
+var shield_stones: Dictionary[int, int] = {}
 var shield_stat_applied: Dictionary[int, bool] = {}
 var enchant_bonuses: Dictionary[int, Vector2i] = {}
 var magic_slots: Array = [null, null, null]
@@ -34,28 +35,40 @@ func has_guard_units() -> bool:
 	return false
 
 ## 获取所有防守区存活单位
-func get_guard_units() -> Array:
+func get_guard_units(include_face_down: bool = true) -> Array:
 	var result: Array = []
 	for unit in defense_slots:
-		if unit != null and not unit.is_destroyed():
+		if unit != null and not unit.is_destroyed() and (include_face_down or not unit.face_down):
 			result.append(unit)
 	return result
 
 ## 获取所有攻击区存活单位
-func get_attack_units() -> Array:
+func get_attack_units(include_face_down: bool = true) -> Array:
 	var result: Array = []
 	for unit in attack_slots:
-		if unit != null and not unit.is_destroyed():
+		if unit != null and not unit.is_destroyed() and (include_face_down or not unit.face_down):
 			result.append(unit)
 	return result
+
+## 925.13 卡牌效果仅枚举公开目标。战斗和格位占用继续看全部单位。
+func face_up_units(attack_first: bool = false) -> Array:
+	if attack_first: return get_attack_units(false) + get_guard_units(false)
+	return get_guard_units(false) + get_attack_units(false)
+
+## 效果明置战魂或载具时，同样检查区域限制。盖放跳过这些限制。
+func allows_unit(card: CardData) -> bool:
+	if not card or card.card_type not in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.VEHICLE] or card.defense_power <= 0: return false
+	if card.is_unique_on_field and has_unit_named(card.card_name): return false
+	if not card.unique_group.is_empty() and has_card_name_containing(card.unique_group): return false
+	return not card.is_sanctuary or not has_sanctuary()
 
 ## 检查战场上是否存在同名战魂/载具 (用于【场上唯一】判定)
 func has_unit_named(card_name: String) -> bool:
 	for unit in attack_slots:
-		if unit != null and not unit.is_destroyed() and unit.card_data.card_name == card_name:
+		if unit != null and not unit.face_down and not unit.is_destroyed() and unit.card_data.card_name == card_name:
 			return true
 	for unit in defense_slots:
-		if unit != null and not unit.is_destroyed() and unit.card_data.card_name == card_name:
+		if unit != null and not unit.face_down and not unit.is_destroyed() and unit.card_data.card_name == card_name:
 			return true
 	return false
 
@@ -91,6 +104,9 @@ func remove_magic(slot: int) -> CardData:
 	if slot < 0 or slot > 2:
 		return null
 	var removed: CardData = magic_slots[slot]
+	if shield_stones.has(slot):
+		shield_stones.erase(slot)
+		shield_stat_applied.erase(slot)
 	if shield_targets.has(slot):
 		var target := shield_targets[slot]
 		if shield_stat_applied.get(slot, true):
@@ -142,21 +158,21 @@ func remove_unit(zone: Enums.ZoneType, slot: int) -> UnitInstance:
 	return removed
 
 func prevents_special_damage(unit: UnitInstance) -> bool:
-	if unit == null or unit.card_data == null or unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
+	if unit == null or unit.face_down or unit.card_data == null or unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 		return false
 	if unit.card_data.id == "M1-45" and not unit.effects_suppressed_this_turn:
 		return true
 	if "黄道卫士" not in unit.card_data.card_name:
 		return false
-	for ally: UnitInstance in get_guard_units()+get_attack_units():
+	for ally: UnitInstance in face_up_units():
 		if ally.card_data.id == "M2-13" and not ally.effects_suppressed_this_turn: return true
 	return false
 
 func shield_value_for(unit: UnitInstance) -> int:
-	if unit == null or unit.card_data == null or unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
+	if unit == null or unit.face_down or unit.card_data == null or unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 		return 0
 	var value := unit.card_data.shield_value if not unit.effects_suppressed_this_turn else 0
-	for source: UnitInstance in get_guard_units()+get_attack_units():
+	for source: UnitInstance in face_up_units():
 		if source.effects_suppressed_this_turn: continue
 		if source.card_data.id == "M1-70": value += 1
 		elif source.card_data.id == "M1-73": value += 2
@@ -167,7 +183,7 @@ func has_card_name_containing(substr: String, include_magic: bool = false) -> bo
 	if substr.is_empty():
 		return false
 	for u: UnitInstance in attack_slots + defense_slots:
-		if u != null and u.card_data != null and u.card_data.card_name.contains(substr):
+		if u != null and not u.face_down and u.card_data != null and u.card_data.card_name.contains(substr):
 			return true
 	if include_magic:
 		for m: CardData in magic_slots:
@@ -178,7 +194,7 @@ func has_card_name_containing(substr: String, include_magic: bool = false) -> bo
 ## 白皮书 911：圣域——检查我方场上是否已存在圣域卡牌
 func has_sanctuary() -> bool:
 	for u: UnitInstance in attack_slots + defense_slots:
-		if u != null and u.card_data != null and u.card_data.is_sanctuary:
+		if u != null and not u.face_down and u.card_data != null and u.card_data.is_sanctuary:
 			return true
 	for m: CardData in magic_slots:
 		if m != null and m.is_sanctuary:
@@ -188,6 +204,7 @@ func has_sanctuary() -> bool:
 	return false
 
 func immune_to_opponent_magic_effects(unit: UnitInstance, source_card: CardData = null) -> bool:
+	if unit and not unit.allows_effect(1-unit.owner_id,source_card): return true
 	if unit == null or unit.card_data == null or unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 		return false
 	if unit.card_data.is_sanctuary: return true
@@ -195,7 +212,7 @@ func immune_to_opponent_magic_effects(unit: UnitInstance, source_card: CardData 
 	if source_card and not unit.effects_suppressed_this_turn and unit.card_data.magic_resist > 0:
 		if not source_card.variable_cost and source_card.total_cost <= unit.card_data.magic_resist:
 			return true
-	for source: UnitInstance in get_guard_units()+get_attack_units():
+	for source: UnitInstance in face_up_units():
 		if source.card_data.id == "M1-74" and not source.effects_suppressed_this_turn:
 			return true
 	return false

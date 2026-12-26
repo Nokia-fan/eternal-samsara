@@ -68,7 +68,7 @@ func _ready() -> void:
 	title_col.add_child(title)
 
 	var subtitle := Label.new()
-	subtitle.text = "系列主题皮肤  ·  音频混音  ·  对局节奏与偏好（实时生效并自动保存）"
+	subtitle.text = "系列主题皮肤  ·  音频混音  ·  对局节奏与偏好（自动保存）"
 	subtitle.add_theme_font_size_override("font_size", 14)
 	subtitle.add_theme_color_override("font_color", UIThemeRef.get_palette().text_muted)
 	title_col.add_child(subtitle)
@@ -116,6 +116,8 @@ func _ready() -> void:
 		GameSettingsRef.reset_defaults()
 		_status_label.text = "已恢复默认设置（映界星穹）"
 		_refresh_theme_cards()
+		(find_child("ManaRuleMode",true,false) as OptionButton).select(0)
+		(find_child("OpeningHandSize",true,false) as OptionButton).select(0)
 	)
 	footer.add_child(reset_btn)
 
@@ -307,7 +309,7 @@ func _build_gameplay_tab() -> Control:
 	)
 	diff_row.add_child(diff_opt)
 
-	# 法力充能规则（双规则切换）
+	# 法力规则与起手偏好分开存储，已发出的起手牌不随设置重发。
 	var mana_row := HBoxContainer.new()
 	mana_row.add_theme_constant_override("separation", 12)
 	box.add_child(mana_row)
@@ -316,9 +318,10 @@ func _build_gameplay_tab() -> Control:
 	mana_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
 	mana_row.add_child(mana_lbl)
 	var mana_opt := OptionButton.new()
-	mana_opt.custom_minimum_size = Vector2(310, 40)
+	mana_opt.name = "ManaRuleMode"
+	mana_opt.custom_minimum_size = Vector2(340, 56)
 	mana_opt.add_item("标准实卡（仅手牌作灵石）")
-	mana_opt.add_item("额外法力石 + 手牌（必须用卡当灵石）")
+	mana_opt.add_item("额外法力石（额外卡组 / 手牌）")
 	mana_opt.add_item("双通道自由法力（任选属性 / 手牌）")
 	var cur_mana_mode := str(GameSettingsRef.get_val("mana_rule_mode", "standard"))
 	mana_opt.select(2 if cur_mana_mode == "free_mana" else (1 if cur_mana_mode == "extra_stone" else 0))
@@ -328,6 +331,25 @@ func _build_gameplay_tab() -> Control:
 		_status_label.text = "已切换法力规则：%s" % mana_opt.get_item_text(idx)
 	)
 	mana_row.add_child(mana_opt)
+
+	var opening_row := HBoxContainer.new()
+	box.add_child(opening_row)
+	var opening_lbl := Label.new()
+	opening_lbl.text = "双方起手张数（下局生效）"
+	opening_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
+	opening_row.add_child(opening_lbl)
+	var opening := OptionButton.new()
+	opening.name = "OpeningHandSize"
+	opening.custom_minimum_size = mana_opt.custom_minimum_size
+	opening.add_item("跟随规则（标准 7，额外 / 自由 5）", 0)
+	opening.add_item("5 张", 5)
+	opening.add_item("7 张", 7)
+	opening.select(opening.get_item_index(GameSettingsRef.opening_hand_preference()))
+	opening.item_selected.connect(func(idx: int) -> void:
+		GameSettingsRef.set_val("opening_hand_size", opening.get_item_id(idx))
+		_status_label.text = "下局起手 · %s。开局可将整手洗回，重抽相同张数。" % opening.get_item_text(idx)
+	)
+	opening_row.add_child(opening)
 
 	box.add_child(HSeparator.new())
 

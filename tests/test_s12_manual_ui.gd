@@ -29,7 +29,7 @@ func wait_for_response_panel(arena:DuelArena,expected_player:int) -> PanelContai
 func pass_response(arena:DuelArena,expected_player:int) -> void:
 	var panel := await wait_for_response_panel(arena,expected_player)
 	assert(panel!=null,"expected P%d response priority" % expected_player)
-	var pass_button := panel.get_child(0).get_child(0).get_child(1) as Button
+	var pass_button := panel.find_child("PassPriority",true,false) as Button
 	assert(pass_button.text=="让过优先权")
 	await click_control(pass_button)
 
@@ -59,6 +59,7 @@ func click_control(control:Control) -> void:
 
 func save_frame(path:String) -> void:
 	await process_frame
+	if DisplayServer.get_name() == "headless": return
 	await RenderingServer.frame_post_draw
 	root.get_texture().get_image().save_png(path)
 
@@ -129,7 +130,7 @@ func run() -> void:
 	await pass_response(arena,1)
 	var human_response_panel := await wait_for_response_panel(arena,0)
 	assert(human_response_panel!=null)
-	var response_button := button_containing(arena,"迪亚比露（封印解除23%） · 攻区1 · 起动效果")
+	var response_button := button_containing(human_response_panel,"迪亚比露（封印解除23%）\n攻区1\n起动效果")
 	assert(response_button != null,"S12 activation must be listed beside instant responses")
 	await save_frame("/tmp/ew-s12-04-response-window.png")
 	await click_control(response_button)

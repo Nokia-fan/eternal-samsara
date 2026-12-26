@@ -27,35 +27,35 @@ static func choices(s: GameState,p: int,c: CardData) -> Dictionary:
 		"M2-93","G2-213","M2-94","G2-211":
 			var board := s.boards[p]
 			if not board.magic_slots.has(null): return {}
-			for u: UnitInstance in board.get_attack_units()+board.get_guard_units():
+			for u: UnitInstance in board.face_up_units(true):
 				if _can_enchant(u):
 					var zone := "攻击" if u.current_zone == ATK else "防守"
 					options["结界 · %s区 %d · %s" % [zone,u.slot_index+1,u.card_data.card_name]] = _shield.bind(s,p,c,u)
 		"M1-102":
 			for owner: int in [1-p,p]:
 				for zone: Enums.ZoneType in [ATK,DEF]:
-					var row := s.boards[owner].get_attack_units() if zone == ATK else s.boards[owner].get_guard_units()
+					var row := s.boards[owner].get_attack_units(false) if zone == ATK else s.boards[owner].get_guard_units(false)
 					if row.is_empty(): continue
 					var label := "%s%s区 · %d 张各受 3 点伤害" % ["己方" if owner == p else "对方","攻击" if zone == ATK else "防守",row.size()]
 					options[label] = _play.bind(s,p,c,_burn.bind(s,p,owner,row))
 		"M1-103":
 			options["对手受 2 点伤害，本回合禁用魔法"] = _play.bind(s,p,c,_silence.bind(s,p))
 		"M1-109":
-			for unit: UnitInstance in s.boards[p].get_attack_units()+s.boards[p].get_guard_units():
+			for unit: UnitInstance in s.boards[p].face_up_units(true):
 				if _is_seafolk_vehicle(unit) and not unit.has_stealth:
 					options["保护 · %s · %s区 %d，抽一张牌" % [unit.card_data.card_name,"攻击" if unit.current_zone==ATK else "防守",unit.slot_index+1]] = _play.bind(s,p,c,_protect_vehicle.bind(s,p,unit))
 		"M1-110":
 			if not _has_seafolk_vehicle(s,p): return {}
 			for owner: int in 2:
-				for u: UnitInstance in s.boards[owner].get_attack_units()+s.boards[owner].get_guard_units():
+				for u: UnitInstance in s.boards[owner].face_up_units(true):
 					if owner != p and s.boards[owner].immune_to_opponent_magic_effects(u): continue
 					var zone := "攻击" if u.current_zone == ATK else "防守"
 					options["移回手牌 · %s · %s%s区 %d" % [u.card_data.card_name,"己方" if owner==p else "对方",zone,u.slot_index+1]] = _play.bind(s,p,c,_bounce_draw.bind(s,p,owner,u))
 		"M1-111":
-			for carrier: UnitInstance in s.boards[p].get_attack_units()+s.boards[p].get_guard_units():
+			for carrier: UnitInstance in s.boards[p].face_up_units(true):
 				if not _is_seafolk_vehicle(carrier): continue
 				for owner: int in 2:
-					for u: UnitInstance in s.boards[owner].get_attack_units()+s.boards[owner].get_guard_units():
+					for u: UnitInstance in s.boards[owner].face_up_units(true):
 						if u == carrier: continue
 						if owner != p and s.boards[owner].immune_to_opponent_magic_effects(u): continue
 						var prefix := "收回 %s%d · " % [carrier.card_data.card_name,carrier.slot_index+1]
@@ -70,9 +70,10 @@ static func choices(s: GameState,p: int,c: CardData) -> Dictionary:
 		"M1-122":
 			options["破坏全部阵型，抽一张牌"] = _play.bind(s,p,c,_quake.bind(s,p))
 		"M1-132":
-			for stone: CardData in s.stones[p]:
+			for i in s.stones[p].size():
+				var stone: CardData = s.stones[p][i]
 				if "反抗军" in stone.subtypes:
-					options["回手 · " + stone.card_name] = _play.bind(s,p,c,_recover.bind(s,p,stone))
+					options["回手 · 法力石%d · %s" % [i+1,stone.card_name]] = _play.bind(s,p,c,_recover.bind(s,p,s.stone_id(p,i)))
 		"M1-133":
 			for relic: CardData in s.graveyard[p]:
 				if "圣骸" not in relic.subtypes or relic.card_type != Enums.CardType.BATTLE_SPIRIT: continue
@@ -157,13 +158,13 @@ static func _silence(s: GameState,p: int) -> Dictionary:
 	return {}
 
 static func _protect_vehicle(s: GameState,p: int,unit: UnitInstance) -> Dictionary:
-	if unit not in s.boards[p].get_attack_units()+s.boards[p].get_guard_units() or not _is_seafolk_vehicle(unit): return {}
+	if unit not in s.boards[p].face_up_units(true) or not _is_seafolk_vehicle(unit): return {}
 	unit.has_stealth = true
 	s.draw_card(p)
 	return {}
 
 static func _has_seafolk_vehicle(s: GameState,p: int) -> bool:
-	for u: UnitInstance in s.boards[p].get_attack_units()+s.boards[p].get_guard_units():
+	for u: UnitInstance in s.boards[p].face_up_units(true):
 		if _is_seafolk_vehicle(u): return true
 	return false
 
@@ -171,16 +172,16 @@ static func _is_seafolk_vehicle(u: UnitInstance) -> bool:
 	return u.card_data.card_type == Enums.CardType.VEHICLE and "海底人" in u.card_data.subtypes
 
 static func _bounce_draw(s: GameState,p: int,owner: int,u: UnitInstance) -> Dictionary:
-	if u not in s.boards[owner].get_attack_units()+s.boards[owner].get_guard_units(): return {}
+	if u not in s.boards[owner].face_up_units(true): return {}
 	s.leave_field(u,s.hand[owner])
 	s.draw_card(p)
 	return {}
 
 static func _carrier_damage(s: GameState,p: int,carrier: UnitInstance,owner: int,u: UnitInstance) -> Dictionary:
-	if not _is_seafolk_vehicle(carrier) or carrier not in s.boards[p].get_attack_units()+s.boards[p].get_guard_units(): return {}
+	if not _is_seafolk_vehicle(carrier) or carrier not in s.boards[p].face_up_units(true): return {}
 	if owner != p and s.boards[owner].immune_to_opponent_magic_effects(u): return {}
 	s.leave_field(carrier,s.hand[p])
-	if u in s.boards[owner].get_attack_units()+s.boards[owner].get_guard_units() and not s.boards[owner].prevents_special_damage(u) and Damage.deal(s,u,4):
+	if u in s.boards[owner].face_up_units(true) and not s.boards[owner].prevents_special_damage(u) and Damage.deal(s,u,4):
 		s.leave_field(u,s.graveyard[owner],null,false,true)
 	return Damage.choices(s,0)
 
@@ -207,10 +208,9 @@ static func _revive(s: GameState,p: int,c: CardData,zone: Enums.ZoneType,i: int)
 	s.draw_card(p)
 	return {}
 
-static func _recover(s: GameState,p: int,c: CardData) -> Dictionary:
-	var i := s.stones[p].find(c)
-	s.stones[p].remove_at(i)
-	s.mana_zone[p].remove_at(i)
+static func _recover(s: GameState,p: int,serial: int) -> Dictionary:
+	var c := s.take_stone(p,s.stone_index(p,serial))
+	if not c: return {}
 	s.hand[p].append(c)
 	for draw in 2:
 		if not s.draw_card(p): return {}
@@ -222,15 +222,14 @@ static func _recover(s: GameState,p: int,c: CardData) -> Dictionary:
 static func _replace(s: GameState,p: int,c: CardData) -> void:
 	if not s.hand[p].has(c): return
 	s.hand[p].erase(c)
-	s.stones[p].append(c)
-	s.mana_zone[p].append(c.primary_element)
+	s.add_stone(p,c)
 
 static func _can_enchant(u: UnitInstance) -> bool:
 	return u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and "神眷" in u.card_data.subtypes
 
 static func _shield(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictionary:
 	var board := s.boards[p]
-	if not legal(s,p,c) or not _can_enchant(u) or u not in board.attack_slots+board.defense_slots: return {}
+	if not legal(s,p,c) or not _can_enchant(u) or u not in board.face_up_units(true): return {}
 	var slot := board.magic_slots.find(null)
 	if not board.place_magic(c,slot): return {}
 	s.hand[p].erase(c)

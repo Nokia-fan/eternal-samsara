@@ -5,6 +5,8 @@ extends RefCounted
 
 const Damage := preload("res://core/DamageResolver.gd")
 const Runtime := preload("res://core/CardEffectRuntime.gd")
+# 同文异版按编号识别。其他版本的「贝壳精灵」有不同的送墓触发。
+const DRAW_AT_END := ["G1-07","S7-33","S8-17","S9-13","S13-A12","SA-38","ST-07","SA-50"]
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 
@@ -18,7 +20,7 @@ static func has_spell_menu(c: CardData) -> bool:
 		return Runtime.has_enchant_rule(c)
 	if c.card_type != Enums.CardType.SPELL:
 		return false
-	if c.id in ["G1-08", "G1-09", "G1-10", "G1-10-SP37", "G1-17"]:
+	if c.id in ["G1-08", "S7-43", "SA-112", "G1-09", "G1-10", "G1-10-SP37", "G1-17"]:
 		return true
 	if Runtime.has_spell_rule(c):
 		return true
@@ -47,7 +49,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 		return options
 
 	match c.id:
-		"G1-08":
+		"G1-08", "S7-43", "SA-112":
 			# 命运的相会：把手牌一张合计法力费用 4 以下的战魂放置进场
 			for cand: CardData in s.hand[p]:
 				if cand == c or cand.card_type != Enums.CardType.BATTLE_SPIRIT:
@@ -78,7 +80,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 			# 火种：对场上的一张战魂或者对方玩家造成1点火焰伤害，抽一张牌。
 			options["对对方玩家造成 1 点火焰伤害，抽 1 张牌"] = _play_spell.bind(s, p, c, _damage_player_and_draw.bind(s, 1 - p, 1, p, 1))
 			for owner: int in [1 - p, p]:
-				for u: UnitInstance in s.boards[owner].get_attack_units() + s.boards[owner].get_guard_units():
+				for u: UnitInstance in s.boards[owner].face_up_units(true):
 					if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 						continue
 					if owner != p and s.boards[owner].immune_to_opponent_magic_effects(u):
@@ -116,7 +118,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 			for owner: int in [1 - p, p]:
 				if owner == p and text.contains("对方") and not text.contains("场上的一张"):
 					continue
-				for u: UnitInstance in s.boards[owner].get_attack_units() + s.boards[owner].get_guard_units():
+				for u: UnitInstance in s.boards[owner].face_up_units(true):
 					if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 						continue
 					if owner != p and s.boards[owner].immune_to_opponent_magic_effects(u):
@@ -127,7 +129,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 	if options.is_empty() and buff.size() == 2:
 		var ap_b: int = buff[0]
 		var dp_b: int = buff[1]
-		for u: UnitInstance in s.boards[p].get_attack_units() + s.boards[p].get_guard_units():
+		for u: UnitInstance in s.boards[p].face_up_units(true):
 			if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 				continue
 			var label := "强化 %s (+%d/+%d)%s" % [u.card_data.card_name, ap_b, dp_b, ("，抽 %d 牌" % draw_n) if draw_n > 0 else ""]
@@ -140,7 +142,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 				if magic:
 					options["破坏魔法 · %s (槽%d)" % [magic.card_name, slot + 1]] = _play_spell.bind(s, p, c, _destroy_magic_and_draw.bind(s, 1 - p, slot, p, draw_n))
 		if text.contains("战魂"):
-			for u: UnitInstance in s.boards[1 - p].get_attack_units() + s.boards[1 - p].get_guard_units():
+			for u: UnitInstance in s.boards[1 - p].face_up_units(true):
 				if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 					continue
 				if s.boards[1 - p].immune_to_opponent_magic_effects(u):
@@ -149,7 +151,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 				options[label] = _play_spell.bind(s, p, c, _destroy_unit_and_draw.bind(s, u, p, draw_n))
 
 	if options.is_empty() and text.contains("移回") and text.contains("手牌"):
-		for u: UnitInstance in s.boards[1 - p].get_attack_units() + s.boards[1 - p].get_guard_units():
+		for u: UnitInstance in s.boards[1 - p].face_up_units(true):
 			if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 				continue
 			if s.boards[1 - p].immune_to_opponent_magic_effects(u):
@@ -188,17 +190,13 @@ static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
 			if not found_elders.is_empty():
 				options["检视顶10 · 全部『长老』(%d张)加入手牌并洗牌" % found_elders.size()] = _g1_04_add_elders.bind(s, p, found_elders)
 			return options
-		"G1-07":
-			# 萤火虫：进场抽一张牌
-			options["抽 1 张牌"] = _draw_only.bind(s, p, 1)
-			return options
 		"G1-11":
 			# 絮飞：进场防止我方玩家本回合将受到的所有伤害
 			options["防止我方本回合将受到的所有伤害"] = func() -> void: s.used["prevent_player_dmg%d" % p] = true
 			return options
 		"G1-20":
 			# 雨艺：进场可以把我方场上的一张战魂移动战区
-			for ally: UnitInstance in s.boards[p].get_attack_units() + s.boards[p].get_guard_units():
+			for ally: UnitInstance in s.boards[p].face_up_units(true):
 				if ally.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 					continue
 				var dest: Enums.ZoneType = DEF if ally.current_zone == ATK else ATK
@@ -211,7 +209,7 @@ static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
 		"G1-21":
 			# 独臂勇者—且风：进场可以把场上的一张战魂移回手牌
 			for owner: int in [1 - p, p]:
-				for target: UnitInstance in s.boards[owner].get_attack_units() + s.boards[owner].get_guard_units():
+				for target: UnitInstance in s.boards[owner].face_up_units(true):
 					if target.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 						continue
 					if owner != p and target.immune_to_opponent_battle_spirit_effects():
@@ -253,21 +251,21 @@ static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
 		if trigger_line.contains("玩家") or trigger_line.contains("对手"):
 			options["对对方玩家造成 %d 点伤害" % dmg_n] = _damage_player_and_draw.bind(s, 1 - p, dmg_n, p, draw_n)
 		if trigger_line.contains("战魂"):
-			for target: UnitInstance in s.boards[1 - p].get_attack_units() + s.boards[1 - p].get_guard_units():
+			for target: UnitInstance in s.boards[1 - p].face_up_units(true):
 				if target.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 					continue
 				if s.boards[1 - p].immune_to_opponent_magic_effects(target):
 					continue
 				options["对 %s 造成 %d 点伤害" % [target.card_data.card_name, dmg_n]] = _damage_unit_and_draw.bind(s, target, dmg_n, p, draw_n)
 	elif trigger_line.contains("破坏") and trigger_line.contains("战魂"):
-		for target: UnitInstance in s.boards[1 - p].get_attack_units() + s.boards[1 - p].get_guard_units():
+		for target: UnitInstance in s.boards[1 - p].face_up_units(true):
 			if target.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 				continue
 			if s.boards[1 - p].immune_to_opponent_magic_effects(target):
 				continue
 			options["破坏 %s" % target.card_data.card_name] = _destroy_unit_and_draw.bind(s, target, p, draw_n)
 	elif trigger_line.contains("移回") and trigger_line.contains("手牌"):
-		for target: UnitInstance in s.boards[1 - p].get_attack_units() + s.boards[1 - p].get_guard_units():
+		for target: UnitInstance in s.boards[1 - p].face_up_units(true):
 			if target.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 				continue
 			if s.boards[1 - p].immune_to_opponent_magic_effects(target):
@@ -290,7 +288,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 		"G2-01":
 			# 查查：起动1 舍弃卡组顶1张牌，奇数费对任一战魂造成13点火焰伤害，偶数费对我方玩家造成2点伤害
 			if not s.deck[p].is_empty() and not s.used.has("g2_01_%d" % u.get_instance_id()):
-				for target: UnitInstance in s.boards[1 - p].get_attack_units() + s.boards[1 - p].get_guard_units():
+				for target: UnitInstance in s.boards[1 - p].face_up_units(true):
 					if target.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 						continue
 					options["起动 · 舍弃顶牌赌奇数(13伤 %s)" % target.card_data.card_name] = _g2_01_activate.bind(s, u, target)
@@ -302,7 +300,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 		"G2-10":
 			# 少年怒帝—李玄飞：起动1 破坏我方机械战魂，本回合 +3/+3
 			if not s.used.has("g2_10_%d" % u.get_instance_id()):
-				for ally: UnitInstance in s.boards[p].get_attack_units() + s.boards[p].get_guard_units():
+				for ally: UnitInstance in s.boards[p].face_up_units(true):
 					if ally == u or ally.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 						continue
 					if "机械" in ally.card_data.subtypes:
@@ -310,9 +308,10 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 		"G2-100", "G2-101":
 			# 丝丝美 / 凯文：起动1 移入法力区并换回法力区圣骸
 			if not s.used.has("g2_relic_%d" % u.get_instance_id()):
-				for stone: CardData in s.stones[p]:
+				for i in s.stones[p].size():
+					var stone: CardData = s.stones[p][i]
 					if "圣骸" in stone.subtypes and stone.card_type == Enums.CardType.BATTLE_SPIRIT:
-						options["起动 · 换装圣骸 %s" % stone.card_name] = _g2_swap_relic.bind(s, u, stone)
+						options["起动 · 换装圣骸 %s · 法力石%d" % [stone.card_name,i+1]] = _g2_swap_relic.bind(s, u, s.stone_id(p,i))
 	if options.is_empty():
 		return Runtime.activation_options(s, u)
 	return options
@@ -324,7 +323,7 @@ static func support_tags(c: CardData) -> Array[String]:
 	var t := c.effect_text
 	if "变幻" in t.get_slice("\n", 0):
 		tags.append("变幻")
-	if c.id in ["G1-08", "G1-09", "G1-10", "G1-10-SP37", "G1-17"]:
+	if c.id in ["G1-08", "S7-43", "SA-112", "G1-09", "G1-10", "G1-10-SP37", "G1-17"]:
 		tags.append("专属魔法")
 	elif c.card_type == Enums.CardType.SPELL and has_spell_menu(c):
 		tags.append("可施放魔法")
@@ -361,6 +360,7 @@ static func _g1_08_summon(s: GameState, p: int, cand: CardData, zone: Enums.Zone
 	var u := UnitInstance.new(cand, p, slot, zone)
 	if s.boards[p].place_unit(u, zone, slot):
 		s.hand[p].erase(cand)
+		s.used["banish_at_end_%d" % u.get_instance_id()] = true
 
 static func _destroy_magic_and_draw(s: GameState, owner: int, slot: int, drawer: int, draw_n: int) -> void:
 	var magic: CardData = s.boards[owner].magic_slots[slot]
@@ -384,7 +384,7 @@ static func _damage_unit_and_draw(s: GameState, target: UnitInstance, amount: in
 		s.draw_card(drawer)
 
 static func _damage_all_enemy_units(s: GameState, p: int, amount: int, draw_n: int) -> void:
-	var targets := s.boards[1 - p].get_attack_units() + s.boards[1 - p].get_guard_units()
+	var targets := s.boards[1 - p].face_up_units(true)
 	for target: UnitInstance in targets:
 		if target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not s.boards[1 - p].immune_to_opponent_magic_effects(target):
 			if Damage.deal(s, target, amount):
@@ -487,19 +487,16 @@ static func _g2_10_activate(s: GameState, u: UnitInstance, ally: UnitInstance) -
 	u.temporary_ap_bonus += 3
 	u.temporary_dp_bonus += 3
 
-static func _g2_swap_relic(s: GameState, u: UnitInstance, stone: CardData) -> void:
+static func _g2_swap_relic(s: GameState, u: UnitInstance, serial: int) -> void:
 	var p := u.owner_id
-	var idx := s.stones[p].find(stone)
-	if idx < 0:
+	var idx := s.stone_index(p,serial)
+	if idx < 0 or u not in s.boards[p].face_up_units():
 		return
 	s.used["g2_relic_%d" % u.get_instance_id()] = true
 	var zone := u.current_zone
 	var slot := u.slot_index
-	var old_card := u.card_data
-	s.leave_field(u, s.stones[p])
-	s.mana_zone[p].append(old_card.primary_element)
-	s.stones[p].remove_at(idx)
-	s.mana_zone[p].remove_at(idx)
+	if not s.leave_field(u, s.stones[p]): return
+	var stone := s.take_stone(p,idx)
 	var replacement := UnitInstance.new(stone, p, slot, zone)
 	s.boards[p].place_unit(replacement, zone, slot)
 

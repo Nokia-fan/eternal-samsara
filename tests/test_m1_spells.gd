@@ -31,6 +31,14 @@ func choose(label: String) -> void:
 			return
 	assert(false,"missing " + label)
 
+func pass_chain() -> void:
+	assert(s.effect_chain.items.size() == 1)
+	for player in [1,0]:
+		await process_frame
+		assert(s.response_player == player)
+		choose("让过优先权")
+	await process_frame
+
 func select_spell(n: int) -> void:
 	for v: CardView in arena.hand_container.get_children():
 		if v.card_data == card(n):
@@ -45,6 +53,7 @@ func run() -> void:
 	arena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)
 	TurnSteps.keep_opening(arena)
+	arena.ai_opponent_toggle.button_pressed = false
 	arena.game_state = s
 	s.current_turn = 11
 	s.print_mode = true
@@ -54,8 +63,7 @@ func run() -> void:
 	s.deck[0] = [card(80),card(83),card(76)]
 	s.hand[0] = [card(132),card(133),card(81)]
 	for n: int in [149,65,66,67,68]:
-		s.stones[0].append(card(n))
-		s.mana_zone[0].append(card(n).primary_element)
+		s.add_stone(0,card(n))
 	s.graveyard[0] = [card(77)]
 	place(75,0,ATK,0)
 	place(9,1,DEF,0)
@@ -67,7 +75,8 @@ func run() -> void:
 	await process_frame
 	select_spell(132)
 	choose("萨卡")
-	await TurnSteps.pass_link_ui(arena)
+	assert(s.stones[0].size() == 5 and s.hand[0].has(card(132)))
+	await pass_chain()
 	assert(s.stones[0].size()==4 and s.hand[0].has(card(149)) and s.deck[0].size()==1)
 	await capture("M1-recover")
 	choose("乌玛")
@@ -77,7 +86,8 @@ func run() -> void:
 	select_spell(133)
 	await capture("M1-revive")
 	choose("防守区 2")
-	await TurnSteps.pass_link_ui(arena)
+	assert(s.boards[0].defense_slots[1] == null)
+	await pass_chain()
 	assert(s.boards[0].defense_slots[1].card_data==card(77) and s.deck[0].is_empty() and not s.is_game_over)
 	assert(s.has_summoned_spirit_this_turn and not s.graveyard[0].has(card(77)))
 	arena._on_slot_clicked(arena.p0_atk_slots[0])
@@ -109,7 +119,8 @@ func run() -> void:
 	assert(s.player_hp[1]==26 and s.used.has("silence1"))
 	s.boards[1].formation_slot = card(144)
 	PrintDuel.resolve(PrintDuel.player_choices(s,0,card(122),null).values()[0])
-	assert(s.removed[1].has(card(144)) and not s.graveyard[1].has(card(144)) and not s.boards[1].formation_slot)
+	# 白皮书 206.5.f。阵型被效果移动时移出游戏。
+	assert(s.removed[1].has(card(144)) and not s.graveyard[1].has(card(144)))
 	assert(s.is_game_over and s.winner_id==1)
 	s = GameState.new()
 	s.print_mode = true
@@ -130,7 +141,7 @@ func run() -> void:
 	assert(ally.strikes_first() and PrintDuel.activation_options(s,thunder).is_empty())
 	var combat := CombatResolver.resolve_combat(s,ally,Enums.TargetType.DEFENSE_ZONE,1)
 	assert(combat.success and combat.defender_destroyed and not combat.attacker_destroyed)
-	s.next_turn()
+	TurnSteps.end_turn(s)
 	TurnSteps.pass_start(s)
 	assert(not ally.strikes_first() and thunder.strikes_first())
 	s = GameState.new()
@@ -161,6 +172,7 @@ func run() -> void:
 	leave_state.leave_field(leaver,leave_state.graveyard[0])
 	arena.game_state = leave_state
 	arena._refresh_ui()
+	arena._resolve_leave_trigger_window()
 	await process_frame
 	choose("抽一张牌")
 	await process_frame

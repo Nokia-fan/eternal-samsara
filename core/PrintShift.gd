@@ -17,23 +17,23 @@ static func choices(s: GameState, p: int, c: CardData) -> Dictionary:
 		var cost_text: String = entry.cost
 		if not _cost_text_met(cost_text, s.mana_zone[p]):
 			continue
-		for u: UnitInstance in s.boards[p].get_attack_units()+s.boards[p].get_guard_units():
+		for u: UnitInstance in s.boards[p].face_up_units(true):
 			if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: continue
 			if u.card_data.card_name == c.card_name or not u.card_data.card_name.contains(marker): continue
 			if c.is_unique_on_field:
 				var duplicate := false
-				for other: UnitInstance in s.boards[p].get_attack_units()+s.boards[p].get_guard_units():
+				for other: UnitInstance in s.boards[p].face_up_units(true):
 					if other != u and other.card_data.card_name == c.card_name: duplicate = true
 				if duplicate: continue
 			if not c.unique_group.is_empty():
 				var group_conflict := false
-				for other: UnitInstance in s.boards[p].get_attack_units()+s.boards[p].get_guard_units():
+				for other: UnitInstance in s.boards[p].face_up_units(true):
 					if other != u and other.card_data.card_name.contains(c.unique_group): group_conflict = true
 				if group_conflict: continue
 			if c.is_round_unique and s.used.has("ru_%d_%s" % [p, c.card_name]): continue
 			if c.is_sanctuary:
 				var sanc_conflict := false
-				for other: UnitInstance in s.boards[p].get_attack_units()+s.boards[p].get_guard_units():
+				for other: UnitInstance in s.boards[p].face_up_units(true):
 					if other != u and other.card_data.is_sanctuary: sanc_conflict = true
 				for m: CardData in s.boards[p].magic_slots:
 					if m != null and m.is_sanctuary: sanc_conflict = true
@@ -81,20 +81,20 @@ static func _cost_text_met(prefix: String, mana: Array) -> bool:
 
 static func _shift(s: GameState,p: int,c: CardData,old: UnitInstance,marker: String = "") -> Dictionary:
 	if choices(s,p,c).is_empty(): return {}
-	if old not in s.boards[p].get_attack_units()+s.boards[p].get_guard_units(): return {}
+	if old not in s.boards[p].face_up_units(true): return {}
 	var target_marker := marker if not marker.is_empty() else _marker(c.effect_text)
 	if old.card_data.card_name == c.card_name or not old.card_data.card_name.contains(target_marker): return {}
 	var zone := old.current_zone
 	var slot := old.slot_index
 	if c.is_unique_on_field:
-		for other: UnitInstance in s.boards[p].get_attack_units()+s.boards[p].get_guard_units():
+		for other: UnitInstance in s.boards[p].face_up_units(true):
 			if other != old and other.card_data.card_name == c.card_name: return {}
 	if not c.unique_group.is_empty():
-		for other: UnitInstance in s.boards[p].get_attack_units()+s.boards[p].get_guard_units():
+		for other: UnitInstance in s.boards[p].face_up_units(true):
 			if other != old and other.card_data.card_name.contains(c.unique_group): return {}
 	if c.is_round_unique and s.used.has("ru_%d_%s" % [p, c.card_name]): return {}
 	if c.is_sanctuary:
-		for other: UnitInstance in s.boards[p].get_attack_units()+s.boards[p].get_guard_units():
+		for other: UnitInstance in s.boards[p].face_up_units(true):
 			if other != old and other.card_data.is_sanctuary: return {}
 		for m: CardData in s.boards[p].magic_slots:
 			if m != null and m.is_sanctuary: return {}

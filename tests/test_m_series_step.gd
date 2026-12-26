@@ -54,7 +54,7 @@ func _test_m1_01_buff_and_piercing() -> void:
 	var preview := CombatResolver.preview_attack(s,chief,Enums.TargetType.DEFENSE_ZONE,enemy.slot_index)
 	assert(preview.success and preview.piercing_damage_dealt == 4)
 	s.deck[1] = [CardDatabase.get_card("M1-03")]
-	s.next_turn()
+	TurnSteps.end_turn(s)
 	TurnSteps.pass_start(s)
 	assert(chief.current_ap == chief.card_data.attack_power)
 	assert(chief.temporary_ap_bonus == 0 and not chief.temporary_piercing)
@@ -188,8 +188,10 @@ func _test_m1_11_special_deploy_and_entry_damage() -> void:
 	var giant := CardDatabase.get_card("M1-10")
 	unresolved.hand[0] = [giant]
 	unresolved.mana_zone[0] = [Enums.Element.FIRE,Enums.Element.FIRE,Enums.Element.FIRE,Enums.Element.FIRE,Enums.Element.FIRE]
-	assert(giant != null and "规则待核" in PrintDuel.support(giant))
-	assert(ActionValidator.can_play_card(unresolved,0,giant,ATK,0) == Enums.ActionResult.FAIL_INVALID_TARGET)
+	assert(giant != null and giant.card_type == Enums.CardType.VEHICLE and giant.boarding_trait == "燧族")
+	assert(giant.boarding_capacity == 1 and "待核" in PrintDuel.support(giant))
+	assert(ActionValidator.can_play_card(unresolved,0,giant,ATK,0) == Enums.ActionResult.SUCCESS)
+	assert(ActionValidator.can_play_card(unresolved,0,giant,ATK,0,true) == Enums.ActionResult.FAIL_INVALID_TARGET)
 
 	var s := _state()
 	var general := CardDatabase.get_card("M1-11")

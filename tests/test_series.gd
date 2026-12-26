@@ -90,7 +90,7 @@ func _run() -> void:
 	for label: String in after_suppression:
 		if label.contains("放回底端"): PrintDuel.resolve(after_suppression[label])
 	assert(s18.deck[0][0] == CardDatabase.get_card("M1-04") and s18.deck[0][1] == deck_top_18)
-	s18.next_turn()
+	TurnSteps.end_turn(s18)
 	TurnSteps.pass_start(s18)
 	assert(not target.effects_suppressed_this_turn)
 
@@ -296,7 +296,7 @@ func _test_m1_34_to_38() -> void:
 		mouse.record_attack()
 		assert(not mouse.can_attack() if n == 2 else mouse.can_attack())
 	assert(mouse.has_attacked_this_turn and PrintDuel.activation_options(s48,mouse).is_empty())
-	s48.next_turn()
+	TurnSteps.end_turn(s48)
 	TurnSteps.pass_start(s48)
 	assert(mouse.get_max_attacks_per_turn() == 1)
 
@@ -317,7 +317,7 @@ func _test_m1_44_to_64() -> void:
 		var zone := ATK if index < 3 else DEF
 		unit(returners,card.id,0,zone,index%3)
 	returners.deck[1] = [CardDatabase.get_card("M1-03")]
-	returners.next_turn()
+	TurnSteps.end_turn(returners)
 	TurnSteps.pass_start(returners)
 	assert(returners.boards[0].get_attack_units().is_empty() and returners.boards[0].get_guard_units().is_empty())
 	for card: CardData in returner_cards: assert(returners.hand[0].has(card))
@@ -370,7 +370,7 @@ func _test_m1_44_to_64() -> void:
 	PrintDuel.resolve(fortify_options[fortify_key])
 	assert(fortified.current_dp == fortified.card_data.defense_power+1 and fortified.max_dp == fortified.card_data.defense_power+2)
 	stat46.deck[1] = [CardDatabase.get_card("M1-05")]
-	stat46.next_turn()
+	TurnSteps.end_turn(stat46)
 	TurnSteps.pass_start(stat46)
 	assert(fortified.current_dp == fortified.card_data.defense_power and fortified.max_dp == fortified.card_data.defense_power and fortified.temporary_dp_bonus == 0)
 
@@ -402,7 +402,7 @@ func _test_m1_44_to_64() -> void:
 	var incoming := unit(shown49,"M1-01",1,ATK,0)
 	assert(CombatResolver.defense_candidates(shown49,incoming,Enums.TargetType.PLAYER,-1).has(martial))
 	shown49.deck[0] = [CardDatabase.get_card("M1-05")]
-	shown49.next_turn()
+	TurnSteps.end_turn(shown49)
 	TurnSteps.pass_start(shown49)
 	assert(not martial.temporary_defense and not martial.can_defend())
 
@@ -437,7 +437,7 @@ func _test_m1_44_to_64() -> void:
 	PrintDuel.resolve(move59.values()[0])
 	assert(cloud59.current_dp == base59+3 and cloud59.max_dp == base59+3)
 	s59.deck[1] = [CardDatabase.get_card("M1-05")]
-	s59.next_turn()
+	TurnSteps.end_turn(s59)
 	TurnSteps.pass_start(s59)
 	assert(cloud59.current_dp == base59 and cloud59.max_dp == base59 and cloud59.temporary_dp_bonus == 0)
 

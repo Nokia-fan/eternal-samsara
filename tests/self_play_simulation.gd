@@ -41,7 +41,7 @@ func _init() -> void:
 		_play_player_turn(game)
 		if game.is_game_over:
 			break
-		game.next_turn()
+		TurnSteps.end_turn(game)
 		TurnSteps.pass_start(game)
 	
 	print("\n=======================================================")

@@ -14,6 +14,7 @@ func _init() -> void:
 	print("\n[剧情演练逻辑核验] 验证《永恒之轮·萨卡篇》全流程事件链路...")
 	CardDatabase.initialize()
 	var game_state := GameState.new()
+	game_state.current_phase = Enums.Phase.ACTION
 	
 	# 装填测试牌库防止抽空
 	var all_cards: Array = CardDatabase.get_main_deck_cards()
@@ -49,7 +50,7 @@ func _init() -> void:
 	print("  ✔ [PASS] 第三幕: 成功召唤【鬼王·钢多】至防守区，护卫屏障展开")
 	
 	# 5. 第四幕：李玄飞召唤撕裂者突袭，攻击被强制拦截吸附到钢多
-	game_state.next_turn()
+	TurnSteps.end_turn(game_state)
 	TurnSteps.pass_start(game_state)
 	var tearer_c: CardData = CardDatabase.get_card("EL-G1-BS-005")
 	var tearer_unit := UnitInstance.new(tearer_c, 1, 1, Enums.ZoneType.ATTACK_ZONE)
@@ -63,7 +64,7 @@ func _init() -> void:
 	print("  ✔ [PASS] 第四幕: 撕裂者强攻被钢多铁壁拦截，结算无误")
 	
 	# 6. 第五幕：绝杀反击
-	game_state.next_turn()
+	TurnSteps.end_turn(game_state)
 	TurnSteps.pass_start(game_state)
 	var attacker: UnitInstance = game_state.boards[0].attack_slots[1]
 	var rep_direct = CombatResolver.resolve_combat(game_state, attacker, Enums.TargetType.PLAYER, 0)

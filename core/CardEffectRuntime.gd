@@ -97,7 +97,7 @@ static func enchant_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 		return options
 	var req_traits := _parse_enchant_traits(c.effect_text)
 	var bonus := _enchant_stat_bonus(c)
-	for u: UnitInstance in board.get_attack_units() + board.get_guard_units():
+	for u: UnitInstance in board.face_up_units(true):
 		if u == null or u.card_data == null or u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 			continue
 		if not req_traits.is_empty():
@@ -115,7 +115,7 @@ static func enchant_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 
 static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInstance, bonus: Vector2i) -> Dictionary:
 	var board := s.boards[p]
-	if not s.hand[p].has(c) or target == null or target not in board.attack_slots + board.defense_slots:
+	if not s.hand[p].has(c) or target == null or target not in board.face_up_units(true):
 		return {}
 	if not ActionValidator.check_mana_threshold(c, s.mana_zone[p]):
 		return {}
@@ -176,6 +176,12 @@ static func _execute_magic_activate(s: GameState, p: int, slot: int, c: CardData
 	return {}
 
 static func stone_enter_options(s: GameState, p: int, c: CardData) -> Dictionary:
+	if not s or s.pending_leave_triggers.is_empty(): return {}
+	var event: Dictionary = s.pending_leave_triggers[0]
+	if event.get("kind") != "stone_enter" or event.card != c or event.owner_id != p: return {}
+	return PrintDuel.leave_trigger_options(s)
+
+static func compiled_stone_entry(s: GameState, p: int, c: CardData) -> Dictionary:
 	var options := {}
 	if c == null or s == null or s.is_game_over:
 		return options
@@ -193,27 +199,8 @@ static func stone_enter_options(s: GameState, p: int, c: CardData) -> Dictionary
 	return options
 
 static func stone_activate_options(s: GameState, p: int, stone_idx: int, c: CardData) -> Dictionary:
-	var options := {}
-	if c == null or s == null or not s.can_resolve_effect_for(p):
-		return options
-	var rules := rules_for_trigger(c, "STONE_ACTIVATE")
-	for idx in rules.size():
-		var rule: Dictionary = rules[idx]
-		var ops: Array = rule.get("ops", [])
-		var cost: Dictionary = rule.get("cost", {})
-		if ops.is_empty():
-			continue
-		var max_pt := maxi(1, int(cost.get("max_per_turn", 1)))
-		var use_key := "stone_act_%d_%d_%s_%d" % [p, stone_idx, c.id, idx]
-		if int(s.used.get(use_key, 0)) >= max_pt:
-			continue
-		if not _can_pay_cost(s, p, null, c, cost):
-			continue
-		var label := "起动灵石 · " + _describe_ops(ops)
-		if options.has(label):
-			label += " (%d)" % (idx + 1)
-		options[label] = _execute_unit_rule.bind(s, p, null, c, cost, ops, use_key)
-	return options
+	if not s or not c or stone_idx < 0: return {}
+	return PrintDuel.zone_activation_options(s,p,c,"mana",stone_idx)
 
 static func has_trigger(card: CardData, trigger: String) -> bool:
 	return not rules_for_trigger(card, trigger).is_empty()
@@ -264,7 +251,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 
 static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var options := {}
-	if u == null or u.card_data == null or u.effects_suppressed_this_turn:
+	if u == null or u.face_down or u.card_data == null or u.effects_suppressed_this_turn:
 		return options
 	var rules := rules_for_trigger(u.card_data, "ON_ENTER")
 	for idx in rules.size():
@@ -293,7 +280,7 @@ static func leave_options(s: GameState, card: CardData, p: int) -> Dictionary:
 
 static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var options := {}
-	if u == null or u.card_data == null or u.effects_suppressed_this_turn:
+	if u == null or u.face_down or u.card_data == null or u.effects_suppressed_this_turn:
 		return options
 	var p := u.owner_id
 	if not s.has_priority(p):
@@ -317,7 +304,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 
 static func combat_damage_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var options := {}
-	if u == null or u.card_data == null or u.effects_suppressed_this_turn:
+	if u == null or u.face_down or u.card_data == null or u.effects_suppressed_this_turn:
 		return options
 	for rule: Dictionary in rules_for_trigger(u.card_data, "ON_COMBAT_DMG"):
 		var ops: Array = rule.get("ops", [])
@@ -326,7 +313,7 @@ static func combat_damage_options(s: GameState, u: UnitInstance) -> Dictionary:
 
 static func battle_kill_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var options := {}
-	if u == null or u.card_data == null or u.effects_suppressed_this_turn:
+	if u == null or u.face_down or u.card_data == null or u.effects_suppressed_this_turn:
 		return options
 	for rule: Dictionary in rules_for_trigger(u.card_data, "ON_BATTLE_KILL"):
 		var ops: Array = rule.get("ops", [])
@@ -334,7 +321,8 @@ static func battle_kill_options(s: GameState, u: UnitInstance) -> Dictionary:
 	return options
 
 static func trigger_on_attack(s: GameState, u: UnitInstance) -> void:
-	if u == null or u.card_data == null or u.effects_suppressed_this_turn:
+	if u and u.face_down: return
+	if u == null or u.face_down or u.card_data == null or u.effects_suppressed_this_turn:
 		return
 	for rule: Dictionary in rules_for_trigger(u.card_data, "ON_ATTACK"):
 		var ops: Array = rule.get("ops", [])
@@ -352,7 +340,7 @@ static func hand_discard_options(s: GameState, p: int, c: CardData) -> Dictionar
 	if c.id == "AS-10":
 		var found := false
 		for board: BoardState in s.boards:
-			for u: UnitInstance in board.get_attack_units()+board.get_guard_units():
+			for u: UnitInstance in board.face_up_units(true):
 				if u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and "飞马" in u.card_data.subtypes: found = true
 		if not found: return {}
 	for rule: Dictionary in rules_for_trigger(c, "HAND_DISCARD"):
@@ -373,11 +361,11 @@ static func _counter_activation_options(s: GameState,p: int,c: CardData) -> Dict
 	var board := s.boards[link.controller]
 	var unit: UnitInstance = link.source_unit
 	if not unit:
-		for u: UnitInstance in board.get_attack_units()+board.get_guard_units():
+		for u: UnitInstance in board.face_up_units(true):
 			if u.card_data != link.card: continue
 			if unit: return {}
 			unit = u
-	if unit == null or unit not in board.attack_slots+board.defense_slots: return {}
+	if unit == null or unit not in board.face_up_units(): return {}
 	if unit.owner_id != p and unit.immune_to_opponent_battle_spirit_effects(): return {}
 	var label := "水3 · 舍弃此卡，无效%s「%s」的起动并破坏该战魂" % ["对方" if unit.owner_id != p else "己方",unit.card_data.card_name]
 	return {label:_counter_activation.bind(s,p,c,link,unit)}
@@ -455,9 +443,7 @@ static func _pay_cost(s: GameState, p: int, u: UnitInstance, c: CardData, cost: 
 		elif cost.get("banish_self", false):
 			s.leave_field(u, s.removed[p])
 		elif cost.get("self_to_mana", false):
-			var card_ref := u.card_data
-			if s.leave_field(u, s.stones[p]):
-				s.mana_zone[p].append(card_ref.primary_element)
+			s.leave_field(u, s.stones[p])
 
 # --- Execution Wrappers ---
 
@@ -476,6 +462,7 @@ static func _execute_spell(s: GameState, p: int, c: CardData, cost: Dictionary, 
 	return _apply_ops(s, p, null, c, ops)
 
 static func _execute_unit_rule(s: GameState, p: int, u: UnitInstance, c: CardData, cost: Dictionary, ops: Array, use_key: String) -> Dictionary:
+	if u and u.face_down: return {}
 	if not _can_pay_cost(s, p, u, c, cost):
 		return {}
 	if not use_key.is_empty():
@@ -507,7 +494,7 @@ static func _unit_option_label(prefix: String, p: int, u: UnitInstance) -> Strin
 	return "%s · %s %s%d · %s (%d/%d)" % [prefix, side_s, z_s, u.slot_index + 1, u.card_data.card_name, u.current_ap, u.current_dp]
 
 static func _apply_unit_target_op(s: GameState, p: int, self_unit: UnitInstance, source_card: CardData, kind: String, op: Dictionary, tgt_u: UnitInstance) -> void:
-	if tgt_u == null:
+	if not tgt_u or not tgt_u.allows_effect(p,source_card) or tgt_u not in s.boards[tgt_u.owner_id].face_up_units():
 		return
 	match kind:
 		"HEAL_UNIT":
@@ -538,9 +525,7 @@ static func _apply_unit_target_op(s: GameState, p: int, self_unit: UnitInstance,
 			s.leave_field(tgt_u, s.deck[tgt_u.owner_id])
 		"UNIT_TO_MANA":
 			var owner := tgt_u.owner_id
-			var card_ref := tgt_u.card_data
-			if s.leave_field(tgt_u, s.stones[owner]):
-				s.mana_zone[owner].append(card_ref.primary_element)
+			s.leave_field(tgt_u, s.stones[owner])
 		"BUFF_UNIT":
 			if tgt_u.can_receive_stat_modifiers():
 				var ap_d := int(op.get("ap", 0))
@@ -643,8 +628,7 @@ static func _finish_pick_card(s: GameState, p: int, self_unit: UnitInstance, sou
 			if s.deck[p].has(picked):
 				s.deck[p].erase(picked)
 				if dest == "MANA":
-					s.stones[p].append(picked)
-					s.mana_zone[p].append(picked.primary_element)
+					s.add_stone(p,picked)
 				elif dest == "GRAVE":
 					s.graveyard[p].append(picked)
 				else:
@@ -666,8 +650,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 			"DRAW":
 				var amt := int(op.get("amount", 1))
 				if op.get("at_end", false):
-					var k := "pending_end_draw_%d" % p
-					s.used[k] = int(s.used.get(k, 0)) + amt
+					s.schedule_end_draw(p,amt)
 				else:
 					for i in amt:
 						if not s.draw_card(p):
@@ -698,7 +681,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 			"DAMAGE_UNIT_BY_ALLY_AP":
 				var want_el := "火水风地光暗无".find(str(op.get("element", "光")))
 				var attacker: UnitInstance = null
-				for ally: UnitInstance in s.boards[p].get_attack_units() + s.boards[p].get_guard_units():
+				for ally: UnitInstance in s.boards[p].face_up_units(true):
 					if ally.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not ally.has_attacked_this_turn and (want_el < 0 or ally.card_data.primary_element == want_el):
 						attacker = ally
 						break
@@ -730,14 +713,14 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				if not ask.is_empty(): return ask
 			"DAMAGE_ALL_ENEMY_UNITS":
 				var amt := int(op.get("amount", 1))
-				for target: UnitInstance in s.boards[opp].get_attack_units() + s.boards[opp].get_guard_units():
+				for target: UnitInstance in s.boards[opp].face_up_units(true):
 					if target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not s.boards[opp].immune_to_opponent_magic_effects(target, source_card):
 						if Damage.deal(s, target, amt, self_unit):
 							s.leave_field(target, s.graveyard[opp], self_unit, false, true)
 			"DAMAGE_ALL_UNITS":
 				var amt := int(op.get("amount", 1))
 				for side in 2:
-					for target: UnitInstance in s.boards[side].get_attack_units() + s.boards[side].get_guard_units():
+					for target: UnitInstance in s.boards[side].face_up_units(true):
 						if target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT:
 							if Damage.deal(s, target, amt, self_unit):
 								s.leave_field(target, s.graveyard[side], self_unit, false, true)
@@ -747,7 +730,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				var ask := _offer_or_apply_unit(s, p, self_unit, source_card, "DESTROY_UNIT", op, "破坏", cands, rest_ops)
 				if not ask.is_empty(): return ask
 			"DESTROY_ALL_ENEMY_UNITS":
-				for target: UnitInstance in s.boards[opp].get_attack_units() + s.boards[opp].get_guard_units():
+				for target: UnitInstance in s.boards[opp].face_up_units(true):
 					if target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not s.boards[opp].immune_to_opponent_magic_effects(target, source_card):
 						s.leave_field(target, s.graveyard[opp])
 			"DESTROY_SELF":
@@ -835,7 +818,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				var ask := _offer_or_apply_unit(s, p, self_unit, source_card, "BOUNCE_UNIT", op, "弹回手牌", cands, rest_ops)
 				if not ask.is_empty(): return ask
 			"BOUNCE_ALL_ENEMY_UNITS":
-				for target: UnitInstance in s.boards[opp].get_attack_units() + s.boards[opp].get_guard_units():
+				for target: UnitInstance in s.boards[opp].face_up_units(true):
 					if target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not s.boards[opp].immune_to_opponent_magic_effects(target, source_card):
 						s.leave_field(target, s.hand[opp])
 			"BOUNCE_SELF":
@@ -870,7 +853,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 			"BUFF_ALL_ALLIES":
 				var ap_d := int(op.get("ap", 0))
 				var dp_d := int(op.get("dp", 0))
-				for ally: UnitInstance in s.boards[p].get_attack_units() + s.boards[p].get_guard_units():
+				for ally: UnitInstance in s.boards[p].face_up_units(true):
 					if ally.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or not ally.can_receive_stat_modifiers():
 						continue
 					ally.current_ap += ap_d
@@ -882,7 +865,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				var ap_d := int(op.get("ap", 0))
 				var dp_d := int(op.get("dp", 0))
 				for side in 2:
-					for unit: UnitInstance in s.boards[side].get_attack_units() + s.boards[side].get_guard_units():
+					for unit: UnitInstance in s.boards[side].face_up_units(true):
 						if unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or not unit.can_receive_stat_modifiers():
 							continue
 						unit.current_ap += ap_d
@@ -894,7 +877,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 							s.leave_field(unit, s.graveyard[side])
 			"CLEAR_MODIFIERS":
 				for side in 2:
-					for unit: UnitInstance in s.boards[side].get_attack_units() + s.boards[side].get_guard_units():
+					for unit: UnitInstance in s.boards[side].face_up_units(true):
 						if unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 							continue
 						unit.current_ap -= unit.temporary_ap_bonus
@@ -981,8 +964,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 					var matched := cands[0]
 					s.deck[p].erase(matched)
 					if dest == "MANA":
-						s.stones[p].append(matched)
-						s.mana_zone[p].append(matched.primary_element)
+						s.add_stone(p,matched)
 					elif dest == "GRAVE":
 						s.graveyard[p].append(matched)
 					elif dest == "BOARD":
@@ -998,24 +980,21 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 			"TOP_TO_MANA":
 				if not s.deck[p].is_empty():
 					var top_c: CardData = s.deck[p].pop_front()
-					s.stones[p].append(top_c)
-					s.mana_zone[p].append(top_c.primary_element)
+					s.add_stone(p,top_c)
 			"MANA_TO_HAND":
 				if not s.stones[p].is_empty():
-					var stone: CardData = s.stones[p].pop_back()
-					if not s.mana_zone[p].is_empty():
-						s.mana_zone[p].pop_back()
+					var stone: CardData = s.take_stone(p,s.stones[p].size()-1)
 					s.hand[p].append(stone)
 			"MANA_TO_BOARD":
 				var slot_info := _find_empty_slot(s, p, "")
 				if not slot_info.is_empty():
 					for idx in s.stones[p].size():
 						var st: CardData = s.stones[p][idx]
-						if st.card_type == Enums.CardType.BATTLE_SPIRIT:
-							if s.boards[p].place_unit(UnitInstance.new(st, p, slot_info.slot, slot_info.zone), slot_info.zone, slot_info.slot):
-								s.stones[p].remove_at(idx)
-								if idx < s.mana_zone[p].size():
-									s.mana_zone[p].remove_at(idx)
+						if st.card_type == Enums.CardType.BATTLE_SPIRIT and s.boards[p].allows_unit(st):
+							var placed := UnitInstance.new(st,p,slot_info.slot,slot_info.zone)
+							placed.entered_turn = s.current_turn
+							if s.boards[p].place_unit(placed,slot_info.zone,slot_info.slot):
+								s.take_stone(p,idx,placed)
 							break
 			"MOVE_ZONE":
 				var mz_scope := str(op.get("scope", "ALLY"))
@@ -1066,7 +1045,8 @@ static func _all_units_by_scope(s: GameState, p: int, scope: String, source_card
 		sides = [1 - p, p]
 	var out: Array[UnitInstance] = []
 	for side: int in sides:
-		for u: UnitInstance in s.boards[side].get_guard_units() + s.boards[side].get_attack_units():
+		for u: UnitInstance in s.boards[side].face_up_units():
+			if not u.allows_effect(p,source_card): continue
 			if u.card_data.card_type not in [Enums.CardType.BATTLE_SPIRIT, Enums.CardType.VEHICLE]:
 				continue
 			if side != p and source_card and source_card.card_type == Enums.CardType.SPELL and s.boards[side].immune_to_opponent_magic_effects(u, source_card):
@@ -1105,6 +1085,9 @@ static func _find_all_matching_cards(pool: Array, op: Dictionary, spirits_only: 
 		if want_type == "魔法" and c.card_type not in [Enums.CardType.SPELL, Enums.CardType.CONTINUOUS_SPELL]:
 			continue
 		if not want_trait.is_empty() and want_trait not in c.subtypes:
+			continue
+		var all_traits: Array = op.get("traits_all",[])
+		if not all_traits.is_empty() and not all_traits.all(func(tag: String) -> bool: return tag in c.subtypes):
 			continue
 		if not want_name.is_empty() and not c.card_name.contains(want_name):
 			continue

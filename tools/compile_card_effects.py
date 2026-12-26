@@ -178,6 +178,9 @@ def compile_ops(body: str) -> list[dict]:
                 name_kw = m_exact.group(1).strip()
         if trait:
             op["trait"] = trait
+            both = re.search(r"特征[『「]([^』」]+)[』」](?:和|且|与)[『「]([^』」]+)[』」]", m_scry.group(0))
+            if both:
+                op["traits_all"] = list(both.groups())
         if name_kw:
             op["name_contains"] = name_kw
         if "魔法" in m_scry.group(0) and "战魂" not in m_scry.group(0):
@@ -499,20 +502,23 @@ def compile_card(card: dict) -> dict:
                 # SA-75/SA-76 printed "(起动874)" is an official 2008 misprint; cap safely to 1 per turn
                 max_per_turn = 1 if raw_lim > 10 else raw_lim
                 body = m.group(2).strip()
-            if body.startswith("灵石：") or body.startswith("灵石:"):
-                body = body[3:].strip()
+            if body.startswith("灵石"):
+                body = body[2:].lstrip("：: ")
                 trigger = "STONE_ACTIVATE"
                 max_per_turn = max(1, max_per_turn)
+            elif "处于法力石状态" in body or "把此卡从法力石区" in body:
+                # Older cards spell out the required source zone. "也能使用" allows both.
+                trigger = "STONE_ACTIVATE"
         elif ln.startswith("触发") or ln.startswith("自动") or ln.startswith("规则"):
             prefix = ln[:2]
             body = ln[2:].strip()
-            if body.startswith("灵石：") or body.startswith("灵石:"):
-                body = body[3:].strip()
+            if body.startswith("灵石"):
+                body = body[2:].lstrip("：: ")
                 if any(k in body for k in ("此卡进场时", "若此卡进场", "使用进场", "进场的场合", "出场的场合")):
                     trigger = "STONE_ENTER"
                 else:
-                    trigger = "STONE_ACTIVATE"
-                    max_per_turn = 1
+                    # 918 keeps the printed timing in the mana zone. Only 起动 is a button.
+                    trigger = {"触发": "STONE_EVENT", "自动": "STONE_PASSIVE", "规则": "STONE_RULE"}[prefix]
             elif "从手牌舍弃此卡" in body:
                 trigger = "HAND_DISCARD"
             elif any(k in body for k in ("此卡进场时", "若此卡进场", "使用进场", "进场的场合", "出场的场合")):

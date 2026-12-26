@@ -41,7 +41,9 @@ enum Phase {
 	COMBAT_SUB = 2,  ## 独立战斗子阶段
 	END = 3,         ## 结束阶段
 	OPENING = 4,     ## 起手确认，尚未进入首回合
-	TURN_START = 5   ## 抽牌阶段的抽牌前自由时机
+	TURN_START = 5,  ## 抽牌阶段的抽牌前自由时机
+	HAND_ADJUST = 6,  ## 504.3.e 仅回合玩家调整手牌，没有优先权
+	END_EFFECTS = 7  ## 504.3.b 处理结束效果所引起的离场触发
 }
 
 ## 攻击目标类型

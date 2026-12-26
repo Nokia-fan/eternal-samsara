@@ -1096,7 +1096,7 @@ func _refresh_wing_panels() -> void:
 		var button := foundations[p].get_node("FieldPreview") as PileButton
 		button.display(game_state.deck[p].size(),caption)
 		button.tooltip_text = "查看场上阵型" if form else "循环试看三张阵型背景，再点恢复。只改变画面。"
-	if game_state.print_mode and not game_state.normal_actions_blocked() and not game_state.pending_leave_triggers.is_empty() and not game_state.effect_chain.is_resolving and not effect_choice_open and not leave_trigger_window_open:
+	if game_state.print_mode and not game_state.is_game_over and not game_state.normal_actions_blocked() and not game_state.pending_leave_triggers.is_empty() and not game_state.effect_chain.is_resolving and not effect_choice_open and not leave_trigger_window_open:
 		call_deferred("_resolve_leave_trigger_window")
 
 func _get_element_name(elem: Enums.Element) -> String:
@@ -1562,6 +1562,14 @@ func _combat_responses() -> Dictionary:
 	var report := {"awaiting_response":true}
 	while report.get("awaiting_response",false):
 		var attacker: UnitInstance = game_state.pending_combat.attacker
+		if not game_state.pending_leave_triggers.is_empty():
+			await _resolve_leave_trigger_window()
+			if state != game_state or state.is_game_over:
+				state.pending_combat.clear()
+				state.effect_chain.finish()
+				state.response_player = -1
+				report = {"success":true,"battle_cancelled":true}
+				break
 		await _response_window("战斗中 · " + attacker.card_data.card_name)
 		if state != game_state:
 			report = {"success":false,"error_code":Enums.ActionResult.FAIL_INVALID_TARGET}
@@ -2354,10 +2362,10 @@ func _resolve_damage_trigger_window() -> void:
 func _resolve_leave_trigger_window() -> void:
 	if leave_trigger_window_open or effect_choice_open or not game_state.print_mode: return
 	leave_trigger_window_open = true
-	while not game_state.pending_leave_triggers.is_empty():
+	while not game_state.is_game_over and not game_state.pending_leave_triggers.is_empty():
 		var trigger: Dictionary = game_state.pending_leave_triggers[0]
 		var owner: int = trigger.owner_id
-		var manual_window := game_state.is_turn_window() or game_state.current_phase == Enums.Phase.END_EFFECTS
+		var manual_window: bool = game_state.is_turn_window() or game_state.current_phase == Enums.Phase.END_EFFECTS or trigger.get("kind") in ["flip","extra_rule","burrow_attack"]
 		if owner != 0 and (not manual_window or _is_ai_priority_player(owner)):
 			PrintDuel.resolve_ai_leave_triggers(game_state,0)
 			if game_state.is_game_over or (not game_state.pending_leave_triggers.is_empty() and is_same(game_state.pending_leave_triggers[0],trigger)): break

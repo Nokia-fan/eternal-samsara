@@ -393,6 +393,7 @@ func move_card_to_removed(player_id:int,card:CardData,source_zone:String="hand")
 	match source_zone:
 		"hand": source = hand[player_id]
 		"deck": source = deck[player_id]
+		"extra": source = extra_deck[player_id]
 		"graveyard":
 			if not can_exile_grave(player_id): return false
 			source = graveyard[player_id]
@@ -777,6 +778,7 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 	if unit.card_data.id == "SP-95": refresh_colonies()
 	if print_mode and source and (unit.is_destroyed() or effect_destroyed):
 		preload("res://core/FantasyDamage.gd").on_destroy(self,source,unit)
+	clear_attached_enchantments(unit)
 	# π 等可结界于对方战魂。由结界的控制者清理对应魔法位。
 	var other_board := boards[1-p]
 	for slot: int in other_board.shield_targets.keys():
@@ -851,6 +853,11 @@ func clear_damage_transfer(unit: UnitInstance) -> void:
 	damage_transfers.erase(unit)
 	for target: UnitInstance in damage_transfers.keys():
 		if damage_transfers[target] == unit: damage_transfers.erase(target)
+
+func clear_attached_enchantments(unit: UnitInstance) -> void:
+	for entry: Dictionary in unit.attached_enchantments:
+		send_magic_to_grave(entry.owner_id,entry.card)
+	unit.attached_enchantments.clear()
 
 func send_magic_to_grave(owner_id: int,card: CardData) -> void:
 	if not card: return

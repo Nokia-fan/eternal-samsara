@@ -200,6 +200,8 @@ var mounted_spirits: Array[CardData] = []
 var rider_bonuses: Dictionary[int, int] = {}
 ## 白皮书 830：此战魂当前结界的灵魂武装（每张战魂最多 2 张，每项 {"card": CardData, "ap": int, "dp": int}）
 var attached_arms: Array[Dictionary] = []
+## 405.2 跨玩家结界按施加者记录，随基础卡移动，不占魔法位或灵魂武装数量。
+var attached_enchantments: Array[Dictionary] = []
 
 func strikes_first() -> bool:
 	return not face_down and not effects_suppressed_this_turn and (temporary_first_strike or card_data.first_strike)

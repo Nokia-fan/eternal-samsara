@@ -132,6 +132,7 @@
 - [独立公开卡查](docs/cards/lookup/README.md) · [静态查询页](docs/cards/lookup/index.html) · [数据与压缩图片构建](tools/build_card_lookup.py) · [Nginx 端口配置](docs/cards/lookup/nginx.conf) · [项目交接](HANDOFF.md)
 - [AI 预组库页面](scenes/AIPresets.gd) · [AI 预组数据](data/cards/ai_presets.json) · [预组生成脚本](tools/build_ai_presets.py) · [预组与命名回归测试](tests/test_ai_presets.gd)
 - [开局调度、埋伏与灵石核对表](docs/rules/ambush_and_stones.md) · [盖放与翻开](core/PrintAmbush.gd) · [灵石起动](core/PrintStones.gd) · [起动命令](core/StoneAction.gd) · [旧版法力石起动](core/LegacyStoneActions.gd) · [灵石规则效果](core/StoneRules.gd) · [灵石进场](core/PrintStoneEntry.gd) · [灵石与结界](core/StoneAttachments.gd)
+- [三国演义、关索与潜穴吞食](core/PrintExtraRules.gd) · [翻开时点与黄月英放置机械回归](tests/test_extra_flip.gd)
 - [埋伏回归](tests/test_ambush.gd) · [起手与灵石回归](tests/test_opening_stones.gd) · [点选、触屏与响应走查](tests/test_feedback_ui.gd)
 - [重新开局与二重命运](docs/cards/print_play.md) · [重开回归](tests/test_restart.gd) · [二重命运规则](core/DoubleDestiny.gd) · [进场与手牌回归](tests/test_double_destiny.gd) · [命运之海](tests/test_vehicle_arm_destiny.gd)
 - [幻典战灵及谴责](docs/rules/fantasy.md) · [128 个编号核对](docs/rules/fantasy_cases.md) · [结算回归](tests/test_condemn.gd) · [战场操作回归](tests/test_fantasy_ui.gd)

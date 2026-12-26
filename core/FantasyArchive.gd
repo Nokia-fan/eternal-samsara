@@ -232,7 +232,7 @@ static func _lucifer_options(s: GameState, u: UnitInstance, dead: CardData, out:
 	for owner: int in [1-p,p]:
 		var board := s.boards[owner]
 		for slot in board.magic_slots.size():
-			var magic: CardData = board.magic_slots[slot]
+			var magic: CardData = board.magic_effect_target(slot)
 			if not magic or magic.card_type not in MAGIC: continue
 			var action := "并破坏%s魔法%d · %s" % ["己方" if p == owner else "对方",slot+1,magic.card_name]
 			out[label+action] = _lucifer.bind(s,u,dead,owner,slot,board.magic_generation[slot])
@@ -254,5 +254,5 @@ static func _exile_draw(s: GameState, p: int, card: CardData, zone: String, owne
 	if not s.move_card_to_removed(p,card,zone): return
 	if not s.draw_card(p) or slot < 0: return
 	var b := s.boards[owner]
-	if b.magic_generation[slot] == generation and b.magic_slots[slot]:
+	if b.magic_generation[slot] == generation and b.magic_effect_target(slot):
 		s.send_magic_to_grave(owner,b.remove_magic(slot))

@@ -105,12 +105,12 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 		"G1-09":
 			# 结界崩坏：破坏对方场上一张合计法力费用 2 的魔法。然后，抽一张牌。
 			for slot in 3:
-				var magic: CardData = s.boards[1 - p].magic_slots[slot]
+				var magic: CardData = s.boards[1 - p].magic_effect_target(slot)
 				if magic and not magic.variable_cost and magic.total_cost == 2:
 					options["破坏魔法 · %s (槽%d) 并抽1牌" % [magic.card_name, slot + 1]] = _play_spell.bind(s, p, c, _destroy_magic_and_draw.bind(s, 1 - p, slot, p, 1))
 			if options.is_empty():
 				for slot in 3:
-					var magic: CardData = s.boards[1 - p].magic_slots[slot]
+					var magic: CardData = s.boards[1 - p].magic_effect_target(slot)
 					if magic:
 						options["破坏魔法 · %s (槽%d) 并抽1牌" % [magic.card_name, slot + 1]] = _play_spell.bind(s, p, c, _destroy_magic_and_draw.bind(s, 1 - p, slot, p, 1))
 			return options
@@ -176,7 +176,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 	if options.is_empty() and text.contains("破坏"):
 		if text.contains("魔法"):
 			for slot in 3:
-				var magic: CardData = s.boards[1 - p].magic_slots[slot]
+				var magic: CardData = s.boards[1 - p].magic_effect_target(slot)
 				if magic:
 					options["破坏魔法 · %s (槽%d)" % [magic.card_name, slot + 1]] = _play_spell.bind(s, p, c, _destroy_magic_and_draw.bind(s, 1 - p, slot, p, draw_n))
 		if text.contains("战魂"):
@@ -399,7 +399,7 @@ static func _g1_08_summon(s: GameState, p: int, cand: CardData, zone: Enums.Zone
 		s.used["banish_at_end_%d" % u.get_instance_id()] = true
 
 static func _destroy_magic_and_draw(s: GameState, owner: int, slot: int, drawer: int, draw_n: int) -> void:
-	var magic: CardData = s.boards[owner].magic_slots[slot]
+	var magic: CardData = s.boards[owner].magic_effect_target(slot)
 	if magic and not (owner != drawer and magic.is_sanctuary):
 		s.boards[owner].magic_slots[slot] = null
 		s.graveyard[owner].append(magic)

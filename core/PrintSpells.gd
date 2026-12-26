@@ -68,7 +68,7 @@ static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,p
 			for owner: int in 2:
 				var board := s.boards[owner]
 				for slot: int in 3:
-					var magic: CardData = board.magic_slots[slot]
+					var magic: CardData = board.magic_effect_target(slot)
 					if magic:
 						options["移回卡组底 · %s%d · %s" % ["己方" if owner==p else "对方",slot+1,magic.card_name]] = _play.bind(s,p,c,_bottom_magic.bind(s,owner,slot))
 		"M1-122":
@@ -193,6 +193,7 @@ static func _carrier_damage(s: GameState,p: int,carrier: UnitInstance,owner: int
 
 static func _bottom_magic(s: GameState,owner: int,slot: int) -> Dictionary:
 	var host: UnitInstance = s.boards[owner].shield_targets.get(slot)
+	if not s.boards[owner].magic_effect_target(slot): return {}
 	var removed := s.boards[owner].remove_magic(slot)
 	if host and host.is_destroyed(): s.leave_field(host,s.graveyard[owner],null,false,true)
 	if removed: s.deck[owner].push_back(removed)

@@ -4,6 +4,7 @@ extends RefCounted
 const Stones = preload("res://core/PrintStones.gd")
 const StoneEntry = preload("res://core/PrintStoneEntry.gd")
 const Ambush = preload("res://core/PrintAmbush.gd")
+const ExtraRules := preload("res://core/PrintExtraRules.gd")
 const Spells = preload("res://core/PrintSpells.gd")
 const S12 = preload("res://core/PrintS12.gd")
 const G1G2 = preload("res://core/PrintG1G2.gd")
@@ -56,6 +57,11 @@ static func _card_support(c: CardData) -> String:
 	if FantasyBattle.handles(c): return FantasyBattle.support(c)
 	if FantasyEntry.handles(c): return FantasyEntry.support(c)
 	if DoubleDestiny.handles(c): return DoubleDestiny.support(c)
+	if c.id == "P3-S19": return "关羽进场或诸葛亮翻开时，满足风2无2可从额外卡组放置"
+	if c.id == "P3-S14": return "埋伏 · 翻开时满足风2无2可从额外卡组放置同属性机械"
+	if c.id == "P3-S15": return "埋伏 · 翻开可从手牌或墓地结界对方战魂，然后抽二张牌"
+	if c.id == "SP-133": return "我方三国战魂翻开时，可先移出此卡并抽五张牌"
+	if c.id == "M14-70": return "额外卡组或魔法区 · 双方三费及以下战魂翻开不触发额外魔法 · 地2放置后可在对方攻击时翻开西游"
 	if c.id == "M11-80": return "额外构筑 · 开局将魔法区变成命运之海，受到对方伤害后可随机翻开"
 	if c.id == "M11-49": return "进场可检视并盖放3张不同名的二重命运"
 	if c.id == "M11-81": return "展示并盖放1至2张二重命运，每张抽2"
@@ -162,6 +168,7 @@ static func deploy(s: GameState, p: int, c: CardData, z: Enums.ZoneType, i: int,
 			s.used["vehicle_%d" % p] = true
 	if face_down: return true
 	FantasyEvents.on_entry(s,u)
+	ExtraRules.on_entry(s,u)
 	if c.id in G1G2.DRAW_AT_END:
 		s.schedule_end_draw(p)
 		logs.append("↳ %s · 回合结束时抽一张牌" % c.card_name)
@@ -229,6 +236,7 @@ static func _place_by_effect(s: GameState, p: int, c: CardData, source: Array, z
 
 static func queue_placement_entry(s: GameState,u: UnitInstance) -> void:
 	FantasyEvents.on_entry(s,u)
+	ExtraRules.on_entry(s,u)
 	var c := u.card_data
 	if "此卡进场时" in c.effect_text or "此卡进入战区时" in c.effect_text or "此卡进入战区，" in c.effect_text or DoubleDestiny.handles(c):
 		s.pending_leave_triggers.append({"kind":"unit_enter","owner_id":u.owner_id,"card":c,"unit":u})
@@ -283,6 +291,7 @@ static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,ind
 				h_out.merge(_soul_arm_hand_options(s,p,c))
 			return h_out
 		"extra","extra_deck":
+			if c.id == "M14-70": return ExtraRules.burrow_options(s,p,c)
 			if c.id == "M11-80" and c in s.extra_deck[p] and not s.destiny_sea_active[p] and s.has_priority(p):
 				return {"生命之泉 · 启用命运之海":activate_destiny_sea.bind(s,p)}
 			if c.id in ["SP-97","M11-52"]: return FantasyArchive.zone_options(s,p,c,zone)
@@ -363,7 +372,7 @@ static func _event_options(s: GameState, event: Dictionary, choices: Dictionary)
 	return result
 
 static func leave_trigger_options(s: GameState) -> Dictionary:
-	if s.pending_leave_triggers.is_empty(): return {}
+	if s.is_game_over or s.pending_leave_triggers.is_empty(): return {}
 	var trigger: Dictionary = s.pending_leave_triggers[0]
 	var p: int = trigger.owner_id
 	var card: CardData = trigger.card
@@ -380,6 +389,10 @@ static func leave_trigger_options(s: GameState) -> Dictionary:
 		return _event_options(s,trigger,Stones.hit_choices(s,trigger))
 	if trigger.get("kind") == "unit_enter":
 		return _event_options(s,trigger,entry_options(s,trigger.unit,false))
+	if trigger.get("kind") == "burrow_attack":
+		return _event_options(s,trigger,ExtraRules.burrow_attack_options(s,trigger))
+	if trigger.get("kind") == "extra_rule":
+		return _event_options(s,trigger,ExtraRules.choices(s,trigger))
 	if trigger.get("kind") == "flip":
 		return _event_options(s,trigger,Ambush.flip_options(s,trigger))
 	if str(trigger.get("kind","unit")) == "banish":
@@ -641,6 +654,9 @@ static func resolve_ai_leave_triggers(s: GameState,human_player_id: int = 0) -> 
 			continue
 		var selected := ""
 		var kind := str(s.pending_leave_triggers[0].get("kind","unit"))
+		if kind == "extra_rule" and s.pending_leave_triggers[0].card.id == "SP-133" and s.deck[owner].size() < 5:
+			s.pending_leave_triggers.pop_front()
+			continue
 		var nested_zone_sequence := kind in ["flip","stone_enter","unit_enter","fantasy","fantasy_hit"] or (kind == "zone" and str(s.pending_leave_triggers[0].card.id) in ["M1-60","M1-62"])
 		for label: String in options:
 			if not label.begins_with("不发动") and not label.begins_with("发动 · 检视后"):
@@ -1899,7 +1915,7 @@ static func _glass_options(s: GameState,p: int,id: String) -> Dictionary:
 	var options := {}
 	if id == "M1-53":
 		for i in board.magic_slots.size():
-			var spell: CardData = board.magic_slots[i]
+			var spell: CardData = board.magic_effect_target(i)
 			if spell:
 				options["回手 · 魔法 %d · %s" % [i+1,spell.card_name]] = _return_magic.bind(s,foe,i)
 		return options
@@ -1925,6 +1941,7 @@ static func _move_glass(s: GameState,owner: int,u: UnitInstance,zone: Enums.Zone
 static func _return_magic(s: GameState,owner: int,i: int) -> void:
 	var board := s.boards[owner]
 	var host: UnitInstance = board.shield_targets.get(i)
+	if not board.magic_effect_target(i): return
 	var spell := board.remove_magic(i)
 	if spell: s.hand[owner].append(spell)
 	if host and host.is_destroyed(): s.leave_field(host,s.graveyard[owner],null,false,true)

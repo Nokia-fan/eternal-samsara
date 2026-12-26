@@ -320,7 +320,10 @@ func update_visuals(highlight_type: String = "NORMAL") -> void:
 		var is_veh := occupying_unit.card_data.card_type == Enums.CardType.VEHICLE
 		var veh_status := is_veh and highlight_type == "NORMAL"
 		var arm_status := (not occupying_unit.attached_arms.is_empty()) and highlight_type == "NORMAL"
-		status_label.visible = highlight_type in ["TARGET_VALID","ATTACKER"] or stealth_status or veh_status or arm_status
+		var enchant_status := not occupying_unit.attached_enchantments.is_empty() and highlight_type == "NORMAL"
+		for entry: Dictionary in occupying_unit.attached_enchantments:
+			tooltip_text += " · 结界 " + entry.card.card_name
+		status_label.visible = highlight_type in ["TARGET_VALID","ATTACKER"] or stealth_status or veh_status or arm_status or enchant_status
 		if stealth_status:
 			status_label.text = "避攻"
 			status_label.modulate = Color("91dfff")
@@ -329,6 +332,9 @@ func update_visuals(highlight_type: String = "NORMAL") -> void:
 			var cap := maxi(1, occupying_unit.card_data.boarding_capacity)
 			status_label.text = ("载具 0/%d · 需搭载" % cap) if m_cnt == 0 else ("搭载 %d/%d" % [m_cnt, cap])
 			status_label.modulate = Color("ffbb70" if m_cnt == 0 else "8df0b8")
+		elif enchant_status:
+			status_label.text = "结界 ×%d" % occupying_unit.attached_enchantments.size()
+			status_label.modulate = Color("89e3cf")
 		elif arm_status:
 			status_label.text = "武装 ×%d" % occupying_unit.attached_arms.size()
 			status_label.modulate = Color("ffd97d")

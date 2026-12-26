@@ -2,6 +2,10 @@
 
 更新日期：2026-12-26
 
+## 额外卡组与埋伏翻开
+
+[额外卡组规则](core/PrintExtraRules.gd)在战魂公开身份后先检查三国演义，再处理战魂自身效果。任一方在额外卡组或魔法区有潜穴吞食，三费及以下战魂翻开时不能触发额外魔法。规则与覆盖范围见[核对表](docs/rules/ambush_and_stones.md)，复测运行 [test_extra_flip.gd](tests/test_extra_flip.gd)。
+
 ## P3 瞬间魔法
 
 [借刀杀人与大闹天宫](core/PrintP3.gd) 已接入行动阶段、优先权面板和 AI。使用者与效果归属按白皮书第 835 条和项目裁定区分。运行 [实卡测试](tests/test_p3_spells.gd) 检查目标和区域，运行 [回合交接测试](tests/test_turn_end.gd) 检查触屏操作。

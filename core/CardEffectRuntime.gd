@@ -26,8 +26,8 @@ static func _ensure_loaded() -> void:
 		_rules_by_id = parsed
 
 static func get_rules(card: CardData) -> Array:
-	# P3 专用效果覆盖自动编译的单体伤害、移出目标等错误指令。
-	if card == null or card.id in P3.IDS:
+	# 专用效果覆盖自动编译的单体伤害、移出目标等错误指令。三国演义移出的是自身。
+	if card == null or card.id in P3.IDS or card.id in ["SP-133","M14-70"]:
 		return []
 	_ensure_loaded()
 	return _rules_by_id.get(card.id, [])
@@ -72,6 +72,7 @@ static func _parse_enchant_traits(effect_text: String) -> Array[String]:
 	return out
 
 static func _enchant_stat_bonus(card: CardData) -> Vector2i:
+	if card.id == "M1-141": return Vector2i(-1,-1)
 	for rule: Dictionary in rules_for_trigger(card, "CONTINUOUS"):
 		for raw: Variant in rule.get("ops", []):
 			if raw is Dictionary and str(raw.get("op", "")) in ["BUFF_SELF", "BUFF_UNIT"]:
@@ -818,7 +819,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				for side: int in [opp, p]:
 					if b_done: break
 					for slot in 3:
-						var magic: CardData = s.boards[side].magic_slots[slot]
+						var magic: CardData = s.boards[side].magic_effect_target(slot)
 						if magic and not (side != p and magic.is_sanctuary):
 							var rem_m := s.boards[side].remove_magic(slot)
 							if rem_m:
@@ -863,7 +864,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				for side: int in sides:
 					if done: break
 					for slot in 3:
-						var magic: CardData = s.boards[side].magic_slots[slot]
+						var magic: CardData = s.boards[side].magic_effect_target(slot)
 						if magic and not (side != p and magic.is_sanctuary) and (exact_cost < 0 or (not magic.variable_cost and magic.total_cost == exact_cost)):
 							var removed_magic := s.boards[side].remove_magic(slot)
 							if removed_magic:

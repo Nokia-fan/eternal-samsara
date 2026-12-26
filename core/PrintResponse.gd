@@ -66,7 +66,7 @@ static func activated_effect_options(s:GameState,p:int) -> Array[Dictionary]:
 		result.append({"card":stone,"source":"mana","label":source_label+kind,"options":choices,"source_label":source_label})
 	var offered := {}
 	for card: CardData in s.extra_deck[p]:
-		if offered.has(card) or (card.id not in ["SP-97","M11-52","SP-77","M10-74"] and not Duel.DoubleDestiny.handles(card)): continue
+		if offered.has(card) or (card.id not in ["SP-97","M11-52","SP-77","M10-74","M14-70"] and not Duel.DoubleDestiny.handles(card)): continue
 		var choices := Duel.zone_activation_options(s,p,card,"extra")
 		if choices.is_empty(): continue
 		offered[card] = true

@@ -72,7 +72,7 @@ static func choices(s: GameState, p: int, serial: int, c: CardData) -> Dictionar
 
 static func _draw(s: GameState, p: int, serial: int, c: CardData, turn: int, cost: CardData) -> void:
 	if not _ready_for(s,p,serial,c,turn) or cost not in s.hand_for_stone(p): return
-	s.keep_opening_hand()
+	s.rule_action_resolved(p)
 	s.used[_key(p,c)] = int(s.used.get(_key(p,c),0)) + 1
 	s.hand[p].erase(cost)
 	s.deck[p].append(cost)
@@ -84,7 +84,7 @@ static func _can_return(s: GameState, p: int, c: CardData, u: UnitInstance) -> b
 
 static func _return(s: GameState, p: int, serial: int, c: CardData, turn: int, u: UnitInstance) -> void:
 	if not _ready_for(s,p,serial,c,turn) or not _can_return(s,p,c,u): return
-	s.keep_opening_hand()
+	s.rule_action_resolved(p)
 	s.used[_key(p,c)] = 1
 	s.leave_field(u,s.hand[p])
 
@@ -121,7 +121,7 @@ static func _place(s: GameState, p: int, serial: int, c: CardData, turn: int, fi
 	if not s.can_target_stone(p,first,p) or not s.can_target_stone(p,second,p): return {}
 	var places := _placements(s,p,c)
 	if places.is_empty(): return {}
-	s.keep_opening_hand()
+	s.rule_action_resolved(p)
 	PrintDuel.Stones._destroy(s,p,first)
 	PrintDuel.Stones._destroy(s,p,second)
 	return places

@@ -29,6 +29,8 @@ func _run() -> void:
 	var arena := current_scene as DuelArena
 	var old := arena.game_state
 	assert(old.print_mode)
+	TurnSteps.keep_opening(arena)
+	await process_frame
 	old.player_hp[0] = 18
 	await _click(arena.btn_story_demo)
 	assert(arena.has_node("LeaveDuelConfirm"))
@@ -44,8 +46,9 @@ func _run() -> void:
 		assert(arena and arena.game_state != old and arena.game_state.player_hp[0] == 30)
 		assert(not arena.has_node("LeaveDuelConfirm") and not arena.effect_choice_open and not arena.ai_busy)
 		assert(arena.game_state.can_mulligan())
-		await _click(arena.find_child("BtnKeepHand",true,false) as Button,touch)
-		assert(not arena.game_state.can_mulligan() and not arena.get_node("OpeningHand").visible)
+		await _click(arena.opening_panel.find_child("Keep",true,false) as Button,touch)
+		assert(not arena.game_state.can_mulligan() and not arena.opening_panel)
+		TurnSteps.pass_start_ui(arena)
 	old = arena.game_state
 	old.trigger_loss(1,"重开回归")
 	arena._refresh_ui()

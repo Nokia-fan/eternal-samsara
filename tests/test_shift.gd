@@ -37,7 +37,7 @@ func _run() -> void:
 	assert(transformed.card_data == new_card and transformed.current_zone == DEF and transformed.slot_index == 1)
 	assert(transformed.attacks_performed_this_turn == 1 and transformed.has_attacked_this_turn)
 	assert(transformed.current_ap == 4 and transformed.current_dp == 2 and transformed.max_dp == 3 and transformed.is_frozen)
-	assert(s.hand[0] == [old_card] and s.used.has("shift"))
+	assert(s.hand[0] == [old_card] and s.shift_used(0))
 	assert(Shift.choices(s,0,new_card).is_empty())
 	assert(entry.is_empty())
 

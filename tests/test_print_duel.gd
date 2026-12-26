@@ -13,7 +13,7 @@ func pass_priority(arena:DuelArena,player:int) -> void:
 		panel = arena.get_node_or_null("InstantResponse") as PanelContainer
 		if panel and arena.game_state.response_player==player: break
 	assert(panel!=null and arena.game_state.response_player==player,"P%d must receive response priority" % player)
-	(panel.get_child(0).get_child(0).get_child(1) as Button).pressed.emit()
+	(panel.find_child("PassPriority",true,false) as Button).pressed.emit()
 
 func run() -> void:
 	seed(81)
@@ -35,18 +35,23 @@ func run() -> void:
 			var state := GameState.new()
 			PrintDuel.start(state,presets[title].main)
 			assert(state.hand[0].size()==7 and state.hand[1].size()==7 and state.deck[0].size()==44)
+			for player in 2:
+				state.choose_opening_hand(player,BattleAI.wants_opening_redraw(state.hand[player]))
+			TurnSteps.pass_start(state)
+			assert(state.current_phase == Enums.Phase.ACTION)
 			while not state.is_game_over and state.current_turn < 120:
 				var p := state.active_player_id
 				BattleAI.take_ai_turn(state,p)
-				while state.hand[p].size() > 7: state.graveyard[p].append(state.hand[p].pop_back())
 				for side in 2:
 					var b := state.boards[side]
 					var total: int = state.hand[side].size()+state.graveyard[side].size()+state.removed[side].size()+state.stones[side].size()+state.deck[side].size()+b.get_guard_units().size()+b.get_attack_units().size()+b.magic_slots.size()-b.magic_slots.count(null)
 					assert(total == 51 and state.stones[side].size()==state.mana_zone[side].size(), "conservation fail %s game=%d turn=%d side=%d total=%d stones=%d mana=%d" % [title, game, state.current_turn, side, total, state.stones[side].size(), state.mana_zone[side].size()])
-				state.next_turn()
+				TurnSteps.end_turn(state)
+				TurnSteps.pass_start(state)
 			assert(state.is_game_over and state.winner_id in [0,1])
 	var arena: DuelArena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)
+	TurnSteps.keep_opening(arena)
 	await process_frame
 	arena.ai_opponent_toggle.button_pressed = false
 	var s := GameState.new()
@@ -102,7 +107,8 @@ func run() -> void:
 	PrintDuel.activate(s,machine)
 	assert(s.deck[0].size()==1)
 	machine.take_damage(2)
-	s.next_turn()
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
 	assert(s.is_game_over and s.winner_id==0 and machine.current_dp==machine.max_dp)
 	arena.queue_free()
 	await process_frame

@@ -50,9 +50,9 @@ static func can_play_card(
 	
 	if face_down and (not game_state.print_mode or not card.has_ambush or card.card_type != Enums.CardType.BATTLE_SPIRIT):
 		return Enums.ActionResult.FAIL_INVALID_TARGET
-	if not game_state.permits_card(player_id,card,face_down):
-		return Enums.ActionResult.FAIL_INVALID_TARGET
 	var m1_11_special_deploy := is_m1_11_special_deploy(game_state,player_id,card)
+	if not game_state.permits_card(player_id,card,face_down) and not (m1_11_special_deploy and game_state.has_priority(player_id)):
+		return Enums.ActionResult.FAIL_INVALID_TARGET
 	
 	if game_state.print_mode:
 		if not face_down and card.card_name in game_state.boards[player_id].forbidden_names: return Enums.ActionResult.FAIL_INVALID_TARGET
@@ -149,7 +149,7 @@ static func can_declare_attack(
 	target_type: Enums.TargetType,
 	target_slot: int
 ) -> Enums.ActionResult:
-	if game_state.is_game_over:
+	if game_state.is_game_over or game_state.normal_actions_blocked():
 		return Enums.ActionResult.FAIL_INVALID_TARGET
 	
 	if attacker == null or attacker.face_down or attacker.is_destroyed():

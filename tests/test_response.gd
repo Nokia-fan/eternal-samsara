@@ -45,17 +45,22 @@ func run() -> void:
 	activation_state.hand[0].append(card("M1-02"))
 	var activated := Responses.activated_effect_options(activation_state,0)
 	assert(activated.size()==1 and activated[0].card==leader.card_data,"generic M1 activated effects must appear during response priority")
-	s.current_phase = Enums.Phase.END
+	s.response_player = -1
+	s.next_turn()
+	s.pass_response_priority(1)
+	assert(s.has_priority(0) and s.current_phase == Enums.Phase.END)
 	var spells: Dictionary = Responses.options(s,0)[gust]
 	PrintDuel.resolve(spells.values()[0])
 	assert(s.graveyard[0].has(gust) and s.hand[0].has(flash))
 	s.deck[0] = [card("M1-10")]
 	s.deck[1] = [card("M1-10")]
-	s.next_turn()
+	s.pass_response_priority(0)
+	TurnSteps.pass_start(s)
 	assert(s.response_player==-1 and s.boards[0].defense_slots[1].card_data==normal)
 	assert(PrintDuel.deploy(s,0,bee,ATK,0))
 	assert(not s.has_summoned_spirit_this_turn)
-	s.next_turn()
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
 	assert(s.hand[0].has(bee) and s.boards[0].defense_slots[1].card_data==normal)
 	s.active_player_id = 0
 	s.mana_zone[0] = [0]
@@ -71,6 +76,7 @@ func run() -> void:
 	print("PASS instant, flash, hand return and M8 shift")
 	var arena := load("res://scenes/DuelArena.tscn").instantiate() as DuelArena
 	root.add_child(arena)
+	TurnSteps.keep_opening(arena)
 	await process_frame
 	arena.ai_opponent_toggle.button_pressed = false
 	s = arena.game_state
@@ -84,7 +90,7 @@ func run() -> void:
 	var panel := arena.get_node("InstantResponse")
 	if DisplayServer.get_name()!="headless":
 		root.get_texture().get_image().save_png("/tmp/ew-chain-response.png")
-	panel.get_child(0).get_child(2).get_child(0).pressed.emit()
+	panel.find_child("Responses",true,false).get_child(0).pressed.emit()
 	await process_frame
 	var buttons := arena.get_child(-1).find_children("*","Button",true,false)
 	assert(buttons.size()>=6)
@@ -98,7 +104,7 @@ func run() -> void:
 		await process_frame
 		panel = arena.get_node_or_null("InstantResponse")
 		if panel:
-			pass_button = panel.get_child(0).get_child(0).get_child(1) as Button
+			pass_button = panel.find_child("PassPriority",true,false) as Button
 			break
 	assert(pass_button!=null and pass_button.text=="让过优先权")
 	pass_button.pressed.emit()
@@ -107,7 +113,7 @@ func run() -> void:
 		panel = arena.get_node_or_null("InstantResponse")
 		if panel: break
 	assert(panel!=null and s.response_player==0)
-	(panel.get_child(0).get_child(0).get_child(1) as Button).pressed.emit()
+	(panel.find_child("PassPriority",true,false) as Button).pressed.emit()
 	for i in 16:
 		await process_frame
 		if s.response_player<0: break
@@ -135,7 +141,7 @@ func run() -> void:
 		ai_panel = arena.get_node_or_null("InstantResponse") as PanelContainer
 		if ai_panel and ai_state.response_player==0: break
 	assert(ai_panel!=null and ai_state.effect_chain.items.size()==2,"AI must add C04 above the original action")
-	(ai_panel.get_child(0).get_child(0).get_child(1) as Button).pressed.emit()
+	(ai_panel.find_child("PassPriority",true,false) as Button).pressed.emit()
 	for i in 64:
 		await process_frame
 		if not arena.response_window_running: break

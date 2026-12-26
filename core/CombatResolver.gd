@@ -182,8 +182,13 @@ static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_
 	if redirect:
 		target_type = Enums.TargetType.DEFENSE_ZONE if redirect.current_zone == Enums.ZoneType.DEFENSE_ZONE else Enums.TargetType.ATTACK_ZONE
 		target_slot = redirect.slot_index
+	var burrow_trigger := false
 	if game_state.print_mode and declaring:
 		Runtime.trigger_on_attack(game_state,attacker)
+		burrow_trigger = PrintDuel.ExtraRules.queue_burrow_attack(game_state,opponent_id)
+		if burrow_trigger and not interactive:
+			PrintDuel.resolve_ai_leave_triggers(game_state,attacker.owner_id)
+			if game_state.is_game_over: return {"success":true,"battle_cancelled":true}
 	if game_state.print_mode and target_type != Enums.TargetType.PLAYER:
 		var combat_board: BoardState = game_state.boards[opponent_id]
 		var combat_defender: UnitInstance = combat_board.defense_slots[target_slot] if target_type == Enums.TargetType.DEFENSE_ZONE else combat_board.attack_slots[target_slot]
@@ -230,7 +235,7 @@ static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_
 			"attacker":attacker,"defender":defender,"kind":target_type,"slot":target_slot,
 			"redirect":redirect,"original_type":original_type,"original_slot":original_slot
 		}
-		var needs_response := Runtime.has_combat_activation(game_state) or PrintDuel.Stones.Legacy.has_battle_options(game_state)
+		var needs_response := burrow_trigger or Runtime.has_combat_activation(game_state) or PrintDuel.Stones.Legacy.has_battle_options(game_state)
 		if needs_response and game_state.begin_priority_window(attacker.owner_id):
 			if redirect: redirect.has_defended_this_turn = true
 			return {"success":true,"awaiting_response":true}

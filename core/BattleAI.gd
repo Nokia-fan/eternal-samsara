@@ -12,6 +12,14 @@ const EffectResolver = preload("res://core/EffectResolver.gd")
 const PrintDuel = preload("res://core/PrintDuel.gd")
 const PrintResponse = preload("res://core/PrintResponse.gd")
 
+## 只看自己的起手牌。没有三费以内可部署的单位时，尝试一次整手重抽。
+static func wants_opening_redraw(cards: Array) -> bool:
+	for card: CardData in cards:
+		if card.card_type not in [Enums.CardType.BATTLE_SPIRIT, Enums.CardType.VEHICLE]: continue
+		if card.is_extra_deck or card.variable_cost: continue
+		if card.defense_power > 0 and card.total_cost <= 3: return false
+	return true
+
 ## Choose one useful legal response, or pass. Level 0 never chains; level 1
 ## reserves responses for direct pressure; level 2 also uses tactical answers.
 static func choose_response(s:GameState,p:int,level:int) -> Dictionary:
@@ -92,6 +100,7 @@ static func resolve_turn_start_effect(s: GameState) -> void:
 ## 执行完整的 AI 回合行动决策
 ## 返回执行步骤的文本日志列表 Array[String]
 static func take_ai_turn(game_state: GameState, ai_player_id: int,level: int = 1) -> Array[String]:
+	if game_state.normal_actions_blocked(): return []
 	if game_state.print_mode:
 		var actions: Array[String] = []
 		if ai_player_id == game_state.active_player_id and not game_state.is_game_over:

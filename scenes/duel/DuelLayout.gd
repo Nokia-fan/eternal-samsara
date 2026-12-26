@@ -104,13 +104,6 @@ static func arrange(arena: DuelArena) -> void:
 	if response:
 		position_response(arena,response)
 	arena.arena_mat.arrange(Rect2(origin,Vector2(width,height)),board)
-	# 调度在敌方空场中部。手牌、两翼与右侧卡文始终可见。
-	var opening := arena.get_node("OpeningHand") as CenterContainer
-	var opening_h := minf(board_h*0.405,(board_h-94)/4+142)
-	area(opening,board.position,Vector2(board_w,opening_h))
-	for btn: Button in opening.find_children("*","Button",true,false):
-		btn.custom_minimum_size.y = maxf(78,target)
-		btn.add_theme_font_size_override("font_size",29 if compact else 24)
 	for btn: Button in arena.get_node("DuelMenu").find_children("*","Button",true,false):
 		btn.custom_minimum_size.y = maxf(78,target)
 		btn.add_theme_font_size_override("font_size",31 if compact else 23)

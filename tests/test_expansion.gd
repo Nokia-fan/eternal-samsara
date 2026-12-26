@@ -121,12 +121,22 @@ func run() -> void:
 	await process_frame
 	var arena: DuelArena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)
+	TurnSteps.keep_opening(arena)
 	await process_frame
 	arena.game_state = state()
 	unit(arena.game_state,0,"M1-07",ATTACK,0)
 	unit(arena.game_state,1,"M1-07",ATTACK,1)
 	arena._refresh_ui()
-	await arena._run_ai_turn(0)
+	arena.ai_opponent_toggle.button_pressed = false
+	arena.game_state.deck[1] = [CardDatabase.get_card("M1-07")]
+	arena._run_ai_turn(0)
+	var deadline := Time.get_ticks_msec() + 10000
+	while arena.game_state.current_phase != Enums.Phase.END and Time.get_ticks_msec() < deadline:
+		await process_frame
+	for p in 2:
+		assert(arena.game_state.has_priority(p))
+		(arena.find_child("PassPriority",true,false) as Button).pressed.emit()
+	TurnSteps.pass_start_ui(arena)
 	assert(not arena.ai_busy and arena.game_state.player_hp[1]<30)
 	print("PASS deck filters, scan pack, animated turn")
 	var s12: Dictionary = DeckManager.get_preset_decks()["S12 · 迪亚比露（项目试玩）"]

@@ -10,11 +10,8 @@ static func removed_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 	return choices(s,p,c,"removed")
 
 ## 913.3。回合玩家沿用昼夜变幻共用的次数，另一位玩家单独计次。
-static func _key(s: GameState, p: int) -> String:
-	return "shift" if p == s.active_player_id else "shift_%d" % p
-
 static func _available(s: GameState, p: int, c: CardData, source: String) -> bool:
-	if not c or not s.has_priority(p) or s.used.has(_key(s,p)): return false
+	if not c or not s.has_priority(p) or s.shift_used(p): return false
 	if c.card_type != Enums.CardType.BATTLE_SPIRIT: return false
 	if c.is_round_unique and s.used.has("ru_%d_%s" % [p,c.card_name]): return false
 	match source:
@@ -119,7 +116,7 @@ static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: 
 	# 804.2。战斗自由时机中的替换沿用原攻击者和防守者的身份。
 	for role: String in ["attacker","defender","redirect"]:
 		if s.pending_combat.get(role) == old: s.pending_combat[role] = replacement
-	s.used[_key(s,p)] = true
+	s.record_shift(p)
 	if replacement.is_destroyed():
 		s.leave_field(replacement,s.graveyard[p])
 		return {}

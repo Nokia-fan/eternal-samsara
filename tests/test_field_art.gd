@@ -6,6 +6,7 @@ func _init() -> void:
 func run() -> void:
 	var arena: DuelArena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)
+	TurnSteps.keep_opening(arena)
 	await process_frame
 	var button := arena.foundations[0].get_node("FieldPreview") as Button
 	var mat := arena.arena_mat

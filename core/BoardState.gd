@@ -108,6 +108,12 @@ func place_magic(card: CardData, slot: int) -> bool:
 	magic_generation[slot] += 1
 	return true
 
+## 只在卡牌效果选择和结算时过滤免疫。规则放置、占位与离场清理仍读取真实槽位。
+func magic_effect_target(slot: int) -> CardData:
+	if slot < 0 or slot >= magic_slots.size(): return null
+	var c: CardData = magic_slots[slot]
+	return null if c and c.id == "M14-70" else c
+
 ## 移除持续魔法
 func remove_magic(slot: int) -> CardData:
 	if slot < 0 or slot > 2:

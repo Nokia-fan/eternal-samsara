@@ -36,8 +36,10 @@ func run() -> void:
 	var d_card := CardDatabase.get_card("G1-01")
 	s_free.deck[0] = [d_card, d_card]
 	s_free.deck[1] = [d_card, d_card]
-	s_free.next_turn()
-	s_free.next_turn()
+	TurnSteps.end_turn(s_free)
+	TurnSteps.pass_start(s_free)
+	TurnSteps.end_turn(s_free)
+	TurnSteps.pass_start(s_free)
 	assert(s_free.active_player_id == 0 and s_free.can_use_free_mana(0))
 	assert(s_free.place_card_as_mana(0, c2))
 	assert(not s_free.hand[0].has(c2) and s_free.stones[0].size() == 1 and s_free.mana_zone[0].size() == 2 and s_free.free_mana_count[0] == 1)

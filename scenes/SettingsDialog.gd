@@ -378,7 +378,7 @@ func _build_gameplay_tab() -> Control:
 	opening.select(opening.get_item_index(GameSettingsRef.opening_hand_preference()))
 	opening.item_selected.connect(func(idx: int) -> void:
 		GameSettingsRef.set_val("opening_hand_size", opening.get_item_id(idx))
-		_status_label.text = "下局起手 · %s。开局可将整手洗回，重抽 5 张。" % opening.get_item_text(idx)
+		_status_label.text = "下局起手 · %s。开局可将整手洗回，重抽相同张数。" % opening.get_item_text(idx)
 	)
 	opening_row.add_child(opening)
 

@@ -34,13 +34,15 @@ func _init() -> void:
 	
 	# 启动第 1 回合
 	game.start_turn()
+	TurnSteps.pass_start(game)
 	
 	var max_turns: int = 12
 	while not game.is_game_over and game.current_turn <= max_turns:
 		_play_player_turn(game)
 		if game.is_game_over:
 			break
-		game.next_turn()
+		TurnSteps.end_turn(game)
+		TurnSteps.pass_start(game)
 	
 	print("\n=======================================================")
 	if game.is_game_over:

@@ -787,6 +787,11 @@ static func _populate_print_card(
 	var mr_match := _rx_mr.search(header)
 	if mr_match:
 		c.magic_resist = int(mr_match.get_string(1))
+	# 仅接入独立的常驻自动效果，昼夜、费用或回合条件不能当作永久免疫。
+	for line: String in c.effect_text.split("\n"):
+		if line.strip_edges().replace(" ","").trim_suffix("。") in ["自动此卡免疫对方卡牌效果","自动此卡免疫对方的卡牌效果"]:
+			c.immune_to_opponent_effects = true
+			break
 	c.immune_to_magic_move = c.effect_text.contains("不能被魔法的效果移动")
 	var sp := shield_pattern if shield_pattern != null else _rx_shield
 	var shield_match := sp.search(header)

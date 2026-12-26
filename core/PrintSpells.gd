@@ -1,6 +1,7 @@
 extends RefCounted
 
-const MENU := ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M1-140","M8-69","M8-72","SP-119"]
+const P3 := preload("res://core/PrintP3.gd")
+const MENU := P3.IDS + ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M1-140","M8-69","M8-72","SP-119"]
 const Damage = preload("res://core/DamageResolver.gd")
 const G1G2 = preload("res://core/PrintG1G2.gd")
 const StoneEntry = preload("res://core/PrintStoneEntry.gd")
@@ -10,7 +11,8 @@ const DEF := Enums.ZoneType.DEFENSE_ZONE
 static func legal(s: GameState,p: int,c: CardData) -> bool:
 	return s.permits_card(p,c) and s.has_spell_source(p,c)
 
-static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true) -> Dictionary:
+static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,preferred: UnitInstance = null) -> Dictionary:
+	if c.id in P3.IDS: return P3.choices(s,p,c,preferred)
 	var options := {}
 	if not legal(s,p,c): return options
 	var cid := CardDatabase.canonical_id(c)
@@ -66,7 +68,7 @@ static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true) 
 			for owner: int in 2:
 				var board := s.boards[owner]
 				for slot: int in 3:
-					var magic: CardData = board.magic_slots[slot]
+					var magic: CardData = board.magic_effect_target(slot)
 					if magic:
 						options["移回卡组底 · %s%d · %s" % ["己方" if owner==p else "对方",slot+1,magic.card_name]] = _play.bind(s,p,c,_bottom_magic.bind(s,owner,slot))
 		"M1-122":
@@ -99,7 +101,7 @@ static func _place_continuous(s: GameState,p: int,c: CardData,slot: int) -> Dict
 ## 昼夜变幻是规则效果，只检查变幻门槛，不开放普通持续魔法部署。
 static func shift_choices(s: GameState,p: int,c: CardData) -> Dictionary:
 	if c.id not in ["M8-69","M8-72"] or not s.has_priority(p) or c not in s.hand[p]: return {}
-	if s.used.has("shift") or not _m8_shift_legal(s,p,c): return {}
+	if s.shift_used(p) or not _m8_shift_legal(s,p,c): return {}
 	var old_id := "M8-72" if c.id == "M8-69" else "M8-69"
 	var options := {}
 	for slot in s.boards[p].magic_slots.size():
@@ -117,13 +119,13 @@ static func _play_day_night(s: GameState,p: int,c: CardData,slot: int,shifting: 
 	var board := s.boards[p]
 	if slot < 0 or slot >= board.magic_slots.size(): return {}
 	if shifting:
-		if not s.can_resolve_effect_for(p) or c not in s.hand[p] or s.used.has("shift") or not _m8_shift_legal(s,p,c): return {}
+		if not s.can_resolve_effect_for(p) or c not in s.hand[p] or s.shift_used(p) or not _m8_shift_legal(s,p,c): return {}
 		var old: CardData = board.magic_slots[slot]
 		var expected := "M8-72" if c.id == "M8-69" else "M8-69"
 		if not old or old.id != expected: return {}
 		board.remove_magic(slot)
 		s.hand[p].append(old)
-		s.used["shift"] = true
+		s.record_shift(p)
 	else:
 		if board.magic_slots[slot] != null: return {}
 	if not board.place_magic(c,slot): return {}
@@ -191,6 +193,7 @@ static func _carrier_damage(s: GameState,p: int,carrier: UnitInstance,owner: int
 
 static func _bottom_magic(s: GameState,owner: int,slot: int) -> Dictionary:
 	var host: UnitInstance = s.boards[owner].shield_targets.get(slot)
+	if not s.boards[owner].magic_effect_target(slot): return {}
 	var removed := s.boards[owner].remove_magic(slot)
 	if host and host.is_destroyed(): s.leave_field(host,s.graveyard[owner],null,false,true)
 	if removed: s.deck[owner].push_back(removed)

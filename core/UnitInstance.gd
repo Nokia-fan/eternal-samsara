@@ -126,10 +126,13 @@ func clear_sealed_turn_stats() -> void:
 func can_receive_stat_modifiers() -> bool:
 	return pi_seals == 0 and not face_down and not immune_to_card_effects() and (card_data == null or not card_data.is_devout or effects_suppressed_this_turn)
 
+func immune_to_opponent_effects() -> bool:
+	return temporary_opponent_immunity or (not effects_suppressed_this_turn and card_data != null and card_data.immune_to_opponent_effects)
+
 ## 831.1 选择及结算对象时检查。法力石本身没有合计法力费用。
 func allows_effect(player: int, source: CardData = null, from_stone: bool = false) -> bool:
 	if face_down or immune_to_card_effects(): return false
-	if temporary_opponent_immunity and player != owner_id: return false
+	if immune_to_opponent_effects() and player != owner_id: return false
 	if temporary_own_immunity and player == owner_id: return false
 	if card_data and card_data.id == "SP-31" and not effects_suppressed_this_turn and source and not source.variable_cost and source.total_cost <= 4: return false
 	if source and source.primary_element == Enums.Element.EARTH and card_data and card_data.id == "M9-10" and not effects_suppressed_this_turn: return false
@@ -197,6 +200,8 @@ var mounted_spirits: Array[CardData] = []
 var rider_bonuses: Dictionary[int, int] = {}
 ## 白皮书 830：此战魂当前结界的灵魂武装（每张战魂最多 2 张，每项 {"card": CardData, "ap": int, "dp": int}）
 var attached_arms: Array[Dictionary] = []
+## 405.2 跨玩家结界按施加者记录，随基础卡移动，不占魔法位或灵魂武装数量。
+var attached_enchantments: Array[Dictionary] = []
 
 func strikes_first() -> bool:
 	return not face_down and not effects_suppressed_this_turn and (temporary_first_strike or card_data.first_strike)
@@ -221,9 +226,9 @@ func suppress_effects_this_turn() -> void:
 	temporary_attack_from_defense = false
 
 func immune_to_opponent_battle_spirit_effects() -> bool:
-	if face_down or temporary_opponent_immunity or temporary_enemy_spirit_immunity or is_fantasy_reader(): return true
+	if face_down or immune_to_opponent_effects() or temporary_enemy_spirit_immunity or is_fantasy_reader(): return true
 	return not effects_suppressed_this_turn and card_data != null and (card_data.id in ["M1-20","M1-149","S12-C03"] or "S12-C03" in s12_copied_effects)
 
 func immune_to_opponent_magic_effects() -> bool:
-	if face_down or temporary_opponent_immunity or is_fantasy_reader(): return true
+	if face_down or immune_to_opponent_effects() or is_fantasy_reader(): return true
 	return not effects_suppressed_this_turn and card_data != null and (card_data.id == "S12-C09" or "S12-C09" in s12_copied_effects)

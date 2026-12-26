@@ -80,7 +80,8 @@ func _yuefei() -> void:
 	s.apply_damage_to_player(0,2)
 	s.apply_damage_to_player(0,3)
 	assert(s.player_hp[0] == 30 and target.current_dp == 2)
-	s.next_turn()
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
 	s.apply_damage_to_player(0,2)
 	assert(s.player_hp[0] == 28)
 
@@ -162,7 +163,8 @@ func _lanling() -> void:
 	_resolve(s)
 	assert(s.graveyard[1] == [_c("M1-01"),_c("M1-02"),_c("M1-98")])
 	assert(u.get_max_attacks_per_turn() == 3 and PrintDuel.activation_options(s,u).is_empty())
-	s.next_turn()
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
 	assert(u.get_max_attacks_per_turn() == 1 and u.allows_effect(1,_c("M1-98")))
 
 func _xiaoming() -> void:
@@ -180,7 +182,8 @@ func _xiaoming() -> void:
 	u.temporary_max_attacks_per_turn = 2
 	assert(CombatResolver.resolve_combat(s,u,PLAYER,-1).success and s.player_hp[1] == 20)
 	assert(CombatResolver.resolve_combat(s,u,PLAYER,-1).success and s.player_hp[1] == 15)
-	s.next_turn()
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
 	assert(u.current_ap == 5 and u.max_dp == 5)
 	s = _state([4,4])
 	u = _unit(s,"M13-37")
@@ -466,7 +469,8 @@ func _meng_tian() -> void:
 		assert(u.current_ap == (11 if top == "M1-01" else 1))
 		assert(u.immune_to_opponent_battle_spirit_effects() == (top != "M1-01"))
 		assert(u.allows_effect(1,_c("M1-98")) and u.allows_effect(0,_c("M1-07")))
-		s.next_turn()
+		TurnSteps.end_turn(s)
+		TurnSteps.pass_start(s)
 		assert(u.current_ap == 1 and not u.immune_to_opponent_battle_spirit_effects())
 
 func _next_hit() -> void:

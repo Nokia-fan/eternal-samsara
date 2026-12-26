@@ -82,7 +82,7 @@ static func render(view: Control, id: String, use_thumb: bool = false) -> void:
 			local_path = "res://archive/" + id + ".webp"
 		if local_path.is_empty():
 			view.tooltip_text = id + " · 暂无卡图"
-			if view is Button:
+			if view is Button and not view.has_meta("keep_scan_text"):
 				view.text = id + "\n暂无卡图"
 			return
 		var tex := _decode_bytes(id, FileAccess.get_file_as_bytes(local_path), use_thumb)
@@ -189,7 +189,7 @@ static func _retry(view: Control, id: String, try_thumb: bool, attempt: int) -> 
 		view.get_tree().create_timer(0.4 * (attempt + 1)).timeout.connect(_enqueue.bind(view, id, try_thumb, attempt + 1))
 	else:
 		view.tooltip_text = id + " · 加载失败，请检查网络与登录状态"
-		if view is Button:
+		if view is Button and not view.has_meta("keep_scan_text"):
 			view.text = id + "\n加载失败"
 
 static func _decode_bytes(id: String, bytes: PackedByteArray, is_thumb: bool) -> Texture2D:

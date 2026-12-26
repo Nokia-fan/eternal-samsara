@@ -15,7 +15,7 @@ func _run() -> void:
 	set_meta("auto_rival",true)
 	var arena := load("res://scenes/DuelArena.tscn").instantiate() as DuelArena
 	root.add_child(arena)
-	arena.game_state.keep_opening_hand()
+	TurnSteps.keep_opening(arena)
 	arena.ai_opponent_toggle.button_pressed = false
 	arena._refresh_ui()
 	await process_frame
@@ -59,6 +59,8 @@ func _check_turn_triggers() -> void:
 	var order := PrintDuel.resolve(s.turn_start_options().values()[0])
 	var second := PrintDuel.resolve(order.values()[2])
 	PrintDuel.resolve(second.values()[1])
+	assert(s.has_priority(0) and s.hand[0].is_empty())
+	TurnSteps.pass_start(s)
 	assert(s.has_priority(0) and s.current_phase == Enums.Phase.ACTION)
 	assert(s.deck[0] == [original[1],original[0],original[3]])
 
@@ -72,6 +74,7 @@ func _check_turn_triggers() -> void:
 	BattleAI.resolve_turn_start_effect(s)
 	assert(s.graveyard[1].is_empty() and s.has_priority(1))
 
+	TurnSteps.pass_start(s)
 	assert(s.hand[1] == [_card("M4-92")] and not s.is_game_over)
 	s = _state()
 	s.current_phase = Enums.Phase.ACTION
@@ -85,10 +88,12 @@ func _check_turn_triggers() -> void:
 	BattleAI.resolve_turn_start_effect(s)
 	assert(s.player_hp[0] == 27 and s.player_hp[1] == 28 and s.has_priority(0))
 
+	TurnSteps.pass_start(s)
 	s.player_hp[1] = 1
-	s.next_turn()
+	TurnSteps.end_turn(s)
 
-	s.next_turn()
+	TurnSteps.pass_start(s)
+	TurnSteps.end_turn(s)
 	BattleAI.resolve_turn_start_effect(s)
 	assert(s.is_game_over and s.winner_id == 0 and s.hand[0].size() == 1 and not s.has_priority(0))
 
@@ -125,6 +130,7 @@ func _check_timed_rules() -> void:
 	assert(not s.has_priority(0) and s.pending_turn_start.size() == 1)
 	BattleAI.resolve_turn_start_effect(s)
 	assert(s.boards[1].has_unit_named(_card("M7-56").card_name) and s.removed[1] == [_card("M1-96")])
+	TurnSteps.pass_start(s)
 	assert(s.has_priority(0) and not s.spirit_used(1) and s.hand[0] == [_card("M1-07")])
 
 	s = _state()
@@ -134,15 +140,17 @@ func _check_timed_rules() -> void:
 	s.start_turn()
 	assert(s.has_priority(0) and s.pending_turn_start.is_empty())
 
+	TurnSteps.pass_start(s)
 	var host := _unit(s,0,"M8-63")
-	s.next_turn()
+	TurnSteps.end_turn(s)
 	assert(s.pending_turn_start.size() == 2)
 	BattleAI.resolve_turn_start_effect(s)
 	assert(s.boards[0].shield_targets[0] == host and s.boards[0].magic_slots[0] == _card("M7-65"))
 	assert(s.has_priority(1) and s.pending_turn_start.is_empty() and _card("M8-92") in s.hand[0])
 	s.boards[0].remove_magic(0)
 
-	s.next_turn()
+	TurnSteps.pass_start(s)
+	TurnSteps.end_turn(s)
 	BattleAI.resolve_turn_start_effect(s)
 	assert(s.boards[0].magic_slots[0] == _card("M8-92") and _card("M8-92") not in s.hand[0])
 
@@ -159,6 +167,7 @@ func _check_timed_rules() -> void:
 	s.hand[0] = [_card("M13-38")]
 	s.start_turn()
 	BattleAI.resolve_turn_start_effect(s)
+	TurnSteps.pass_start(s)
 	assert(s.has_priority(0) and s.hand[0] == [_card("M13-38"),_card("M1-07"),_card("M1-08")])
 	assert(s.graveyard[0].is_empty() and s.boards[0].has_unit_named(_card("M13-39").card_name))
 
@@ -170,8 +179,9 @@ func _check_timed_rules() -> void:
 	s.start_turn()
 	assert(s.has_priority(0))
 
+	TurnSteps.pass_start(s)
 	s.boards[0].place_magic(_card("M1-140"),0)
-	s.next_turn()
+	TurnSteps.end_turn(s)
 	assert(s.pending_turn_start.size() == 1)
 	BattleAI.resolve_turn_start_effect(s)
 	assert(s.boards[0].has_unit_named(_card("M14-21").card_name) and s.has_priority(1))
@@ -212,8 +222,11 @@ func _check_order() -> void:
 			assert(s.turn_start_options().size() == 1)
 			PrintDuel.resolve(s.turn_start_options().values()[0])
 			assert(s.boards[p].magic_slots[0] == _card("M8-92" if p else "M7-65"))
-			assert(s.hand[p].size() == 1-p+int(p == active) and s.graveyard[p].size() == p)
+			assert(s.hand[p].size() == 1-p and s.graveyard[p].size() == p)
 		assert(s.pending_turn_start.is_empty() and s.has_priority(active))
+		TurnSteps.pass_start(s)
+		assert(s.hand[active].size() == 2-active)
+
 
 	# 重名效果按事件身份分别选择，嵌套重排完成后再回到剩余事件。
 	var multi := _state()
@@ -259,6 +272,7 @@ func _check_instance_lifetime() -> void:
 	PrintDuel.resolve(first.values()[0])
 	assert(s.pending_turn_start.size() == 1 and s.pending_turn_start[0].stone_id == retained)
 	PrintDuel.resolve(s.turn_start_options()["不发动 · 保留原顺序"])
+	TurnSteps.pass_start(s)
 	assert(s.player_hp[1] == 30 and s.hand[0].size() == 1 and s.current_phase == Enums.Phase.ACTION)
 
 func _check_order_ui(arena: DuelArena) -> void:
@@ -277,6 +291,7 @@ func _check_order_ui(arena: DuelArena) -> void:
 	assert(s.boards[0].magic_slots[0] == _card("M8-92") and s.graveyard[0] == [_card("M7-65")])
 	assert(s.has_priority(0) and not arena.has_node("EffectOrder"))
 
+	TurnSteps.pass_start_ui(arena)
 	for decline in [true,false]:
 		s = _state()
 		arena.game_state = s
@@ -287,6 +302,7 @@ func _check_order_ui(arena: DuelArena) -> void:
 		s.start_turn()
 		arena._show_turn_start()
 		await _click(arena,"不发动 · 留在原区域" if decline else "手牌→攻1")
+		TurnSteps.pass_start_ui(arena)
 		assert(s.has_priority(0) and not arena.has_node("TurnStartBlocker") and not arena.effect_choice_open)
 		assert(s.hand[0].size() == 1 + int(decline) and s.boards[0].get_attack_units().size() == int(not decline))
 		assert(s.graveyard[0] == [_card("M1-96")])
@@ -334,6 +350,7 @@ func _check_order_ui(arena: DuelArena) -> void:
 	await _click(arena,"M8-92")
 	await _click(arena,"从手牌结界")
 	assert(s.boards[0].magic_slots[0] == _card("M8-92"))
+	TurnSteps.pass_start_ui(arena)
 	arena.ai_opponent_toggle.button_pressed = false
 
 func _check_handoff(arena: DuelArena) -> void:
@@ -344,12 +361,15 @@ func _check_handoff(arena: DuelArena) -> void:
 	arena._refresh_ui()
 	arena._on_end_turn_pressed()
 	await process_frame
+	await _click(arena,"让过优先权")
+	await _click(arena,"让过优先权")
 	assert(s.active_player_id == 0 and s.current_phase == Enums.Phase.TURN_START)
 	assert(s.deck[0].size() == 4 and arena.has_node("EffectOrder"))
 	arena._on_end_turn_pressed()
 	assert(s.active_player_id == 0 and s.current_turn == 3)
 	await _click(arena,"M7-65")
 	await _click(arena,"从墓地结界")
+	TurnSteps.pass_start_ui(arena)
 	assert(s.current_phase == Enums.Phase.ACTION and s.deck[0].size() == 3)
 	assert(s.hand[0] == [_card("M8-92"),_card("M1-07")])
 	assert(not arena.has_node("TurnStartBlocker") and not arena.response_window_running)

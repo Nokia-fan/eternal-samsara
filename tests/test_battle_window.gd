@@ -77,6 +77,7 @@ func _check_without_attack() -> void:
 	s.extra_deck[0] = [_card("M10-99"),_card("M10-91")]
 	s.start_turn()
 	PrintDuel.resolve(s.turn_start_options().values()[0])
+	TurnSteps.pass_start(s)
 	assert(s.boards[0].magic_slots[0] == _card("M10-91"))
 	assert(s.begin_priority_window(0))
 	assert(_action(s,0,"M10-91").is_empty())
@@ -86,10 +87,12 @@ func _check_without_attack() -> void:
 	assert(s.begin_priority_window(1))
 	assert(_action(s,1,"SP-119").is_empty() and unit.current_dp == 3)
 	_pass_both(s)
-	s.current_phase = Enums.Phase.END
-	assert(s.begin_priority_window(1))
+	s.next_turn()
+	assert(s.current_phase == Enums.Phase.END and s.has_priority(0))
+	assert(not s.pass_response_priority(0))
 	assert(_action(s,1,"SP-119").is_empty())
-	_pass_both(s)
+	assert(not s.pass_response_priority(1))
+	assert(s.current_phase == Enums.Phase.TURN_START and s.has_priority(1))
 
 func _check_hand_magic() -> void:
 	var bottle := _card("SP-119")
@@ -202,7 +205,7 @@ func _check_survival() -> void:
 		_pass_both(s)
 		var report := CombatResolver.resume_combat(s)
 		assert(report.success and s.player_hp[1] == 30 - attacker.current_ap and attacker.attacks_performed_this_turn == 1)
-		s.next_turn()
+		TurnSteps.end_turn(s)
 		assert(not s.used.has("destroy_at_end_%d" % attacker.get_instance_id()) and s.graveyard[0].has(attacker.card_data) == received)
 		assert((s.boards[0].attack_slots[0] == null) == received)
 
@@ -246,7 +249,7 @@ func _check_stone_interactions() -> void:
 	assert(s.graveyard[0].has(other.card_data) and not s.damage_transfers.has(attacker))
 	_pass_both(s)
 	assert(CombatResolver.resume_combat(s).success)
-	s.next_turn()
+	TurnSteps.end_turn(s)
 	assert(s.boards[0].attack_slots[0] == attacker)
 
 func _check_stage() -> void:
@@ -311,7 +314,7 @@ func _check_end_replacement() -> void:
 	assert(CombatResolver.resume_combat(s).success and s.used.has("destroy_at_end_%d" % attacker.get_instance_id()))
 	assert(s.leave_field(attacker,s.hand[0]))
 	var replacement := _unit(s,0,"M1-20")
-	s.next_turn()
+	TurnSteps.end_turn(s)
 	assert(s.boards[0].attack_slots[0] == replacement and s.graveyard[0].is_empty())
 	assert(not s.used.has("destroy_at_end_%d" % attacker.get_instance_id()))
 
@@ -355,7 +358,7 @@ func _check_ui() -> void:
 	set_meta("difficulty",1)
 	var arena := load("res://scenes/DuelArena.tscn").instantiate() as DuelArena
 	root.add_child(arena)
-	arena.game_state.keep_opening_hand()
+	TurnSteps.keep_opening(arena)
 	arena._refresh_ui()
 	await process_frame
 	for mode: String in ["field","hand","ai_field","ai_hand"]:

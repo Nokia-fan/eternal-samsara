@@ -49,24 +49,28 @@ func _turn_end() -> void:
 	var s := _state([4,4])
 	var unit := _unit(s,"G2-132")
 	s.deck[1] = [_c("M1-03")]
-	s.next_turn()
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
 	assert(s.player_hp[1] == 28 and s.active_player_id == 1)
 	s.heal_by_magic(1,2)
 	assert(s.player_hp[1] == 28)
-	s.next_turn()
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
 	assert(s.player_hp[1] == 26)
 	unit.effects_suppressed_this_turn = true
 	s.heal_by_magic(1,2)
 	assert(s.player_hp[1] == 28)
 	unit.effects_suppressed_this_turn = false
 	s.player_hp[1] = 2
-	s.next_turn()
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
 	assert(s.is_game_over and s.active_player_id == 0)
 	s = _state([5,5])
 	_unit(s,"M11-51")
 	for i in 8: s.hand[1].append(_c("M1-01"))
 	s.deck[1] = [_c("M1-07")]
-	s.next_turn()
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
 	assert(s.removed[1].size() == 2 and s.hand[1].size() == 7 and _c("M1-07") in s.hand[1])
 
 func _she() -> void:
@@ -165,6 +169,7 @@ func _da_vinci() -> void:
 		s.start_turn()
 		assert(s.current_phase == Enums.Phase.TURN_START)
 		_pick(s.turn_start_options(),"结界" if attach else "防守区1")
+		TurnSteps.pass_start(s)
 		assert(s.graveyard[0].is_empty() and s.pending_turn_start.is_empty() and s.hand[0].size() == 1)
 		if attach:
 			assert(s.boards[0].shield_targets[0] == carrier)
@@ -227,7 +232,8 @@ func _pi_seal() -> void:
 	assert(not foe.effects_suppressed_this_turn and not foe.blocks_effect_move() and foe.current_ap == base+2)
 	_pick(PrintDuel.activation_options(s,zu),"对方")
 	s.deck[1] = [_c("M1-01")]
-	s.next_turn()
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
 	assert(foe.effects_suppressed_this_turn and foe.blocks_effect_move())
 	b.remove_magic(0)
 	assert(not foe.effects_suppressed_this_turn and foe.current_ap == base)

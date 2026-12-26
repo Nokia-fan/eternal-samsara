@@ -186,7 +186,8 @@ def main() -> None:
             if r.get("reprint_of"):
                 continue
             st = comp.compile_card(r)["status"]
-            if st == "unparsed":
+            # M14-70 is implemented by core/PrintExtraRules.gd.
+            if st == "unparsed" and r["id"] != "M14-70":
                 shelved.append((r["series"], r["id"], r["name"], f"{src_name} 特殊异能待手写", str(r.get("effect", ""))[:80].replace("\n", " / ")))
 
     promoted.sort(key=lambda r: (r["series"], r["id"]))

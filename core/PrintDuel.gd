@@ -4,6 +4,7 @@ extends RefCounted
 const Stones = preload("res://core/PrintStones.gd")
 const StoneEntry = preload("res://core/PrintStoneEntry.gd")
 const Ambush = preload("res://core/PrintAmbush.gd")
+const ExtraRules := preload("res://core/PrintExtraRules.gd")
 const Spells = preload("res://core/PrintSpells.gd")
 const S12 = preload("res://core/PrintS12.gd")
 const G1G2 = preload("res://core/PrintG1G2.gd")
@@ -33,8 +34,9 @@ static func start(s: GameState, ids: Array, opening_preference: int = 0) -> Stri
 		activate_destiny_sea(s,p)
 		for id: String in (ids if p == 0 else presets[rival].main):
 			s.deck[p].append(CardDatabase.get_card(id))
-	s.deal_opening_hands(opening_preference)
-	s.current_phase = Enums.Phase.ACTION
+		s.deck[p].shuffle()
+	s.current_phase = Enums.Phase.DRAW
+	s.deal_opening_hands(opening_preference if opening_preference in [5,7] else 0)
 	return rival
 
 static func support(c: CardData) -> String:
@@ -55,6 +57,11 @@ static func _card_support(c: CardData) -> String:
 	if FantasyBattle.handles(c): return FantasyBattle.support(c)
 	if FantasyEntry.handles(c): return FantasyEntry.support(c)
 	if DoubleDestiny.handles(c): return DoubleDestiny.support(c)
+	if c.id == "P3-S19": return "关羽进场或诸葛亮翻开时，满足风2无2可从额外卡组放置"
+	if c.id == "P3-S14": return "埋伏 · 翻开时满足风2无2可从额外卡组放置同属性机械"
+	if c.id == "P3-S15": return "埋伏 · 翻开可从手牌或墓地结界对方战魂，然后抽二张牌"
+	if c.id == "SP-133": return "我方三国战魂翻开时，可先移出此卡并抽五张牌"
+	if c.id == "M14-70": return "额外卡组或魔法区 · 双方三费及以下战魂翻开不触发额外魔法 · 地2放置后可在对方攻击时翻开西游"
 	if c.id == "M11-80": return "额外构筑 · 开局将魔法区变成命运之海，受到对方伤害后可随机翻开"
 	if c.id == "M11-49": return "进场可检视并盖放3张不同名的二重命运"
 	if c.id == "M11-81": return "展示并盖放1至2张二重命运，每张抽2"
@@ -148,10 +155,10 @@ static func deploy(s: GameState, p: int, c: CardData, z: Enums.ZoneType, i: int,
 	u.face_down = face_down
 	if not s.boards[p].place_unit(u,z,i): return false
 	if c.id == "SP-95": s.refresh_colonies()
-	s.keep_opening_hand()
 	s.consume_play_source(p,c)
 	if c.is_round_unique:
 		s.used["ru_%d_%s" % [p, c.card_name]] = true
+	if special_m1_11: s.rule_action_resolved(p)
 	if c.card_type == Enums.CardType.BATTLE_SPIRIT:
 		if not c.has_flash and not special_m1_11:
 			if p == s.active_player_id: s.has_summoned_spirit_this_turn = true
@@ -161,6 +168,10 @@ static func deploy(s: GameState, p: int, c: CardData, z: Enums.ZoneType, i: int,
 			s.used["vehicle_%d" % p] = true
 	if face_down: return true
 	FantasyEvents.on_entry(s,u)
+	ExtraRules.on_entry(s,u)
+	if c.id in G1G2.DRAW_AT_END:
+		s.schedule_end_draw(p)
+		logs.append("↳ %s · 回合结束时抽一张牌" % c.card_name)
 	if c.id == "M1-22":
 		resolve(s.draw_card.bind(p))
 		logs.append("↳ 进场触发 " + c.card_name + " · 抽1张牌")
@@ -225,6 +236,7 @@ static func _place_by_effect(s: GameState, p: int, c: CardData, source: Array, z
 
 static func queue_placement_entry(s: GameState,u: UnitInstance) -> void:
 	FantasyEvents.on_entry(s,u)
+	ExtraRules.on_entry(s,u)
 	var c := u.card_data
 	if "此卡进场时" in c.effect_text or "此卡进入战区时" in c.effect_text or "此卡进入战区，" in c.effect_text or DoubleDestiny.handles(c):
 		s.pending_leave_triggers.append({"kind":"unit_enter","owner_id":u.owner_id,"card":c,"unit":u})
@@ -233,7 +245,7 @@ static func player_choices(s: GameState,p: int,c: CardData,u: UnitInstance) -> D
 	var cid := CardDatabase.canonical_id(c)
 	if cid == "S12-C01": return S12.hand_choices(s,p,c)
 	# 使用菜单只产生会入链的施放选项。昼夜变幻与其他变幻走独立入口。
-	if cid in Spells.MENU or c.id in G1G2.RAINBOW or StoneEntry.is_device(c): return Spells.choices(s,p,c,false)
+	if cid in Spells.MENU or c.id in G1G2.RAINBOW or StoneEntry.is_device(c): return Spells.choices(s,p,c,false,u)
 	if cid == "M11-81": return _m11_81_choices(s,p,c)
 	if not Spells.legal(s,p,c): return {}
 	if (cid == FIRE and not u) or (cid == "M1-118" and u and u.owner_id != p and u.allows_effect(p,c) and u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT):
@@ -279,6 +291,7 @@ static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,ind
 				h_out.merge(_soul_arm_hand_options(s,p,c))
 			return h_out
 		"extra","extra_deck":
+			if c.id == "M14-70": return ExtraRules.burrow_options(s,p,c)
 			if c.id == "M11-80" and c in s.extra_deck[p] and not s.destiny_sea_active[p] and s.has_priority(p):
 				return {"生命之泉 · 启用命运之海":activate_destiny_sea.bind(s,p)}
 			if c.id in ["SP-97","M11-52"]: return FantasyArchive.zone_options(s,p,c,zone)
@@ -359,7 +372,7 @@ static func _event_options(s: GameState, event: Dictionary, choices: Dictionary)
 	return result
 
 static func leave_trigger_options(s: GameState) -> Dictionary:
-	if s.pending_leave_triggers.is_empty(): return {}
+	if s.is_game_over or s.pending_leave_triggers.is_empty(): return {}
 	var trigger: Dictionary = s.pending_leave_triggers[0]
 	var p: int = trigger.owner_id
 	var card: CardData = trigger.card
@@ -376,6 +389,10 @@ static func leave_trigger_options(s: GameState) -> Dictionary:
 		return _event_options(s,trigger,Stones.hit_choices(s,trigger))
 	if trigger.get("kind") == "unit_enter":
 		return _event_options(s,trigger,entry_options(s,trigger.unit,false))
+	if trigger.get("kind") == "burrow_attack":
+		return _event_options(s,trigger,ExtraRules.burrow_attack_options(s,trigger))
+	if trigger.get("kind") == "extra_rule":
+		return _event_options(s,trigger,ExtraRules.choices(s,trigger))
 	if trigger.get("kind") == "flip":
 		return _event_options(s,trigger,Ambush.flip_options(s,trigger))
 	if str(trigger.get("kind","unit")) == "banish":
@@ -637,6 +654,9 @@ static func resolve_ai_leave_triggers(s: GameState,human_player_id: int = 0) -> 
 			continue
 		var selected := ""
 		var kind := str(s.pending_leave_triggers[0].get("kind","unit"))
+		if kind == "extra_rule" and s.pending_leave_triggers[0].card.id == "SP-133" and s.deck[owner].size() < 5:
+			s.pending_leave_triggers.pop_front()
+			continue
 		var nested_zone_sequence := kind in ["flip","stone_enter","unit_enter","fantasy","fantasy_hit"] or (kind == "zone" and str(s.pending_leave_triggers[0].card.id) in ["M1-60","M1-62"])
 		for label: String in options:
 			if not label.begins_with("不发动") and not label.begins_with("发动 · 检视后"):
@@ -702,7 +722,7 @@ static func _m1_15_return(s: GameState,p: int,target: UnitInstance) -> void:
 	s.leave_field(target,s.hand[target.owner_id])
 
 static func _m1_15_exile(s: GameState,u: UnitInstance,spell: CardData) -> Dictionary:
-	if not u or u.owner_id != s.active_player_id or s.response_player >= 0 or s.used.has(u): return {}
+	if not u or u.owner_id != s.active_player_id or not s.can_resolve_effect_for(u.owner_id) or s.used.has(u): return {}
 	if u not in s.boards[u.owner_id].face_up_units(true): return {}
 	if spell not in s.graveyard[u.owner_id]: return {}
 	s.used[u] = true
@@ -973,7 +993,7 @@ static func _m1_48_options(s: GameState,u: UnitInstance) -> Dictionary:
 	return options
 
 static func _m1_48_activate(s: GameState,u: UnitInstance,shown: CardData) -> Dictionary:
-	if not u or u.owner_id != s.active_player_id or s.response_player >= 0 or s.used.has(u): return {}
+	if not u or u.owner_id != s.active_player_id or not s.can_resolve_effect_for(u.owner_id) or s.used.has(u): return {}
 	if u not in s.boards[u.owner_id].face_up_units(true): return {}
 	if not s.hand[u.owner_id].has(shown) or shown.card_type != Enums.CardType.BATTLE_SPIRIT or "武侠" not in shown.subtypes: return {}
 	u.temporary_max_attacks_per_turn = 3
@@ -1162,6 +1182,8 @@ static func entry_options(s: GameState,u: UnitInstance,played: bool = true) -> D
 	if u.card_data.id in ["M11-22","M11-23","M12-03"]: return _sea_entry(s,u)
 	if FantasyEntry.handles(u.card_data): return FantasyEntry.entry_options(s,u)
 	if u.card_data.id == "M9-09": return FantasyActions.entry_options(s,u)
+	# 仅在使用进场时由 deploy 登记，放置进场或重新查看选项不会多抽。
+	if u.card_data.id in G1G2.DRAW_AT_END: return {}
 	if not StoneEntry.entry_line(u.card_data,true).is_empty():
 		return StoneEntry.choices(s,u.owner_id,u.card_data,played)
 	if u.card_data.id == "M9-64" or "迪亚比露" in u.card_data.card_name: return S12.entry_options(s,u)
@@ -1410,7 +1432,8 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 		var s12_opts := S12.activation_options(s,u)
 		s12_opts.merge(options)
 		return s12_opts
-	if cid == "M1-15" and s.response_player >= 0: return options
+	# “我方回合”包含我方抽牌前的自由时机。
+	if cid in ["M1-15","M1-24","M1-38","M1-48"] and p != s.active_player_id: return options
 	if cid == "M8-07":
 		return _m8_day_night_abilities(s,u)
 	if cid == "M1-25":
@@ -1422,11 +1445,11 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 	if cid == "M1-26":
 		return _m1_26_options(s,u)
 	if cid == "M1-38":
-		return {} if s.used.has(_m1_38_key(u)) or s.response_player >= 0 else _m1_38_options(s,u)
+		return {} if s.used.has(_m1_38_key(u)) else _m1_38_options(s,u)
 	if cid == "M1-47":
 		return _m1_47_options(s,u)
 	if cid == "M1-48":
-		return {} if s.used.has(u) or s.response_player >= 0 else _m1_48_options(s,u)
+		return {} if s.used.has(u) else _m1_48_options(s,u)
 	if cid == "M1-56":
 		return _m1_56_options(s,u)
 	if u.card_data.id == "M1-72":
@@ -1434,6 +1457,9 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 	if u.card_data.id in ["M1-45","M1-46"]:
 		return {} if s.used.has(u) else _m1_stat_options(s,u)
 	if s.used.has(u): return options
+	if u.card_data.id == "M8-32":
+		options["天机起动 · 抽一张牌"] = activate.bind(s,u)
+		return options
 	if u.card_data.id == "M1-01":
 		return _m1_01_options(s,u)
 	if u.card_data.id == "M1-13":
@@ -1557,8 +1583,8 @@ static func _use(s: GameState,u: UnitInstance,action: Callable) -> void:
 	action.call()
 
 static func activate(s: GameState, u: UnitInstance, choice: CardData = null) -> String:
-	var p := s.active_player_id
-	if not u or u.owner_id != p or s.is_game_over or s.used.has(u): return "请选择本回合尚未起动的己方单位"
+	if not u or not s.can_resolve_effect_for(u.owner_id) or s.used.has(u) or u.effects_suppressed_this_turn: return "请选择本回合尚未起动的己方单位"
+	var p := u.owner_id
 	if not u in s.boards[p].face_up_units(true): return "单位已离场"
 	var c := u.card_data
 	if c.id == "M8-32":
@@ -1606,9 +1632,8 @@ static func cast(s: GameState, p: int, c: CardData, u: UnitInstance = null, vict
 	return true
 
 static func prepare(s: GameState,p: int,logs: Array[String],level: int = 1) -> void:
-	if s.is_game_over or p != s.active_player_id:
+	if s.is_game_over or p != s.active_player_id or s.normal_actions_blocked():
 		return
-	s.keep_opening_hand()
 	for hidden: UnitInstance in s.boards[p].get_guard_units() + s.boards[p].get_attack_units():
 		if Ambush.can_flip(s,hidden):
 			Ambush.flip(s,hidden)
@@ -1890,7 +1915,7 @@ static func _glass_options(s: GameState,p: int,id: String) -> Dictionary:
 	var options := {}
 	if id == "M1-53":
 		for i in board.magic_slots.size():
-			var spell: CardData = board.magic_slots[i]
+			var spell: CardData = board.magic_effect_target(i)
 			if spell:
 				options["回手 · 魔法 %d · %s" % [i+1,spell.card_name]] = _return_magic.bind(s,foe,i)
 		return options
@@ -1916,6 +1941,7 @@ static func _move_glass(s: GameState,owner: int,u: UnitInstance,zone: Enums.Zone
 static func _return_magic(s: GameState,owner: int,i: int) -> void:
 	var board := s.boards[owner]
 	var host: UnitInstance = board.shield_targets.get(i)
+	if not board.magic_effect_target(i): return
 	var spell := board.remove_magic(i)
 	if spell: s.hand[owner].append(spell)
 	if host and host.is_destroyed(): s.leave_field(host,s.graveyard[owner],null,false,true)
@@ -1927,7 +1953,7 @@ static func _heal(s: GameState,p: int,u: UnitInstance) -> void:
 		s.player_hp[p] = mini(30,s.player_hp[p]+3)
 
 static func _banish_pair(s: GameState,u: UnitInstance,target: UnitInstance) -> void:
-	if s.used.has(u) or u.owner_id!=s.active_player_id or Enums.Element.WATER not in s.mana_zone[u.owner_id]: return
+	if s.used.has(u) or not s.can_resolve_effect_for(u.owner_id) or Enums.Element.WATER not in s.mana_zone[u.owner_id]: return
 	if target not in s.boards[target.owner_id].face_up_units(true): return
 	if s.leave_field(u,s.removed[u.owner_id]):
 		s.used[u] = true

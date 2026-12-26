@@ -458,14 +458,14 @@ static func _sacrifice(s: GameState, p: int, target: UnitInstance, strategist: b
 	if not strategist: return _buff_options(s,p,3)
 	var opts := {}
 	for i in 3:
-		var magic: CardData = s.boards[1-p].magic_slots[i]
+		var magic: CardData = s.boards[1-p].magic_effect_target(i)
 		if not magic or magic.card_type not in MAGIC or magic.magic_resist > 0: continue
 		opts["破坏对方魔法%d · %s" % [i+1,magic.card_name]] = _destroy_magic.bind(s,1-p,i,magic)
 	if not opts.is_empty(): opts["不破坏对方魔法"] = func() -> void: pass
 	return opts
 
 static func _destroy_magic(s: GameState, p: int, i: int, c: CardData) -> void:
-	if s.boards[p].magic_slots[i] == c:
+	if s.boards[p].magic_effect_target(i) == c:
 		s.send_magic_to_grave(p,s.boards[p].remove_magic(i))
 
 static func _buff_options(s: GameState, p: int, amount: int) -> Dictionary:

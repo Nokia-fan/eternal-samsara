@@ -97,14 +97,13 @@ func run() -> void:
 func opening() -> void:
 	var s := arena.game_state
 	assert(s.allow_free_mana and s.hand[0].size() == 5 and s.hand[1].size() == 5)
-	var start := arena.get_node("OpeningHand")
-	assert(start.visible)
-	var board_center := arena.p1_def_slots[1].get_global_rect().get_center()
-	assert(start.get_child(0).get_global_rect().get_center().distance_to(board_center) < 90)
-	assert(not arena.preview.visible and arena.preview.get_meta("scan","") == "")
+	var start := arena.opening_panel
+	assert(start.is_visible_in_tree() and not arena.hand_container.is_visible_in_tree())
+	assert(start.find_child("Cards",true,false).get_child_count() == 5)
 	await capture("opening")
 	await press(button(start,"重抽"))
-	assert(s.hand[0].size() == 5 and not s.can_mulligan() and not start.visible)
+	assert(s.hand[0].size() == 5 and not s.can_mulligan() and not arena.opening_panel)
+	await pass_priority(0)
 	await press(button(arena,"挑选法力"))
 	await press(button(arena.get_node("FreeManaPickerOverlay"),"水 (蓝)"))
 	assert(s.hand[0].size() == 5 and s.mana_zone[0] == [Enums.Element.WATER] and s.stones[0].is_empty())
@@ -112,9 +111,11 @@ func opening() -> void:
 	GameSettings.set_val("opening_hand_size",7,false)
 	arena._init_new_game()
 	await frame()
-	assert(arena.game_state.hand[0].size() == 7 and arena.game_state.hand[1].size() == 7 and start.visible)
+	assert(arena.game_state.hand[0].size() == 7 and arena.game_state.hand[1].size() == 7 and arena.opening_panel.visible)
+	start = arena.opening_panel
 	await press(button(start,"保留手牌"))
-	assert(not start.visible and not arena.game_state.can_mulligan())
+	assert(not arena.opening_panel and not arena.game_state.can_mulligan())
+	await pass_priority(0)
 	var settings := Settings.open(arena)
 	await frame()
 	var tabs := settings.find_children("*","TabContainer",true,false)[0] as TabContainer
@@ -275,7 +276,7 @@ func battle_stones() -> void:
 	arena._refresh_ui()
 	await frame()
 	assert(PrintDuel.stone_options(s,0,0).is_empty())
-	arena._battle_stone_response(attacker,Enums.TargetType.PLAYER,0)
+	arena._resolve_player_attack(arena.p1_atk_slots[0],Enums.TargetType.PLAYER,0)
 	await pass_priority(1)
 	var panel := arena.get_node("InstantResponse")
 	await press(button(panel,"法力石1"))

@@ -5,6 +5,8 @@ extends RefCounted
 
 const Damage := preload("res://core/DamageResolver.gd")
 const Runtime := preload("res://core/CardEffectRuntime.gd")
+# 同文异版按编号识别。其他版本的「贝壳精灵」有不同的送墓触发。
+const DRAW_AT_END := ["G1-07","S7-33","S8-17","S9-13","S13-A12","SA-38","ST-07","SA-50"]
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const COUNTER_SPELLS := ["G1-55","S8-110","S9-105","S11-D16","ST-52","SA-97","G1-56","ST-48"]
@@ -22,7 +24,7 @@ static func has_spell_menu(c: CardData) -> bool:
 		return Runtime.has_enchant_rule(c)
 	if c.card_type != Enums.CardType.SPELL:
 		return false
-	if c.id in ["G1-08", "G1-09", "G1-10", "G1-10-SP37", "G1-17"]:
+	if c.id in ["G1-08", "S7-43", "SA-112", "G1-09", "G1-10", "G1-10-SP37", "G1-17"]:
 		return true
 	if Runtime.has_spell_rule(c):
 		return true
@@ -85,7 +87,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 	if c.id in COUNTER_SPELLS: return _counter_options(s,p,c)
 
 	match c.id:
-		"G1-08":
+		"G1-08", "S7-43", "SA-112":
 			# 命运的相会：把手牌一张合计法力费用 4 以下的战魂放置进场
 			for cand: CardData in s.hand[p]:
 				if cand == c or cand.card_type != Enums.CardType.BATTLE_SPIRIT:
@@ -103,12 +105,12 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 		"G1-09":
 			# 结界崩坏：破坏对方场上一张合计法力费用 2 的魔法。然后，抽一张牌。
 			for slot in 3:
-				var magic: CardData = s.boards[1 - p].magic_slots[slot]
+				var magic: CardData = s.boards[1 - p].magic_effect_target(slot)
 				if magic and not magic.variable_cost and magic.total_cost == 2:
 					options["破坏魔法 · %s (槽%d) 并抽1牌" % [magic.card_name, slot + 1]] = _play_spell.bind(s, p, c, _destroy_magic_and_draw.bind(s, 1 - p, slot, p, 1))
 			if options.is_empty():
 				for slot in 3:
-					var magic: CardData = s.boards[1 - p].magic_slots[slot]
+					var magic: CardData = s.boards[1 - p].magic_effect_target(slot)
 					if magic:
 						options["破坏魔法 · %s (槽%d) 并抽1牌" % [magic.card_name, slot + 1]] = _play_spell.bind(s, p, c, _destroy_magic_and_draw.bind(s, 1 - p, slot, p, 1))
 			return options
@@ -122,7 +124,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 					if not u.allows_effect(p,c) or (owner != p and s.boards[owner].immune_to_opponent_magic_effects(u,c)):
 						continue
 					var label := "对 %s · %s%s%d 造成 1 点火焰伤害，抽 1 牌" % [u.card_data.card_name, "己" if owner == p else "敌", "攻" if u.current_zone == ATK else "防", u.slot_index + 1]
-					options[label] = _play_spell.bind(s, p, c, _damage_unit_and_draw.bind(s, u, 1, p, 1))
+					options[label] = _play_spell.bind(s, p, c, _damage_unit_and_draw.bind(s, u, 1, p, 1, c))
 			return options
 		"G1-17":
 			# 激流术·瀑白龙：放置一个水龙指示物（战魂、水、4/4、特征：龙）进我方战区
@@ -135,7 +137,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 
 	# Compiled atomic DSL takes priority over legacy regex fallback
 	var dsl_spell := Runtime.spell_choices(s, p, c)
-	if not dsl_spell.is_empty():
+	if not dsl_spell.is_empty() or c.id in Runtime.P3.IDS:
 		return dsl_spell
 
 	# Generic data-driven spell resolver for other G1/G2 spells
@@ -160,7 +162,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 					if not u.allows_effect(p,c) or (owner != p and s.boards[owner].immune_to_opponent_magic_effects(u,c)):
 						continue
 					var label := "对 %s · %s%s%d 造成 %d 点伤害" % [u.card_data.card_name, "己" if owner == p else "敌", "攻" if u.current_zone == ATK else "防", u.slot_index + 1, dmg_n]
-					options[label] = _play_spell.bind(s, p, c, _damage_unit_and_draw.bind(s, u, dmg_n, p, draw_n))
+					options[label] = _play_spell.bind(s, p, c, _damage_unit_and_draw.bind(s, u, dmg_n, p, draw_n, c))
 
 	if options.is_empty() and buff.size() == 2:
 		var ap_b: int = buff[0]
@@ -174,14 +176,14 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 	if options.is_empty() and text.contains("破坏"):
 		if text.contains("魔法"):
 			for slot in 3:
-				var magic: CardData = s.boards[1 - p].magic_slots[slot]
+				var magic: CardData = s.boards[1 - p].magic_effect_target(slot)
 				if magic:
 					options["破坏魔法 · %s (槽%d)" % [magic.card_name, slot + 1]] = _play_spell.bind(s, p, c, _destroy_magic_and_draw.bind(s, 1 - p, slot, p, draw_n))
 		if text.contains("战魂"):
 			for u: UnitInstance in s.boards[1 - p].face_up_units(true):
 				if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 					continue
-				if s.boards[1 - p].immune_to_opponent_magic_effects(u):
+				if s.boards[1 - p].immune_to_opponent_magic_effects(u,c):
 					continue
 				var label := "破坏 %s · 敌%s%d" % [u.card_data.card_name, "攻" if u.current_zone == ATK else "防", u.slot_index + 1]
 				options[label] = _play_spell.bind(s, p, c, _destroy_unit_and_draw.bind(s, u, p, draw_n))
@@ -190,7 +192,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 		for u: UnitInstance in s.boards[1 - p].face_up_units(true):
 			if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 				continue
-			if s.boards[1 - p].immune_to_opponent_magic_effects(u):
+			if s.boards[1 - p].immune_to_opponent_magic_effects(u,c):
 				continue
 			var label := "移回手牌 · %s (敌%s%d)" % [u.card_data.card_name, "攻" if u.current_zone == ATK else "防", u.slot_index + 1]
 			options[label] = _play_spell.bind(s, p, c, _bounce_unit_and_draw.bind(s, u, p, draw_n))
@@ -225,10 +227,6 @@ static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
 					found_elders.append(card)
 			if not found_elders.is_empty():
 				options["检视顶10 · 全部『长老』(%d张)加入手牌并洗牌" % found_elders.size()] = _g1_04_add_elders.bind(s, p, found_elders)
-			return options
-		"G1-07":
-			# 萤火虫：进场抽一张牌
-			options["抽 1 张牌"] = _draw_only.bind(s, p, 1)
 			return options
 		"G1-11":
 			# 絮飞：进场防止我方玩家本回合将受到的所有伤害
@@ -322,7 +320,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var c := u.card_data
 	var p := u.owner_id
 	var options := {}
-	if not is_g1g2(c) or s.active_player_id != p:
+	if not is_g1g2(c) or not s.has_priority(p):
 		return options
 	match c.id:
 		"G2-01":
@@ -363,7 +361,7 @@ static func support_tags(c: CardData) -> Array[String]:
 	var t := c.effect_text
 	if "变幻" in t.get_slice("\n", 0):
 		tags.append("变幻")
-	if c.id in ["G1-08", "G1-09", "G1-10", "G1-10-SP37", "G1-17"]:
+	if c.id in ["G1-08", "S7-43", "SA-112", "G1-09", "G1-10", "G1-10-SP37", "G1-17"]:
 		tags.append("专属魔法")
 	elif c.card_type == Enums.CardType.SPELL and has_spell_menu(c):
 		tags.append("可施放魔法")
@@ -398,9 +396,10 @@ static func _g1_08_summon(s: GameState, p: int, cand: CardData, zone: Enums.Zone
 	var u := UnitInstance.new(cand, p, slot, zone)
 	if s.boards[p].place_unit(u, zone, slot):
 		s.hand[p].erase(cand)
+		s.used["banish_at_end_%d" % u.get_instance_id()] = true
 
 static func _destroy_magic_and_draw(s: GameState, owner: int, slot: int, drawer: int, draw_n: int) -> void:
-	var magic: CardData = s.boards[owner].magic_slots[slot]
+	var magic: CardData = s.boards[owner].magic_effect_target(slot)
 	if magic and not (owner != drawer and magic.is_sanctuary):
 		s.boards[owner].magic_slots[slot] = null
 		s.graveyard[owner].append(magic)
@@ -413,7 +412,10 @@ static func _damage_player_and_draw(s: GameState, victim: int, amount: int, draw
 	for i in draw_n:
 		s.draw_card(drawer)
 
-static func _damage_unit_and_draw(s: GameState, target: UnitInstance, amount: int, drawer: int, draw_n: int) -> void:
+static func _damage_unit_and_draw(s: GameState, target: UnitInstance, amount: int, drawer: int, draw_n: int, spell: CardData = null) -> void:
+	if spell:
+		if not target or target not in s.boards[target.owner_id].face_up_units(): return
+		if target.owner_id != drawer and s.boards[target.owner_id].immune_to_opponent_magic_effects(target,spell): return
 	if target and target.current_dp > 0:
 		if Damage.deal(s, target, amount):
 			s.leave_field(target, s.graveyard[target.owner_id], null, false, true)

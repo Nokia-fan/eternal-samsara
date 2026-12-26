@@ -51,6 +51,7 @@ const Enums = preload("res://core/Enums.gd")
 @export var is_devout: bool = false           ## 【虔诚】：AP/DP 免疫一切敌我效果变动
 @export var shield_value: int = 0             ## 【护盾 X】：每次受创固定减免 X 点伤害
 @export var magic_resist: int = 0             ## 【魔法抗性 X】：免疫对方合计法力费用 X 以下的魔法效果
+@export var immune_to_opponent_effects: bool = false  ## 无条件的「自动 此卡免疫对方卡牌效果」
 @export var immune_to_magic_move: bool = false ## 不能被魔法的效果移动
 @export var army_limit: int = 0                ## 【军团 X】：同名战魂在主卡组中的张数上限
 @export var damage_unpreventable: bool = false ## 此卡造成的伤害不能被防止

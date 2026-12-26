@@ -231,14 +231,15 @@ func test_turn_and_phase_flow() -> void:
 	var first_turn_atk: Enums.ActionResult = ActionValidator.can_declare_attack(game, unit, Enums.TargetType.PLAYER, 0)
 	assert_eq(first_turn_atk, Enums.ActionResult.FAIL_LIMIT_REACHED, "先手方第1回合严禁发起任何攻击")
 	
-	# 进入下一回合后，限制自动重置，且自动执行抽牌阶段并流转至行动阶段
+	# 进入下一回合后，限制自动重置，双方连续让过后抽一张牌
 	var test_card: CardData = saka
 	game.deck[1] = [test_card]
 	var p1_hand_before: int = game.hand[1].size()
-	game.next_turn() # 轮到 P1 (第 2 回合)
+	TurnSteps.end_turn(game) # 轮到 P1 (第 2 回合)
+	TurnSteps.pass_start(game)
 	assert_eq(game.active_player_id, 1, "成功移交控制权给 P1")
 	assert_eq(game.current_turn, 2, "推进到第 2 回合")
-	assert_eq(game.current_phase, Enums.Phase.ACTION, "回合开始自动完成抽牌并平滑流转到行动阶段")
+	assert_eq(game.current_phase, Enums.Phase.ACTION, "抽牌前双方让过后进入行动阶段")
 	assert_eq(game.hand[1].size(), p1_hand_before + 1, "P1 抽牌阶段自动从牌库抽入 1 张卡牌")
 	assert_true(not game.has_placed_mana_this_turn, "新回合开始后放置法力限制重置")
 	assert_true(not game.has_summoned_spirit_this_turn, "新回合开始后召唤战魂限制重置")
@@ -492,7 +493,7 @@ func test_piercing_sniper_and_multi_attack() -> void:
 func test_deck_builder_and_persistence() -> void:
 	print("\n[测试组 12] 卡组构筑器与持久化机制 (DeckBuilder & Persistence)")
 	var presets: Dictionary = DeckManager.get_preset_decks()
-	assert_eq(presets.size(), 21, "十八个实卡练习组与三个旧版预设（含 S12 迪亚比露）")
+	assert_eq(presets.size(), 21, "当前主分支的实卡与旧版预设（含 S12 迪亚比露）")
 	
 	for deck_name in presets:
 		var deck: Dictionary = presets[deck_name]

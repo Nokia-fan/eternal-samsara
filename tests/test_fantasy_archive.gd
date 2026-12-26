@@ -169,7 +169,8 @@ func _bear() -> void:
 	_resolve(s)
 	assert(s.removed[1] == [_c("M1-140")] and s.removed[0].is_empty())
 	assert(u.current_ap == 4 and u.current_dp == 4 and _opts(s).is_empty())
-	s.next_turn()
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
 	assert(u.current_ap == 4 and u.current_dp == 4)
 	assert(s.begin_priority_window(0) and _opts(s).is_empty())
 

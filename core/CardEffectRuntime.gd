@@ -5,6 +5,7 @@ extends RefCounted
 ## G1, G2, M1-M14, S1-S13, classic sets, and promo sets.
 ## Hand-crafted rules in PrintDuel / PrintSpells / PrintS12 / PrintG1G2 always take priority.
 
+const P3 := preload("res://core/PrintP3.gd")
 const Damage := preload("res://core/DamageResolver.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
@@ -25,7 +26,8 @@ static func _ensure_loaded() -> void:
 		_rules_by_id = parsed
 
 static func get_rules(card: CardData) -> Array:
-	if card == null:
+	# 专用效果覆盖自动编译的单体伤害、移出目标等错误指令。三国演义移出的是自身。
+	if card == null or card.id in P3.IDS or card.id in ["SP-133","M14-70"]:
 		return []
 	_ensure_loaded()
 	return _rules_by_id.get(card.id, [])
@@ -45,7 +47,7 @@ static func rules_for_trigger(card: CardData, trigger: String) -> Array[Dictiona
 static func has_spell_rule(card: CardData) -> bool:
 	if card == null or card.card_type != Enums.CardType.SPELL or card.is_enchant:
 		return false
-	return not rules_for_trigger(card, "SPELL").is_empty()
+	return card.id in P3.IDS or not rules_for_trigger(card, "SPELL").is_empty()
 
 static func has_enchant_rule(card: CardData) -> bool:
 	if card == null:
@@ -70,6 +72,7 @@ static func _parse_enchant_traits(effect_text: String) -> Array[String]:
 	return out
 
 static func _enchant_stat_bonus(card: CardData) -> Vector2i:
+	if card.id == "M1-141": return Vector2i(-1,-1)
 	for rule: Dictionary in rules_for_trigger(card, "CONTINUOUS"):
 		for raw: Variant in rule.get("ops", []):
 			if raw is Dictionary and str(raw.get("op", "")) in ["BUFF_SELF", "BUFF_UNIT"]:
@@ -300,6 +303,7 @@ static func rule_summary(card: CardData) -> String:
 # --- Trigger Entrypoints ---
 
 static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
+	if c and c.id in P3.IDS: return P3.choices(s,p,c)
 	var options := {}
 	if c == null or c.card_type != Enums.CardType.SPELL:
 		return options
@@ -398,15 +402,51 @@ static func trigger_on_attack(s: GameState, u: UnitInstance) -> void:
 
 static func hand_discard_options(s: GameState, p: int, c: CardData) -> Dictionary:
 	var options := {}
-	if c == null or not s.hand[p].has(c):
+	if c == null or not s.has_priority(p) or not s.hand[p].has(c):
 		return options
+	# 卡表的 HAND_DISCARD 只表示舍弃方式，不能代替「送墓时」「受伤时」「进场时」事件。
+	if c.id in ["M13-62","M13-73","P2-65"]: return {}
+	if c.id in ["G1-12","GT-34","SF-00"]:
+		return _counter_activation_options(s,p,c)
+	if c.id == "AS-10":
+		var found := false
+		for board: BoardState in s.boards:
+			for u: UnitInstance in board.face_up_units(true):
+				if u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and "飞马" in u.card_data.subtypes: found = true
+		if not found: return {}
 	for rule: Dictionary in rules_for_trigger(c, "HAND_DISCARD"):
-		var cost: Dictionary = rule.get("cost", {})
+		# 舍弃自身有时仅记录在触发类型中，不能漏付，也不修改共享卡表。
+		var cost: Dictionary = rule.get("cost", {}).duplicate()
+		cost["discard_self"] = true
 		var ops: Array = rule.get("ops", [])
 		if not _can_pay_cost(s, p, null, c, cost):
 			continue
 		options["舍弃发动 · " + _describe_ops(ops)] = _execute_hand_discard.bind(s, p, c, cost, ops)
 	return options
+
+## 无效战魂起动的规则须紧跟实际的起动宣言。不允许把简化的破坏指令当成任意除去。
+static func _counter_activation_options(s: GameState,p: int,c: CardData) -> Dictionary:
+	if s.effect_chain.items.is_empty() or s.mana_zone[p].count(Enums.Element.WATER) < 3: return {}
+	var link: Dictionary = s.effect_chain.items.back()
+	if link.source_zone != "field" or link.card.card_type != Enums.CardType.BATTLE_SPIRIT: return {}
+	var board := s.boards[link.controller]
+	var unit: UnitInstance = link.source_unit
+	if not unit:
+		for u: UnitInstance in board.face_up_units(true):
+			if u.card_data != link.card: continue
+			if unit: return {}
+			unit = u
+	if unit == null or unit not in board.face_up_units(): return {}
+	if unit.owner_id != p and unit.immune_to_opponent_battle_spirit_effects(): return {}
+	var label := "水3 · 舍弃此卡，无效%s「%s」的起动并破坏该战魂" % ["对方" if unit.owner_id != p else "己方",unit.card_data.card_name]
+	return {label:_counter_activation.bind(s,p,c,link,unit)}
+
+static func _counter_activation(s: GameState,p: int,c: CardData,link: Dictionary,unit: UnitInstance) -> void:
+	if not s.has_priority(p) or s.effect_chain.items.is_empty() or not is_same(s.effect_chain.items.back(),link): return
+	if _counter_activation_options(s,p,c).is_empty() or not s.discard_card(p,c): return
+	s.effect_chain.items.pop_back()
+	s.leave_field(unit,s.graveyard[unit.owner_id],null,false,true)
+	s.rule_action_resolved(p)
 
 # --- Cost Checks & Payment ---
 
@@ -503,9 +543,10 @@ static func _execute_leave_rule(s: GameState, p: int, card: CardData, ops: Array
 	return _apply_ops(s, p, null, card, ops)
 
 static func _execute_hand_discard(s: GameState, p: int, c: CardData, cost: Dictionary, ops: Array) -> Dictionary:
-	if not s.hand[p].has(c) or not _can_pay_cost(s, p, null, c, cost):
+	if not s.has_priority(p) or not s.hand[p].has(c) or not _can_pay_cost(s, p, null, c, cost):
 		return {}
 	_pay_cost(s, p, null, c, cost)
+	s.rule_action_resolved(p)
 	return _apply_ops(s, p, null, c, ops)
 
 # --- Atomic Operation Interpreter ---
@@ -677,8 +718,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 			"DRAW":
 				var amt := int(op.get("amount", 1))
 				if op.get("at_end", false):
-					var k := "pending_end_draw_%d" % p
-					s.used[k] = int(s.used.get(k, 0)) + amt
+					s.schedule_end_draw(p,amt)
 				else:
 					for i in amt:
 						if not s.draw_card(p):
@@ -779,7 +819,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				for side: int in [opp, p]:
 					if b_done: break
 					for slot in 3:
-						var magic: CardData = s.boards[side].magic_slots[slot]
+						var magic: CardData = s.boards[side].magic_effect_target(slot)
 						if magic and not (side != p and magic.is_sanctuary):
 							var rem_m := s.boards[side].remove_magic(slot)
 							if rem_m:
@@ -824,7 +864,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				for side: int in sides:
 					if done: break
 					for slot in 3:
-						var magic: CardData = s.boards[side].magic_slots[slot]
+						var magic: CardData = s.boards[side].magic_effect_target(slot)
 						if magic and not (side != p and magic.is_sanctuary) and (exact_cost < 0 or (not magic.variable_cost and magic.total_cost == exact_cost)):
 							var removed_magic := s.boards[side].remove_magic(slot)
 							if removed_magic:

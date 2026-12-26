@@ -97,7 +97,7 @@ static func _magic_choices(s: GameState, p: int, wolf: bool = false, enemy_only:
 		if (wolf or enemy_only) and side == p: continue
 		var board := s.boards[side]
 		for slot in board.magic_slots.size():
-			var card: CardData = board.magic_slots[slot]
+			var card: CardData = board.magic_effect_target(slot)
 			if not card or card.card_type not in MAGIC or card.magic_resist > 0: continue
 			var title := "%s魔法%d · %s" % ["己方" if side == p else "对方",slot+1,card.card_name]
 			var item := {"side":side,"slot":slot,"generation":board.magic_generation[slot],"card":card,"title":title}

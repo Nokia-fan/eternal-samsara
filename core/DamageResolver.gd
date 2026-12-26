@@ -43,7 +43,7 @@ static func _receiver(s: GameState, original: Variant, consume: bool, spent: Dic
 	return original
 
 static func hit(s: GameState, target: Variant, amount: int, source: UnitInstance = null,
-		combat: bool = false, consume: bool = false, unpreventable: bool = false, spent: Dictionary = {}) -> Hit:
+		combat: bool = false, consume: bool = false, unpreventable: bool = false, spent: Dictionary = {}, allow_transfer: bool = true) -> Hit:
 	var result := Hit.new()
 	result.target = target
 	result.combat = combat
@@ -55,7 +55,7 @@ static func hit(s: GameState, target: Variant, amount: int, source: UnitInstance
 		var innate := source.card_data.damage_unpreventable and (source.card_data.id != "M10-01" or s.mana_zone[source.owner_id].has(Enums.Element.FIRE))
 		unpreventable = unpreventable or source.temporary_unpreventable or innate
 	result.unpreventable = unpreventable
-	result.target = _receiver(s,target,consume,spent)
+	if allow_transfer: result.target = _receiver(s,target,consume,spent)
 	if result.target is int:
 		if unpreventable or not s.prevents_player_damage(result.target):
 			result.amount = Fantasy.player_amount(s,source,amount,consume)

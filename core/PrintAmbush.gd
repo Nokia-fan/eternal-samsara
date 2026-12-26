@@ -35,6 +35,8 @@ static func reveal(s: GameState, u: UnitInstance) -> void:
 	var board := s.boards[u.owner_id]
 	if u not in board.attack_slots + board.defense_slots: return
 	u.face_down = false
+	# 三国演义只看翻开的身份，不依赖自身是否有翻开效果、满足法力或已有目标。
+	PrintDuel.ExtraRules.on_reveal(s,u)
 	if "翻开" in u.card_data.effect_text:
 		s.pending_leave_triggers.append({"kind":"flip","owner_id":u.owner_id,"card":u.card_data,"unit":u})
 
@@ -48,9 +50,11 @@ static func cover(s: GameState, u: UnitInstance) -> void:
 
 static func _reset_and_cover(s: GameState, u: UnitInstance) -> void:
 	var p := u.owner_id
-	var board := s.boards[p]
-	for slot: int in board.shield_targets.keys():
-		if board.shield_targets[slot] == u: s.send_magic_to_grave(p,board.remove_magic(slot))
+	s.clear_attached_enchantments(u)
+	for side in 2:
+		var board := s.boards[side]
+		for slot: int in board.shield_targets.keys():
+			if board.shield_targets[slot] == u: s.send_magic_to_grave(side,board.remove_magic(slot))
 	for arm: Dictionary in u.attached_arms:
 		if arm.get("card"): s.graveyard[p].append(arm.card)
 	u.attached_arms.clear()
@@ -119,6 +123,15 @@ static func flip_options(s: GameState, event: Dictionary) -> Dictionary:
 				for extra: CardData in s.extra_deck[p]:
 					if "机械" in extra.subtypes and extra.primary_element in mana:
 						opts.merge(PrintDuel.placement_options(s,p,extra,s.extra_deck[p]))
+		"P3-S15":
+			for source: Array in [s.hand[p],s.graveyard[p]]:
+				var zone := "手牌" if is_same(source,s.hand[p]) else "墓地"
+				for spell: CardData in source:
+					if spell.card_type not in MAGIC or "结界" not in spell.subtypes: continue
+					for target: UnitInstance in s.boards[1-p].face_up_units():
+						if not _can_enchant_enemy(s,p,c,spell,target): continue
+						var label := "%s %s · 结界于对方%s · 抽二张牌" % [zone,spell.card_name,_unit_label(target)]
+						opts[label] = _enchant_enemy.bind(s,p,c,source,spell,target)
 		"P3-X06","P3-X07":
 			if mana.count(Enums.Element.WATER) >= 2:
 				var other := "P3-X07" if c.id == "P3-X06" else "P3-X06"
@@ -138,7 +151,7 @@ static func flip_options(s: GameState, event: Dictionary) -> Dictionary:
 					if side != p and target.immune_to_opponent_battle_spirit_effects(): continue
 					opts["破坏%s%s" % [who,_unit_label(target)]] = s.leave_field.bind(target,s.graveyard[side],null,false,true)
 				for slot in b.magic_slots.size():
-					var spell: CardData = b.magic_slots[slot]
+					var spell: CardData = b.magic_effect_target(slot)
 					if spell: opts["破坏%s魔法%d · %s" % [who,slot+1,spell.card_name]] = _destroy_magic.bind(s,side,slot,spell)
 		"M14-45":
 			if earth >= 2:
@@ -159,6 +172,38 @@ static func _pass() -> void:
 static func _unit_label(u: UnitInstance) -> String:
 	return "%s%d · %s" % ["攻" if u.current_zone == ATK else "防",u.slot_index+1,u.card_data.card_name]
 
+## 802.8 庞统直接结界，不是从手牌施放魔法。仍须满足基础卡种类、特征与保护。
+static func _can_enchant_enemy(s: GameState, p: int, c: CardData, spell: CardData, target: UnitInstance) -> bool:
+	var enemy := s.boards[1-p]
+	if target not in enemy.face_up_units() or target.card_data.card_type != SPIRIT: return false
+	if target.immune_to_opponent_battle_spirit_effects() or not target.allows_effect(p,c): return false
+	if not target.allows_enchant(p,spell) or enemy.immune_to_opponent_magic_effects(target,spell): return false
+	if spell.is_unique_on_field:
+		if s.boards[p].has_magic_named(spell.card_name): return false
+		for host: UnitInstance in enemy.face_up_units():
+			for entry: Dictionary in host.attached_enchantments:
+				if entry.owner_id == p and entry.card.card_name == spell.card_name: return false
+	for line: String in spell.effect_text.split("\n"):
+		if "结界于" not in line: continue
+		var clause := line.get_slice("结界于",1).get_slice("。",0)
+		if "我方" in clause or "战魂" not in clause: return false
+		var traits := CardEffectRuntime._parse_enchant_traits("结界于"+clause)
+		return traits.is_empty() or traits.any(func(tag: String) -> bool: return tag in target.card_data.subtypes)
+	return false
+
+static func _enchant_enemy(s: GameState, p: int, c: CardData, source: Array, spell: CardData, target: UnitInstance) -> void:
+	if spell not in source or not _can_enchant_enemy(s,p,c,spell,target): return
+	source.erase(spell)
+	target.attached_enchantments.append({"owner_id":p,"card":spell})
+	if target.can_receive_stat_modifiers():
+		var bonus := CardEffectRuntime._enchant_stat_bonus(spell)
+		target.current_ap += bonus.x
+		target.current_dp += bonus.y
+		target.max_dp += bonus.y
+	if target.is_destroyed(): s.leave_field(target,s.graveyard[1-p],null,false,true)
+	for i in 2:
+		if not s.draw_card(p): break
+
 static func _burn_draw(s: GameState, p: int) -> void:
 	s.apply_damage_to_player(1-p,3)
 	s.draw_card(p)
@@ -173,7 +218,7 @@ static func _banish_draw(s: GameState, p: int, side: int, c: CardData) -> void:
 	if s.move_card_to_removed(side,c,"graveyard"): s.draw_card(p)
 
 static func _destroy_magic(s: GameState, side: int, slot: int, c: CardData) -> void:
-	if s.boards[side].magic_slots[slot] == c:
+	if s.boards[side].magic_effect_target(slot) == c:
 		s.send_magic_to_grave(side,s.boards[side].remove_magic(slot))
 
 static func _reveal_again(s: GameState, target: UnitInstance) -> void:
@@ -206,7 +251,7 @@ static func _remove_magic_options(s: GameState, p: int, left: int) -> Dictionary
 	for side: int in [1-p,p]:
 		var who := "己方" if side == p else "对方"
 		for slot in 3:
-			var magic: CardData = s.boards[side].magic_slots[slot]
+			var magic: CardData = s.boards[side].magic_effect_target(slot)
 			if magic and magic.card_type in MAGIC:
 				opts["移出%s魔法%d · %s" % [who,slot+1,magic.card_name]] = _remove_magic.bind(s,p,side,slot,magic,left)
 		for spell: CardData in s.graveyard[side]:
@@ -219,7 +264,7 @@ static func _remove_magic(s: GameState, p: int, side: int, slot: int, c: CardDat
 	if slot < 0:
 		if not s.move_card_to_removed(side,c,"graveyard"): return {}
 	else:
-		if s.boards[side].magic_slots[slot] != c: return {}
+		if s.boards[side].magic_effect_target(slot) != c: return {}
 		s.removed[side].append(s.boards[side].remove_magic(slot))
 		s.queue_banish_trigger(side,c,"field")
 	s.draw_card(p)
@@ -272,7 +317,7 @@ static func _reinforcements(s: GameState, p: int, source: CardData, left: int) -
 static func _banish_opposing_cards(s: GameState, side: int) -> void:
 	var b := s.boards[side]
 	for slot in b.magic_slots.size():
-		var spell: CardData = b.magic_slots[slot]
+		var spell: CardData = b.magic_effect_target(slot)
 		if spell and spell.card_type in MAGIC:
 			s.removed[side].append(b.remove_magic(slot))
 			s.queue_banish_trigger(side,spell,"field")
@@ -347,7 +392,7 @@ static func _discard_matching(s: GameState, p: int, source: CardData) -> Diction
 		out["破坏 · "+_unit_label(u)] = s.leave_field.bind(u,s.graveyard[side],null,false,true)
 	if lost.card_type in MAGIC:
 		for i in b.magic_slots.size():
-			var spell: CardData = b.magic_slots[i]
+			var spell: CardData = b.magic_effect_target(i)
 			if spell and spell.card_type in MAGIC and not spell.is_sanctuary:
 				out["破坏对方魔法%d · %s" % [i+1,spell.card_name]] = _destroy_magic.bind(s,side,i,spell)
 	elif b.formation_slot and b.formation_slot.card_type == lost.card_type:

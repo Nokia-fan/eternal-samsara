@@ -126,7 +126,23 @@ docs/cards/lookup/ 与 tools/build_card_lookup.py 生成独立静态查卡页，
 
 ## Godot 实卡练习局
 
+发牌后，`GameState.deal_opening_hands` 进入 `OPENING` 阶段。`opening_player_id` 记录待确认玩家，`choose_opening_hand` 校验顺序并执行整手洗回和等量抽牌。回合与响应优先权在双方确认前保持关闭。`scenes/OpeningHand.gd` 负责预览、选择和同设备交接，`DuelArena` 将决定传给规则引擎。人机对战中，`BattleAI.wants_opening_redraw` 只读取自己的起手牌，在缺少三费以内可部署的战魂或载具时重抽。回归命令为 `godot --headless -s tests/test_opening_hand.gd`。
+
+双方确认和每次换回合都进入 `GameState.start_turn()`。`TURN_START` 是抽牌阶段内的自由时机。`TurnStartEffects` 仅在开始时收集一次待选效果，最后一个选择完成后才向回合玩家开放优先权。`PrintResponse` 对双方按来源区域、门槛、次数和时机生成候选。规则动作直接处理并清除连续让过记录。连锁结算后只重开窗口，不再重置回合。空连锁上两次有效让过才进入 `DRAW`，检查首回合豁免与抽空判负后转入 `ACTION`。
+
+`GameState.next_turn()` 从行动阶段进入 `END`。人机和手动交接都经 `DuelArena._play_end_phase()`。两处自由时机共用 [PriorityPanel](../../scenes/PriorityPanel.gd)，候选来自实际持权方。选择卡牌后进入原有效果选择器，取消不让过。只有 `pass_response_priority()` 在空连锁上收到双方连续让过时才启动对应的抽牌或结束处理。每次连锁结算重新开放原时机。
+
+`_finish_turn_end()` 按持有者处理回合结束抽牌、场上对象及灵石。若在此时触发离场效果，停在 `END_EFFECTS` 等待选择。`complete_end_effects()` 再清除临时状态。超过上限时进入 `HAND_ADJUST`，由 `adjust_hand()` 移动指定牌。之后 `_advance_turn()` 移交回合。响应循环在阶段切换时退出，下一回合的优先权由新窗口处理。用 `godot --headless -s tests/test_turn_end.gd` 验证。
+
+`DuelArena._show_turn_start` 在 AI 行动前也等待玩家响应。剧情固定演示自动让过，测试用 `TurnSteps` 模拟确认和让过。运行 `godot --headless -s tests/test_turn_start.gd` 检查双方时序、触发和鼠标操作。
+
 从根目录执行 `python tools/import_prints.py`，逐条对照两套 HTML 和 JSON，保留 assets/prints 下旧 JPEG 作回退，并用 `tools/pdf_card_art.py` 从 V4 PDF 提取透明圆角 WebP。M8 数值表与 S·E·R·S 限定维护在导入脚本。CardDatabase 对有 PDF WebP 的卡优先选 WebP，其余回退到 JPG。重建后用 Godot 重新导入资源；Web 导出把 WebP 降至 600 像素、质量 0.58，并在构建副本中排除对应重复 JPG。当前 Godot 4.7 Web 冷载为 27.84 MB，低于 30 MB 首次下载目标。CardDatabase 按系列编号注册 CardData，保留旧 EL-G1。DeckManager 负责预设、同名计数及存档。GameState.print_mode 区分实卡练习局，stones 保存法力石身份，mana_zone 供旧门槛校验使用。PrintDuel 为 DuelArena 与 BattleAI 提供部署、起动、目标选项与施法，选项绑定 Callable；EffectChain 由 GameState 保存优先权、待结算项和当前效果控制者。双方连续让过后按 LIFO 结算，在效果结算期间禁止插入新连锁项。BoardSlot 和 CardView 读取同一 art_path。运行 `tests/test_print_duel.gd`、`tests/test_effect_chain.gd` 检查基础对战和连锁状态。详见[实卡操作](../cards/print_play.md)。
+
+### P3 魔法的宣告和结算
+
+[PrintP3](../../core/PrintP3.gd) 供手牌菜单、优先权面板和 AI 共用。两张牌优先使用专用逻辑，即使没有合法选项也不回退到编译指令或通用文本解析。手牌入链时移出一个副本，结算使用 `has_spell_source` 和 `consume_play_source`，失效时由 `complete_chain_card` 单次送墓。
+
+卡表只将独立、无条件的「此卡免疫对方卡牌效果」自动效果解析为常驻免疫。借刀杀人按对方的身份检查效果许可。大闹天宫用 `DamageResolver.hit` 禁止转移和防止，保留受伤触发，批量计算后再处理破坏离场。
 
 ### M1 目标选择与区域移动
 
@@ -160,7 +176,7 @@ tools/import_pdf_archive.py 用 PyMuPDF 从指定 V4 目录生成 JPEG 中间预
 
 ### 响应与替换
 
-GameState.effect_chain 记录连锁项、优先权和当前结算者；`response_player` 反映当前持有优先权的玩家。PrintResponse 列出瞬间牌和当前优先权方可起动的场上效果。部署、施法和已接入的起动效果进入同一 LIFO 栈；两次连续让过触发结算，结算时目标菜单由原效果控制者完成，AI 控制的目标选择自动处理。DuelArena 在普通动作后、AI 攻击前和结束阶段窗口提供响应入口；规则式变幻继续走独立即时流程。未接入的自由时机仍不会自动弹出窗口。攻击目标在响应结束后重新检查，CombatResolver 在预估阶段计算溢出，结算复用预估值。
+GameState.effect_chain 记录连锁项、优先权和当前结算者；`response_player` 反映当前持有优先权的玩家。PrintResponse 列出瞬间牌和当前优先权方可起动的场上效果。部署、施法和已接入的起动效果进入同一 LIFO 栈；两次连续让过触发结算，结算时目标菜单由原效果控制者完成，AI 控制的目标选择自动处理。DuelArena 在抽牌前、普通动作后、AI 攻击前和结束阶段窗口提供响应入口；规则式变幻继续走独立即时流程。未接入的自由时机仍不会自动弹出窗口。攻击目标在响应结束后重新检查，CombatResolver 在预估阶段计算溢出，结算复用预估值。
 
 ### 2026-12-22 取景和印刷文本
 
@@ -177,13 +193,14 @@ S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、
 
 ### 2026-12-26 实卡练习局的开局与区域事件
 
-- **初始手牌**　`GameSettings.opening_hand_preference()` 取 0、5 或 7。0 表示跟随法力模式。`PrintDuel.start()` 填好牌库后调用 `GameState.deal_opening_hands()`。每人保留一份初始手牌快照，`can_mulligan()` 检查顺序、时点及手牌是否仍为原样。`keep_opening_hand()` 或 `mulligan()` 清掉对应快照，开始行动也关闭调度。修改设置不会改变已发出的牌。
+- **初始手牌**　`GameSettings.opening_hand_preference()` 取 0、5 或 7。0 表示跟随法力模式。`PrintDuel.start()` 填好牌库后调用 `GameState.deal_opening_hands()`。`can_mulligan()` 检查阶段与玩家顺序。`keep_opening_hand()` 和 `mulligan()` 共用 `choose_opening_hand()`，完成确认或整手等量重抽。修改设置不会改变已发出的牌。
 - **法力区**　`GameState.stones[p]` 和 `mana_zone[p]` 的前一段一一对应，自由属性追加在尾部。增删实卡统一用 `add_stone()` 和 `take_stone()`。每次进入分配新编号，`stone_id()` 和 `stone_index()` 负责映射。索引变化、同名副本、离场再回场都不能让旧回调命中新牌。通常置石由 `mana_placement()` 返回命令，玩家的手牌或额外置石在连锁结算时移牌。自由属性直接增加。AI 主行动仍沿用同步充能路径。
 - **起动**　`PrintDuel.stone_options()` 委托 [PrintStones](../../core/PrintStones.gd) 检查法力、优先权、次数和可选目标。[StoneAction](../../core/StoneAction.gd) 绑定进区编号、使用者、回合和效果。`EffectChain.queue()` 在入链时调用 `declare()` 计次，双方让过后逆序执行。取消目标选择不占次数。响应面板的 `mana` 项和玩家点选法力区共用此入口。[StoneAttachments](../../core/StoneAttachments.gd) 处理灵石与结界、武装的关联。
 - **旧版起动**　[LegacyStoneActions](../../core/LegacyStoneActions.gd) 按编号处理旧版法力石条件。战斗限定效果在攻守对象确定后通过 `begin_battle()` 记录战斗对象，有合法选项才打开响应。结束后 `end_battle()` 复核双方是否还在场。临时改色跟随进区编号，伤害转移由 `DamageResolver` 结算。
 - **法力区规则式效果**　[StoneRules](../../core/StoneRules.gd) 的 `Command` 单独封装立即结算操作。`EffectChain.additional_choices()` 允许先收齐不同的目标，取消时不移动牌。`is_immediate_rule()` 区分立即命令，连锁拒绝将其入栈。施诗、丝丝美和河图的检索沿用已有优先权。AI 响应暂跳过此类命令。
 - **触发**　沿用 `pending_leave_triggers` 事件队列，增加 `stone_enter`、`unit_enter`、`flip` 和 `stone_hit`。[PrintStoneEntry](../../core/PrintStoneEntry.gd) 区分普通进场与使用进场。场内换区通过 `from_field` 排除进场触发。当前效果的目标和后续选择全部完成后，`_resolve_leave_trigger_window()` 处理队首事件。玩家和 AI 通过 `PrintDuel.leave_trigger_options()` 共享选项，消费时比对事件实例，防止旧回调重复结算。多次检视只从首次截取的候选集合移除已选牌。
 - **埋伏**　状态存在 `UnitInstance` 的 `face_down`、`entered_turn`、`last_flip_turn` 和 `last_cover_turn`。部署与瞬间响应均调用 `ActionValidator.can_play_card(..., face_down)`。战斗用完整战位，普通效果遍历 `BoardState.face_up_units()`。[PrintAmbush](../../core/PrintAmbush.gd) 负责翻开、重盖和翻开触发。`CombatResolver` 的预览隐藏盖牌，实际计算战斗伤害前才翻开最终受击者。`BoardSlot` 取消旧异步绘图，连锁摘要与战报用 `EffectChain.public_name()`、`public_label()` 过滤非公开信息。
+- **额外卡组**　[PrintExtraRules](../../core/PrintExtraRules.gd) 在公开身份后登记可选规则事件，先于战魂的翻开事件。共用事件队列按实例消费，抽牌完成后才生成战魂的选项。攻击宣言只登记一次魔法区的潜穴吞食。卡牌效果通过 `BoardState.magic_effect_target` 排除免疫魔法。庞统的跨玩家结界在基础卡上记录原持有者，离场或重盖时清理。
 
 规则依据、卡号及验证入口见[埋伏与灵石核对表](../rules/ambush_and_stones.md)。
 
@@ -206,3 +223,5 @@ S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、
 ### 幻典战灵与指定连锁项
 
 [幻典战灵核对表](../rules/fantasy.md)索引专用规则与测试。PrintDuel 汇集区域和战位动作，EffectChain 保存当前结算卡及控制者，反制操作按连锁项身份检查对象。FantasyEvents 收集跨区、离场和结束事件。FantasyDamage 与 DamageResolver 共用预估和实伤路径，战位只读取计算后的数值。专用效果由编译器跳过通用匹配，避免同一张牌执行两次。
+
+2026-12-26　接入 [P3 魔法结算](../../core/PrintP3.gd)，修正无效选项回退和范围伤害的处理，增加 [实卡回归](../../tests/test_p3_spells.gd)。

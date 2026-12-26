@@ -11,7 +11,7 @@ func _step(p: int, cid: String, label: String) -> void:
 	var panel: Control = arena.get_node("InstantResponse")
 	assert(panel and arena.game_state.response_player == p)
 	for b: Button in panel.find_children("*","Button",true,false):
-		if b.tooltip_text == card(cid).card_name:
+		if b.text.begins_with(card(cid).card_name+"\n"):
 			await press(b)
 			await press(button(arena.get_node("EffectPicker"),label))
 			print("Added ",cid," ",arena._effect_chain_summary())
@@ -26,6 +26,7 @@ func run() -> void:
 	root.add_child(arena)
 	await frame()
 	await press(button(arena.get_node("OpeningHand"),"保留手牌"))
+	TurnSteps.pass_start_ui(arena)
 	for cid: String in ["M8-19","M8-22","M13-37"]:
 		var st := set_state()
 		st.current_turn = 7

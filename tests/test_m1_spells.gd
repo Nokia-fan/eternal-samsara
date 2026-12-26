@@ -52,6 +52,7 @@ func run() -> void:
 	CardDatabase.initialize()
 	arena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)
+	TurnSteps.keep_opening(arena)
 	arena.ai_opponent_toggle.button_pressed = false
 	arena.game_state = s
 	s.current_turn = 11
@@ -74,11 +75,12 @@ func run() -> void:
 	await process_frame
 	select_spell(132)
 	choose("萨卡")
-	assert(s.stones[0].size() == 5 and s.hand[0].has(card(132)))
+	assert(s.stones[0].size() == 5 and card(132) not in s.hand[0] and s.effect_chain.has_pending(card(132)))
 	await pass_chain()
 	assert(s.stones[0].size()==4 and s.hand[0].has(card(149)) and s.deck[0].size()==1)
 	await capture("M1-recover")
 	choose("乌玛")
+	await process_frame
 	assert(s.stones[0].size()==5 and s.stones[0].back()==card(80) and s.has_placed_mana_this_turn)
 	await process_frame
 	select_spell(133)
@@ -139,7 +141,8 @@ func run() -> void:
 	assert(ally.strikes_first() and PrintDuel.activation_options(s,thunder).is_empty())
 	var combat := CombatResolver.resolve_combat(s,ally,Enums.TargetType.DEFENSE_ZONE,1)
 	assert(combat.success and combat.defender_destroyed and not combat.attacker_destroyed)
-	s.next_turn()
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
 	assert(not ally.strikes_first() and thunder.strikes_first())
 	s = GameState.new()
 	s.print_mode = true

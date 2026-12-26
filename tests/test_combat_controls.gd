@@ -14,7 +14,7 @@ func resolve_action(arena: DuelArena) -> void:
 		await process_frame
 		var panel := arena.get_node("InstantResponse")
 		assert(arena.game_state.response_player == player)
-		(panel.get_child(0).get_child(0).get_child(1) as Button).pressed.emit()
+		(panel.find_child("PassPriority",true,false) as Button).pressed.emit()
 	await process_frame
 	assert(not arena.response_window_running and not arena.game_state.effect_chain.is_open)
 
@@ -22,6 +22,7 @@ func run() -> void:
 	CardDatabase.initialize()
 	var arena: DuelArena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)
+	TurnSteps.keep_opening(arena)
 	arena.ai_opponent_toggle.button_pressed = false
 	await process_frame
 	var s := arena.game_state
@@ -88,18 +89,18 @@ func run() -> void:
 	down.button_index = MOUSE_BUTTON_LEFT
 	down.pressed = true
 	down.position = from
-	arena._input(down)
+	root.push_input(down,true)
 	var move := InputEventMouseMotion.new()
 	move.position = to
 	move.button_mask = MOUSE_BUTTON_MASK_LEFT
-	arena._input(move)
+	root.push_input(move,true)
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("/tmp/ew-attack-drag.png")
 	var up := InputEventMouseButton.new()
 	up.button_index = MOUSE_BUTTON_LEFT
 	up.position = to
-	arena._input(up)
+	root.push_input(up,true)
 	assert(s.player_hp[1] == 25)
 	attacker.reset_turn_flags()
 	arena.selected_attacker_slot = arena.p0_atk_slots[0]
@@ -130,11 +131,11 @@ func run() -> void:
 	var popup := arena.get_child(-1)
 	var choices := popup.find_children("*","Button",true,false)
 	choices[0].pressed.emit()
+	assert(skill_state.hand[0].is_empty())
+	await resolve_action(arena)
 	assert(arena.selected_attacker_slot == null, "resolving an activated effect must leave attack mode")
 	assert(not arena.btn_direct_attack.visible, "activation must not show the direct attack button")
 	assert(arena.inspected_card == flagship and arena.preview.visible, "keep the activated card details open")
-	assert(skill_state.hand[0].is_empty())
-	await resolve_action(arena)
 	assert(skill_state.hand[0].has(vehicle))
 	arena._on_slot_clicked(arena.p1_atk_slots[0])
 	assert(not skill_unit.has_attacked_this_turn, "choosing an effect target must not start combat")
@@ -262,7 +263,8 @@ func run() -> void:
 	hidden_guard.has_stealth = true
 	protect_state.boards[0].place_unit(hidden_guard,Enums.ZoneType.DEFENSE_ZONE,1)
 	assert(CombatResolver.defense_candidates(protect_state,hidden_attack,Enums.TargetType.PLAYER,0).is_empty())
-	protect_state.next_turn()
+	TurnSteps.end_turn(protect_state)
+	TurnSteps.pass_start(protect_state)
 	assert(not protected_unit.has_stealth and not hidden_guard.has_stealth)
 	print("PASS defense keyword, life target drag, skill selection")
 	quit()

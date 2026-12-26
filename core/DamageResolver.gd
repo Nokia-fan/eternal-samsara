@@ -5,12 +5,20 @@ const GameState = preload("res://core/GameState.gd")
 const UnitInstance = preload("res://core/UnitInstance.gd")
 const Enums = preload("res://core/Enums.gd")
 
+## 精灵树只转移下一次伤害。预览不消耗，替代承受者先离场时照常伤害原对象。
+static func _receiver(s: GameState, u: UnitInstance) -> UnitInstance:
+	var other: UnitInstance = s.damage_transfers.get(u)
+	if other and other in s.boards[u.owner_id].face_up_units() and not other.is_destroyed(): return other
+	return null
+
 ## Damage after active 【护盾 X】 keywords. M1-71 makes damage from this unit unpreventable.
 static func adjusted_amount(s: GameState,u: UnitInstance,amount: int,source: UnitInstance = null) -> int:
+	if u and u.face_down: return 0
 	if amount <= 0 or u == null or u.card_data == null: return maxi(0,amount)
+	if _receiver(s,u): return 0
 	var final_amount := amount
 	var opp_board := s.boards[1 - u.owner_id]
-	for enemy: UnitInstance in opp_board.get_attack_units() + opp_board.get_guard_units():
+	for enemy: UnitInstance in opp_board.face_up_units(true):
 		if not enemy.effects_suppressed_this_turn and enemy.card_data and enemy.card_data.id == "G1-05":
 			final_amount += 2
 	if source and source.card_data and source.card_data.damage_unpreventable and not source.effects_suppressed_this_turn:
@@ -19,14 +27,20 @@ static func adjusted_amount(s: GameState,u: UnitInstance,amount: int,source: Uni
 
 ## Applies one damage packet and records effects triggered by damage or its prevention.
 static func deal(s: GameState,u: UnitInstance,amount: int,source: UnitInstance = null) -> bool:
-	if s.is_game_over or not u: return false
+	if s.is_game_over or not u or u.face_down: return false
 	if amount <= 0 or u.is_destroyed(): return u.is_destroyed()
+	var other := _receiver(s,u)
+	if other:
+		s.damage_transfers.erase(u)
+		if deal(s,other,amount,source):
+			s.leave_field(other,s.graveyard[other.owner_id],source,false,source == null)
+		return false
 	var applied := adjusted_amount(s,u,amount,source)
 	var prevented := amount-applied
 	if s.print_mode and prevented > 0:
 		if u.card_data and u.card_data.id in ["M1-67","M1-68","M1-69"] and not u.effects_suppressed_this_turn:
 			s.pending_damage_prevention_triggers.append({"owner_id":u.owner_id,"card_id":u.card_data.id,"source":u,"shield":s.boards[u.owner_id].shield_value_for(u)})
-		for ally: UnitInstance in s.boards[u.owner_id].get_guard_units()+s.boards[u.owner_id].get_attack_units():
+		for ally: UnitInstance in s.boards[u.owner_id].face_up_units():
 			if ally.card_data.id == "M1-74" and not ally.effects_suppressed_this_turn:
 				s.pending_damage_prevention_triggers.append({"owner_id":u.owner_id,"card_id":"M1-74","source":ally,"prevented_unit":u})
 	if applied <= 0: return false
@@ -85,7 +99,7 @@ static func _prevention_options(s: GameState,trigger: Dictionary) -> Dictionary:
 			options["神圣伤害 %d · 对方玩家" % amount] = _m1_67_damage_player.bind(s,trigger,1-owner,amount)
 			options["神圣伤害 %d · 己方玩家" % amount] = _m1_67_damage_player.bind(s,trigger,owner,amount)
 			for target_owner: int in [1-owner,owner]:
-				for target: UnitInstance in s.boards[target_owner].get_guard_units()+s.boards[target_owner].get_attack_units():
+				for target: UnitInstance in s.boards[target_owner].face_up_units():
 					if target.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: continue
 					if target_owner != owner and target.immune_to_opponent_battle_spirit_effects(): continue
 					if s.boards[target_owner].prevents_special_damage(target): continue

@@ -57,8 +57,11 @@ func _init() -> void:
 	assert(host.current_ap==3 and host.current_dp==5)
 	var enemy := add(s,1,"M1-01",ATK,0)
 	enemy.current_dp=1
+	# 503.4.c 我方防区有单位而对方防区为空，不能选对方攻击区。
+	assert(ActionValidator.can_declare_attack(s,host,Enums.TargetType.ATTACK_ZONE,0) == Enums.ActionResult.FAIL_GUARD_BLOCKED)
+	assert(s.move_unit(heal,ATK,1))
 	var report := CombatResolver.resolve_combat(s,host,Enums.TargetType.ATTACK_ZONE,0)
-	assert(report.piercing_damage_dealt==2 and s.player_hp[1]==28)
+	assert(report.success and report.piercing_damage_dealt==2 and s.player_hp[1]==28)
 	s.deck[0]=[next]
 	s.leave_field(host,s.graveyard[0])
 	assert(s.hand[0].has(next) and s.graveyard[0].has(spear) and s.player_hp[0]==29)

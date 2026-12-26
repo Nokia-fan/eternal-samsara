@@ -8,6 +8,11 @@ const GameState = preload("res://core/GameState.gd")
 const BoardState = preload("res://core/BoardState.gd")
 const ActionValidator = preload("res://core/ActionValidator.gd")
 
+## 206.3.g 空载时，攻击和反击都不能造成战斗伤害。
+static func _combat_power(unit: UnitInstance) -> int:
+	if unit.card_data.card_type == Enums.CardType.VEHICLE and unit.mounted_spirits.is_empty(): return 0
+	return maxi(0,unit.current_ap)
+
 ## 只读战斗预估。宣言时重新计算，避免沿用过期目标。
 static func preview_attack(
 	game_state: GameState,
@@ -28,11 +33,8 @@ static func preview_attack(
 	
 	# 1. 直接攻击玩家本体
 	if target_type == Enums.TargetType.PLAYER:
-		var damage: int = attacker.current_ap
+		var damage := _combat_power(attacker)
 		if attacker.card_data.id == "M8-40": damage = 0
-		# 白皮书 206.3.g：载具没有被战魂结界（搭载）时，不能造成战斗伤害
-		if attacker.card_data.card_type == Enums.CardType.VEHICLE and attacker.mounted_spirits.is_empty():
-			damage = 0
 
 		return {
 			"success": true,
@@ -50,8 +52,11 @@ static func preview_attack(
 	else:
 		defender = opponent_board.attack_slots[target_slot]
 	
-	var atk_raw := 0 if (attacker.card_data.card_type == Enums.CardType.VEHICLE and attacker.mounted_spirits.is_empty()) else attacker.current_ap
-	var def_raw := 0 if (defender.card_data.card_type == Enums.CardType.VEHICLE and defender.mounted_spirits.is_empty()) else defender.current_ap
+	if defender.face_down:
+		return {"success":true,"target_type":"UNIT","defender_hidden":true}
+
+	var atk_raw := _combat_power(attacker)
+	var def_raw := _combat_power(defender)
 	var damage_to_defender: int = Damage.adjusted_amount(game_state,defender,atk_raw,attacker)
 	var counter_damage_to_attacker: int = Damage.adjusted_amount(game_state,attacker,def_raw,defender)
 	
@@ -131,16 +136,16 @@ static func resolve_combat(
 	if game_state.print_mode and target_type != Enums.TargetType.PLAYER:
 		var combat_board: BoardState = game_state.boards[opponent_id]
 		var combat_defender: UnitInstance = combat_board.defense_slots[target_slot] if target_type == Enums.TargetType.DEFENSE_ZONE else combat_board.attack_slots[target_slot]
-		var m1_20_can_suppress_defender := combat_defender.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not combat_defender.immune_to_opponent_battle_spirit_effects()
+		var m1_20_can_suppress_defender := not combat_defender.face_down and combat_defender.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not combat_defender.immune_to_opponent_battle_spirit_effects()
 		var m1_20_can_suppress_attacker := attacker.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not attacker.immune_to_opponent_battle_spirit_effects()
 		var suppress_defender := not attacker.effects_suppressed_this_turn and m1_20_can_suppress_defender and attacker.card_data.id in ["M1-20", "M1-29", "SA-03"]
-		var suppress_attacker := not combat_defender.effects_suppressed_this_turn and m1_20_can_suppress_attacker and combat_defender.card_data.id in ["M1-20", "M1-29", "SA-03"]
+		var suppress_attacker := not combat_defender.face_down and not combat_defender.effects_suppressed_this_turn and m1_20_can_suppress_attacker and combat_defender.card_data.id in ["M1-20", "M1-29", "SA-03"]
 		if suppress_defender: combat_defender.suppress_effects_this_turn()
 		if suppress_attacker: attacker.suppress_effects_this_turn()
 		if not attacker.effects_suppressed_this_turn and attacker.card_data.id == "SA-25" and combat_defender.can_receive_stat_modifiers():
 			combat_defender.current_ap -= 1
 			combat_defender.temporary_ap_bonus -= 1
-		if not combat_defender.effects_suppressed_this_turn and combat_defender.card_data.id == "SA-25" and attacker.can_receive_stat_modifiers():
+		if not combat_defender.face_down and not combat_defender.effects_suppressed_this_turn and combat_defender.card_data.id == "SA-25" and attacker.can_receive_stat_modifiers():
 			attacker.current_ap -= 1
 			attacker.temporary_ap_bonus -= 1
 		if attacker.is_destroyed() or combat_defender.is_destroyed():
@@ -157,6 +162,9 @@ static func resolve_combat(
 				"defender_destroyed":defender_destroyed_by_suppression,
 				"target_unit":redirect if redirect else combat_defender
 			}
+		# 925.7 拦截和战斗前效果完成后才翻开实际受击者。
+		if combat_defender.face_down:
+			preload("res://core/PrintAmbush.gd").reveal(game_state,combat_defender)
 		forecast = preview_attack(game_state, attacker, target_type, target_slot)
 	if not forecast.success:
 		return forecast
@@ -167,22 +175,25 @@ static func resolve_combat(
 		forecast["redirected_slot"] = original_slot
 	attacker.record_attack()
 	if target_type == Enums.TargetType.PLAYER:
-		game_state.apply_damage_to_player(opponent_id, forecast.damage_dealt)
+		game_state.apply_damage_to_player(opponent_id, forecast.damage_dealt, attacker.temporary_unpreventable)
 		forecast.opponent_remaining_hp = game_state.player_hp[opponent_id]
 		return forecast
 	var board: BoardState = game_state.boards[opponent_id]
 	var defender: UnitInstance = board.defense_slots[target_slot] if target_type == Enums.TargetType.DEFENSE_ZONE else board.attack_slots[target_slot]
-	var raw_damage_to_defender := attacker.current_ap
-	var raw_counter_damage := defender.current_ap
+	var raw_damage_to_defender := _combat_power(attacker)
+	var raw_counter_damage := _combat_power(defender)
 	if attacker.strikes_first() and not defender.strikes_first() and forecast.damage_to_defender >= defender.current_dp:
 		raw_counter_damage = 0
 	var damage_to_defender: int = forecast.damage_to_defender
 	var counter_damage_to_attacker: int = forecast.counter_damage_to_attacker
 	var defender_destroyed: bool = Damage.deal(game_state,defender,raw_damage_to_defender,attacker)
 	var attacker_destroyed: bool = Damage.deal(game_state,attacker,raw_counter_damage,defender)
+	if game_state.print_mode:
+		PrintDuel.Stones.record_hit(game_state,attacker,defender,damage_to_defender)
+		PrintDuel.Stones.record_hit(game_state,defender,attacker,counter_damage_to_attacker)
 	var piercing_damage_dealt: int = forecast.piercing_damage_dealt
 	if piercing_damage_dealt > 0:
-		game_state.apply_damage_to_player(opponent_id,piercing_damage_dealt)
+		game_state.apply_damage_to_player(opponent_id,piercing_damage_dealt,attacker.temporary_unpreventable)
 
 	# 击破送墓地处理 (再生 X 已统一移至 DamageResolver.deal，覆盖战斗与效果伤害)
 	if defender_destroyed:

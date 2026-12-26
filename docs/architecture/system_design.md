@@ -174,3 +174,19 @@ BoardSlot 负责选中，DuelArena 在根视图读取拖拽起点与落点，支
 ### 2026-12-22 S12 起动与规则书 1.22
 
 S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、全局移出触发和 C09 三目标预选接入；响应面板改为列出所有当前合法的场上起动效果。EffectChain 将普通动作和合法响应送入 LIFO 栈，AI 可使用 C04 响应并自动通过后续空窗口。真实鼠标流程覆盖 C01 手/墓地操作、C04 响应以及 C02 的挂起、双方让过和目标选择。回归：`tests/test_effect_chain.gd`、`tests/test_response.gd`、`tests/test_s12_manual_ui.gd`。规则核对记录见 `docs/rules/whitepaper_1.22_audit.md`。
+
+### 2026-12-26 实卡练习局的开局与区域事件
+
+- **初始手牌**　`GameSettings.opening_hand_preference()` 取 0、5 或 7。0 表示跟随法力模式。`PrintDuel.start()` 填好牌库后调用 `GameState.deal_opening_hands()`。每人保留一份初始手牌快照，`can_mulligan()` 检查顺序、时点及手牌是否仍为原样。`keep_opening_hand()` 或 `mulligan()` 清掉对应快照，开始行动也关闭调度。修改设置不会改变已发出的牌。
+- **法力区**　`GameState.stones[p]` 和 `mana_zone[p]` 的前一段一一对应，自由属性追加在尾部。增删实卡统一用 `add_stone()` 和 `take_stone()`。每次进入分配新编号，`stone_id()` 和 `stone_index()` 负责映射。索引变化、同名副本、离场再回场都不能让旧回调命中新牌。通常置石由 `mana_placement()` 返回命令，玩家的手牌或额外置石在连锁结算时移牌。自由属性直接增加。AI 主行动仍沿用同步充能路径。
+- **起动**　`PrintDuel.stone_options()` 委托 [PrintStones](../../core/PrintStones.gd) 检查法力、优先权、次数和可选目标。[StoneAction](../../core/StoneAction.gd) 绑定进区编号、使用者、回合和效果。`EffectChain.queue()` 在入链时调用 `declare()` 计次，双方让过后逆序执行。取消目标选择不占次数。响应面板的 `mana` 项和玩家点选法力区共用此入口。[StoneAttachments](../../core/StoneAttachments.gd) 处理灵石与结界、武装的关联。
+- **旧版起动**　[LegacyStoneActions](../../core/LegacyStoneActions.gd) 按编号处理旧版法力石条件。战斗限定效果在攻守对象确定后通过 `begin_battle()` 记录战斗对象，有合法选项才打开响应。结束后 `end_battle()` 复核双方是否还在场。临时改色跟随进区编号，伤害转移由 `DamageResolver` 结算。
+- **法力区规则式效果**　[StoneRules](../../core/StoneRules.gd) 的 `Command` 单独封装立即结算操作。`EffectChain.additional_choices()` 允许先收齐不同的目标，取消时不移动牌。`is_immediate_rule()` 区分立即命令，连锁拒绝将其入栈。施诗、丝丝美和河图的检索沿用已有优先权。AI 响应暂跳过此类命令。
+- **触发**　沿用 `pending_leave_triggers` 事件队列，增加 `stone_enter`、`unit_enter`、`flip` 和 `stone_hit`。[PrintStoneEntry](../../core/PrintStoneEntry.gd) 区分普通进场与使用进场。场内换区通过 `from_field` 排除进场触发。当前效果的目标和后续选择全部完成后，`_resolve_leave_trigger_window()` 处理队首事件。玩家和 AI 通过 `PrintDuel.leave_trigger_options()` 共享选项，消费时比对事件实例，防止旧回调重复结算。多次检视只从首次截取的候选集合移除已选牌。
+- **埋伏**　状态存在 `UnitInstance` 的 `face_down`、`entered_turn`、`last_flip_turn` 和 `last_cover_turn`。部署与瞬间响应均调用 `ActionValidator.can_play_card(..., face_down)`。战斗用完整战位，普通效果遍历 `BoardState.face_up_units()`。[PrintAmbush](../../core/PrintAmbush.gd) 负责翻开、重盖和翻开触发。`CombatResolver` 的预览隐藏盖牌，实际计算战斗伤害前才翻开最终受击者。`BoardSlot` 取消旧异步绘图，连锁摘要与战报用 `EffectChain.public_name()`、`public_label()` 过滤非公开信息。
+
+规则依据、卡号及验证入口见[埋伏与灵石核对表](../rules/ambush_and_stones.md)。
+
+## 修订记录
+
+2026-12-26　为解决同名牌误选、触发与起动混用、盖牌信息泄漏和模式未影响起手的问题，补充 `GameState`、`EffectChain`、`PrintDuel`、`DuelArena` 与埋伏、灵石起动、规则式效果及进场事件脚本的协作方式。

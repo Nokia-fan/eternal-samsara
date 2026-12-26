@@ -933,6 +933,8 @@ def make_scan_records():
                 auto_type = str(ov["type"]).strip()
             if "element" in ov and ov["element"] is not None:
                 auto_element = str(ov["element"]).strip()
+            if isinstance(ov.get("cost"), dict):
+                wd_cost = ov["cost"]
             if "ap" in ov:
                 ap = ov["ap"]
             if "dp" in ov:

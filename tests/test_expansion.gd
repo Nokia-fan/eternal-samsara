@@ -82,7 +82,21 @@ func run() -> void:
 	var builder: DeckBuilder = load("res://scenes/DeckBuilder.tscn").instantiate()
 	root.add_child(builder)
 	await process_frame
-	builder.series.select(1)
+	builder.filter_type = Enums.CardType.MANA_STONE
+	builder._refresh_catalog()
+	await process_frame
+	assert(builder._active_cards.size() == 6)
+	for stone: CardData in builder._active_cards:
+		assert(stone.card_type == Enums.CardType.MANA_STONE and CardDatabase.get_art_texture(stone))
+	builder.extra_deck_ids.clear()
+	builder._inspect_card(CardDatabase.get_card("MS-WATER"))
+	assert(builder.btn_add_main.disabled and not builder.btn_add_extra.disabled)
+	for n in 4: builder._on_add_to_extra_pressed()
+	assert(builder.extra_deck_ids.count("MS-WATER") == 4)
+	for n in 22: builder._quick_add_card(CardDatabase.get_card("MS-FIRE"))
+	assert(builder.extra_deck_ids.count("MS-FIRE") == 21 and builder.extra_deck_ids.size() == 25)
+	builder.filter_type = -1
+	builder.series.select(builder.indexed.find("M1"))
 	builder.threshold.select(4)
 	builder.ordering.select(3)
 	builder._refresh_catalog()
@@ -91,10 +105,17 @@ func run() -> void:
 	for b: Button in builder.catalog_grid.get_children():
 		assert(b.tooltip_text.begins_with("M1-"))
 	await shot("search")
+	builder.threshold.select(0)
 	builder.series.select(builder.indexed.find("二重命运"))
 	builder._refresh_catalog()
 	await process_frame
-	assert(builder.btn_add_main.disabled and builder.btn_add_extra.disabled and builder.preview.texture)
+	assert(builder.preview.texture and builder._active_scan_ids.size() >= 5)
+	var scan := CardDatabase.get_card(builder._active_scan_ids[0])
+	if scan and not CardData.is_catalog_card(scan):
+		var zones := DeckManager.card_zone_permission(scan,builder.main_deck_ids + builder.extra_deck_ids)
+		assert(builder.btn_add_main.disabled == not zones.can_main and builder.btn_add_extra.disabled == not zones.can_extra)
+	else:
+		assert(builder.btn_add_main.disabled and builder.btn_add_extra.disabled)
 	await shot("pdf")
 	builder.queue_free()
 	await process_frame

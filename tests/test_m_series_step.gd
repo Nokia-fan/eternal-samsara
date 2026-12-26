@@ -124,7 +124,7 @@ func _test_m1_03_damage_triggers() -> void:
 
 	var spell := _state()
 	var spell_guard := _unit(spell,"M1-03",0,DEF,0)
-	var spell_options := Spells._burn(spell,0,[spell_guard])
+	var spell_options := Spells._burn(spell,0,0,[spell_guard])
 	assert(spell.boards[0].defense_slots[0] == null)
 	assert(spell.graveyard[0].has(spell_guard.card_data) and spell_options.size() == 3)
 
@@ -187,8 +187,10 @@ func _test_m1_11_special_deploy_and_entry_damage() -> void:
 	var giant := CardDatabase.get_card("M1-10")
 	unresolved.hand[0] = [giant]
 	unresolved.mana_zone[0] = [Enums.Element.FIRE,Enums.Element.FIRE,Enums.Element.FIRE,Enums.Element.FIRE,Enums.Element.FIRE]
-	assert(giant != null and "规则待核" in PrintDuel.support(giant))
-	assert(ActionValidator.can_play_card(unresolved,0,giant,ATK,0) == Enums.ActionResult.FAIL_INVALID_TARGET)
+	assert(giant != null and giant.card_type == Enums.CardType.VEHICLE and giant.boarding_trait == "燧族")
+	assert(giant.boarding_capacity == 1 and "待核" in PrintDuel.support(giant))
+	assert(ActionValidator.can_play_card(unresolved,0,giant,ATK,0) == Enums.ActionResult.SUCCESS)
+	assert(ActionValidator.can_play_card(unresolved,0,giant,ATK,0,true) == Enums.ActionResult.FAIL_INVALID_TARGET)
 
 	var s := _state()
 	var general := CardDatabase.get_card("M1-11")

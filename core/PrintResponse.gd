@@ -17,12 +17,14 @@ static func options(s: GameState,p: int) -> Dictionary:
 				for i in 3:
 					if ActionValidator.can_play_card(s,p,card,z,i) == Enums.ActionResult.SUCCESS:
 						actions[("防守区 " if z==DEF else "攻击区 ")+str(i+1)] = _deploy.bind(s,p,card,z,i)
+					if card.has_ambush and ActionValidator.can_play_card(s,p,card,z,i,true) == Enums.ActionResult.SUCCESS:
+						actions["埋伏盖放 · " + ("防守区 " if z==DEF else "攻击区 ")+str(i+1)] = _deploy.bind(s,p,card,z,i,true)
 		elif Duel.Spells.legal(s,p,card):
 			actions = Duel.player_choices(s,p,card,null)
 			if card.id in Duel.SPELLS:
 				for side: int in [1-p,p]:
 					var b := s.boards[side]
-					for unit: UnitInstance in b.get_guard_units()+b.get_attack_units():
+					for unit: UnitInstance in b.face_up_units():
 						if unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: continue
 						if card.id=="M1-118" and side==p: continue
 						var label := "%s%s%d · %s" % ["己方" if side==p else "敌方","攻" if unit.current_zone==ATK else "防",unit.slot_index+1,unit.card_data.card_name]
@@ -36,7 +38,7 @@ static func options(s: GameState,p: int) -> Dictionary:
 static func activated_effect_options(s:GameState,p:int) -> Array[Dictionary]:
 	var result:Array[Dictionary] = []
 	if not s.print_mode or s.is_game_over or s.response_player != p: return result
-	for unit:UnitInstance in s.boards[p].get_guard_units()+s.boards[p].get_attack_units():
+	for unit:UnitInstance in s.boards[p].face_up_units():
 		var choices := Duel.activation_options(s,unit)
 		var available := {}
 		for label: Variant in choices:
@@ -45,6 +47,13 @@ static func activated_effect_options(s:GameState,p:int) -> Array[Dictionary]:
 		if available.is_empty(): continue
 		var source_label := "%s · %s区%d" % [unit.card_data.card_name,"攻" if unit.current_zone == ATK else "防",unit.slot_index+1]
 		result.append({"card":unit.card_data,"source":"field","label":source_label+" · 起动效果","options":available,"source_label":source_label})
+	for i in s.stones[p].size():
+		var choices := Duel.stone_options(s,p,i)
+		if choices.is_empty(): continue
+		var stone: CardData = s.stones[p][i]
+		var source_label := "%s · 法力石%d" % [stone.card_name,i+1]
+		var kind := " · 灵石规则 · 立即结算" if EffectChain.is_immediate_rule(choices.values()[0]) else " · 起动灵石"
+		result.append({"card":stone,"source":"mana","label":source_label+kind,"options":choices,"source_label":source_label})
 	for zone:String in ["hand","graveyard"]:
 		var cards:Array = s.hand[p] if zone == "hand" else s.graveyard[p]
 		for card:CardData in cards:
@@ -59,7 +68,7 @@ static func _cast(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictionary
 	Duel.cast(s,p,c,u)
 	return {}
 
-static func _deploy(s: GameState,p: int,c: CardData,z: Enums.ZoneType,i: int) -> Dictionary:
-	if not Duel.deploy(s,p,c,z,i,true): return {}
+static func _deploy(s: GameState,p: int,c: CardData,z: Enums.ZoneType,i: int,face_down: bool = false) -> Dictionary:
+	if not Duel.deploy(s,p,c,z,i,true,[],face_down) or face_down: return {}
 	var u: UnitInstance = (s.boards[p].attack_slots if z==ATK else s.boards[p].defense_slots)[i]
 	return Duel.entry_options(s,u)

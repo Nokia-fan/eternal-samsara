@@ -56,30 +56,38 @@ func run() -> void:
 	var expected_prints := 0
 	for card: CardData in CardDatabase.get_all_cards():
 		if CardData.is_print_id(card.id): expected_prints += 1
-	assert(grid.get_child_count() == expected_prints, "catalog cards: expected %d, got %d" % [expected_prints,grid.get_child_count()])
+	assert(ui._active_cards.size() == expected_prints)
+	assert(grid.get_child_count() == ui.BATCH_SIZE and ui._load_more_btn.visible)
+	ui._load_more_btn.pressed.emit()
+	await process_frame
+	assert(grid.get_child_count() == ui.BATCH_SIZE * 2)
 	for row in range(0,grid.get_child_count(),5):
 		scroll.scroll_vertical = int(grid.get_child(row).position.y)
 		await process_frame
 		for idx in range(row,mini(row+5,grid.get_child_count())):
 			assert(grid.get_child(idx).icon != null)
-	ui.series.select(4)
+	ui.series.select(ui.indexed.find("MS"))
 	ui._refresh_catalog()
 	await create_timer(0.4).timeout
+	assert(grid.get_child_count() == 6)
 	for card: Button in grid.get_children():
-		assert(card.icon != null)
+		assert(card.icon != null and card.tooltip_text.begins_with("MS-"))
 	ui.series.select(0)
 	ui.filter_search = "alpha"
 	ui._refresh_catalog()
-	assert(grid.get_child_count() == 2)
-	ui.series.select(4)
+	for code in ["G2-117","M2-52","CB-01"]:
+		assert(CardDatabase.get_card(code) in ui._active_cards)
+	ui.series.select(ui.indexed.find("阿尔法"))
+	ui.filter_search = ""
 	ui._refresh_catalog()
 	assert(grid.get_child_count() == 3)
+	ui.series.select(ui.indexed.find("*"))
 	ui.filter_search = "异画"
 	ui._refresh_catalog()
 	assert(grid.get_child_count() >= 2)
 	ui.filter_search = ""
 	ui.series.select(ui.indexed.find("同号版本"))
 	ui._refresh_catalog()
-	assert(ui.amount.text.contains("34 张"))
+	assert(ui._active_scan_ids.size() >= 34 and "M5-25" in ui._active_scan_ids and "M5-25v1" in ui._active_scan_ids)
 	print("PASS catalog scroll and faces")
 	quit()

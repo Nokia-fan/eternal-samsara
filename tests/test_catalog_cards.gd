@@ -11,16 +11,29 @@ func run() -> void:
 	var series_list := CardDatabase.get_catalog_series()
 	print("core_all=", core_all.size(), " ext_all=", ext_all.size(), " playable_all=", playable_all.size(), " ext_series=", series_list.size())
 
-	assert(ext_all.size() >= 3800, "expected >=3800 catalog cards, got %d" % ext_all.size())
+	# 多个系列已由图鉴转入主注册表。两表不重复，合并后每张印刷卡都能按编号取回。
+	var by_series := {}
+	var ids := {}
+	for c: CardData in playable_all:
+		assert(not ids.has(c.id) and CardDatabase.get_card(c.id) == c,c.id)
+		ids[c.id] = true
+		var code := c.id.get_slice("-",0)
+		by_series[code] = int(by_series.get(code,0))+1
+	for code: String in series_list:
+		var from_catalog := CardDatabase.get_catalog_cards_by_series(code)
+		assert(not from_catalog.is_empty())
+		for c: CardData in from_catalog:
+			assert(c in ext_all and c not in core_all and c.series_code == code)
+	assert(ext_all.size() >= 169 and core_all.size() >= 3987)
 	assert(playable_all.size() >= 4070, "expected >=4070 playable cards, got %d" % playable_all.size())
-	assert(series_list.size() >= 65, "expected >=65 catalog series, got %d" % series_list.size())
-	assert(core_all.size() == 301, "core pool size should remain 301, got %d" % core_all.size())
+	assert(by_series.size() >= 65 and by_series.MS == 6)
+	assert(playable_all.size() == core_all.size() - 31 + ext_all.size())
 
 	for cid in ["M2-01", "SA-01", "FH-01", "G1-01", "S8-01"]:
 		var c := CardDatabase.get_card(cid)
 		assert(c != null, "missing catalog card: %s" % cid)
 		assert(not c.card_name.is_empty(), "empty name for %s" % cid)
-		assert(CardData.is_catalog_card(c), "%s should be marked catalog card" % cid)
+		assert(ids.has(cid) and CardData.is_print_id(cid))
 		assert(c.art_source == "archive", "%s should load art from archive" % cid)
 		print("  OK ", cid, " ", c.card_name, " elem=", c.primary_element, " cost=", c.total_cost, " ap/dp=", c.attack_power, "/", c.defense_power, " status=", c.data_status, " traits=", c.subtypes)
 
@@ -29,10 +42,7 @@ func run() -> void:
 		assert(cc != null, "missing core card: %s" % core_id)
 		assert(not CardData.is_catalog_card(cc), "%s should stay core card" % core_id)
 
-	var m2_cards := CardDatabase.get_catalog_cards_by_series("M2")
-	assert(m2_cards.size() >= 100, "expected >=100 M2 catalog cards, got %d" % m2_cards.size())
-	var fh_cards := CardDatabase.get_catalog_cards_by_series("FH")
-	assert(fh_cards.size() >= 100, "expected >=100 FH catalog cards, got %d" % fh_cards.size())
+	assert(by_series.M2 >= 100 and by_series.FH >= 100)
 
 	print("PASS test_catalog_cards")
 	quit()

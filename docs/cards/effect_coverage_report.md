@@ -2,7 +2,7 @@
 
 由 `tools/compile_card_effects.py` 自动生成（**绝不虚报，区分复刻/已编译/关键词与光环/待手写特殊效果**）。
 
-- 生成文件：`data/cards/compiled_effects.json`（含 **3408** 张有结构化规则的卡牌，原始 `477,948` B，gzip -9 `38,973` B）
+- 生成文件：`data/cards/compiled_effects.json`（含 **3408** 张有结构化规则的卡牌，原始 `476,336` B，gzip -9 `39,053` B）
 
 ## 按数据来源汇总
 
@@ -11,8 +11,8 @@
 | `prints_m8` | 100 | 0 | 84 | 10 | 6 | 0 |
 | `g1g2` | 339 | 72 | 227 | 22 | 18 | 0 |
 | `m_series` | 1172 | 138 | 795 | 106 | 127 | 6 |
-| `precons` | 621 | 121 | 356 | 96 | 43 | 5 |
-| `classic` | 1405 | 180 | 950 | 119 | 154 | 2 |
+| `precons` | 621 | 121 | 357 | 96 | 42 | 5 |
+| `classic` | 1405 | 180 | 951 | 119 | 153 | 2 |
 | `s4_s7_gt` | 143 | 134 | 8 | 0 | 0 | 1 |
 | `catalog` | 169 | 0 | 51 | 94 | 8 | 16 |
 
@@ -22,7 +22,7 @@
 |---|---:|
 | `DRAW` | 443 |
 | `BUFF_SELF` | 391 |
-| `SEARCH_DECK` | 342 |
+| `SEARCH_DECK` | 344 |
 | `DESTROY_UNIT` | 277 |
 | `SUMMON_FROM_HAND` | 257 |
 | `REVIVE_GRAVE` | 230 |
@@ -39,8 +39,8 @@
 | `HEAL_PLAYER` | 98 |
 | `MOVE_ZONE` | 89 |
 | `BUFF_ALL_ALLIES` | 89 |
+| `DESTROY_SELF` | 87 |
 | `BOUNCE_UNIT` | 87 |
-| `DESTROY_SELF` | 86 |
 | `BANISH_SELF` | 71 |
 | `MANA_TO_BOARD` | 62 |
 | `GRANT_KEYWORD` | 61 |
@@ -73,20 +73,23 @@
 
 | 时机 | 规则条数 |
 |---|---:|
-| `CONTINUOUS` | 3088 |
-| `ACTIVATE` | 820 |
-| `TRIGGER` | 776 |
+| `CONTINUOUS` | 3078 |
+| `ACTIVATE` | 810 |
+| `TRIGGER` | 775 |
 | `SPELL` | 437 |
-| `ON_ENTER` | 432 |
-| `ON_LEAVE` | 350 |
+| `ON_ENTER` | 430 |
+| `ON_LEAVE` | 351 |
 | `ENCHANT` | 191 |
-| `STONE_ACTIVATE` | 103 |
 | `ON_COMBAT_DMG` | 96 |
-| `STONE_ENTER` | 45 |
+| `STONE_ENTER` | 51 |
+| `STONE_RULE` | 45 |
 | `ON_BATTLE_KILL` | 41 |
+| `STONE_ACTIVATE` | 39 |
 | `HAND_DISCARD` | 28 |
 | `ON_DAMAGED` | 27 |
+| `STONE_EVENT` | 27 |
 | `ON_ATTACK` | 14 |
+| `STONE_PASSIVE` | 4 |
 
 ## G1 / G2 / M1–M14 明细
 

@@ -37,11 +37,14 @@ static func can_play_card(
 	player_id: int,
 	card: CardData,
 	target_zone: Enums.ZoneType,
-	target_slot: int
+	target_slot: int,
+	face_down: bool = false
 ) -> Enums.ActionResult:
-	if game_state.is_game_over:
+	if game_state.is_game_over or not card or player_id not in [0,1]:
 		return Enums.ActionResult.FAIL_INVALID_TARGET
 	
+	if face_down and (not game_state.print_mode or not card.has_ambush or card.card_type != Enums.CardType.BATTLE_SPIRIT):
+		return Enums.ActionResult.FAIL_INVALID_TARGET
 	if not game_state.permits_card(player_id,card):
 		return Enums.ActionResult.FAIL_INVALID_TARGET
 	var m1_11_special_deploy := is_m1_11_special_deploy(game_state,player_id,card)
@@ -64,15 +67,15 @@ static func can_play_card(
 	if card.is_round_unique and game_state.used.has("ru_%d_%s" % [player_id, card.card_name]):
 		return Enums.ActionResult.FAIL_UNIQUE_RESTRICTION
 	# 白皮书 911【圣域】
-	if card.is_sanctuary and game_state.boards[player_id].has_sanctuary():
+	if not face_down and card.is_sanctuary and game_state.boards[player_id].has_sanctuary():
 		return Enums.ActionResult.FAIL_UNIQUE_RESTRICTION
 	# 白皮书 922【『A』唯一】：己方对应区域若存在名称含有『A』的卡牌（即使对方不带『A』唯一）
-	if not card.unique_group.is_empty():
+	if not face_down and not card.unique_group.is_empty():
 		var include_magic := card.card_type in [Enums.CardType.SPELL, Enums.CardType.CONTINUOUS_SPELL]
 		if game_state.boards[player_id].has_card_name_containing(card.unique_group, include_magic):
 			return Enums.ActionResult.FAIL_UNIQUE_RESTRICTION
 	# 【场上唯一】核验：己方战场若已存在完全同名卡，禁止重复登场（白皮书 907.2–3：战区与魔法区）
-	if card.is_unique_on_field:
+	if not face_down and card.is_unique_on_field:
 		if card.card_type in [Enums.CardType.SPELL, Enums.CardType.CONTINUOUS_SPELL]:
 			if game_state.boards[player_id].has_magic_named(card.card_name):
 				return Enums.ActionResult.FAIL_UNIQUE_RESTRICTION
@@ -80,7 +83,11 @@ static func can_play_card(
 			return Enums.ActionResult.FAIL_UNIQUE_RESTRICTION
 	
 	# 法力门槛核验
-	if not m1_11_special_deploy and not check_mana_threshold(card, game_state.mana_zone[player_id]):
+	if face_down:
+		# 925.2 盖放只核对合计费用。明置及翻开触发仍各自核对属性。
+		if card.variable_cost or game_state.mana_zone[player_id].size() < card.total_cost:
+			return Enums.ActionResult.FAIL_MANA_INSUFFICIENT
+	elif not m1_11_special_deploy and not check_mana_threshold(card, game_state.mana_zone[player_id]):
 		return Enums.ActionResult.FAIL_MANA_INSUFFICIENT
 	
 	# 槽位空余核验 (战魂可进攻或防，载具进攻，持续魔法入魔法区)
@@ -113,7 +120,7 @@ static func can_declare_attack(
 	if game_state.is_game_over:
 		return Enums.ActionResult.FAIL_INVALID_TARGET
 	
-	if attacker == null or attacker.is_destroyed():
+	if attacker == null or attacker.face_down or attacker.is_destroyed():
 		return Enums.ActionResult.FAIL_INVALID_TARGET
 	
 	if attacker.owner_id != game_state.active_player_id:
@@ -134,9 +141,12 @@ static func can_declare_attack(
 	
 	var opponent_id: int = game_state.get_opponent_id(attacker.owner_id)
 	var opponent_board: BoardState = game_state.boards[opponent_id]
+	# 实卡练习局的护卫优先约定同样适用于盖放防守位，旧版演练保留原有词条。
+	if game_state.print_mode and opponent_board.has_guard_units() and target_type in [Enums.TargetType.PLAYER,Enums.TargetType.ATTACK_ZONE]:
+		return Enums.ActionResult.FAIL_GUARD_BLOCKED
 	
 	# 【飞翔】关键字：无视防守区护卫屏障，直接穿透攻击玩家本体！
-	var has_flying: bool = attacker.card_data != null and attacker.card_data.has_flying and not attacker.effects_suppressed_this_turn
+	var has_flying: bool = attacker.card_data != null and (attacker.card_data.has_flying or attacker.temporary_flying) and not attacker.effects_suppressed_this_turn
 	if has_flying and target_type == Enums.TargetType.PLAYER:
 		return Enums.ActionResult.SUCCESS
 	

@@ -35,8 +35,8 @@ var leave_trigger_window_open := false
 var damage_trigger_window_open := false
 var response_window_running := false
 var _free_mana_btn: Button = null
-var _mulligan_btn: Button = null
-var _mulligan_used := false
+var _opening_panel: CenterContainer
+var _opening_title: Label
 
 # 交互状态
 var selected_hand_card: CardView = null
@@ -141,10 +141,10 @@ func _strike(start: Vector2,finish: Vector2,amount: int) -> void:
 	impact.tween_property(hit,"modulate:a",0.0,0.2 * spd)
 	impact.tween_callback(hit.queue_free)
 
-func _fly_card(card: CardData,origin: Vector2,slot: BoardSlot) -> void:
+func _fly_card(card: CardData,origin: Vector2,slot: BoardSlot,covered: bool = false) -> void:
 	var spd := GameSettingsRef.get_anim_scale()
 	var face := TextureRect.new()
-	var face_tex := CardDatabase.get_art_texture(card)
+	var face_tex := BoardSlot.CARD_BACK if covered else CardDatabase.get_art_texture(card)
 	if face_tex != null:
 		face.texture = face_tex
 	else:
@@ -169,11 +169,14 @@ var activation_panel := VBoxContainer.new()
 var inspected_card: CardData
 var inspected_zone := ""
 var inspected_owner_id := 0
+var _inspected_unit: UnitInstance
+var _inspect_after_chain: UnitInstance
 
 func _preview(c: CardData, owner_id: int = 0) -> void:
 	if game_state.print_mode and c:
 		inspected_card = c
 		inspected_owner_id = owner_id
+		preview.set_meta("scan","")
 		var tex := CardDatabase.get_art_texture(c)
 		if tex != null:
 			preview.texture = tex
@@ -182,7 +185,7 @@ func _preview(c: CardData, owner_id: int = 0) -> void:
 			ScanArtRef.render(preview, c.id, false)
 		$SidePanel/PanelTitle.text = "%s    ·    %s%s" % [c.id,c.card_name,("    /    "+_zone_label(inspected_zone)) if not inspected_zone.is_empty() else ""]
 		details.clear()
-		for line: String in [_card_header(c),"  ◆  ".join(c.subtypes),c.effect_text]:
+		for line: String in [_card_header(c),c.effect_text]:
 			if not line.is_empty():
 				details.add_text(line+"\n")
 		if not c.flavor_text.is_empty():
@@ -223,12 +226,16 @@ func _zone_label(zone: String) -> String:
 		"field": return "战场"
 		"graveyard": return "墓地"
 		"removed": return "移出游戏"
+		"mana": return "法力区"
 		_: return zone
 
 func _hide_inspector() -> void:
 	inspected_card = null
+	_inspected_unit = null
 	inspected_zone = ""
 	inspected_owner_id = 0
+	# Web 卡图可能在手调、选牌或切回战报之后才到达。
+	preview.set_meta("scan","")
 	preview.hide()
 	if game_state and game_state.print_mode:
 		btn_draw_card.disabled = true
@@ -238,16 +245,18 @@ func _hide_inspector() -> void:
 	log_text.show()
 	$SidePanel/PanelTitle.text = "对战记录"
 
-func _zone_activation_options(card: CardData, zone: String, owner_id: int = 0) -> Dictionary:
+func _zone_activation_options(card: CardData, zone: String, owner_id: int = 0, index: int = -1) -> Dictionary:
 	if not game_state or not game_state.print_mode or owner_id != 0 or discarding or card == null:
 		return {}
-	return PrintDuel.zone_activation_options(game_state,owner_id,card,zone)
+	return PrintDuel.zone_activation_options(game_state,owner_id,card,zone,index)
 
 func _pile_zone_key(title: String) -> String:
 	match title:
 		"墓地": return "graveyard"
 		"移出游戏": return "removed"
 		"魔法区": return "field"
+		"法力石": return "mana"
+		"额外卡组": return "extra"
 		_: return ""
 
 func _add_inspector_action(label: String, action: Callable) -> void:
@@ -290,6 +299,8 @@ func _refresh_inspector_actions(card: CardData, zone: String, owner_id: int = 0)
 		activation_panel.remove_child(child)
 		child.queue_free()
 	var options := _zone_activation_options(card,zone,owner_id)
+	if zone == "field" and _inspected_unit and _inspected_unit.card_data == card and _inspected_unit.owner_id == 0 and owner_id == 0 and not discarding:
+		options = PrintDuel.activation_options(game_state,_inspected_unit)
 	var can_offer_hand_action := zone == "hand" and owner_id == 0 and selected_hand_card and selected_hand_card.card_data == card
 	var status_text := ""
 	if zone == "field" and card.id.begins_with("S12-") and owner_id >= 0 and owner_id <= 1:
@@ -332,7 +343,7 @@ func _refresh_inspector_actions(card: CardData, zone: String, owner_id: int = 0)
 		var button := Button.new()
 		button.text = str(option)
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		button.custom_minimum_size.y = 46
+		button.custom_minimum_size.y = 80 if _inspected_unit and _inspected_unit.face_down else 46
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		activation_panel.add_child(button)
 		button.pressed.connect(func() -> void:
@@ -354,8 +365,9 @@ func _restore_inspector(card: CardData, owner_id: int, fallback_zone: String) ->
 	# A hand action can move its source card onto the field. Keep the detail view
 	# attached to the card's new zone so its field activations remain available.
 	var board := game_state.boards[owner_id]
-	for unit: UnitInstance in board.get_attack_units() + board.get_guard_units():
+	for unit: UnitInstance in board.face_up_units():
 		if unit.card_data == card:
+			_inspected_unit = unit
 			inspected_zone = "field"
 			_preview(card,owner_id)
 			return
@@ -418,7 +430,7 @@ func _cycle_field(side: int) -> void:
 	_refresh_wing_panels()
 
 var pile_buttons: Array[Button] = []
-const PILES := ["墓地","移出游戏","副卡组"]
+const PILES := ["墓地","移出游戏","额外卡组"]
 @onready var battlefield: Control = $MainBattlefield
 
 func _tilt(enabled: bool) -> void:
@@ -624,6 +636,8 @@ func _ready() -> void:
 	if game_state.print_mode:
 		_bind_pile(p0_mana_panel_label,0,true)
 		_bind_pile(p1_mana_panel_label,1,true)
+		_bind_pile(p0_mana_label,0,true)
+		_bind_pile(p1_mana_label,1,true)
 
 
 func _init_board_slots() -> void:
@@ -670,6 +684,7 @@ func _init_board_slots() -> void:
 
 func _init_new_game() -> void:
 	discarding = false
+	_inspect_after_chain = null
 	CardDatabase.initialize()
 	field_samples.fill(-1)
 	arena_mat.spotlight(null)
@@ -684,7 +699,7 @@ func _init_new_game() -> void:
 	var saved: bool = active_deck_info.success and DeckManager.validate_deck(active_deck_info.main,active_deck_info.extra).is_legal
 	if not is_running_story and (not saved or CardData.is_print_id(str(active_deck_info.main[0]))):
 		var ids: Array = active_deck_info.main if saved else DeckManager.get_preset_decks()["M1 · 赤炎"].main
-		var rival := PrintDuel.start(game_state,ids)
+		var rival := PrintDuel.start(game_state,ids,GameSettingsRef.opening_hand_preference())
 		for id: String in (active_deck_info.extra if saved else DeckManager.get_preset_decks()["M1 · 赤炎"].extra):
 			game_state.extra_deck[0].append(CardDatabase.get_card(id))
 		btn_charge_mana.text = "起动技能"
@@ -692,12 +707,11 @@ func _init_new_game() -> void:
 		btn_story_demo.text = "重新开局"
 		ai_opponent_toggle.button_pressed = get_tree().get_meta("auto_rival",true) if is_inside_tree() else true
 		details.show()
-		log_text.offset_top = 657
+		log_text.offset_top = 52
 		_add_log("实卡练习 · 对手 " + rival)
 		if not ai_opponent_toggle.button_pressed:
 			_add_log("单机练习 · 对手回合按 AI 代打，或按结束回合让对手跳过行动。")
-		_add_log("先选手牌充为魂石，再点空位部署。仅结算选牌提示列出的效果。")
-		_preview(game_state.hand[0][0])
+		_add_log("双方起手 %d 张 · 开局可整手洗回一次，重抽 5 张。" % game_state.opening_hand_size)
 		_refresh_ui()
 		return
 	if saved and not is_running_story:
@@ -809,8 +823,8 @@ func _refresh_ui(keep_attacker: UnitInstance = null) -> void:
 	if _p1_hp_bar:
 		_p1_hp_bar.value = clampi(game_state.player_hp[1], 0, 30)
 	
-	p0_mana_label.text = "法力石  %d" % game_state.mana_zone[0].size()
-	p1_mana_label.text = "法力石  %d" % game_state.mana_zone[1].size()
+	p0_mana_label.text = "法力区  %d" % game_state.mana_zone[0].size()
+	p1_mana_label.text = "法力区  %d" % game_state.mana_zone[1].size()
 	
 	turn_label.text = "回合 %d (%s)" % [game_state.current_turn, "己方行动" if game_state.active_player_id == 0 else "对手行动"]
 	phase_label.text = "行动阶段"
@@ -868,23 +882,26 @@ func _refresh_wing_panels() -> void:
 			if not PrintDuel.stone_options(game_state, 0, si).is_empty():
 				has_stone_act = true
 				break
-		var sa_tag := "  [点此起动灵石]" if has_stone_act else ""
+		p0_mana_label.text = "法力区  %d%s" % [game_state.mana_zone[0].size(),"  ·  可起动" if has_stone_act else ""]
+		var sa_tag := "\n点选灵石起动" if has_stone_act else ""
 		p0_mana_panel_label.text = "◇  %d  ·  %s%s%s" % [game_state.mana_zone[0].size(), p0_mana_summary, f0_tag, sa_tag]
 	if p1_mana_panel_label != null:
 		var f1_tag := "  (自由+%d)" % game_state.free_mana_count[1] if game_state.allow_free_mana and game_state.free_mana_count[1] > 0 else ""
 		p1_mana_panel_label.text = "◇  %d  ·  %s%s" % [game_state.mana_zone[1].size(), p1_mana_summary, f1_tag]
-	if _mulligan_btn != null:
-		var can_mul := (not _mulligan_used) and game_state.current_turn == 1 and game_state.active_player_id == 0 and not game_state.has_placed_mana_this_turn and not game_state.has_summoned_spirit_this_turn and game_state.boards[0].get_attack_units().is_empty() and game_state.boards[0].get_guard_units().is_empty() and not game_state.is_game_over
-		_mulligan_btn.visible = can_mul
+	if _opening_panel:
+		_opening_panel.visible = game_state.can_mulligan() and not discarding
+		_opening_title.text = "起手 %d 张  ·  可调度一次" % game_state.opening_hand_size
 	if _free_mana_btn != null:
 		if game_state.allow_free_mana:
 			_free_mana_btn.visible = true
 			_free_mana_btn.text = "挑选法力"
+			_free_mana_btn.tooltip_text = "任选一种属性增加 1 点法力，与手牌充能共享每回合 1 次。"
 			_free_mana_btn.disabled = not game_state.can_use_free_mana(0)
 		elif game_state.allow_extra_stone:
 			_free_mana_btn.visible = true
 			var s_cnt := game_state.get_extra_mana_stones(0).size()
 			_free_mana_btn.text = "额外下石 (%d)" % s_cnt
+			_free_mana_btn.tooltip_text = "从额外卡组放置纯法力石，与手牌充能共享每回合 1 次。" if s_cnt > 0 else "请先在构筑中把纯法力石加入额外卡组。本局仍可以手牌充能。"
 			_free_mana_btn.disabled = not game_state.can_use_extra_stone(0)
 		else:
 			_free_mana_btn.visible = false
@@ -907,7 +924,7 @@ func _refresh_wing_panels() -> void:
 				m0_names.append(m.card_name)
 		var m0_summary := " · " + " / ".join(m0_names) if not m0_names.is_empty() else ""
 		var ds0 := "  ·  命运之海 %d" % game_state.destiny_sea[0].size() if (game_state.destiny_sea_active[0] or not game_state.destiny_sea[0].is_empty()) else ""
-		p0_magic_panel_label.text = "✧  %d / 3%s%s" % [m0_count,m0_summary,ds0]
+		p0_magic_panel_label.text = "魔法  %d / 3%s%s" % [m0_count,m0_summary,ds0]
 		p0_magic_panel_label.tooltip_text = "己方持续魔法区（点击查看/起动） · 在场 %d / 3%s%s" % [m0_count,m0_summary,ds0]
 		p0_magic_panel_label.modulate = Color(1,1,1,0.68)
 	if p1_magic_panel_label != null:
@@ -919,7 +936,7 @@ func _refresh_wing_panels() -> void:
 				m1_names.append(m.card_name)
 		var m1_summary := " · " + " / ".join(m1_names) if not m1_names.is_empty() else ""
 		var ds1 := "  ·  命运之海 %d（非公开）" % game_state.destiny_sea[1].size() if (game_state.destiny_sea_active[1] or not game_state.destiny_sea[1].is_empty()) else ""
-		p1_magic_panel_label.text = "✧  %d / 3%s%s" % [m1_count,m1_summary,ds1]
+		p1_magic_panel_label.text = "魔法  %d / 3%s%s" % [m1_count,m1_summary,ds1]
 		p1_magic_panel_label.tooltip_text = "对手持续魔法区 · 在场 %d / 3%s%s" % [m1_count,m1_summary,ds1]
 		p1_magic_panel_label.modulate = Color(1,1,1,0.68)
 	
@@ -944,7 +961,7 @@ func _refresh_wing_panels() -> void:
 		foundations[p].text = "牌库  %d\n手牌  %d\n%s" % [game_state.deck[p].size(),game_state.hand[p].size(),caption]
 		var button := foundations[p].get_node("FieldPreview") as Button
 		button.tooltip_text = "查看场上阵型" if form else "循环试看三张阵型背景，再点恢复。只改变画面。"
-	if game_state.print_mode and not game_state.pending_leave_triggers.is_empty() and not effect_choice_open and not leave_trigger_window_open:
+	if game_state.print_mode and not game_state.pending_leave_triggers.is_empty() and not game_state.effect_chain.is_resolving and not effect_choice_open and not leave_trigger_window_open:
 		call_deferred("_resolve_leave_trigger_window")
 
 func _format_mana_summary(mana_arr: Array) -> String:
@@ -1103,6 +1120,8 @@ func _on_charge_mana_pressed() -> void:
 			_add_log("这张手牌当前没有可起动效果")
 			return
 		var unit: UnitInstance = selected_attacker_slot.occupying_unit if selected_attacker_slot else null
+		if unit == null and inspected_zone == "field" and _inspected_unit and _inspected_unit.owner_id == 0:
+			unit = _inspected_unit
 		if unit == null and inspected_card != null and inspected_owner_id == 0:
 			if inspected_zone == "field":
 				for cand: UnitInstance in game_state.boards[0].get_attack_units() + game_state.boards[0].get_guard_units():
@@ -1131,6 +1150,9 @@ func _on_charge_mana_pressed() -> void:
 		if not choices.is_empty():
 			_choose_effect(unit.card_data,choices,true,Callable(),false,null,preserve_details,true,0,"field")
 			return
+		if unit.face_down:
+			_add_log("埋伏须在进场回合之后，于己方行动阶段且连锁为空时翻开。")
+			return
 		var act_msg := PrintDuel.activate(game_state,unit)
 		_add_log(act_msg)
 		_refresh_ui()
@@ -1154,23 +1176,18 @@ func _on_hand_to_mana_pressed() -> void:
 		_add_log("[color=yellow]请先在手牌中选中要作为魂石充能的卡牌！[/color]")
 		return
 	
-	var card_to_charge: CardData = selected_hand_card.card_data
-	if game_state.place_card_as_mana(0, card_to_charge):
-		var elem_name: String = _get_element_name(card_to_charge.primary_element)
-		_add_log("[color=orange]⚡ [魂石充能] 成功将手牌【%s】作为【%s属性魂石】垫入法力区！[/color]" % [
-			card_to_charge.card_name, elem_name
-		])
-		selected_hand_card = null
-		_clear_slot_highlights()
-		_refresh_ui()
-		_trigger_stone_enter(card_to_charge)
+	_place_stone(selected_hand_card.card_data)
 
-func _trigger_stone_enter(stone_card: CardData) -> void:
-	if stone_card == null or game_state == null or not game_state.print_mode:
+func _place_stone(card: CardData, from_extra: bool = false) -> void:
+	if not game_state.print_mode:
+		if game_state.place_card_as_mana(0,card): _refresh_ui()
 		return
-	var opts := preload("res://core/CardEffectRuntime.gd").stone_enter_options(game_state, 0, stone_card)
-	if not opts.is_empty():
-		_choose_effect(stone_card, opts, true, Callable(), false, null, false, true, 0, "mana")
+	var action := game_state.mana_placement(0,card,from_extra)
+	if not action.is_valid() or discarding:
+		_add_log("需在己方行动阶段、连锁为空且本回合未充能时放置法力石。")
+		return
+	var label := "额外卡组放石" if from_extra else "手牌充为灵石"
+	_queue_chain_callable(card,label+" · "+_get_element_name(card.primary_element),action,0,"extra_stone" if from_extra else "hand_stone")
 
 func _on_draw_card_pressed() -> void:
 	if game_state.print_mode:
@@ -1217,21 +1234,23 @@ func _on_hand_card_selected(card_view: CardView) -> void:
 	_clear_slot_highlights()
 	_refresh_inspector_actions(card_view.card_data,"hand")
 	
-	var cost_desc: String = _format_card_threshold_requirement(card_view.card_data)
-	_add_log("选中手牌: 【%s】 (门槛需求: %s)" % [card_view.card_data.card_name, cost_desc])
+	var private_selection := game_state.print_mode and card_view.card_data.has_ambush
+	if not private_selection:
+		var cost_desc: String = _format_card_threshold_requirement(card_view.card_data)
+		_add_log("选中手牌: 【%s】 (门槛需求: %s)" % [card_view.card_data.card_name, cost_desc])
 	
 	# 提示手牌既可部署，亦可拖入法力区转化为法力石
-	if not game_state.has_placed_mana_this_turn:
-		_add_log("[color=cyan]💡 提示：亦可将此卡直接拖拽至左翼【法力区】(或点击'手牌充为魂石')，转化为 1 张【%s】属性魂石！[/color]" % _get_element_name(card_view.card_data.primary_element))
+	if not game_state.has_placed_mana_this_turn and not private_selection:
+		_add_log("[color=cyan]也可拖至左翼法力区，或点「手牌充能」放置一张%s属性法力石。[/color]" % _get_element_name(card_view.card_data.primary_element))
 	
 	# 高亮己方合法的空槽位
 	if game_state.print_mode:
-		_add_log(PrintDuel.support(card_view.card_data))
+		if not private_selection: _add_log(PrintDuel.support(card_view.card_data))
 		var shifting := not Shift.choices(game_state,0,card_view.card_data).is_empty()
 		btn_direct_attack.visible = shifting or PrintDuel.has_menu(card_view.card_data)
 		btn_direct_attack.text = "变幻" if shifting else ("施放魔法" if btn_direct_attack.visible else "直接攻击")
 		for slot: BoardSlot in p0_atk_slots + p0_def_slots:
-			if ActionValidator.can_play_card(game_state,0,card_view.card_data,slot.zone_type,slot.slot_index) == Enums.ActionResult.SUCCESS:
+			if _can_deploy(card_view.card_data,slot):
 				slot.update_visuals("DROP_VALID")
 		return
 	if ActionValidator.check_mana_threshold(card_view.card_data, game_state.mana_zone[0]):
@@ -1254,18 +1273,10 @@ func _on_hand_card_dropped(card_view: CardView, drop_pos: Vector2) -> void:
 		if game_state.has_placed_mana_this_turn:
 			_add_log("[color=red]每回合限充能 1 张法力石！[/color]")
 		else:
-			var card_to_charge: CardData = card_view.card_data
-			if game_state.place_card_as_mana(0, card_to_charge):
-				var elem_name: String = _get_element_name(card_to_charge.primary_element)
-				_add_log("[color=orange]⚡ [法力充能] 将手牌【%s】转化为【%s属性法力石】置入法力区！[/color]" % [
-					card_to_charge.card_name, elem_name
-				])
-				selected_hand_card = null
-				_clear_slot_highlights()
-				_refresh_ui()
-				_trigger_stone_enter(card_to_charge)
-				return
-	
+			card_view.return_home()
+			_place_stone(card_view.card_data)
+			return
+
 	# 核心机制 2: 拖拽到战场单位槽位
 	var target_slot: BoardSlot = null
 	
@@ -1283,7 +1294,8 @@ func _on_hand_card_dropped(card_view: CardView, drop_pos: Vector2) -> void:
 		var result: Enums.ActionResult = ActionValidator.can_play_card(
 			game_state, 0, card_view.card_data, target_slot.zone_type, target_slot.slot_index
 		)
-		if result == Enums.ActionResult.SUCCESS:
+		if result == Enums.ActionResult.SUCCESS or _can_cover_here(card_view.card_data,target_slot):
+			card_view.return_home()
 			_deploy_card_to_slot(card_view.card_data, target_slot)
 			return
 		elif result == Enums.ActionResult.FAIL_LIMIT_REACHED:
@@ -1302,10 +1314,27 @@ func _on_slot_clicked(slot: BoardSlot) -> void:
 	if game_state.print_mode:
 		btn_charge_mana.text = "起动技能"
 		btn_charge_mana.tooltip_text = "选中己方场上单位后起动其技能"
+		if slot.occupying_unit and slot.occupying_unit.face_down and slot.slot_owner_id == 1:
+			_hide_inspector()
+			arena_mat.spotlight(null)
+			if selected_attacker_slot and not discarding and game_state.active_player_id == 0:
+				_execute_attack_on_slot(selected_attacker_slot,slot)
+			else:
+				_add_log("对方埋伏 · 盖放期间不能查看或指定为普通效果的目标。")
+			return
 		if slot.occupying_unit:
+			_inspected_unit = slot.occupying_unit
 			inspected_zone = "field"
 			_preview(slot.occupying_unit.card_data,slot.slot_owner_id)
 			arena_mat.spotlight(preview.texture)
+			if slot.occupying_unit.face_down:
+				selected_hand_card = null
+				_clear_attack_selection_for_effect()
+				var can_flip := PrintDuel.Ambush.can_flip(game_state,slot.occupying_unit)
+				btn_charge_mana.text = "翻开埋伏" if can_flip else "已盖放"
+				btn_charge_mana.tooltip_text = "进场回合之后，可在己方行动阶段且连锁为空时翻开。"
+				if not can_flip: details.add_text("\n\n"+btn_charge_mana.tooltip_text)
+				return
 		if discarding or game_state.active_player_id != 0 or game_state.is_game_over: return
 		if selected_hand_card and selected_hand_card.card_data.id in PrintDuel.SPELLS and slot.occupying_unit:
 			_cast_selected(slot.occupying_unit)
@@ -1339,19 +1368,38 @@ func _on_slot_clicked(slot: BoardSlot) -> void:
 		_execute_attack_on_slot(selected_attacker_slot, slot)
 		return
 
+func _can_cover_here(card: CardData, slot: BoardSlot) -> bool:
+	return card.has_ambush and ActionValidator.can_play_card(game_state,0,card,slot.zone_type,slot.slot_index,true) == Enums.ActionResult.SUCCESS
+
+func _can_deploy(card: CardData, slot: BoardSlot) -> bool:
+	return ActionValidator.can_play_card(game_state,0,card,slot.zone_type,slot.slot_index) == Enums.ActionResult.SUCCESS or _can_cover_here(card,slot)
+
+func _resolve_deployment(card: CardData, slot: BoardSlot, origin: Vector2, covered: bool) -> Dictionary:
+	if not PrintDuel.deploy(game_state,0,card,slot.zone_type,slot.slot_index,true,[],covered):
+		_add_log("部署条件已改变，卡牌留在手牌。")
+		return {}
+	_fly_card(card,origin,slot,covered)
+	if covered: return {}
+	_add_log("部署 " + card.card_name + " · " + PrintDuel.support(card))
+	var board := game_state.boards[0]
+	var row := board.attack_slots if slot.zone_type == Enums.ZoneType.ATTACK_ZONE else board.defense_slots
+	return PrintDuel.entry_options(game_state,row[slot.slot_index])
+
 func _deploy_card_to_slot(card: CardData, slot: BoardSlot) -> void:
 	if game_state.print_mode:
 		var source := selected_hand_card.get_global_rect().get_center() if selected_hand_card else hand_container.get_global_rect().get_center()
-		var action := func() -> Dictionary:
-			if not PrintDuel.deploy(game_state,0,card,slot.zone_type,slot.slot_index,true): return {}
-			_fly_card(card,source,slot)
-			_add_log("部署 " + card.card_name + " · " + PrintDuel.support(card))
-			var slots:Array = game_state.boards[0].attack_slots if slot.zone_type == Enums.ZoneType.ATTACK_ZONE else game_state.boards[0].defense_slots
-			return PrintDuel.entry_options(game_state,slots[slot.slot_index] as UnitInstance)
+		var dest := "%s区 %d" % ["攻击" if slot.zone_type == Enums.ZoneType.ATTACK_ZONE else "防守",slot.slot_index+1]
+		var choices := {}
 		if ActionValidator.can_play_card(game_state,0,card,slot.zone_type,slot.slot_index) == Enums.ActionResult.SUCCESS:
-			_queue_chain_callable(card,"部署至%s区 %d" % ["攻击" if slot.zone_type == Enums.ZoneType.ATTACK_ZONE else "防守",slot.slot_index+1],action,0,"hand")
-		else:
+			choices["部署至"+dest] = _resolve_deployment.bind(card,slot,source,false)
+		if _can_cover_here(card,slot):
+			choices["埋伏盖放 · "+dest] = _resolve_deployment.bind(card,slot,source,true)
+		if choices.is_empty():
 			_add_log("无法部署，请检查卡类、门槛、唯一与回合次数")
+		elif card.has_ambush:
+			_choose_effect(card,choices,true,Callable(),false,null,false,true,0,"hand")
+		else:
+			_queue_chain_callable(card,choices.keys()[0],choices.values()[0],0,"hand")
 		return
 	var result: Enums.ActionResult = ActionValidator.can_play_card(game_state, 0, card, slot.zone_type, slot.slot_index)
 	if result == Enums.ActionResult.SUCCESS:
@@ -1411,20 +1459,36 @@ func _highlight_valid_attack_targets() -> void:
 		_add_log(reason + " · 仍可查看卡面")
 	_sync_player_attack_target()
 
+func _battle_stone_response(attacker: UnitInstance, kind: Enums.TargetType, slot: int, interceptor: UnitInstance = null, automatic: bool = true) -> bool:
+	var state := game_state
+	if not PrintDuel.Stones.Legacy.begin_battle(state,attacker,kind,slot,interceptor,automatic): return true
+	var original: UnitInstance = null
+	if kind != Enums.TargetType.PLAYER:
+		var other := state.boards[1-attacker.owner_id]
+		original = other.defense_slots[slot] if kind == Enums.TargetType.DEFENSE_ZONE else other.attack_slots[slot]
+	await _response_window("战斗响应 · " + attacker.card_data.card_name + " 正在攻击")
+	if state != game_state: return false
+	if PrintDuel.Stones.Legacy.end_battle(state,kind,slot,original): return true
+	_add_log("战斗对象已变化，本次攻击结束。")
+	_refresh_ui()
+	return false
+
 func _execute_attack_on_slot(attacker_slot: BoardSlot, target_slot: BoardSlot, skip_trigger: bool = false) -> void:
 	var atk_unit: UnitInstance = attacker_slot.occupying_unit
+	if not atk_unit: return
+	var target_kind := Enums.TargetType.DEFENSE_ZONE if target_slot.zone_type == Enums.ZoneType.DEFENSE_ZONE else Enums.TargetType.ATTACK_ZONE
 	if game_state.print_mode and not skip_trigger and atk_unit:
-		var target_kind := Enums.TargetType.DEFENSE_ZONE if target_slot.zone_type == Enums.ZoneType.DEFENSE_ZONE else Enums.TargetType.ATTACK_ZONE
 		var legal := CombatResolver.preview_attack(game_state,atk_unit,target_kind,target_slot.slot_index)
 		if legal.success:
 			var triggers := PrintDuel.attack_trigger_options(game_state,atk_unit)
 			if not triggers.is_empty():
 				_choose_effect(atk_unit.card_data,triggers,false,Callable(self,"_continue_slot_attack").bind(attacker_slot,target_slot),false,atk_unit)
 				return
+	if not await _battle_stone_response(atk_unit,target_kind,target_slot.slot_index): return
 	var report: Dictionary = CombatResolver.resolve_combat(
 		game_state,
 		atk_unit,
-		Enums.TargetType.DEFENSE_ZONE if target_slot.zone_type == Enums.ZoneType.DEFENSE_ZONE else Enums.TargetType.ATTACK_ZONE,
+		target_kind,
 		target_slot.slot_index
 	)
 	
@@ -1486,7 +1550,9 @@ func _on_direct_attack_pressed(skip_trigger: bool = false) -> void:
 		return
 	if selected_attacker_slot == null:
 		return
-	var attacker: UnitInstance = selected_attacker_slot.occupying_unit
+	var origin := selected_attacker_slot
+	var attacker: UnitInstance = origin.occupying_unit
+	if not attacker: return
 	if game_state.print_mode and not skip_trigger and attacker:
 		var legal := CombatResolver.preview_attack(game_state,attacker,Enums.TargetType.PLAYER,0)
 		if legal.success:
@@ -1495,9 +1561,10 @@ func _on_direct_attack_pressed(skip_trigger: bool = false) -> void:
 				_choose_effect(attacker.card_data,triggers,false,Callable(self,"_continue_direct_attack").bind(selected_attacker_slot),false,attacker)
 				return
 	
+	if not await _battle_stone_response(attacker,Enums.TargetType.PLAYER,0): return
 	var report: Dictionary = CombatResolver.resolve_combat(
 		game_state,
-		selected_attacker_slot.occupying_unit,
+		attacker,
 		Enums.TargetType.PLAYER,
 		0
 	)
@@ -1505,10 +1572,10 @@ func _on_direct_attack_pressed(skip_trigger: bool = false) -> void:
 	if report.success:
 		if report.get("target_unit"):
 			var target: BoardSlot = (p1_def_slots if report.target_unit.current_zone == Enums.ZoneType.DEFENSE_ZONE else p1_atk_slots)[report.target_unit.slot_index]
-			_strike(selected_attacker_slot.get_global_rect().get_center(),target.get_global_rect().get_center(),report.damage_to_defender)
+			_strike(origin.get_global_rect().get_center(),target.get_global_rect().get_center(),report.damage_to_defender)
 			_add_log("🛡️ 【%s】发动防守，拦截了直击" % report.target_unit.card_data.card_name)
 		else:
-			_strike(selected_attacker_slot.get_global_rect().get_center(),p1_hp_label.get_global_rect().get_center(),report.damage_dealt)
+			_strike(origin.get_global_rect().get_center(),p1_hp_label.get_global_rect().get_center(),report.damage_dealt)
 			_add_log("[color=red]🔥 直接攻击对手本体！造成 %d 点伤害！对手剩余 HP: %d[/color]" % [report.damage_dealt,report.opponent_remaining_hp])
 		if game_state.is_game_over:
 			_add_log("[color=green]🏆 游戏胜利！达成胜负条件: 对手生命归零！[/color]")
@@ -1532,8 +1599,10 @@ func _on_player_target_input(event: InputEvent) -> void:
 			_add_log("先选一张己方单位，再点对手生命值发动直击")
 
 func _input(event: InputEvent) -> void:
+	if not game_state or ai_busy or effect_choice_open or response_window_running or get_node_or_null("PileView") != null: return
+	if has_node("FreeManaPickerOverlay") or has_node("ExtraStonePickerOverlay"): return
 	if event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT:
-		var mpos := get_global_mouse_position()
+		var mpos: Vector2 = event.position
 		if event.pressed:
 			attack_drag_source = _own_slot_at(mpos)
 			attack_drag_started = false
@@ -1546,7 +1615,7 @@ func _input(event: InputEvent) -> void:
 			attack_drag_started = false
 			_sync_player_attack_target()
 	elif event is InputEventMouseMotion and attack_drag_source:
-		var mpos := get_global_mouse_position()
+		var mpos: Vector2 = event.position
 		if not attack_drag_started and mpos.distance_to(attack_drag_origin) >= 16.0:
 			_begin_attack_drag(attack_drag_source)
 		if attack_drag_started:
@@ -1571,7 +1640,7 @@ func _input(event: InputEvent) -> void:
 
 func _own_slot_at(pos: Vector2) -> BoardSlot:
 	for slot: BoardSlot in p0_atk_slots + p0_def_slots:
-		if slot.occupying_unit and slot.get_global_rect().has_point(pos):
+		if slot.occupying_unit and not slot.occupying_unit.face_down and slot.get_global_rect().has_point(pos):
 			return slot
 	return null
 
@@ -1649,6 +1718,7 @@ func _clear_attack_drag_visuals() -> void:
 	_add_log("攻击未执行 · 将单位拖到对方可攻击的卡牌或生命值上")
 
 func _on_end_turn_pressed() -> void:
+	if response_window_running or effect_choice_open or game_state.effect_chain.is_open or game_state.effect_chain.is_resolving: return
 	if game_state.print_mode:
 		if game_state.active_player_id == 1 and not ai_opponent_toggle.button_pressed and not game_state.is_game_over:
 			while game_state.hand[1].size() > 7:
@@ -1720,8 +1790,8 @@ func _run_ai_turn(player_id: int) -> void:
 		var allies: Array = (p0_atk_slots + p0_def_slots) if player_id == 0 else (p1_atk_slots + p1_def_slots)
 		for slot: BoardSlot in allies:
 			if slot.occupying_unit and not slot.occupying_unit in before:
-				_preview(slot.occupying_unit.card_data,player_id)
-				_fly_card(slot.occupying_unit.card_data,foundations[player_id].get_global_rect().get_center(),slot)
+				if not slot.occupying_unit.face_down: _preview(slot.occupying_unit.card_data,player_id)
+				_fly_card(slot.occupying_unit.card_data,foundations[player_id].get_global_rect().get_center(),slot,slot.occupying_unit.face_down)
 		for message: String in logs:
 			_add_log(message)
 		logs.clear()
@@ -1745,6 +1815,7 @@ func _run_ai_turn(player_id: int) -> void:
 			var manual_defense := player_id == 1 and not defense_choices.is_empty()
 			if manual_defense:
 				defender_choice = await _choose_defense_response(u,move,defense_choices)
+			if not await _battle_stone_response(u,move.kind,move.slot,defender_choice,not manual_defense): continue
 			var report := BattleAI.execute_attack(game_state,move,logs,defender_choice,manual_defense)
 			if not report.success:
 				break
@@ -1999,16 +2070,21 @@ func _queue_chain_callable(source:CardData,label:String,effect:Callable,player:i
 	if not game_state.queue_chain_effect(player,source,source_zone,label,effect,was_in_priority_window):
 		_add_log("无法加入连锁 · 优先权或牌面状态已变化")
 		return false
-	_add_log("[color=yellow]宣言 %s · 进入连锁[/color]" % label)
+	_add_log("[color=yellow]宣言 %s · 进入连锁[/color]" % EffectChain.public_label(label))
+	var owner_to_restore := inspected_owner_id
+	var zone_to_restore := inspected_zone
+	var unit_to_restore := _inspected_unit
+	if preserve_inspector and unit_to_restore and unit_to_restore.card_data == source:
+		_inspect_after_chain = unit_to_restore
 	if selected_hand_card and selected_hand_card.card_data == source:
 		selected_hand_card = null
 	_clear_attack_selection_for_effect()
 	_refresh_ui()
 	if preserve_inspector:
-		_restore_inspector(source,inspected_owner_id,inspected_zone)
+		_restore_inspector(source,owner_to_restore,zone_to_restore)
 	if done.is_valid(): done.call_deferred()
 	if not was_in_priority_window:
-		_response_window.call_deferred("响应 · "+source.card_name)
+		_response_window.call_deferred("响应 · "+EffectChain.public_name(source,label))
 	return true
 
 func _choose_effect(source: CardData, options: Dictionary, optional: bool = true, done: Callable = Callable(), entering: bool = false, keep_attacker: UnitInstance = null, preserve_inspector: bool = false, chain_action: bool = false, action_player: int = -1, chain_source_zone: String = "field") -> void:
@@ -2018,6 +2094,7 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 	var owner_to_restore := inspected_owner_id
 	effect_choice_open = true
 	var overlay := ColorRect.new()
+	overlay.name = "EffectPicker"
 	overlay.z_index = 32
 	overlay.color = Color(0.02,0.04,0.08,0.85)
 	add_child(overlay)
@@ -2084,16 +2161,23 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 		button.pressed.connect(func() -> void:
 			if overlay.is_queued_for_deletion(): return
 			if chain_action and options.has(label):
-				var player := action_player if action_player >= 0 else (game_state.response_player if game_state.response_player >= 0 else game_state.active_player_id)
-				_queue_chain_callable(source,str(label),options[label],player,chain_source_zone,preserve_inspector,done)
-				effect_choice_open = false
-				overlay.queue_free()
-				return
+				var more := EffectChain.additional_choices(options[label])
+				if not more.is_empty():
+					overlay.queue_free()
+					_choose_effect(source,more,optional,done,entering,keep_attacker,preserve_inspector,true,action_player,chain_source_zone)
+					return
+				if not EffectChain.is_immediate_rule(options[label]):
+					var player := action_player if action_player >= 0 else (game_state.response_player if game_state.response_player >= 0 else game_state.active_player_id)
+					if not _queue_chain_callable(source,str(label),options[label],player,chain_source_zone,preserve_inspector,done) and done.is_valid():
+						done.call_deferred()
+					effect_choice_open = false
+					overlay.queue_free()
+					return
 			var follow := PrintDuel.resolve(options[label]) if options.has(label) else {}
 			effect_choice_open = false
 			if follow.is_empty() and not game_state.pending_unit_damage_triggers.is_empty():
 				follow = PrintDuel.damage_trigger_options(game_state,0)
-			_add_log(source.card_name + " · " + label)
+			if options.has(label): _add_log(EffectChain.public_name(source,label) + " · " + EffectChain.public_label(label))
 			overlay.queue_free()
 			_refresh_ui(keep_attacker)
 			if card_to_restore:
@@ -2135,15 +2219,14 @@ func _resolve_damage_trigger_window() -> void:
 	damage_trigger_window_open = false
 
 func _resolve_leave_trigger_window() -> void:
-	if leave_trigger_window_open or not game_state.print_mode: return
+	if leave_trigger_window_open or effect_choice_open or not game_state.print_mode: return
 	leave_trigger_window_open = true
 	while not game_state.pending_leave_triggers.is_empty():
 		var trigger: Dictionary = game_state.pending_leave_triggers[0]
 		var owner: int = trigger.owner_id
 		if owner != 0:
-			var before := game_state.pending_leave_triggers.size()
 			PrintDuel.resolve_ai_leave_triggers(game_state,0)
-			if game_state.pending_leave_triggers.size() >= before: break
+			if game_state.is_game_over or (not game_state.pending_leave_triggers.is_empty() and is_same(game_state.pending_leave_triggers[0],trigger)): break
 			continue
 		var options := PrintDuel.leave_trigger_options(game_state)
 		if options.is_empty():
@@ -2163,12 +2246,16 @@ func _bind_pile(label: Label,p: int,mana: bool) -> void:
 	label.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	label.tooltip_text = "点击查看法力区" if mana else "点击查看墓地与移出游戏的卡"
 	label.gui_input.connect(func(event: InputEvent) -> void:
-		if event.is_action_pressed("ui_accept") or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed):
+		if event.is_action_pressed("ui_accept") or (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT and event.pressed):
+			label.accept_event()
 			_show_pile(p,mana)
 	)
 
 func _show_pile(p: int,mana: bool,zone: String = "") -> void:
+	if get_node_or_null("PileView") or effect_choice_open: return
 	var layer := ColorRect.new()
+	layer.name = "PileView"
+	layer.z_index = 34
 	layer.color = Color("#101322")
 	layer.modulate.a = 0.0
 	add_child(layer)
@@ -2189,9 +2276,21 @@ func _show_pile(p: int,mana: bool,zone: String = "") -> void:
 	header.text = ("己方" if p == 0 else "对手") + ("  /  法力区" if mana else ("  /  " + zone if not zone.is_empty() else "  /  墓地与移出游戏"))
 	header.add_theme_font_size_override("font_size",32)
 	left.add_child(header)
+	if mana:
+		var info := Label.new()
+		info.add_theme_font_size_override("font_size",21)
+		info.text = "法力总数  %d    /    实体卡  %d    /    自由法力  %d" % [game_state.mana_zone[p].size(),game_state.stones[p].size(),game_state.free_mana_count[p]]
+		left.add_child(info)
+		var tip := Label.new()
+		tip.text = "点选一张实体卡，查看卡文与起动条件。"
+		if game_state.stones[p].is_empty():
+			tip.text = "法力区还没有实体卡。自由法力只提供属性，无法选择或起动。"
+		tip.add_theme_font_size_override("font_size",20)
+		tip.modulate = Color("#a9c6df")
+		left.add_child(tip)
 	var piles := {"法力石":game_state.stones[p]} if mana else {"墓地":game_state.graveyard[p],"移出游戏":game_state.removed[p]}
 	if not zone.is_empty():
-		piles["副卡组"] = game_state.extra_deck[p]
+		piles["额外卡组"] = game_state.extra_deck[p]
 		if zone == "魔法区":
 			var active_magics: Array = []
 			for m_card in game_state.boards[p].magic_slots:
@@ -2230,21 +2329,76 @@ func _show_pile(p: int,mana: bool,zone: String = "") -> void:
 	var action_list := VBoxContainer.new()
 	action_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_actions.add_child(action_list)
-	var show_detail := func(card: CardData,source_zone: String) -> void:
+	var group := ButtonGroup.new()
+	var show_detail := func(card: CardData,source_zone: String,index: int) -> void:
+		detail.set_meta("scan","")
 		var d_tex := CardDatabase.get_art_texture(card)
 		if d_tex != null:
 			detail.texture = d_tex
 		else:
 			detail.texture = null
 			ScanArtRef.render(detail, card.id, false)
-		detail_title.text = "%s  ·  %s" % [card.id,card.card_name]
+		detail_title.text = ("第 %d 张  /  " % (index+1) if mana else "") + "%s  ·  %s" % [card.id,card.card_name]
 		detail_text.clear()
-		for line: String in [_card_header(card),"  ◆  ".join(card.subtypes),card.effect_text,card.flavor_text]:
+		for line: String in [_card_header(card),card.effect_text,card.flavor_text]:
 			if not line.is_empty(): detail_text.add_text(line+"\n")
 		for child: Node in action_list.get_children():
 			action_list.remove_child(child)
 			child.queue_free()
-		var options := _zone_activation_options(card,source_zone,p)
+		var options := _zone_activation_options(card,source_zone,p,index)
+		if mana:
+			if p != 0 or discarding or options.is_empty():
+				var reason := Label.new()
+				reason.name = "StoneHint"
+				reason.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				reason.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				reason.add_theme_font_size_override("font_size",21)
+				reason.modulate = Color("#e9c878")
+				reason.text = PrintDuel.Stones.hint(game_state,p,index)
+				if p != 0: reason.text = "对方法力区 · 仅可查看。"
+				elif discarding: reason.text = "弃牌期间不能起动。"
+				action_list.add_child(reason)
+				return
+			var activate := Button.new()
+			activate.name = "ActivateStone"
+			activate.text = ("灵石规则 · 立即结算  ·  " if EffectChain.is_immediate_rule(options.values()[0]) else "起动灵石  ·  ") + card.card_name
+			activate.custom_minimum_size.y = 88
+			activate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			activate.theme_type_variation = "Primary"
+			activate.add_theme_font_size_override("font_size",23)
+			action_list.add_child(activate)
+			var serial := game_state.stone_id(p,index)
+			activate.pressed.connect(func() -> void:
+				if layer.is_queued_for_deletion(): return
+				var slot := game_state.stone_index(p,serial)
+				var choices := _zone_activation_options(card,"mana",p,slot) if slot >= 0 else {}
+				layer.queue_free()
+				if choices.is_empty():
+					_add_log("灵石或可选目标已变化，请重新选择。")
+					return
+				var done := Callable()
+				if response_window_running:
+					var panel := get_node_or_null("InstantResponse") as PanelContainer
+					if not panel or game_state.response_player != p: return
+					panel.hide()
+					done = response_done.emit
+				_choose_effect(card,choices,true,done,false,null,false,true,p,"mana")
+			)
+			return
+		if source_zone == "extra" and p == 0 and card.card_type == Enums.CardType.MANA_STONE and game_state.can_use_extra_stone(p) and not discarding:
+			var place := Button.new()
+			place.name = "PlaceExtraStone"
+			place.text = "放入法力区  ·  " + card.card_name
+			place.custom_minimum_size.y = 88
+			place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			place.theme_type_variation = "Primary"
+			action_list.add_child(place)
+			place.pressed.connect(func() -> void:
+				if layer.is_queued_for_deletion(): return
+				layer.queue_free()
+				_place_stone(card,true)
+			)
+			return
 		if options.is_empty(): return
 		for option: Variant in options.keys():
 			var action := Button.new()
@@ -2259,13 +2413,15 @@ func _show_pile(p: int,mana: bool,zone: String = "") -> void:
 			)
 	for title: String in piles:
 		var caption := Label.new()
-		caption.text = "%s    %d 张    ·    横向滑动查看" % [title,piles[title].size()]
+		caption.text = "%s    %d 张" % [title,piles[title].size()]
+		if piles[title].size() > (5 if mana else 6): caption.text += "    ·    横向滑动查看"
 		caption.modulate = Color("#efc481")
 		caption.add_theme_font_size_override("font_size",24)
 		left.add_child(caption)
 		var scroll := ScrollContainer.new()
 		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		scroll.custom_minimum_size.y = 240
+		scroll.custom_minimum_size.y = (336 if mana else 240) if not piles[title].is_empty() else 0
+		scroll.scroll_deadzone = 14
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 		left.add_child(scroll)
@@ -2275,44 +2431,46 @@ func _show_pile(p: int,mana: bool,zone: String = "") -> void:
 		for idx in piles[title].size():
 			var card: CardData = piles[title][idx]
 			var button := Button.new()
+			button.name = "PileCard%d" % idx
+			button.toggle_mode = true
+			button.button_group = group
 			button.expand_icon = true
 			button.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			button.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP if mana else VERTICAL_ALIGNMENT_CENTER
 			var card_texture := CardDatabase.get_art_texture(card)
-			if card_texture:
-				button.icon = card_texture
-			else:
-				button.text = card.card_name
-			button.custom_minimum_size = Vector2(150,214)
+			if card_texture: button.icon = card_texture
+			var can_activate := mana and p == 0 and not discarding and not PrintDuel.stone_options(game_state,p,idx).is_empty()
+			if mana:
+				button.set_meta("keep_scan_text",true)
+				button.text = "%02d  ·  %s" % [idx+1,"可起动" if can_activate else _get_element_name(card.primary_element)]
+				button.add_theme_font_size_override("font_size",21)
+				if can_activate: button.add_theme_color_override("font_color",Color("#8de2ae"))
+			elif not card_texture: button.text = card.card_name
+			button.custom_minimum_size = Vector2(200,300) if mana else Vector2(150,214)
 			button.tooltip_text = card.id + " · " + card.card_name
+			var selected_style := StyleBoxFlat.new()
+			selected_style.bg_color = Color("#393124")
+			selected_style.border_color = Color("#edc882")
+			selected_style.set_border_width_all(4)
+			selected_style.set_corner_radius_all(10)
+			selected_style.set_content_margin_all(8)
+			button.add_theme_stylebox_override("pressed",selected_style)
+			button.add_theme_stylebox_override("hover_pressed",selected_style)
 			row.add_child(button)
-			if card_texture == null:
-				ScanArtRef.render(button, card.id, true)
-			button.pressed.connect(func() -> void: show_detail.call(card,_pile_zone_key(title)))
-			if mana and p == 0 and not discarding:
-				var choices := PrintDuel.stone_options(game_state,p,idx)
-				if not choices.is_empty():
-					var activate := Button.new()
-					activate.text = "起动灵石   ·   " + card.card_name + "   " + str(idx+1)
-					activate.custom_minimum_size.y = 62
-					activate.theme_type_variation = "Primary"
-					left.add_child(activate)
-					activate.pressed.connect(func() -> void:
-						layer.queue_free()
-						_choose_effect(card,choices)
-					)
+			if card_texture == null: ScanArtRef.render(button,card.id,true)
+			button.pressed.connect(func() -> void: show_detail.call(card,_pile_zone_key(title),idx))
+			if not group.get_pressed_button():
+				button.button_pressed = true
+				show_detail.call(card,_pile_zone_key(title),idx)
 	var close := Button.new()
+	close.name = "ClosePile"
 	close.text = "返回对局"
-	close.custom_minimum_size.y = 68
+	close.custom_minimum_size.y = 88 if mana else 68
 	close.pressed.connect(layer.queue_free)
 	left.add_child(close)
-	for title: String in piles:
-		if not piles[title].is_empty():
-			var initial_card: CardData = piles[title][0] as CardData
-			show_detail.call(initial_card,_pile_zone_key(title))
-			break
 	var reveal := layer.create_tween()
 	reveal.tween_property(layer,"modulate:a",1.0,0.2)
-	reveal.parallel().tween_property(layout,"position:y",0.0,0.24).from(20.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	reveal.parallel().tween_property(layout,"position:y",layout.position.y,0.24).from(layout.position.y+20.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func _response_window(title: String) -> void:
 	if response_window_running or game_state.is_game_over: return
@@ -2329,7 +2487,7 @@ func _response_window(title: String) -> void:
 				continue
 			var chain_label := str(choice.get("source_label",choice.get("source","hand")))+" · "+str(choice.label)
 			if game_state.queue_chain_effect(player,choice.card,str(choice.source),chain_label,choice.effect,true):
-				_add_log("[color=orange]AI 响应 · %s · 进入连锁[/color]" % chain_label)
+				_add_log("[color=orange]AI 响应 · %s · 进入连锁[/color]" % EffectChain.public_label(chain_label))
 				_refresh_ui()
 			else:
 				if game_state.pass_response_priority(player): await _resolve_effect_chain()
@@ -2360,6 +2518,8 @@ func _response_window(title: String) -> void:
 		row.add_child(hint)
 		var chain_status := Label.new()
 		chain_status.text = _effect_chain_summary()
+		chain_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		chain_status.tooltip_text = chain_status.text
 		chain_status.add_theme_color_override("font_color",Color("e9c878"))
 		stack.add_child(chain_status)
 		var skip := Button.new()
@@ -2369,7 +2529,18 @@ func _response_window(title: String) -> void:
 		var list := HBoxContainer.new()
 		list.alignment = BoxContainer.ALIGNMENT_CENTER
 		list.add_theme_constant_override("separation",12)
-		stack.add_child(list)
+		if actions.size() * 120 + activated_actions.size() * 350 > 1440:
+			var scroll := ScrollContainer.new()
+			scroll.name = "ResponseScroll"
+			scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			scroll.custom_minimum_size.y = 172 if not actions.is_empty() else 104
+			scroll.scroll_deadzone = 12
+			stack.add_child(scroll)
+			scroll.add_child(list)
+			list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			hint.text += "  ·  左右滑动查看更多"
+		else:
+			stack.add_child(list)
 		for card: CardData in actions:
 			var btn := Button.new()
 			var act_tex := CardDatabase.get_art_texture(card)
@@ -2391,10 +2562,12 @@ func _response_window(title: String) -> void:
 			var source_zone := str(action.source)
 			var btn := Button.new()
 			btn.text = str(action.label)
+			btn.set_meta("keep_scan_text",true)
+			btn.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			var a_tex := CardDatabase.get_art_texture(card)
 			btn.icon = a_tex
 			btn.expand_icon = true
-			btn.custom_minimum_size = Vector2(235,62)
+			btn.custom_minimum_size = Vector2(336,84)
 			btn.tooltip_text = card.id+" · "+card.effect_text
 			list.add_child(btn)
 			if a_tex == null:
@@ -2403,7 +2576,7 @@ func _response_window(title: String) -> void:
 				if not panel.visible: return
 				panel.hide()
 				var preserve_details := inspected_card == card
-				var uses_chain := source_zone == "field" and card.id != "S12-C01"
+				var uses_chain := source_zone in ["field","mana"] and card.id != "S12-C01"
 				_choose_effect(card,choices,true,response_done.emit,false,null,preserve_details,uses_chain,player,source_zone)
 			)
 		skip.pressed.connect(func() -> void:
@@ -2429,7 +2602,7 @@ func _effect_chain_summary() -> String:
 	for index in game_state.effect_chain.items.size():
 		var item:Dictionary = game_state.effect_chain.items[index]
 		var card:CardData = item.get("card") as CardData
-		var card_name := card.card_name if card else "效果"
+		var card_name := EffectChain.public_name(card,str(item.label))
 		links.append("%d · %s" % [index+1,card_name])
 	return "当前连锁（依序加入，逆序结算）："+"  ←  ".join(links)
 
@@ -2443,7 +2616,7 @@ func _resolve_effect_chain() -> void:
 		var effect: Callable = item.get("effect",Callable())
 		if not effect.is_valid(): continue
 		var link_controller := int(item.get("controller",-1))
-		_add_log("[color=yellow]连锁结算 %d · %s · %s[/color]" % [game_state.effect_chain.items.size()+1,source.card_name if source else "效果",str(item.get("label",""))])
+		_add_log("[color=yellow]连锁结算 %d · %s · %s[/color]" % [game_state.effect_chain.items.size()+1,EffectChain.public_name(source,str(item.label)),EffectChain.public_label(str(item.label))])
 		var follow := PrintDuel.resolve(effect)
 		_refresh_ui()
 		var choice_guard := 0
@@ -2452,7 +2625,7 @@ func _resolve_effect_chain() -> void:
 			if _is_ai_priority_player(link_controller):
 				var ai_choice := BattleAI.choose_resolution_option(link_controller,follow)
 				if ai_choice.is_empty(): break
-				_add_log("AI 结算选择 · %s" % str(ai_choice.label))
+				_add_log("AI 结算选择 · %s" % EffectChain.public_label(str(ai_choice.label)))
 				follow = PrintDuel.resolve(ai_choice.effect)
 			else:
 				_choose_effect(source,follow,false,chain_effect_done.emit)
@@ -2462,10 +2635,20 @@ func _resolve_effect_chain() -> void:
 		if not game_state.pending_unit_damage_triggers.is_empty(): await _resolve_damage_trigger_window()
 	game_state.finish_chain_resolution()
 	_refresh_ui()
+	var restore_unit := _inspect_after_chain
+	_inspect_after_chain = null
+	if restore_unit and restore_unit.owner_id == 0 and restore_unit in game_state.boards[0].face_up_units():
+		_inspected_unit = restore_unit
+		inspected_zone = "field"
+		_preview(restore_unit.card_data)
 
 func _setup_arena_polish() -> void:
 	# 顶部增加对局内设置按钮
 	var turn_info := $TopBar/TurnInfo
+	$TopBar.add_theme_constant_override("separation",10)
+	$TopBar/P1Info.add_theme_constant_override("separation",10)
+	turn_info.add_theme_constant_override("separation",8)
+	$BottomBar.add_theme_constant_override("separation",12)
 	if turn_info and turn_info.get_node_or_null("BtnSettings") == null:
 		var btn_set := Button.new()
 		btn_set.name = "BtnSettings"
@@ -2482,7 +2665,7 @@ func _setup_arena_polish() -> void:
 		btn_help.custom_minimum_size = Vector2(72, 36)
 		btn_help.pressed.connect(func() -> void: RulesHelpDialogRef.open(self))
 		turn_info.add_child(btn_help)
-	if turn_info and turn_info.get_node_or_null("BtnBattleLog") == null:
+	if not $BottomBar.get_node_or_null("BtnBattleLog"):
 		var btn_log := Button.new()
 		btn_log.name = "BtnBattleLog"
 		btn_log.text = "战报"
@@ -2493,25 +2676,18 @@ func _setup_arena_polish() -> void:
 			_clear_slot_highlights()
 			_hide_inspector()
 		)
-		turn_info.add_child(btn_log)
-	if turn_info and _mulligan_btn == null:
-		_mulligan_btn = Button.new()
-		_mulligan_btn.name = "BtnMulligan"
-		_mulligan_btn.text = "开局重抽(5)"
-		_mulligan_btn.theme_type_variation = "Primary"
-		_mulligan_btn.custom_minimum_size = Vector2(114, 36)
-		_mulligan_btn.tooltip_text = "开局手牌调度（每局限 1 次）：将当前全部手牌洗回卡组，重新抽取 5 张牌"
-		_mulligan_btn.pressed.connect(_on_mulligan_pressed)
-		turn_info.add_child(_mulligan_btn)
+		$BottomBar.add_child(btn_log)
+	if not _opening_panel:
+		_build_opening_panel()
 	if turn_info and _free_mana_btn == null:
 		_free_mana_btn = Button.new()
 		_free_mana_btn.name = "BtnFreeMana"
 		_free_mana_btn.text = "挑选法力"
 		_free_mana_btn.theme_type_variation = "Primary"
-		_free_mana_btn.custom_minimum_size = Vector2(100, 36)
+		_free_mana_btn.custom_minimum_size = Vector2(180, 55)
 		_free_mana_btn.tooltip_text = "双通道自由法力规则：直接挑选 1 点属性法力，或仍可把任意手牌倒置作法力石（共享每回合 1 次）"
 		_free_mana_btn.pressed.connect(_open_free_mana_picker)
-		turn_info.add_child(_free_mana_btn)
+		$BottomBar/P0Info.add_child(_free_mana_btn)
 		var bus := get_node_or_null("/root/EventBus")
 		if bus and bus.has_signal("settings_changed") and not bus.settings_changed.is_connected(_sync_mana_rule_mode):
 			bus.settings_changed.connect(_sync_mana_rule_mode)
@@ -2557,7 +2733,7 @@ func _setup_arena_polish() -> void:
 	if top_bar and _hero_target_btn == null:
 		_hero_target_btn = Button.new()
 		_hero_target_btn.name = "HeroDirectTarget"
-		_hero_target_btn.custom_minimum_size = Vector2(270, 42)
+		_hero_target_btn.custom_minimum_size = Vector2(220, 48)
 		_hero_target_btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		_hero_target_btn.add_theme_font_size_override("font_size", 15)
 		_hero_target_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -2581,28 +2757,57 @@ func _apply_arena_details_style() -> void:
 	details.add_theme_stylebox_override("normal", inset)
 	details.add_theme_color_override("default_color", pal.accent_bright)
 
-func _on_mulligan_pressed() -> void:
-	if _mulligan_used or game_state == null or game_state.current_turn != 1 or game_state.active_player_id != 0:
-		return
-	var dlg := ConfirmationDialog.new()
-	dlg.title = "开局手牌调度"
-	dlg.dialog_text = "将当前全部 %d 张手牌洗回卡组，重新抽取 5 张牌？（每局仅限 1 次）" % game_state.hand[0].size()
-	dlg.ok_button_text = "确定重抽 5 张"
-	dlg.cancel_button_text = "保留当前手牌"
-	dlg.confirmed.connect(func() -> void:
-		dlg.queue_free()
-		_mulligan_used = true
-		while not game_state.hand[0].is_empty():
-			game_state.deck[0].append(game_state.hand[0].pop_back())
-		game_state.deck[0].shuffle()
-		for _i in 5:
-			game_state.draw_card(0)
-		_add_log("[color=cyan]🔄 [开局调度] 已将手牌全部洗回卡组并重新抽取 5 张！[/color]")
-		_refresh_ui()
-	)
-	dlg.canceled.connect(func() -> void: dlg.queue_free())
-	add_child(dlg)
-	dlg.popup_centered()
+func _build_opening_panel() -> void:
+	# 将选择放在开局尚空的对方半场，保留查看手牌和卡文的空间。
+	_opening_panel = CenterContainer.new()
+	_opening_panel.name = "OpeningHand"
+	_opening_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_opening_panel)
+	_opening_panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_opening_panel.set_anchor_and_offset(SIDE_LEFT,0.14,0)
+	_opening_panel.set_anchor_and_offset(SIDE_RIGHT,0.625,0)
+	_opening_panel.set_anchor_and_offset(SIDE_TOP,0.12,0)
+	_opening_panel.set_anchor_and_offset(SIDE_BOTTOM,0.31,0)
+	var plate := PanelContainer.new()
+	_opening_panel.add_child(plate)
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color("#111e2efa")
+	panel.border_color = Color("#b18e54")
+	panel.set_border_width_all(2)
+	panel.set_corner_radius_all(16)
+	panel.set_content_margin_all(18)
+	plate.add_theme_stylebox_override("panel",panel)
+	var column := VBoxContainer.new()
+	column.add_theme_constant_override("separation",12)
+	plate.add_child(column)
+	_opening_title = Label.new()
+	_opening_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_opening_title.add_theme_color_override("font_color",Color("#f4d497"))
+	_opening_title.add_theme_font_size_override("font_size",25)
+	column.add_child(_opening_title)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation",18)
+	column.add_child(row)
+	for keep: bool in [true,false]:
+		var button := Button.new()
+		button.name = "BtnKeepHand" if keep else "BtnMulligan"
+		button.text = "保留手牌" if keep else "整手洗回，重抽 5 张"
+		button.theme_type_variation = "Primary" if keep else "Ghost"
+		button.custom_minimum_size = Vector2(216 if keep else 312,88)
+		button.add_theme_font_size_override("font_size",24)
+		button.pressed.connect(_on_opening_choice.bind(keep))
+		row.add_child(button)
+
+func _on_opening_choice(keep: bool) -> void:
+	if game_state == null or not game_state.can_mulligan(): return
+	if keep:
+		game_state.keep_opening_hand(0)
+		_add_log("保留起手 · %d 张" % game_state.hand[0].size())
+	elif game_state.mulligan():
+		_add_log("手牌调度 · 已将整手洗回牌库，重抽 5 张。")
+	game_state.keep_opening_hand(1)
+	_clear_slot_highlights()
+	_refresh_ui()
 
 func _sync_mana_rule_mode() -> void:
 	if game_state == null:
@@ -2734,12 +2939,14 @@ func _open_extra_stone_picker() -> void:
 		var st_card: CardData = info.card
 		var b := Button.new()
 		b.text = "%s (余 %d)" % [st_card.card_name, int(info.count)]
-		b.custom_minimum_size = Vector2(160, 48)
+		b.icon = CardDatabase.get_art_texture(st_card)
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
+		b.expand_icon = true
+		b.custom_minimum_size = Vector2(240, 272)
 		b.pressed.connect(func() -> void:
 			overlay.queue_free()
-			if game_state.place_extra_mana_stone(0, st_card):
-				_add_log("[color=orange]⚡ [额外法力石] 从额外卡组将【%s】置入法力区 (当前法力 %d)[/color]" % [st_card.card_name, game_state.mana_zone[0].size()])
-				_refresh_ui()
+			_place_stone(st_card,true)
 		)
 		grid.add_child(b)
 	var cancel_btn := Button.new()

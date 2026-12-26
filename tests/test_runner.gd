@@ -17,6 +17,9 @@ var passed_tests: int = 0
 var failed_tests: int = 0
 
 func _init() -> void:
+	run.call_deferred()
+
+func run() -> void:
 	print("\n=======================================================")
 	print("  《永恒之轮》纯逻辑规则引擎 自动化测试运行器 (Headless) ")
 	print("=======================================================\n")
@@ -489,7 +492,7 @@ func test_piercing_sniper_and_multi_attack() -> void:
 func test_deck_builder_and_persistence() -> void:
 	print("\n[测试组 12] 卡组构筑器与持久化机制 (DeckBuilder & Persistence)")
 	var presets: Dictionary = DeckManager.get_preset_decks()
-	assert_eq(presets.size(), 13, "十个实卡练习组与三个旧版预设（含 S12 迪亚比露）")
+	assert_eq(presets.size(), 21, "十八个实卡练习组与三个旧版预设（含 S12 迪亚比露）")
 	
 	for deck_name in presets:
 		var deck: Dictionary = presets[deck_name]

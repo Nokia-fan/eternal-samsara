@@ -1278,7 +1278,12 @@ func _modify_card_count(card_id: String, delta: int, is_main: bool) -> void:
 		if is_main and target_list.size() >= DeckManager.MAX_MAIN_DECK_SIZE:
 			_show_toast("⚠️ 主卡组已达到 60 张上限！")
 			return
-		if _copies(target_list,c_card) >= max_allowed:
+		if not is_main and target_list.size() >= DeckManager.MAX_EXTRA_DECK_SIZE:
+			_show_toast("额外卡组已达到 25 张上限！")
+			return
+		if c_card == null: return
+		if c_card.army_limit > 0: max_allowed = c_card.army_limit
+		if not c_card.unlimited_copies and not c_card.effect_text.contains("放入超过3张") and _copies(main_deck_ids,c_card) + _copies(extra_deck_ids,c_card) >= max_allowed:
 			_show_toast("⚠️ 已达到单卡携带上限 (%d 张)！" % max_allowed)
 			return
 		target_list.append(card_id)
@@ -1818,8 +1823,10 @@ func _quick_add_card(card: CardData) -> void:
 		return
 	_inspect_card(card)
 	if _is_extra_card(card):
+		var before := extra_deck_ids.size()
 		_on_add_to_extra_pressed()
-		_show_toast("已加入额外卡组：%s" % card.card_name)
+		if extra_deck_ids.size() > before:
+			_show_toast("已加入额外卡组：%s" % card.card_name)
 	else:
 		if main_deck_ids.size() >= DeckManager.MAX_MAIN_DECK_SIZE:
 			_show_toast("主卡组已达 60 张上限")

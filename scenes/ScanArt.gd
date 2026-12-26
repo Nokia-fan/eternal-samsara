@@ -207,7 +207,7 @@ static func _assign(view: Control, id: String, tex: Texture2D, animate: bool = f
 		return
 	if view is Button:
 		view.icon = tex
-		view.text = ""
+		if not view.get_meta("keep_scan_text",false): view.text = ""
 	elif view is TextureRect:
 		view.texture = tex
 		view.visible = true

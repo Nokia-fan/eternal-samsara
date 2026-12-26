@@ -2,6 +2,8 @@
 
 本机运行 `bash 启动游戏.sh`，从主菜单进入单机练习、人机对战、开包、鉴赏或卡组构筑。详见[玩法与效果范围](docs/cards/print_play.md)。
 
+「设置 → 对局与操作」可选双方起手 5 张或 7 张，开局可整手洗回一次并重抽 5 张。点有埋伏的手牌再点空位可盖放，点己方法力区可选择实体石起动。详见[规则与卡号](docs/rules/ambush_and_stones.md)。
+
 > 官方依据优先。按版本核对规则书、对应编号实卡及适用的官方勘误和裁定。项目约定、旧测试与转载不能代替官方裁定，有冲突时标明待核。
 
 独立公开卡查：[使用与数据说明](docs/cards/lookup/README.md) · [公开入口](https://homekey.top:8463/) · [本次交接](HANDOFF.md)。
@@ -131,3 +133,5 @@ godot scenes/DeckBuilder.tscn
 - [M1–M14 卡池实装进度](docs/cards/m_series_progress.md) · [M1 连续批次回归](tests/test_m_series_step.gd)
 - [统一单位伤害与受伤触发](core/DamageResolver.gd)
 - [攻击拖拽、防守与启动回归](tests/test_combat_controls.gd) · [插画上角裁切](assets/ui/art_corners.gdshader)
+- [开局调度、埋伏与灵石核对表](docs/rules/ambush_and_stones.md) · [盖放与翻开](core/PrintAmbush.gd) · [灵石起动](core/PrintStones.gd) · [起动命令](core/StoneAction.gd) · [旧版法力石起动](core/LegacyStoneActions.gd) · [灵石规则效果](core/StoneRules.gd) · [灵石进场](core/PrintStoneEntry.gd) · [灵石与结界](core/StoneAttachments.gd)
+- [埋伏回归](tests/test_ambush.gd) · [起手与灵石回归](tests/test_opening_stones.gd) · [点选、触屏与响应走查](tests/test_feedback_ui.gd)

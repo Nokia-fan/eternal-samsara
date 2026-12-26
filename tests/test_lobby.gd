@@ -18,6 +18,16 @@ func wait_ai_turn_and_pass(arena:DuelArena,max_frames:int=900) -> void:
 			var pass_button := panel.get_child(0).get_child(0).get_child(1) as Button
 			if pass_button and pass_button.is_visible_in_tree(): pass_button.pressed.emit()
 
+func pass_handoff(arena: DuelArena) -> void:
+	var deadline := Time.get_ticks_msec() + 12000
+	while arena.game_state.active_player_id == 0 and Time.get_ticks_msec() < deadline:
+		await process_frame
+		var panel := arena.get_node_or_null("InstantResponse") as PanelContainer
+		if panel and panel.visible:
+			(panel.get_child(0).get_child(0).get_child(1) as Button).pressed.emit()
+	assert(arena.game_state.active_player_id == 1)
+	await process_frame
+
 func run() -> void:
 	var home := load("res://scenes/Home.tscn").instantiate() as Control
 	home.album_path = "user://lobby_test_%d.cfg" % Time.get_ticks_usec()
@@ -73,7 +83,7 @@ func run() -> void:
 	arena.game_state = ai_state
 	arena.ai_opponent_toggle.button_pressed = false
 	arena._run_ai_turn(0)
-	await create_timer(2.2).timeout
+	await pass_handoff(arena)
 	assert(not arena.ai_busy)
 	assert(arena.get_node_or_null("AITurnBlocker") == null)
 	assert(ai_state.active_player_id == 1)
@@ -112,7 +122,10 @@ func run() -> void:
 	arena.ai_opponent_toggle.button_pressed = true
 	arena._refresh_ui()
 	arena._run_ai_turn(0)
-	await create_timer(3.2).timeout
+	await pass_handoff(arena)
+	for i in 900:
+		await process_frame
+		if arena.get_node_or_null("InstantResponse") and guard_state.response_player == 0: break
 	var preattack_panel := arena.get_node_or_null("InstantResponse") as PanelContainer
 	if preattack_panel and guard_state.response_player==0:
 		(preattack_panel.get_child(0).get_child(0).get_child(1) as Button).pressed.emit()

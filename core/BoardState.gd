@@ -17,6 +17,8 @@ var shield_stones: Dictionary[int, int] = {}
 var shield_stat_applied: Dictionary[int, bool] = {}
 var enchant_bonuses: Dictionary[int, Vector2i] = {}
 var magic_slots: Array = [null, null, null]
+## 同一份 CardData 可以先后放入同一格。起动次数跟随这次在场的副本。
+var magic_generation: Array[int] = [0, 0, 0]
 
 ## 阵型区（1 个专属阵型槽位）
 var formation_slot: CardData = null
@@ -97,6 +99,7 @@ func place_magic(card: CardData, slot: int) -> bool:
 	if slot < 0 or slot > 2 or magic_slots[slot] != null:
 		return false
 	magic_slots[slot] = card
+	magic_generation[slot] += 1
 	return true
 
 ## 移除持续魔法

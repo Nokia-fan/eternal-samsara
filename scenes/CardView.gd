@@ -8,10 +8,13 @@ signal card_dropped(card_view, global_pos: Vector2)
 const Enums = preload("res://core/Enums.gd")
 const CardData = preload("res://core/CardData.gd")
 const CardDatabase = preload("res://data/cards/CardDatabase.gd")
+const DuelArtRef := preload("res://scenes/DuelArt.gd")
 
 @export var card_data: CardData
 
 var is_dragging: bool = false
+var _drag_finger := -1
+var _return_motion: Tween
 var drag_start_pos: Vector2 = Vector2.ZERO
 var home_position: Vector2 = Vector2.ZERO
 var original_z_index: int = 0
@@ -46,14 +49,15 @@ func setup_card(data: CardData) -> void:
 	if CardData.is_print_id(data.id) and is_inside_tree():
 		$Panel/VBoxContainer.hide()
 		var art := TextureRect.new()
+		art.material = preload("res://assets/duel/hand_card.tres")
 		art.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		art.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		background_panel.add_child(art)
 		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		art.texture = CardDatabase.get_art_texture(data)
+		art.texture = DuelArtRef.get_art_texture(data)
 		if art.texture == null and (data.art_source != "archive" or data.has_archive_art):
-			preload("res://scenes/ScanArt.gd").render(art, data.id, true)
+			DuelArtRef.render(art, data.id, true)
 		size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		tooltip_text = data.id + " " + data.card_name + "\n" + PrintDuel.support(data)
 		return
@@ -149,6 +153,8 @@ func _apply_element_style(elem: Enums.Element) -> void:
 	background_panel.add_theme_stylebox_override("panel", style_box)
 
 func _gui_input(event: InputEvent) -> void:
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
@@ -156,27 +162,31 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventScreenTouch:
 		var st: InputEventScreenTouch = event as InputEventScreenTouch
 		if st.pressed:
-			_start_drag(get_global_transform() * st.position)
+			_start_drag(get_global_transform() * st.position, st.index)
 
 func _input(event: InputEvent) -> void:
-	if not is_dragging:
+	if not is_dragging or event.device == InputEvent.DEVICE_ID_EMULATION:
 		return
-	if event is InputEventMouseMotion:
+	if event is InputEventMouseMotion and _drag_finger == -1:
 		_update_drag(get_global_mouse_position())
-	elif event is InputEventMouseButton:
+	elif event is InputEventMouseButton and _drag_finger == -1:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and not mb.pressed:
-			_end_drag(get_global_mouse_position())
-	elif event is InputEventScreenDrag:
+			_end_drag(get_global_mouse_position(), mb.canceled)
+	elif event is InputEventScreenDrag and event.index == _drag_finger:
 		var sd: InputEventScreenDrag = event as InputEventScreenDrag
 		_update_drag(sd.position)
-	elif event is InputEventScreenTouch:
+	elif event is InputEventScreenTouch and event.index == _drag_finger:
 		var st: InputEventScreenTouch = event as InputEventScreenTouch
 		if not st.pressed:
-			_end_drag(st.position)
+			_end_drag(st.position, st.canceled)
 
-func _start_drag(input_pos: Vector2) -> void:
+func _start_drag(input_pos: Vector2, finger: int = -1) -> void:
 	if is_dragging: return
+	# A prior snap-back must not clean up a new proxy on a second grab.
+	if _return_motion and _return_motion.is_valid():
+		_return_motion.kill()
+	_drag_finger = finger
 	is_dragging = true
 	drag_start_pos = input_pos
 	home_position = global_position
@@ -204,19 +214,27 @@ func _update_drag(input_pos: Vector2) -> void:
 		drag_proxy.global_position = target_pos
 	card_dragged.emit(self, input_pos)
 
-func _end_drag(input_pos: Vector2) -> void:
+func _end_drag(input_pos: Vector2, canceled: bool = false) -> void:
 	if not is_dragging:
 		return
 	is_dragging = false
-	if input_pos.distance_to(drag_start_pos) < 10:
+	_drag_finger = -1
+	if canceled or input_pos.distance_to(drag_start_pos) < 10:
 		return_home()
 		return
 	card_dropped.emit(self, input_pos)
 
 ## 平滑弹回原位 (未消费时弹回并清理替身)
 func return_home() -> void:
+	if _return_motion and _return_motion.is_valid():
+		_return_motion.kill()
+	if GameSettings.get_val("reduce_motion", false):
+		_cleanup_proxy()
+		modulate.a = 1.0
+		return
 	if drag_proxy != null and is_instance_valid(drag_proxy):
 		var tween := create_tween()
+		_return_motion = tween
 		tween.set_parallel(true)
 		tween.tween_property(drag_proxy, "global_position", home_position, 0.20).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tween.tween_property(drag_proxy, "scale", Vector2.ONE, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)

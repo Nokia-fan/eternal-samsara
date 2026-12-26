@@ -38,6 +38,8 @@
 
 ## 3. 核心资料速查索引（Knowledge Base）
 
+- [战场美术与布局](docs/design/duel_visuals.md) · [战斗场景](scenes/DuelArena.tscn) · [布局与控件](scenes/duel/) · [原卡背](assets/ui/back.png) · [实卡属性纹章](assets/duel/attributes.webp) · [属性导入](tools/import_duel_marks.gd) · [持续魔法位](scenes/duel/MagicZone.gd) · [手牌缩小采样](assets/duel/hand_card.gdshader) · [布局与触摸回归](tests/test_duel_layout.gd)
+
 所有代理在进行功能实现或设计时，必须以官方世界观与规则设定为准：
 
 | 领域 | 核心内容提要 | 详尽参考文档 |
@@ -107,7 +109,7 @@
 
 - [阵型背景试看](docs/cards/print_play.md) · [半场背景](scenes/ArenaBackground.gd) · [切换测试](tests/test_field_art.gd)
 
-- [主菜单与新绘牌匾](scenes/Home.gd) · [牌匾素材](assets/ui/menu-plaque.png) · [牌堆图标](scenes/PileButton.gd) · [战场单位、攻防显示与持续魔法摘要](scenes/) · [界面测试](tests/test_lobby.gd) · [滚动及卡图测试](tests/test_catalog_scroll.gd) · [Web 构建](tools/build_web.sh) · [分发说明](docs/architecture/system_design.md)
+- [主菜单与新绘牌匾](scenes/Home.gd) · [牌匾素材](assets/ui/menu-plaque.png) · [牌堆与计数](scenes/PileButton.gd) · [战位与攻防显示](scenes/BoardSlot.gd) · [界面测试](tests/test_lobby.gd) · [滚动及卡图测试](tests/test_catalog_scroll.gd) · [Web 构建](tools/build_web.sh) · [分发说明](docs/architecture/system_design.md)
 
 - [PDF 清单](docs/cards/pdf_archive.json) · [扫描图按需加载](scenes/ScanArt.gd) · [攻防徽标](scenes/CombatBadge.gd) · [灵石与图鉴测试](tests/test_expansion.gd) · [AI 难度验证](tests/test_ai_levels.gd)
 

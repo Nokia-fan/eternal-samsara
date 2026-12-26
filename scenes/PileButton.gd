@@ -1,26 +1,62 @@
 extends Button
+## 墓地和移出是纯计数。主牌库、额外卡组只使用公开的张数和标准卡背。
+const Style := preload("res://scenes/duel/DuelStyle.gd")
+enum Kind { GRAVE, REMOVED, EXTRA, DECK }
+const LABELS := ["墓地","移出","额外","牌库"]
+var kind: Kind = Kind.GRAVE
+var _count := 0
+var _caption: String = ""
 
-var kind := 0
+func _ready() -> void:
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	flat = true
+	for state: String in ["normal","disabled"]:
+		add_theme_stylebox_override(state,StyleBoxEmpty.new())
+	for state: String in ["hover","pressed","hover_pressed","focus"]:
+		var style := StyleBoxFlat.new()
+		style.bg_color = Color("28445795")
+		style.border_color = Color("8bbccbaa")
+		style.set_border_width_all(1)
+		style.set_corner_radius_all(6)
+		if state == "focus": style.draw_center = false
+		add_theme_stylebox_override(state,style)
+
+func display(count: int, caption: String = "") -> void:
+	_count = count
+	_caption = caption
+	accessibility_name = "%s %d 张  %s" % [LABELS[kind],_count,caption]
+	queue_redraw()
 
 func _draw() -> void:
-	var tint: Color = [Color("97d6d1"),Color("e6acac"),Color("f2cb82")][kind]
-	tint.a = 0.72
-	var c := Vector2(size.x/2, size.y*0.38)
-	var r := minf(size.x*0.27,size.y*0.24)
-	draw_set_transform(c,0,Vector2.ONE*r)
-	var w := 2.0/r
-	match kind:
-		0:
-			draw_arc(Vector2(0,-0.38),0.69,PI,TAU,28,tint,w,true)
-			draw_polyline(PackedVector2Array([Vector2(-.69,-.38),Vector2(-.69,.8),Vector2(.69,.8),Vector2(.69,-.38)]),tint,w,true)
-			draw_line(Vector2(-1,.84),Vector2(1,.84),tint,w,true)
-			draw_line(Vector2(0,-.57),Vector2(0,.49),tint,w,true)
-			draw_line(Vector2(-.34,-.22),Vector2(.34,-.22),tint,w,true)
-		1:
-			draw_arc(Vector2.ZERO,.94,0,TAU,40,tint,w,true)
-			draw_line(Vector2(-.67,.67),Vector2(.67,-.67),tint,w,true)
-		2:
-			for i in 3:
-				var y := -.52+i*.5
-				draw_polyline(PackedVector2Array([Vector2(-1,y),Vector2(0,y+.46),Vector2(1,y)]),tint,w,true)
-			draw_polyline(PackedVector2Array([Vector2(-1,-.52),Vector2(0,-.98),Vector2(1,-.52)]),tint,w,true)
+	if size.x < 24 or size.y < 16: return
+	var center := size/2
+	var ink := Style.LIGHT if _count > 0 or is_hovered() else Color("9bafb9")
+	if kind in [Kind.GRAVE,Kind.REMOVED]:
+		# 视口较小时扩大点击范围，字与计数仍在同一行。
+		var fs := clampi(roundi(minf(size.x*0.212,size.y*0.29)),20,29)
+		var mid := center
+		if kind == Kind.GRAVE:
+			var edge := Vector2(size.x+2,mid.y)
+			draw_line(edge-Vector2(0,fs*0.61),edge+Vector2(0,fs*0.61),Color("acc2cb70"),1.3,true)
+		Style.caption(self,"%s %d" % [LABELS[kind],_count],mid,fs,ink,size.x)
+		return
+	var compact := size.x < 198
+	var info := "%s  %d" % [LABELS[kind],_count]
+	if compact:
+		var h := minf(size.y-56,101)
+		Style.deck(self,Vector2(center.x+3,h/2+4),h,_count)
+		Style.caption(self,info,Vector2(center.x,size.y-24),26,ink,size.x)
+		return
+	var h := minf(size.y-19,113)
+	var pos := Vector2(size.x*0.25+5,center.y-2)
+	Style.deck(self,pos,h,_count)
+	var text_span := size.x*0.54
+	center.x = size.x*0.717
+	if not _caption.is_empty():
+		var fs := 19
+		while fs > 15 and get_theme_default_font().get_string_size(_caption,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x > text_span:
+			fs -= 1
+		Style.caption(self,_caption,center+Vector2(0,20),fs,Color("c0d8e6"),text_span)
+		center.y -= 17
+	Style.caption(self,info,center,24,ink,text_span)

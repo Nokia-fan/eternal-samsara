@@ -30,5 +30,7 @@ window.addEventListener('DOMContentLoaded',()=>{
     exit.textContent='退出账号';
     exit.style='position:fixed;right:6px;bottom:2px;z-index:90;background:#101f2b;color:#eaca87;border:1px solid #705634;border-radius:5px;padding:3px 8px;opacity:.78';
     document.body.append(exit);
+    // 全屏对局右下角为结束回合热区。打开对局菜单或离开战场时恢复退出入口。
+    window.addEventListener('ew-battle-hud', event => { exit.hidden = event.detail === true; });
     exit.onclick=async()=>{if(confirm('退出账号并返回密语登录？')){await queue;await post('logout',{});location.replace('/wheel/')}};
 });

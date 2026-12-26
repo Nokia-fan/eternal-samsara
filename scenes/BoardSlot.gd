@@ -11,7 +11,8 @@ const UnitInstance = preload("res://core/UnitInstance.gd")
 @export var slot_index: int = 0
 @export var slot_owner_id: int = 0
 
-const CARD_BACK = preload("res://assets/ui/back.png")
+const Style := preload("res://scenes/duel/DuelStyle.gd")
+const CARD_BACK := Style.CARD_BACK
 var _showing_back := false
 var _shown_card: CardData
 var ready_to_attack := false
@@ -26,7 +27,11 @@ var occupying_unit: UnitInstance = null
 @onready var status_label: Label = $Panel/UnitContainer/StatusLabel
 
 var badge := preload("res://scenes/CombatBadge.gd").new()
+var _caption := Label.new()
+var _attribute := TextureRect.new()
+var _right_tag := false
 var portrait_backdrop := ColorRect.new()
+const CARD_FILTER := preload("res://assets/duel/hand_card.tres")
 const TILT_SHADER := preload("res://assets/ui/perspective_tilt.gdshader")
 var _tilt_mat: ShaderMaterial = null
 var _tilt_amount: float = 0.0
@@ -36,6 +41,7 @@ var _cur_bg_col: Color = Color(0.11, 0.17, 0.21, 0.72)
 var _cur_border_col: Color = Color(0.55, 0.65, 0.72, 0.65)
 var _cur_border_w: float = 2.0
 var _empty_panel_sb: StyleBoxEmpty = StyleBoxEmpty.new()
+var _flat_panel: StyleBoxFlat
 
 func set_perspective(amount: float, depth_bias: float = 0.14, lane_offset: float = 0.0) -> void:
 	_tilt_amount = clampf(amount, 0.0, 1.0)
@@ -43,8 +49,10 @@ func set_perspective(amount: float, depth_bias: float = 0.14, lane_offset: float
 	_tilt_lane = lane_offset
 	if _tilt_amount <= 0.005:
 		if art:
-			art.material = null
-		update_visuals()
+			art.material = CARD_FILTER if _shown_card else null
+		if panel and _flat_panel:
+			panel.add_theme_stylebox_override("panel",_flat_panel)
+		_position_status()
 		queue_redraw()
 		return
 	if _tilt_mat == null:
@@ -53,11 +61,45 @@ func set_perspective(amount: float, depth_bias: float = 0.14, lane_offset: float
 	_tilt_mat.set_shader_parameter("tilt_amount", _tilt_amount)
 	_tilt_mat.set_shader_parameter("depth_bias", _tilt_depth)
 	_tilt_mat.set_shader_parameter("lane_offset", _tilt_lane)
+	_sync_tilt_size()
 	if art:
 		art.material = _tilt_mat
 	if panel:
 		panel.add_theme_stylebox_override("panel", _empty_panel_sb)
 	queue_redraw()
+
+func _sync_tilt_size() -> void:
+	if _tilt_mat and _tilt_amount > 0.005:
+		_tilt_mat.set_shader_parameter("rect_size",art.size)
+	_position_status()
+
+func _position_status() -> void:
+	var lane := _tilt_lane*0.04
+	var inset := size.x*(_tilt_depth+(lane if _right_tag else -lane))*_tilt_amount
+	status_label.position.x = maxf(6,size.x-6-inset-status_label.size.x) if _right_tag else 6+inset
+
+func _update_caption() -> void:
+	var visible_card := _shown_card != null
+	_attribute.texture = Style.attribute(_shown_card.primary_element) if visible_card else null
+	_attribute.visible = _attribute.texture != null
+	_caption.visible = visible_card and art.texture != null and size.x >= 232
+	if not visible_card: return
+	var span := clampf(roundf(size.x*0.38),96,129)
+	var base := roundf(span*0.34)
+	badge.offset_left = -span-4
+	badge.offset_top = -base-4
+	_attribute.offset_right = base+10
+	_attribute.offset_top = -base-10
+	_caption.offset_left = base+11
+	_caption.offset_right = -span-6
+	_caption.offset_top = -base-4
+	var available := _caption.size.x
+	var text := _shown_card.card_name
+	var font := get_theme_default_font()
+	var fs := clampi(roundi(size.x*0.069),19,23)
+	while fs > 17 and font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,fs).x+6 > available:
+		fs -= 1
+	_caption.add_theme_font_size_override("font_size",fs)
 
 func _draw() -> void:
 	if _tilt_amount <= 0.005:
@@ -68,12 +110,11 @@ func _draw() -> void:
 		return
 	var t := _tilt_amount
 	var top_inset := w * _tilt_depth * t
-	var bot_expand := w * _tilt_depth * 0.18 * t
-	var shear_px := _tilt_lane * w * 0.065 * t
+	var shear_px := -_tilt_lane * w * 0.04 * t
 	var tl := Vector2(top_inset + shear_px, 2.0)
 	var tr := Vector2(w - top_inset + shear_px, 2.0)
-	var br := Vector2(w + bot_expand, h - 2.0)
-	var bl := Vector2(-bot_expand, h - 2.0)
+	var br := Vector2(w-1, h-2)
+	var bl := Vector2(1, h-2)
 	# 接地立体阴影
 	var sh := PackedVector2Array([
 		bl + Vector2(4, 7),
@@ -91,12 +132,15 @@ func _draw() -> void:
 	draw_line(bl, br, Color(_cur_border_col.r, _cur_border_col.g, _cur_border_col.b, minf(1.0, _cur_border_col.a + 0.25)), _cur_border_w + 1.2, true)
 
 func _ready() -> void:
-	custom_minimum_size = Vector2(278, 150)
+	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	custom_minimum_size = Vector2(172, 108)
 	unit_container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	unit_container.offset_left = 6
 	unit_container.offset_right = -6
 	unit_container.alignment = BoxContainer.ALIGNMENT_CENTER
 	art.reparent(panel,false)
+	art.resized.connect(_sync_tilt_size)
+	resized.connect(_update_caption)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	art.offset_left = 6
 	art.offset_right = -6
@@ -120,6 +164,7 @@ func _ready() -> void:
 	status_label.reparent(panel,false)
 	status_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
 	status_label.position = Vector2(6,6)
+	status_label.resized.connect(_position_status)
 	status_label.add_theme_color_override("font_color",Color.WHITE)
 	var backing := StyleBoxFlat.new()
 	backing.bg_color = Color("091322ee")
@@ -128,10 +173,27 @@ func _ready() -> void:
 	panel.add_child(badge)
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
-	badge.offset_left = -127
-	badge.offset_top = -49
-	badge.offset_right = -5
-	badge.offset_bottom = -5
+	badge.offset_right = -4
+	badge.offset_bottom = -4
+	panel.add_child(_attribute)
+	_attribute.name = "Attribute"
+	_attribute.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_attribute.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	_attribute.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_attribute.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	_attribute.offset_left = 4
+	_attribute.offset_bottom = -4
+	panel.add_child(_caption)
+	_caption.name = "BattleName"
+	_caption.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	_caption.offset_bottom = -4
+	_caption.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_caption.clip_text = true
+	_caption.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_caption.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_caption.add_theme_color_override("font_color",Color.WHITE)
+	_caption.add_theme_color_override("font_outline_color",Color("0b0b0be8"))
+	_caption.add_theme_constant_override("outline_size",6)
 	for label: Label in [title_label,unit_name_label,stats_label,status_label]:
 		label.add_theme_font_size_override("font_size",19 if label != stats_label else 23)
 		label.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -140,21 +202,18 @@ func _ready() -> void:
 	title_label.add_theme_color_override("font_color",Color("bad3df97"))
 	update_visuals()
 
-const ScanArtRef := preload("res://scenes/ScanArt.gd")
+const DuelArtRef := preload("res://scenes/DuelArt.gd")
 
 func _apply_slot_texture(source_texture: Texture2D) -> void:
 	if not is_instance_valid(art) or source_texture == null:
 		return
 	var crop := AtlasTexture.new()
 	crop.atlas = source_texture
-	if not source_texture.resource_path.is_empty():
-		crop.region = preload("res://scenes/ArtFraming.gd").region(crop.atlas, "slot")
-	else:
-		# 动态加载的归档图：稳妥裁取中央人物主画幅，避免裁偏到角落
-		var sz := source_texture.get_size()
-		crop.region = Rect2(sz.x * 0.08, sz.y * 0.07, sz.x * 0.84, sz.y * 0.48)
+	var card_id := _shown_card.id if _shown_card else ""
+	crop.region = preload("res://scenes/ArtFraming.gd").region(crop.atlas,"slot",Vector2.ZERO,card_id)
 	art.texture = crop
 	art.visible = true
+	_update_caption()
 	if is_instance_valid(unit_container):
 		unit_container.visible = false
 
@@ -166,12 +225,14 @@ func set_unit(unit: UnitInstance) -> void:
 	_showing_back = covered
 	occupying_unit = unit
 	if changed and art:
+		if _tilt_amount <= 0.005:
+			art.material = CARD_FILTER if _shown_card else null
 		art.set_meta("scan","")
 		art.set_meta("on_tex_loaded",Callable())
 	if covered:
 		portrait_backdrop.visible = false
 		art.texture = CARD_BACK
-		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		art.modulate = Color.WHITE
 		update_visuals()
 		return
@@ -190,8 +251,8 @@ func set_unit(unit: UnitInstance) -> void:
 		portrait_backdrop.color = Color.WHITE
 		portrait_backdrop.visible = portrait
 		art.modulate = Color.WHITE
-		var source_texture := CardDatabase.get_art_texture(unit.card_data)
-		if source_texture and unit.card_data.art_path.begins_with("res://assets/prints/"):
+		var source_texture := DuelArtRef.get_art_texture(unit.card_data)
+		if source_texture and (unit.card_data.art_path.begins_with("res://assets/prints/") or unit.card_data.art_source == "archive"):
 			_apply_slot_texture(source_texture)
 		elif source_texture:
 			art.texture = source_texture
@@ -201,7 +262,7 @@ func set_unit(unit: UnitInstance) -> void:
 				if occupying_unit != null and not occupying_unit.face_down and occupying_unit.card_data.id == expected_id:
 					_apply_slot_texture(loaded_tex)
 			)
-			ScanArtRef.render(art, expected_id, true)
+			DuelArtRef.render(art, expected_id, true)
 	update_visuals()
 
 func clear_slot() -> void:
@@ -216,12 +277,19 @@ func update_visuals(highlight_type: String = "NORMAL") -> void:
 	title_label.text = default_title
 	
 	badge.visible = occupying_unit != null
+	_update_caption()
+	_caption.text = _shown_card.card_name if _shown_card else ""
 	tooltip_text = ""
 	status_label.hide()
 	if occupying_unit == null:
 		art.hide()
 		unit_container.visible = false
 		title_label.visible = true
+		var allowed := highlight_type == "DROP_VALID"
+		title_label.text = "可放置" if allowed else default_title
+		title_label.add_theme_color_override("font_color",Style.CYAN if allowed else Color("cadae0a8"))
+		accessibility_name = default_title
+		tooltip_text = default_title
 	elif occupying_unit.face_down:
 		art.show()
 		title_label.hide()
@@ -230,6 +298,7 @@ func update_visuals(highlight_type: String = "NORMAL") -> void:
 		stats_label.text = ""
 		badge.hide()
 		tooltip_text = "埋伏 · 战斗伤害结算时翻开"
+		accessibility_name = default_title + "  " + tooltip_text
 		status_label.show()
 		status_label.text = "埋伏"
 		status_label.modulate = Color("#ffe29a")
@@ -267,7 +336,12 @@ func update_visuals(highlight_type: String = "NORMAL") -> void:
 		art.modulate = Color.WHITE
 		if ready_to_attack and highlight_type == "NORMAL":
 			highlight_type = "READY"
+		accessibility_name = default_title + "  " + tooltip_text
+	_right_tag = highlight_type == "ATTACKER"
+	status_label.reset_size()
+	_position_status()
 	_apply_style(highlight_type, is_attack_zone)
+	queue_redraw()
 
 func show_forecast(result: Dictionary) -> void:
 	update_visuals("TARGET_VALID")
@@ -282,30 +356,16 @@ func show_forecast(result: Dictionary) -> void:
 
 func _apply_style(highlight_type: String, is_attack_zone: bool) -> void:
 	var style := StyleBoxFlat.new()
-	style.corner_radius_top_left = 10
-	style.corner_radius_top_right = 10
-	style.corner_radius_bottom_left = 10
-	style.corner_radius_bottom_right = 10
-	style.border_width_left = 2
-	style.border_width_top = 2
-	style.border_width_right = 2
-	style.border_width_bottom = 2
-	
+	style.set_border_width_all(2)
 	match highlight_type:
 		"DROP_VALID":
 			style.bg_color = Color(0.1, 0.25, 0.12, 0.85)
 			style.border_color = Color(0.3, 1.0, 0.4, 1.0) # 绿色呼吸出牌泛光
-			style.border_width_left = 4
-			style.border_width_top = 4
-			style.border_width_right = 4
-			style.border_width_bottom = 4
+			style.set_border_width_all(4)
 		"GUARD_ACTIVE":
 			style.bg_color = Color(0.08, 0.15, 0.28, 0.85)
 			style.border_color = Color(0.3, 0.75, 1.0, 1.0) # 护卫屏障蓝光
-			style.border_width_left = 3
-			style.border_width_top = 3
-			style.border_width_right = 3
-			style.border_width_bottom = 3
+			style.set_border_width_all(3)
 		"READY":
 			style.bg_color = Color("102d27")
 			style.border_color = Color("62dc93")
@@ -317,10 +377,7 @@ func _apply_style(highlight_type: String, is_attack_zone: bool) -> void:
 		"TARGET_VALID":
 			style.bg_color = Color(0.3, 0.1, 0.05, 0.85)
 			style.border_color = Color(1.0, 0.4, 0.2, 1.0) # 锁定目标红光
-			style.border_width_left = 4
-			style.border_width_top = 4
-			style.border_width_right = 4
-			style.border_width_bottom = 4
+			style.set_border_width_all(4)
 		_:
 			if is_attack_zone:
 				style.bg_color = Color("281b2033")
@@ -329,18 +386,18 @@ func _apply_style(highlight_type: String, is_attack_zone: bool) -> void:
 				style.bg_color = Color("081e3033")
 				style.border_color = Color("86bcd966")
 	
-	style.corner_radius_top_right = 2
-	style.corner_radius_bottom_left = 2
+	style.set_corner_radius_all(7)
 	if occupying_unit:
 		style.shadow_color = Color("04090ca0")
 		if highlight_type == "NORMAL":
-			style.border_color = Color("c9ac76")
-			style.set_border_width_all(3)
+			style.border_color = Color("a6bdc7ba")
+			style.set_border_width_all(2)
 		style.shadow_size = 7
 		style.bg_color.a = 0.96
 	_cur_bg_col = style.bg_color
 	_cur_border_col = style.border_color
 	_cur_border_w = float(style.border_width_left)
+	_flat_panel = style
 	if _tilt_amount > 0.005:
 		panel.add_theme_stylebox_override("panel", _empty_panel_sb)
 		queue_redraw()
@@ -348,6 +405,8 @@ func _apply_style(highlight_type: String, is_attack_zone: bool) -> void:
 		panel.add_theme_stylebox_override("panel", style)
 
 func _gui_input(event: InputEvent) -> void:
+	if event.device == InputEvent.DEVICE_ID_EMULATION:
+		return
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:

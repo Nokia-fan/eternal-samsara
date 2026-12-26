@@ -136,14 +136,14 @@ M8-07、08、69、72 的昼夜行者规则由 PrintDuel 和 PrintSpells 分步�
 
 ### 对战与异画界面
 
-DuelArena 与 DeckBuilder 共用 assets/ui/arena.tres 和 ArenaBackground 的金色轮盘、table.gdshader 底纹。两翼显示原卡背、实时牌库与手牌数。BoardSlot 横排显示原图和攻防。卡组列表由滚动与布局信号驱动可视区图像装载。ArtGallery 在场景内展示实卡对照和 AlphaArt，使用 assets/alternate/pond.gdshader 与补间时间控制循环，关闭后释放。详见[CB-01 异画说明](../cards/alpha_art.md)。
+`DuelArena` 和 `ArenaBackground` 沿用 `assets/ui/arena.tres` 主题与 `assets/ui/table.gdshader` 桌布。对手手牌只传公开张数。`BoardSlot` 横排显示公开单位，按实卡位置排列属性与当前攻防。卡组列表由滚动与布局信号驱动可视区图像装载。ArtGallery 在场景内展示实卡对照和 AlphaArt，使用 assets/alternate/pond.gdshader 与补间时间控制循环，关闭后释放。详见[CB-01 异画说明](../cards/alpha_art.md)。
 
 战斗预估由 `CombatResolver.preview_attack` 只读调用攻击合法性判定并计算交锋伤害。正式攻击重新调用同一方法，成功后才记录攻击、扣除防御及执行离场。
 
 阵型背景由 DuelArena 在两翼刷新时读取 formation_slot，实际阵型优先于本地试看。ArenaBackground 按双方独立补间显示横版卡图，重开清空。试看不写入 GameState。
 
 ### 启动与 Web 分发
-Home.tscn 是入口。Home.gd 用 SceneTree 的 auto_rival 元数据传递练习选项。DuelArena 按 ActionValidator 结果标绿，按独立区域列出牌堆。PileButton.gd 负责绘制图标。CardView 只调整抬起层级，曲线位置在容器排序时更新。
+Home.tscn 是入口。Home.gd 用 SceneTree 的 auto_rival 元数据传递练习选项。DuelArena 按 ActionValidator 结果标绿，按独立区域列出牌堆。`PileButton.gd` 分别绘制墓地、移出的数字入口和带卡背的牌库、额外卡组入口。CardView 只调整抬起层级，曲线位置在容器排序时更新。
 
 在独立空目录准备 Godot 4.7 stable 官方导出模板 web_nothreads_release.zip 重命名为 web.zip，Google Fonts ofl/notosanssc 的可变字体重命名为 noto.ttf，附 OFL.txt。目录下创建 venv 并安装 fonttools。在工程根执行 bash tools/build_web.sh 绝对路径。工程副本使用兼容渲染、680 像素上限、有损 0.65 及中文字体子集，保留源图。部署只取 out 下的 *.gz、*.png、index.html、*worklet.js、OFL.txt，服务器必须支持 gzip_static always 和 gunzip on，并配置 application/wasm。未压缩的 JS、PCK、WASM 无需上传。浏览器清除站点数据可能删除本地存档。
 
@@ -187,6 +187,18 @@ S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、
 
 规则依据、卡号及验证入口见[埋伏与灵石核对表](../rules/ambush_and_stones.md)。
 
+### 战场布局与图像
+
+- `DuelLayout` 依据安全区、横屏比例与可用空间安排四排战位。进入横屏对局时临时采用 `CONTENT_SCALE_ASPECT_EXPAND`，退出时恢复窗口设置。网页取画布的 CSS 宽度计算触控尺寸。手牌随容器排序，`HandStrip` 用 Curve2D 和补间排布、翻页。
+- 左翼的 `Leader`、`PileButton`、`ManaWell` 显示生命、牌库与法力。右翼的 `SideZones` 把墓地和移出并为一行，窄屏时将额外卡组和魔法区并排。`MagicZone` 保留三个魔法位与原下标，只接收命运之海的公开张数。详情列表沿用三个格号，空位不可起动。`DuelArena` 用实际格号查询 `magic_activation_options`，起动前复核 `magic_generation` 或灵石进区标识，再通过共用的效果选择和响应窗口处理。`Journal` 在战报与卡文间切换。点击、拖动和响应继续通过 `DuelArena` 调用规则层。
+- `DuelStyle` 复用原卡背和[实卡属性图集](../../assets/duel/attributes.webp)。[导入脚本](../../tools/import_duel_marks.gd)集中维护图源坐标。`CombatBadge` 以实卡白底斜分栏显示当前攻防。
+- `SettingsDialog` 在「对局与操作」下分组展示选项。`GameSettings` 的 `duel_tilt` 偏好默认关闭，使用现有偏好存储与 `settings_changed` 信号同步战场。关闭伤害预估只影响结果文字，目标合法性仍由规则层判断。
+- `ArtFraming.region` 可选传入公开卡号，以便异步返回的 ImageTexture 缺少资源路径时也能找到取景配置。BoardSlot 在异步回填前复核当前单位和盖放状态。手牌材质只处理缩小采样，透视着色器只移动战位纹理的顶点。
+- 网页的 `ew-battle-hud` 事件仅控制 [账号按钮](../../tools/wheel/sync.js) 显隐。对局时让出右下角，打开对局菜单或退出场景时恢复。未登录的本地版无需此桥接。
+- [素材、生成来源与复测方式](../design/duel_visuals.md) · [布局回归](../../tests/test_duel_layout.gd)
+
 ## 修订记录
+
+2026-12-26　战场恢复原桌布、左侧牌库和原卡背，引入实卡属性图集与按位点选的持续魔法区。将视角移入设置，扩展触控、横屏和偏好保存测试。
 
 2026-12-26　为解决同名牌误选、触发与起动混用、盖牌信息泄漏和模式未影响起手的问题，补充 `GameState`、`EffectChain`、`PrintDuel`、`DuelArena` 与埋伏、灵石起动、规则式效果及进场事件脚本的协作方式。

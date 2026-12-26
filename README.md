@@ -2,6 +2,10 @@
 
 本机运行 `bash 启动游戏.sh`，从主菜单进入单机练习、人机对战、开包、鉴赏或卡组构筑。详见[玩法与效果范围](docs/cards/print_play.md)。
 
+开局时双方各可选择一次「保留手牌」或「整手重抽」。重抽会将整手洗回自己的主卡组，再抽相同张数。参见[起手换牌测试](tests/test_opening_hand.gd)。
+
+每回合先处理回合开始效果，再由回合玩家先获得优先权。点「让过优先权」交给对方。双方在空连锁上连续让过，才会执行本回合的通常抽牌。详见[实卡练习局](docs/cards/print_play.md)。
+
 > 官方依据优先。按版本核对规则书、对应编号实卡及适用的官方勘误和裁定。项目约定、旧测试与转载不能代替官方裁定，有冲突时标明待核。
 
 独立公开卡查：[使用与数据说明](docs/cards/lookup/README.md) · [公开入口](https://homekey.top:8463/) · [本次交接](HANDOFF.md)。
@@ -123,6 +127,7 @@ godot scenes/DeckBuilder.tscn
 - [扩展实卡数据](data/cards/expansion.json) · [PDF 导入](tools/import_alpha.py) · [阿尔法及神键测试](tests/test_alpha.gd) · [主题效果](tests/test_theme_skills.gd) · [包装资料](docs/cards/pack_history.md) · [密语账号服务](tools/wheel/service.py) · [账号测试](tools/wheel/test_service.py) · [收藏重置测试](tests/test_album.gd)
 
 - [瞬间响应](core/PrintResponse.gd) · [变幻](core/PrintShift.gd) · [响应实机测试](tests/test_response.gd) · [变幻测试](tests/test_shift.gd) · [黄道与神键测试](tests/test_zodiac.gd) · [琉璃测试](tests/test_glass.gd) · [魔法补充测试](tests/test_more_spells.gd)
+- [回合开始效果](core/TurnStartEffects.gd) · [抽牌前优先权测试](tests/test_turn_start.gd) · [对局测试步骤](tests/TurnSteps.gd)
 - [LIFO 响应连锁](core/EffectChain.gd) · [连锁状态与优先权](core/GameState.gd) · [连锁及 AI 响应回归](tests/test_effect_chain.gd)
 
 - [取景与卡底小字](docs/cards/print_play.md) · [取景组件](scenes/ArtFraming.gd) · [取景测试](tests/test_framing.gd) · [M1 系列效果](docs/rules/series.md) · [系列测试](tests/test_series.gd)

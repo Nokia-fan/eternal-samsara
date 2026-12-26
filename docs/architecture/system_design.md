@@ -126,6 +126,12 @@ docs/cards/lookup/ 与 tools/build_card_lookup.py 生成独立静态查卡页，
 
 ## Godot 实卡练习局
 
+发牌后，`GameState.deal_opening_hands` 进入 `OPENING` 阶段。`opening_player_id` 记录待确认玩家，`choose_opening_hand` 校验顺序并执行整手洗回和等量抽牌。回合与响应优先权在双方确认前保持关闭。`scenes/OpeningHand.gd` 负责预览、选择和同设备交接，`DuelArena` 将决定传给规则引擎。人机对战中，`BattleAI.wants_opening_redraw` 只读取自己的起手牌，在缺少三费以内可部署的战魂或载具时重抽。回归命令为 `godot --headless -s tests/test_opening_hand.gd`。
+
+双方确认和每次换回合都进入 `GameState.start_turn()`。`TURN_START` 是抽牌阶段内的自由时机。`TurnStartEffects` 仅在开始时收集一次待选效果，最后一个选择完成后才向回合玩家开放优先权。`PrintResponse` 对双方按来源区域、门槛、次数和时机生成候选。规则动作直接处理并清除连续让过记录。连锁结算后只重开窗口，不再重置回合。空连锁上两次有效让过才进入 `DRAW`，检查首回合豁免与抽空判负后转入 `ACTION`。
+
+`DuelArena._show_turn_start` 在 AI 行动前也等待玩家响应。剧情固定演示自动让过，测试用 `TurnSteps` 模拟确认和让过。运行 `godot --headless -s tests/test_turn_start.gd` 检查双方时序、触发和鼠标操作。
+
 从根目录执行 `python tools/import_prints.py`，逐条对照两套 HTML 和 JSON，保留 assets/prints 下旧 JPEG 作回退，并用 `tools/pdf_card_art.py` 从 V4 PDF 提取透明圆角 WebP。M8 数值表与 S·E·R·S 限定维护在导入脚本。CardDatabase 对有 PDF WebP 的卡优先选 WebP，其余回退到 JPG。重建后用 Godot 重新导入资源；Web 导出把 WebP 降至 600 像素、质量 0.58，并在构建副本中排除对应重复 JPG。当前 Godot 4.7 Web 冷载为 27.84 MB，低于 30 MB 首次下载目标。CardDatabase 按系列编号注册 CardData，保留旧 EL-G1。DeckManager 负责预设、同名计数及存档。GameState.print_mode 区分实卡练习局，stones 保存法力石身份，mana_zone 供旧门槛校验使用。PrintDuel 为 DuelArena 与 BattleAI 提供部署、起动、目标选项与施法，选项绑定 Callable；EffectChain 由 GameState 保存优先权、待结算项和当前效果控制者。双方连续让过后按 LIFO 结算，在效果结算期间禁止插入新连锁项。BoardSlot 和 CardView 读取同一 art_path。运行 `tests/test_print_duel.gd`、`tests/test_effect_chain.gd` 检查基础对战和连锁状态。详见[实卡操作](../cards/print_play.md)。
 
 ### M1 目标选择与区域移动
@@ -160,7 +166,7 @@ tools/import_pdf_archive.py 用 PyMuPDF 从指定 V4 目录生成 JPEG 中间预
 
 ### 响应与替换
 
-GameState.effect_chain 记录连锁项、优先权和当前结算者；`response_player` 反映当前持有优先权的玩家。PrintResponse 列出瞬间牌和当前优先权方可起动的场上效果。部署、施法和已接入的起动效果进入同一 LIFO 栈；两次连续让过触发结算，结算时目标菜单由原效果控制者完成，AI 控制的目标选择自动处理。DuelArena 在普通动作后、AI 攻击前和结束阶段窗口提供响应入口；规则式变幻继续走独立即时流程。未接入的自由时机仍不会自动弹出窗口。攻击目标在响应结束后重新检查，CombatResolver 在预估阶段计算溢出，结算复用预估值。
+GameState.effect_chain 记录连锁项、优先权和当前结算者；`response_player` 反映当前持有优先权的玩家。PrintResponse 列出瞬间牌和当前优先权方可起动的场上效果。部署、施法和已接入的起动效果进入同一 LIFO 栈；两次连续让过触发结算，结算时目标菜单由原效果控制者完成，AI 控制的目标选择自动处理。DuelArena 在抽牌前、普通动作后、AI 攻击前和结束阶段窗口提供响应入口；规则式变幻继续走独立即时流程。未接入的自由时机仍不会自动弹出窗口。攻击目标在响应结束后重新检查，CombatResolver 在预估阶段计算溢出，结算复用预估值。
 
 ### 2026-12-22 取景和印刷文本
 

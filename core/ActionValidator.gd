@@ -42,9 +42,9 @@ static func can_play_card(
 	if game_state.is_game_over:
 		return Enums.ActionResult.FAIL_INVALID_TARGET
 	
-	if not game_state.permits_card(player_id,card):
-		return Enums.ActionResult.FAIL_INVALID_TARGET
 	var m1_11_special_deploy := is_m1_11_special_deploy(game_state,player_id,card)
+	if not game_state.permits_card(player_id,card) and not (m1_11_special_deploy and game_state.has_priority(player_id)):
+		return Enums.ActionResult.FAIL_INVALID_TARGET
 	
 	if game_state.print_mode:
 		var unit_play := card.card_type in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.VEHICLE]
@@ -110,7 +110,7 @@ static func can_declare_attack(
 	target_type: Enums.TargetType,
 	target_slot: int
 ) -> Enums.ActionResult:
-	if game_state.is_game_over:
+	if game_state.is_game_over or game_state.before_action():
 		return Enums.ActionResult.FAIL_INVALID_TARGET
 	
 	if attacker == null or attacker.is_destroyed():

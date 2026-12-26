@@ -39,7 +39,9 @@ enum Phase {
 	DRAW = 0,        ## 抽牌阶段
 	ACTION = 1,      ## 行动阶段 (主阶段)
 	COMBAT_SUB = 2,  ## 独立战斗子阶段
-	END = 3          ## 结束阶段
+	END = 3,         ## 结束阶段
+	OPENING = 4,     ## 起手确认，尚未进入首回合
+	TURN_START = 5   ## 抽牌阶段的抽牌前自由时机
 }
 
 ## 攻击目标类型

@@ -6,6 +6,7 @@ const CardData = preload("res://core/CardData.gd")
 const BoardState = preload("res://core/BoardState.gd")
 const UnitInstance = preload("res://core/UnitInstance.gd")
 const EffectChainModel = preload("res://core/EffectChain.gd")
+const StartEffects = preload("res://core/TurnStartEffects.gd")
 
 ## 玩家生命值 (标准为各 30 点生命值)
 var print_mode := false
@@ -36,7 +37,7 @@ func permits_card(p: int,c: CardData) -> bool:
 		if p != effect_chain.current_controller: return false
 		return not effect_chain.current_is_response_action or has_instant(p,c)
 	if print_mode and response_player >= 0:
-		return p == response_player and has_instant(p,c) and current_phase in [Enums.Phase.ACTION,Enums.Phase.END]
+		return p == response_player and has_instant(p,c) and current_phase in [Enums.Phase.TURN_START,Enums.Phase.ACTION,Enums.Phase.END]
 	return current_phase == Enums.Phase.ACTION and active_player_id == p
 
 ## Priority belongs to the response player during a response window and to the
@@ -59,19 +60,25 @@ func can_resolve_effect_for(player_id: int) -> bool:
 	return has_priority(player_id)
 
 func begin_priority_window(first_player: int) -> bool:
+	if is_game_over or current_phase == Enums.Phase.OPENING or not pending_turn_start.is_empty(): return false
 	if effect_chain == null: effect_chain = EffectChainModel.new()
 	if not effect_chain.begin(first_player): return false
 	response_player = first_player
 	return true
 
-func queue_chain_effect(player: int, card: Variant, source_zone: String, label: String, effect: Callable, response_action: bool = false) -> bool:
+func queue_chain_effect(player: int, card: Variant, source_zone: String, label: String, effect: Callable, response_action: bool = false, source_unit: UnitInstance = null) -> bool:
+	if is_game_over: return false
+	if current_phase == Enums.Phase.TURN_START:
+		if not has_priority(player): return false
+		if source_zone == "hand" and (card not in hand[player] or not permits_card(player,card)): return false
+		response_action = true
 	if effect_chain == null: effect_chain = EffectChainModel.new()
 	var opened_here := false
 	if not effect_chain.is_open:
 		if not has_priority(player) or not effect_chain.begin(player): return false
 		response_player = player
 		opened_here = true
-	if not effect_chain.queue(player,card,source_zone,label,effect,response_action):
+	if not effect_chain.queue(player,card,source_zone,label,effect,response_action,source_unit):
 		if opened_here:
 			effect_chain.finish()
 			response_player = -1
@@ -80,10 +87,18 @@ func queue_chain_effect(player: int, card: Variant, source_zone: String, label: 
 	return true
 
 func pass_response_priority(player: int) -> bool:
-	if effect_chain == null or not effect_chain.is_open or player != response_player: return false
+	if is_game_over or effect_chain == null or not effect_chain.is_open or not has_priority(player): return false
 	var should_resolve := effect_chain.pass_priority(player)
 	response_player = effect_chain.priority_player
+	# 只有空连锁上的第二次连续让过会关闭窗口。有连锁时先结算。
+	if current_phase == Enums.Phase.TURN_START and not effect_chain.is_open:
+		_finish_turn_start()
 	return should_resolve
+
+## 规则效果立即生效，不移交优先权，但之前的让过不再连续。
+func rule_action_resolved(player: int) -> void:
+	if effect_chain.is_open and has_priority(player):
+		effect_chain.consecutive_passes = 0
 
 func pop_chain_effect() -> Dictionary:
 	if effect_chain == null: return {}
@@ -92,9 +107,18 @@ func pop_chain_effect() -> Dictionary:
 func finish_chain_resolution() -> void:
 	if effect_chain: effect_chain.finish()
 	response_player = -1
+	if current_phase == Enums.Phase.TURN_START and not is_game_over:
+		begin_priority_window(active_player_id)
 
 func spirit_used(p: int) -> bool:
 	return has_summoned_spirit_this_turn if p == active_player_id else used.has("spirit%d" % p)
+
+func shift_used(p: int) -> bool:
+	return used.has("shift%d" % p)
+
+func record_shift(p: int) -> void:
+	used["shift%d" % p] = true
+	rule_action_resolved(p)
 
 var stones: Array[Array] = [[], []]
 var used: Dictionary = {}
@@ -126,6 +150,8 @@ var boards: Array[BoardState] = []
 var current_turn: int = 1
 var active_player_id: int = 0
 var current_phase: Enums.Phase = Enums.Phase.DRAW
+var opening_player_id: int = -1
+var pending_turn_start: Array[Dictionary] = []
 
 ## 每回合频率限制
 var has_placed_mana_this_turn: bool = false
@@ -165,11 +191,42 @@ func _init() -> void:
 func get_opponent_id(player_id: int) -> int:
 	return 1 if player_id == 0 else 0
 
+## 两种对局沿用各自的起手张数。先手与后手依次确认，不移交回合或优先权。
+func deal_opening_hands(count: int) -> void:
+	if is_game_over or current_turn != 1 or current_phase != Enums.Phase.DRAW: return
+	if count <= 0 or not hand[0].is_empty() or not hand[1].is_empty(): return
+	for p in 2:
+		for i in count:
+			if not draw_card(p): return
+	opening_player_id = active_player_id
+	current_phase = Enums.Phase.OPENING
+
+func choose_opening_hand(player_id: int, redraw: bool) -> bool:
+	if is_game_over or current_phase != Enums.Phase.OPENING or player_id != opening_player_id or player_id not in [0, 1]:
+		return false
+	if redraw:
+		# 先洗回整手再抽，可以再次抽中原牌。这里没有舍弃或送墓事件。
+		var count := hand[player_id].size()
+		deck[player_id].append_array(hand[player_id])
+		hand[player_id].clear()
+		deck[player_id].shuffle()
+		for i in count:
+			_draw_to_hand(player_id)
+	if player_id == active_player_id:
+		opening_player_id = get_opponent_id(player_id)
+	else:
+		opening_player_id = -1
+		current_phase = Enums.Phase.DRAW
+		start_turn()
+	return true
+
 ## 抽牌：如果牌库为空需要抽牌，立即判负 (Deck Out)
 func draw_card(player_id: int) -> CardData:
-	if is_game_over:
+	if is_game_over or current_phase == Enums.Phase.OPENING:
 		return null
-	
+	return _draw_to_hand(player_id)
+
+func _draw_to_hand(player_id: int) -> CardData:
 	if deck[player_id].is_empty():
 		trigger_loss(player_id, "牌库耗尽，无法抽牌 (Deck Out)")
 		return null
@@ -180,6 +237,7 @@ func draw_card(player_id: int) -> CardData:
 
 ## 将一张手牌/牌库卡舍弃进墓地，并登记明确的舍弃触发。
 func discard_card(player_id:int,card:CardData,source_zone:String="hand") -> bool:
+	if current_phase == Enums.Phase.OPENING: return false
 	if card == null or player_id < 0 or player_id > 1: return false
 	var source:Array = hand[player_id] if source_zone == "hand" else deck[player_id]
 	if card not in source: return false
@@ -192,6 +250,7 @@ func discard_card(player_id:int,card:CardData,source_zone:String="hand") -> bool
 ## Move a card from a supported non-field zone to the removed-from-game zone.
 ## S12 leave triggers are queued here and resolved after the current effect.
 func move_card_to_removed(player_id:int,card:CardData,source_zone:String="hand") -> bool:
+	if current_phase == Enums.Phase.OPENING: return false
 	if card == null or player_id < 0 or player_id > 1: return false
 	var source:Array
 	match source_zone:
@@ -214,7 +273,7 @@ func queue_banish_trigger(player_id:int,card:CardData,source_zone:String) -> voi
 
 ## 判断当前是否可直接挑选属性增加法力（双通道自由法力规则下每回合限 1 次，与手牌作灵石共享次数）
 func can_use_free_mana(player_id: int) -> bool:
-	return allow_free_mana and not is_game_over and player_id == active_player_id and not has_placed_mana_this_turn
+	return allow_free_mana and not is_game_over and not before_action() and player_id == active_player_id and not has_placed_mana_this_turn
 
 ## 判断当前是否可从额外卡组置入纯法力石（白皮书 206.6：必须用卡当灵石，与手牌作灵石共享每回合 1 次）
 func get_extra_mana_stones(player_id: int) -> Array[CardData]:
@@ -225,7 +284,7 @@ func get_extra_mana_stones(player_id: int) -> Array[CardData]:
 	return out
 
 func can_use_extra_stone(player_id: int) -> bool:
-	return allow_extra_stone and not is_game_over and player_id == active_player_id and not has_placed_mana_this_turn and not get_extra_mana_stones(player_id).is_empty()
+	return allow_extra_stone and not is_game_over and not before_action() and player_id == active_player_id and not has_placed_mana_this_turn and not get_extra_mana_stones(player_id).is_empty()
 
 func place_extra_mana_stone(player_id: int, stone_card: CardData) -> bool:
 	if not can_use_extra_stone(player_id) or stone_card == null:
@@ -240,7 +299,7 @@ func place_extra_mana_stone(player_id: int, stone_card: CardData) -> bool:
 
 ## 放置法力石进入法力区 (每回合限 1 次)
 func place_mana(player_id: int, element: Enums.Element) -> bool:
-	if is_game_over or player_id != active_player_id or has_placed_mana_this_turn:
+	if is_game_over or before_action() or player_id != active_player_id or has_placed_mana_this_turn:
 		return false
 	mana_zone[player_id].append(element)
 	free_mana_count[player_id] += 1
@@ -249,7 +308,7 @@ func place_mana(player_id: int, element: Enums.Element) -> bool:
 
 ## 【核心机制】将手牌中的任意卡牌直接作为法力石充能进入法力区 (每回合限 1 次)
 func place_card_as_mana(player_id: int, card: CardData) -> bool:
-	if is_game_over: return false
+	if is_game_over or before_action(): return false
 
 	if player_id != active_player_id or has_placed_mana_this_turn:
 		return false
@@ -307,19 +366,26 @@ func trigger_loss(loser_id: int, reason: String) -> void:
 	winner_id = get_opponent_id(loser_id)
 	game_over_reason = reason
 
-## 开启新回合：进入抽牌阶段 -> 自动抽牌 -> 流转至行动阶段
+func before_action() -> bool:
+	return current_phase in [Enums.Phase.OPENING, Enums.Phase.TURN_START]
+
+func skips_turn_draw() -> bool:
+	return print_mode and current_turn == 1
+
+## 501.3 回合开始触发只处理一次。连锁结算完毕时只重新分配优先权。
 func start_turn() -> void:
-	if is_game_over:
+	if is_game_over or before_action():
 		return
 	
 	response_player = -1
 	if effect_chain: effect_chain.finish()
+	current_phase = Enums.Phase.TURN_START
 	if print_mode:
 		var other := 1-active_player_id
 		for unit: UnitInstance in boards[other].get_guard_units()+boards[other].get_attack_units():
 			if unit.card_data.id in ["M1-50","M1-51","M1-52","M1-53","M1-54","M1-55"]:
 				leave_field(unit,hand[other])
-	current_phase = Enums.Phase.DRAW
+				if is_game_over: return
 	has_placed_mana_this_turn = false
 	has_summoned_spirit_this_turn = false
 	
@@ -331,17 +397,32 @@ func start_turn() -> void:
 		if unit != null:
 			unit.reset_turn_flags()
 	
-	# 执行抽牌阶段自动抽牌
-	var drawn: CardData = draw_card(active_player_id)
-	if is_game_over:
-		return
-	
-	# 抽牌完毕，平滑切入行动阶段 (Main Action Phase)
-	current_phase = Enums.Phase.ACTION
+	pending_turn_start = StartEffects.collect(self)
+	if pending_turn_start.is_empty():
+		begin_priority_window(active_player_id)
+
+func turn_start_options() -> Dictionary:
+	return StartEffects.options(self)
+
+func complete_start_effect(event: Dictionary) -> void:
+	if pending_turn_start.is_empty() or not is_same(pending_turn_start[0],event): return
+	pending_turn_start.pop_front()
+	# 同一时点的前一个效果可能已占用最后的空位、用掉费用或触发唯一限制。
+	while not pending_turn_start.is_empty() and not is_game_over and turn_start_options().is_empty():
+		pending_turn_start.pop_front()
+	if pending_turn_start.is_empty() and current_phase == Enums.Phase.TURN_START and not is_game_over:
+		begin_priority_window(active_player_id)
+
+func _finish_turn_start() -> void:
+	current_phase = Enums.Phase.DRAW
+	if not skips_turn_draw():
+		draw_card(active_player_id)
+	if not is_game_over:
+		current_phase = Enums.Phase.ACTION
 
 ## 切换回合
 func next_turn() -> void:
-	if is_game_over:
+	if is_game_over or before_action():
 		return
 	
 	# 结束阶段清理
@@ -352,7 +433,7 @@ func next_turn() -> void:
 			used.erase("pending_end_draw_%d" % active_player_id)
 			for i in end_draws:
 				if not draw_card(active_player_id):
-					break
+					return
 		used.clear()
 		exile_on_leave.clear()
 		pending_unit_damage_triggers.clear()

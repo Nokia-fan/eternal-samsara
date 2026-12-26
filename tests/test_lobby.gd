@@ -33,6 +33,7 @@ func run() -> void:
 	await process_frame
 	var arena: DuelArena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)
+	TurnSteps.keep_opening(arena)
 	await process_frame
 	var s := arena.game_state
 	s.current_turn = 3
@@ -58,6 +59,7 @@ func run() -> void:
 	var old_turn := s.current_turn
 	arena._on_end_turn_pressed()
 	assert(s.active_player_id == 0 and s.current_turn == old_turn + 1)
+	TurnSteps.pass_start_ui(arena)
 	for zone in [0,1]:
 		arena.pile_buttons[zone].pressed.emit()
 		assert(arena.get_child(-1) is ColorRect)
@@ -74,9 +76,14 @@ func run() -> void:
 	arena.ai_opponent_toggle.button_pressed = false
 	arena._run_ai_turn(0)
 	await create_timer(2.2).timeout
+	# Both players pass the previous end window before P1 gets start priority.
+	for p in 2:
+		assert(ai_state.has_priority(p))
+		(arena.find_child("PassPriority",true,false) as Button).pressed.emit()
 	assert(not arena.ai_busy)
 	assert(arena.get_node_or_null("AITurnBlocker") == null)
 	assert(ai_state.active_player_id == 1)
+	TurnSteps.pass_start_ui(arena)
 	arena.ai_opponent_toggle.button_pressed = true
 	arena._run_ai_turn(1)
 	await wait_ai_turn_and_pass(arena)
@@ -112,13 +119,13 @@ func run() -> void:
 	arena.ai_opponent_toggle.button_pressed = true
 	arena._refresh_ui()
 	arena._run_ai_turn(0)
-	await create_timer(3.2).timeout
-	var preattack_panel := arena.get_node_or_null("InstantResponse") as PanelContainer
-	if preattack_panel and guard_state.response_player==0:
-		(preattack_panel.get_child(0).get_child(0).get_child(1) as Button).pressed.emit()
-	for i in 180:
+	# Pass during P1's pre-draw window, then during the pre-attack window.
+	for i in 900:
 		await process_frame
 		if arena.get_child_count()>0 and arena.get_child(-1) is ColorRect: break
+		var panel := arena.get_node_or_null("InstantResponse") as PanelContainer
+		if panel and guard_state.response_player==0:
+			(panel.find_child("PassPriority",true,false) as Button).pressed.emit()
 	if guard_state.active_player_id != 1 or not arena.ai_busy:
 		push_error("AI handoff did not reach the opponent's manual defense prompt")
 		quit(1)

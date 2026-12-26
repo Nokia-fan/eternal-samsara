@@ -1,6 +1,6 @@
 extends RefCounted
 
-const MENU := ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M8-69","M8-72"]
+const MENU := ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M1-140","M8-69","M8-72"]
 const Damage = preload("res://core/DamageResolver.gd")
 const G1G2 = preload("res://core/PrintG1G2.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
@@ -14,14 +14,13 @@ static func choices(s: GameState,p: int,c: CardData) -> Dictionary:
 	if not legal(s,p,c): return options
 	var cid := CardDatabase.canonical_id(c)
 	match cid:
+		"M1-140":
+			for slot in s.boards[p].magic_slots.size():
+				if ActionValidator.can_play_card(s,p,c,Enums.ZoneType.MAGIC_ZONE,slot) == Enums.ActionResult.SUCCESS:
+					options["部署饮血蔷薇 · 魔法区 %d" % (slot+1)] = _place_rose.bind(s,p,c,slot)
 		"M8-69","M8-72":
 			var board := s.boards[p]
-			if not s.used.has("shift") and _m8_shift_legal(s,p,c):
-				var old_id := "M8-72" if c.id == "M8-69" else "M8-69"
-				for slot in board.magic_slots.size():
-					var old: CardData = board.magic_slots[slot]
-					if old and old.id == old_id:
-						options["变幻 · %s → %s" % [old.card_name,c.card_name]] = _play_day_night.bind(s,p,c,slot,true)
+			options = shift_choices(s,p,c)
 			for slot in board.magic_slots.size():
 				if board.magic_slots[slot] == null:
 					options["部署持续魔法 · %s区 %d" % [c.card_name,slot+1]] = _play_day_night.bind(s,p,c,slot,false)
@@ -87,22 +86,39 @@ static func choices(s: GameState,p: int,c: CardData) -> Dictionary:
 		return G1G2.spell_choices(s,p,c)
 	return options
 
+static func _place_rose(s: GameState,p: int,c: CardData,slot: int) -> void:
+	if not legal(s,p,c) or ActionValidator.can_play_card(s,p,c,Enums.ZoneType.MAGIC_ZONE,slot) != Enums.ActionResult.SUCCESS: return
+	if s.boards[p].place_magic(c,slot):
+		s.hand[p].erase(c)
+
+## 昼夜变幻是规则效果，只检查变幻门槛，不开放普通持续魔法部署。
+static func shift_choices(s: GameState,p: int,c: CardData) -> Dictionary:
+	if c.id not in ["M8-69","M8-72"] or not s.has_priority(p) or c not in s.hand[p]: return {}
+	if s.shift_used(p) or not _m8_shift_legal(s,p,c): return {}
+	var old_id := "M8-72" if c.id == "M8-69" else "M8-69"
+	var options := {}
+	for slot in s.boards[p].magic_slots.size():
+		var old: CardData = s.boards[p].magic_slots[slot]
+		if old and old.id == old_id:
+			options["变幻 · %s → %s" % [old.card_name,c.card_name]] = _play_day_night.bind(s,p,c,slot,true)
+	return options
+
 static func _m8_shift_legal(s: GameState,p: int,c: CardData) -> bool:
 	var required := Enums.Element.WATER if c.id == "M8-69" else Enums.Element.FIRE
 	return s.mana_zone[p].count(required) >= 1
 
 static func _play_day_night(s: GameState,p: int,c: CardData,slot: int,shifting: bool) -> Dictionary:
-	if not legal(s,p,c): return {}
+	if not shifting and not legal(s,p,c): return {}
 	var board := s.boards[p]
 	if slot < 0 or slot >= board.magic_slots.size(): return {}
 	if shifting:
-		if s.used.has("shift") or not _m8_shift_legal(s,p,c): return {}
+		if not s.can_resolve_effect_for(p) or c not in s.hand[p] or s.shift_used(p) or not _m8_shift_legal(s,p,c): return {}
 		var old: CardData = board.magic_slots[slot]
 		var expected := "M8-72" if c.id == "M8-69" else "M8-69"
 		if not old or old.id != expected: return {}
 		board.remove_magic(slot)
 		s.hand[p].append(old)
-		s.used["shift"] = true
+		s.record_shift(p)
 	else:
 		if board.magic_slots[slot] != null: return {}
 	if not board.place_magic(c,slot): return {}

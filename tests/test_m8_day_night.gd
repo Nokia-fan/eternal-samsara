@@ -62,7 +62,7 @@ func run() -> void:
 	assert(find_key(shift_choices,"变幻") != "")
 	var shift_search := PrintDuel.resolve(shift_choices[find_key(shift_choices,"变幻")])
 	assert(s.boards[0].magic_slots[0] == night and s.hand[0].has(day))
-	assert(s.used.has("shift") and not shift_search.is_empty())
+	assert(s.shift_used(0) and not shift_search.is_empty())
 	assert(find_key(Spells.choices(s,0,day),"变幻") == "")
 
 	var cook := state()
@@ -104,8 +104,10 @@ func run() -> void:
 	duel.deck[0] = [CardDatabase.get_card("M1-01")]
 	duel.deck[1] = [CardDatabase.get_card("M1-01")]
 	duel.next_turn()
+	TurnSteps.pass_start(duel)
 	assert(target.is_frozen)
 	duel.next_turn()
+	TurnSteps.pass_start(duel)
 	assert(not target.is_frozen)
 
 	var ai := state()

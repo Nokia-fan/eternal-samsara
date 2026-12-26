@@ -43,6 +43,7 @@ static func _transform(s:GameState,p:int,c:CardData,cost:CardData,origin:String,
 		s.boards[p].remove_unit(zone,slot)
 		source.insert(source_index,c)
 		return {}
+	s.rule_action_resolved(p)
 	return {}
 
 static func removed_choices(_s:GameState,_p:int,_c:CardData) -> Dictionary:

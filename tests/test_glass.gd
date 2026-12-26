@@ -37,6 +37,7 @@ func _init() -> void:
 	PrintDuel.resolve(PrintDuel.entry_options(s,UnitInstance.new(c(53),0,2,ATK)).values()[0])
 	assert(s.hand[1].has(c(114)))
 	s.next_turn()
+	TurnSteps.pass_start(s)
 	assert(s.hand[0].has(c(50)) and s.hand[0].has(c(52)) and s.boards[0].defense_slots[0]==fish)
 	print("PASS glass search, movement, returns and conditional instant")
 	quit()

@@ -55,6 +55,7 @@ func _test_m1_01_buff_and_piercing() -> void:
 	assert(preview.success and preview.piercing_damage_dealt == 4)
 	s.deck[1] = [CardDatabase.get_card("M1-03")]
 	s.next_turn()
+	TurnSteps.pass_start(s)
 	assert(chief.current_ap == chief.card_data.attack_power)
 	assert(chief.temporary_ap_bonus == 0 and not chief.temporary_piercing)
 
@@ -124,7 +125,7 @@ func _test_m1_03_damage_triggers() -> void:
 
 	var spell := _state()
 	var spell_guard := _unit(spell,"M1-03",0,DEF,0)
-	var spell_options := Spells._burn(spell,0,[spell_guard])
+	var spell_options := Spells._burn(spell,1,0,[spell_guard])
 	assert(spell.boards[0].defense_slots[0] == null)
 	assert(spell.graveyard[0].has(spell_guard.card_data) and spell_options.size() == 3)
 

@@ -70,6 +70,7 @@ func run() -> void:
 	await process_frame
 	var arena: DuelArena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)
+	TurnSteps.keep_opening(arena)
 	await process_frame
 	var zone := Enums.ZoneType.ATTACK_ZONE
 	for i in 6:

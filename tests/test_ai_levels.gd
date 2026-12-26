@@ -14,6 +14,9 @@ func _init() -> void:
 				seed(381+n)
 				var s := GameState.new()
 				PrintDuel.start(s,decks[preset].main)
+				for player in 2:
+					s.choose_opening_hand(player,BattleAI.wants_opening_redraw(s.hand[player]))
+				TurnSteps.pass_start(s)
 				while not s.is_game_over and s.current_turn<140:
 					var p := s.active_player_id
 					BattleAI.take_ai_turn(s,p,level if p==0 else 1)
@@ -25,6 +28,7 @@ func _init() -> void:
 						assert(total==51 and s.stones[side].size()==s.mana_zone[side].size())
 					if not s.is_game_over:
 						s.next_turn()
+						TurnSteps.pass_start(s)
 				assert(s.is_game_over)
 				wins += int(s.winner_id==0)
 				games += 1

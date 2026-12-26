@@ -67,6 +67,7 @@ func run() -> void:
 	root.size = Vector2i(1280,720)
 	var arena := load("res://scenes/DuelArena.tscn").instantiate() as DuelArena
 	root.add_child(arena)
+	TurnSteps.keep_opening(arena)
 	await process_frame
 	await process_frame
 	arena.ai_opponent_toggle.button_pressed = false

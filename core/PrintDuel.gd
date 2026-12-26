@@ -22,8 +22,7 @@ static func start(s: GameState, ids: Array) -> String:
 		for id: String in (ids if p == 0 else presets[rival].main):
 			s.deck[p].append(CardDatabase.get_card(id))
 		s.deck[p].shuffle()
-		for i in 7: s.draw_card(p)
-	s.current_phase = Enums.Phase.ACTION
+	s.deal_opening_hands(7)
 	return rival
 
 static func support(c: CardData) -> String:
@@ -113,6 +112,7 @@ static func deploy(s: GameState, p: int, c: CardData, z: Enums.ZoneType, i: int,
 	s.hand[p].erase(c)
 	if c.is_round_unique:
 		s.used["ru_%d_%s" % [p, c.card_name]] = true
+	if special_m1_11: s.rule_action_resolved(p)
 	if c.card_type == Enums.CardType.BATTLE_SPIRIT:
 		if not c.has_flash and not special_m1_11:
 			if p == s.active_player_id: s.has_summoned_spirit_this_turn = true
@@ -582,7 +582,7 @@ static func _m1_15_return(s: GameState,target: UnitInstance) -> void:
 	s.leave_field(target,s.hand[target.owner_id])
 
 static func _m1_15_exile(s: GameState,u: UnitInstance,spell: CardData) -> Dictionary:
-	if not u or u.owner_id != s.active_player_id or s.response_player >= 0 or s.used.has(u): return {}
+	if not u or u.owner_id != s.active_player_id or not s.can_resolve_effect_for(u.owner_id) or s.used.has(u): return {}
 	if u not in s.boards[u.owner_id].attack_slots+s.boards[u.owner_id].defense_slots: return {}
 	if spell not in s.graveyard[u.owner_id]: return {}
 	s.used[u] = true
@@ -807,7 +807,7 @@ static func _m1_38_options(s: GameState,u: UnitInstance) -> Dictionary:
 	return options
 
 static func _m1_38_activate(s: GameState,u: UnitInstance,index: int,spirit: CardData,zone: Enums.ZoneType,slot: int) -> void:
-	if not u or u.owner_id != s.active_player_id or s.response_player >= 0 or s.used.has(_m1_38_key(u)): return
+	if not u or u.owner_id != s.active_player_id or not s.can_resolve_effect_for(u.owner_id) or s.used.has(_m1_38_key(u)): return
 	if u not in s.boards[u.owner_id].attack_slots+s.boards[u.owner_id].defense_slots: return
 	if index >= s.stones[u.owner_id].size() or s.stones[u.owner_id][index] != spirit or index >= s.mana_zone[u.owner_id].size(): return
 	if "沙怒" not in spirit.subtypes or spirit.card_type != Enums.CardType.BATTLE_SPIRIT or not s.boards[u.owner_id].is_slot_empty(zone,slot): return
@@ -851,7 +851,7 @@ static func _m1_48_options(s: GameState,u: UnitInstance) -> Dictionary:
 	return options
 
 static func _m1_48_activate(s: GameState,u: UnitInstance,shown: CardData) -> Dictionary:
-	if not u or u.owner_id != s.active_player_id or s.response_player >= 0 or s.used.has(u): return {}
+	if not u or u.owner_id != s.active_player_id or not s.can_resolve_effect_for(u.owner_id) or s.used.has(u): return {}
 	if u not in s.boards[u.owner_id].attack_slots+s.boards[u.owner_id].defense_slots: return {}
 	if not s.hand[u.owner_id].has(shown) or shown.card_type != Enums.CardType.BATTLE_SPIRIT or "武侠" not in shown.subtypes: return {}
 	u.temporary_max_attacks_per_turn = 3
@@ -1262,7 +1262,8 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 		var s12_opts := S12.activation_options(s,u)
 		s12_opts.merge(options)
 		return s12_opts
-	if cid == "M1-15" and s.response_player >= 0: return options
+	# “我方回合”包含我方抽牌前的自由时机。
+	if cid in ["M1-15","M1-24","M1-38","M1-48"] and p != s.active_player_id: return options
 	if cid == "M8-07":
 		return _m8_day_night_abilities(s,u)
 	if cid == "M1-25":
@@ -1274,11 +1275,11 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 	if cid == "M1-26":
 		return _m1_26_options(s,u)
 	if cid == "M1-38":
-		return {} if s.used.has(_m1_38_key(u)) or s.response_player >= 0 else _m1_38_options(s,u)
+		return {} if s.used.has(_m1_38_key(u)) else _m1_38_options(s,u)
 	if cid == "M1-47":
 		return _m1_47_options(s,u)
 	if cid == "M1-48":
-		return {} if s.used.has(u) or s.response_player >= 0 else _m1_48_options(s,u)
+		return {} if s.used.has(u) else _m1_48_options(s,u)
 	if cid == "M1-56":
 		return _m1_56_options(s,u)
 	if u.card_data.id == "M1-72":
@@ -1286,6 +1287,9 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 	if u.card_data.id in ["M1-45","M1-46"]:
 		return {} if s.used.has(u) else _m1_stat_options(s,u)
 	if s.used.has(u): return options
+	if u.card_data.id == "M8-32":
+		options["天机起动 · 抽一张牌"] = activate.bind(s,u)
+		return options
 	if u.card_data.id == "M1-01":
 		return _m1_01_options(s,u)
 	if u.card_data.id == "M1-13":
@@ -1409,8 +1413,8 @@ static func _use(s: GameState,u: UnitInstance,action: Callable) -> void:
 	action.call()
 
 static func activate(s: GameState, u: UnitInstance, choice: CardData = null) -> String:
-	var p := s.active_player_id
-	if not u or u.owner_id != p or s.is_game_over or s.used.has(u): return "请选择本回合尚未起动的己方单位"
+	if not u or not s.can_resolve_effect_for(u.owner_id) or s.used.has(u) or u.effects_suppressed_this_turn: return "请选择本回合尚未起动的己方单位"
+	var p := u.owner_id
 	if not u in s.boards[p].attack_slots + s.boards[p].defense_slots: return "单位已离场"
 	var c := u.card_data
 	if c.id == "M8-32":
@@ -1457,7 +1461,7 @@ static func cast(s: GameState, p: int, c: CardData, u: UnitInstance = null, vict
 	return true
 
 static func prepare(s: GameState,p: int,logs: Array[String],level: int = 1) -> void:
-	if s.is_game_over or p != s.active_player_id:
+	if s.is_game_over or p != s.active_player_id or s.before_action():
 		return
 	var danger := 0
 	for foe: UnitInstance in s.boards[1-p].get_attack_units():
@@ -1694,7 +1698,7 @@ static func _prepare_s12_unit(s:GameState,u:UnitInstance,logs:Array[String],leve
 
 static func stone_options(s: GameState,p: int,i: int) -> Dictionary:
 	var options := {}
-	if not s.print_mode or s.is_game_over or s.active_player_id != p or s.current_phase != Enums.Phase.ACTION:
+	if not s.print_mode or not s.can_resolve_effect_for(p):
 		return options
 	if i < 0 or i >= s.stones[p].size() or i >= s.mana_zone[p].size():
 		return options
@@ -1789,7 +1793,7 @@ static func _heal(s: GameState,p: int,u: UnitInstance) -> void:
 		s.player_hp[p] = mini(30,s.player_hp[p]+3)
 
 static func _banish_pair(s: GameState,u: UnitInstance,target: UnitInstance) -> void:
-	if s.used.has(u) or u.owner_id!=s.active_player_id or Enums.Element.WATER not in s.mana_zone[u.owner_id]: return
+	if s.used.has(u) or not s.can_resolve_effect_for(u.owner_id) or Enums.Element.WATER not in s.mana_zone[u.owner_id]: return
 	if target not in s.boards[target.owner_id].attack_slots+s.boards[target.owner_id].defense_slots: return
 	if s.leave_field(u,s.removed[u.owner_id]):
 		s.used[u] = true

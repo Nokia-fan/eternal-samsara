@@ -18,13 +18,14 @@ func begin(first_player: int) -> bool:
 	consecutive_passes = 0
 	return true
 
-func queue(controller: int, card: Variant, source_zone: String, label: String, effect: Callable, response_action: bool) -> bool:
+func queue(controller: int, card: Variant, source_zone: String, label: String, effect: Callable, response_action: bool, source_unit: UnitInstance = null) -> bool:
 	if not is_open or is_resolving or controller != priority_player or not effect.is_valid() or items.size() >= MAX_ITEMS: return false
-	if has_pending(card,label): return false
+	if has_pending(card,label,controller): return false
 	items.push_back({
 		"controller":controller,
 		"card":card,
 		"source_zone":source_zone,
+		"source_unit":source_unit,
 		"label":label,
 		"effect":effect,
 		"response_action":response_action
@@ -54,8 +55,10 @@ func pop_top() -> Dictionary:
 	current_is_response_action = bool(item.get("response_action",false))
 	return item
 
-func has_pending(card: Variant, label: String = "") -> bool:
+func has_pending(card: Variant, label: String = "", controller: int = -1) -> bool:
 	for item: Dictionary in items:
+		# 两位玩家的同名牌共用 CardData。对方声明的牌不占用本方来源。
+		if controller >= 0 and item.controller != controller: continue
 		if item.get("card") == card and (label.is_empty() or str(item.get("label","")) == label): return true
 	return false
 

@@ -57,6 +57,8 @@ func run() -> void:
 		for game in 2:
 			var ds := GameState.new()
 			PrintDuel.start(ds, presets[title].main)
+			for player in 2: ds.choose_opening_hand(player,false)
+			TurnSteps.pass_start(ds)
 			while not ds.is_game_over and ds.current_turn < 100:
 				var p := ds.active_player_id
 				BattleAI.take_ai_turn(ds, p)
@@ -67,6 +69,7 @@ func run() -> void:
 					var total: int = ds.hand[side].size()+ds.graveyard[side].size()+ds.removed[side].size()+ds.stones[side].size()+ds.deck[side].size()+b.get_guard_units().size()+b.get_attack_units().size()+b.magic_slots.size()-b.magic_slots.count(null)
 					assert(total == 51 and ds.stones[side].size()==ds.mana_zone[side].size(), "conservation fail %s game=%d turn=%d side=%d total=%d" % [title, game, ds.current_turn, side, total])
 				ds.next_turn()
+				TurnSteps.pass_start(ds)
 			assert(ds.is_game_over and ds.winner_id in [0, 1])
 		print("  OK preset %s legal + 2 AI duels completed" % title)
 

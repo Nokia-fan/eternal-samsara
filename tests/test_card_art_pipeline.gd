@@ -9,6 +9,7 @@ func run() -> void:
 	CardDatabase.initialize()
 	var arena: DuelArena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)
+	TurnSteps.keep_opening(arena)
 	await process_frame
 	arena.game_state.print_mode = true
 	arena.game_state.current_turn = 3

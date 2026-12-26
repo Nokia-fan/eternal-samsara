@@ -52,10 +52,12 @@ func run() -> void:
 	s.deck[0] = [card("M1-10")]
 	s.deck[1] = [card("M1-10")]
 	s.next_turn()
+	TurnSteps.pass_start(s)
 	assert(s.response_player==-1 and s.boards[0].defense_slots[1].card_data==normal)
 	assert(PrintDuel.deploy(s,0,bee,ATK,0))
 	assert(not s.has_summoned_spirit_this_turn)
 	s.next_turn()
+	TurnSteps.pass_start(s)
 	assert(s.hand[0].has(bee) and s.boards[0].defense_slots[1].card_data==normal)
 	s.active_player_id = 0
 	s.mana_zone[0] = [0]
@@ -71,6 +73,7 @@ func run() -> void:
 	print("PASS instant, flash, hand return and M8 shift")
 	var arena := load("res://scenes/DuelArena.tscn").instantiate() as DuelArena
 	root.add_child(arena)
+	TurnSteps.keep_opening(arena)
 	await process_frame
 	arena.ai_opponent_toggle.button_pressed = false
 	s = arena.game_state

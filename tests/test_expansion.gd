@@ -100,6 +100,7 @@ func run() -> void:
 	await process_frame
 	var arena: DuelArena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)
+	TurnSteps.keep_opening(arena)
 	await process_frame
 	arena.game_state = state()
 	unit(arena.game_state,0,"M1-07",ATTACK,0)

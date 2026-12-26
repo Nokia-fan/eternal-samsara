@@ -50,6 +50,7 @@ func _init() -> void:
 	
 	# 5. 第四幕：李玄飞召唤撕裂者突袭，攻击被强制拦截吸附到钢多
 	game_state.next_turn()
+	TurnSteps.pass_start(game_state)
 	var tearer_c: CardData = CardDatabase.get_card("EL-G1-BS-005")
 	var tearer_unit := UnitInstance.new(tearer_c, 1, 1, Enums.ZoneType.ATTACK_ZONE)
 	game_state.boards[1].place_unit(tearer_unit, Enums.ZoneType.ATTACK_ZONE, 1)
@@ -63,6 +64,7 @@ func _init() -> void:
 	
 	# 6. 第五幕：绝杀反击
 	game_state.next_turn()
+	TurnSteps.pass_start(game_state)
 	var attacker: UnitInstance = game_state.boards[0].attack_slots[1]
 	var rep_direct = CombatResolver.resolve_combat(game_state, attacker, Enums.TargetType.PLAYER, 0)
 	assert(rep_direct.success == true, "直击玩家成功")

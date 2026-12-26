@@ -284,7 +284,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var c := u.card_data
 	var p := u.owner_id
 	var options := {}
-	if not is_g1g2(c) or s.active_player_id != p:
+	if not is_g1g2(c) or not s.has_priority(p):
 		return options
 	match c.id:
 		"G2-01":

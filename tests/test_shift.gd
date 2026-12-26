@@ -37,7 +37,7 @@ func _run() -> void:
 	assert(transformed.card_data == new_card and transformed.current_zone == DEF and transformed.slot_index == 1)
 	assert(transformed.attacks_performed_this_turn == 1 and transformed.has_attacked_this_turn)
 	assert(transformed.current_ap == 4 and transformed.current_dp == 2 and transformed.max_dp == 3 and transformed.is_frozen)
-	assert(s.hand[0] == [old_card] and s.used.has("shift"))
+	assert(s.hand[0] == [old_card] and s.shift_used(0))
 	assert(Shift.choices(s,0,new_card).is_empty())
 	assert(entry.is_empty())
 
@@ -78,6 +78,6 @@ func _run() -> void:
 	PrintDuel.resolve(Shift.choices(draw_state,0,shift_card).values()[0])
 	assert(draw_state.boards[0].attack_slots[2].card_data == shift_card)
 	assert(draw_state.hand[0].has(old_wolf) and draw_state.hand[0].has(CardDatabase.get_card("M1-91")) == false)
-	assert(draw_state.hand[0].size()==2 and draw_state.used.has("shift"))
+	assert(draw_state.hand[0].size()==2 and draw_state.shift_used(0))
 	print("PASS shift replacement, independent threshold, uniqueness, attack state, one-per-turn, and M1-91 draw")
 	quit()

@@ -12,6 +12,7 @@ func run() -> void:
 	CardDatabase.initialize()
 	var arena: DuelArena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)
+	TurnSteps.keep_opening(arena)
 	await process_frame
 	var s := arena.game_state
 	s.print_mode = true
@@ -56,18 +57,18 @@ func run() -> void:
 	down.button_index = MOUSE_BUTTON_LEFT
 	down.pressed = true
 	down.position = from
-	arena._input(down)
+	root.push_input(down,true)
 	var move := InputEventMouseMotion.new()
 	move.position = to
 	move.button_mask = MOUSE_BUTTON_MASK_LEFT
-	arena._input(move)
+	root.push_input(move,true)
 	if DisplayServer.get_name() != "headless":
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("/tmp/ew-attack-drag.png")
 	var up := InputEventMouseButton.new()
 	up.button_index = MOUSE_BUTTON_LEFT
 	up.position = to
-	arena._input(up)
+	root.push_input(up,true)
 	assert(s.player_hp[1] == 25)
 	attacker.reset_turn_flags()
 	arena.selected_attacker_slot = arena.p0_atk_slots[0]
@@ -98,6 +99,7 @@ func run() -> void:
 	var popup := arena.get_child(-1)
 	var choices := popup.find_children("*","Button",true,false)
 	choices[0].pressed.emit()
+	await TurnSteps.pass_link_ui(arena)
 	assert(arena.selected_attacker_slot == null, "resolving an activated effect must leave attack mode")
 	assert(not arena.btn_direct_attack.visible, "activation must not show the direct attack button")
 	assert(arena.inspected_card == flagship and arena.preview.visible, "keep the activated card details open")
@@ -123,6 +125,7 @@ func run() -> void:
 	var detail_actions := arena.activation_panel.find_children("*","Button",true,false)
 	assert(not detail_actions.is_empty(), "selected field card should show its legal action")
 	detail_actions[0].pressed.emit()
+	await TurnSteps.pass_link_ui(arena)
 	assert(detail_state.hand[0].has(detail_vehicle), "inspector activation should resolve the selected vehicle")
 	assert(arena.selected_attacker_slot == null, "inspector activation must clear attack mode")
 	assert(not arena.btn_direct_attack.visible, "inspector activation must not leave an attack prompt")
@@ -155,6 +158,7 @@ func run() -> void:
 			hand_action = action
 	assert(hand_action != null, "manual hand activation should show its legal vehicle target")
 	hand_action.pressed.emit()
+	await TurnSteps.pass_link_ui(arena)
 	await process_frame
 	assert(hand_target.has_stealth and hand_state.hand[0].has(CardDatabase.get_card("M1-02")))
 
@@ -176,16 +180,11 @@ func run() -> void:
 	await process_frame
 	var grave_action: Button = null
 	for action: Button in arena.find_children("*","Button",true,false):
-		if action.text.begins_with("变幻 · 移出"):
+		if "移出" in action.text and "墓地→攻1" in action.text:
 			grave_action = action
 	assert(grave_action != null, "graveyard card should expose its legal activation")
 	grave_action.pressed.emit()
-	var placement: Button = null
-	for action: Button in arena.find_children("*","Button",true,false):
-		if action.text.begins_with("放置进攻击区"):
-			placement = action
-	assert(placement != null, "graveyard activation should continue into placement choice")
-	placement.pressed.emit()
+	assert(grave_state.removed[0].has(exile_cost) and grave_state.boards[0].attack_slots[0].card_data == grave_card)
 	assert(grave_card not in grave_state.graveyard[0] and grave_state.boards[0].get_attack_units().size() == 1)
 
 	var protect_state := GameState.new()
@@ -219,6 +218,7 @@ func run() -> void:
 	protect_state.boards[0].place_unit(hidden_guard,Enums.ZoneType.DEFENSE_ZONE,1)
 	assert(CombatResolver.defense_candidates(protect_state,hidden_attack,Enums.TargetType.PLAYER,0).is_empty())
 	protect_state.next_turn()
+	TurnSteps.pass_start(protect_state)
 	assert(not protected_unit.has_stealth and not hidden_guard.has_stealth)
 	print("PASS defense keyword, life target drag, skill selection")
 	quit()

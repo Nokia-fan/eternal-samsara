@@ -3,11 +3,11 @@ extends RefCounted
 const Duel := preload("res://core/PrintDuel.gd")
 
 static func choices(s: GameState, p: int, c: CardData) -> Dictionary:
-	if s.response_player >= 0 or s.is_game_over or s.current_phase != Enums.Phase.ACTION or s.active_player_id != p:
+	if not s.has_priority(p):
 		return {}
 	if not s.hand[p].has(c) or c.card_type != Enums.CardType.BATTLE_SPIRIT:
 		return {}
-	if s.used.has("shift"):
+	if s.shift_used(p):
 		return {}
 	var entries := _shift_entries(c.effect_text)
 	if entries.is_empty(): return {}
@@ -114,7 +114,7 @@ static func _shift(s: GameState,p: int,c: CardData,old: UnitInstance,marker: Str
 	if not s.boards[p].place_unit(replacement,zone,slot):
 		return {}
 	s.hand[p].erase(c)
-	s.used["shift"] = true
+	s.record_shift(p)
 	if replacement.is_destroyed():
 		s.leave_field(replacement,s.graveyard[p])
 		return {}

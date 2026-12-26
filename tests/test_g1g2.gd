@@ -161,12 +161,15 @@ func run() -> void:
 		for game in 5:
 			var ds := GameState.new()
 			PrintDuel.start(ds, presets[title].main)
+			for player in 2: ds.choose_opening_hand(player,false)
+			TurnSteps.pass_start(ds)
 			while not ds.is_game_over and ds.current_turn < 100:
 				var p := ds.active_player_id
 				BattleAI.take_ai_turn(ds, p)
 				while ds.hand[p].size() > 7:
 					ds.graveyard[p].append(ds.hand[p].pop_back())
 				ds.next_turn()
+				TurnSteps.pass_start(ds)
 			assert(ds.is_game_over and ds.winner_id in [0, 1], "%s game %d failed to conclude" % [title, game])
 		print("  OK preset %s legal + 5 AI duels completed" % title)
 

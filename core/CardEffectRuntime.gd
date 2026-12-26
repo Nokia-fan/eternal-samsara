@@ -194,7 +194,7 @@ static func stone_enter_options(s: GameState, p: int, c: CardData) -> Dictionary
 
 static func stone_activate_options(s: GameState, p: int, stone_idx: int, c: CardData) -> Dictionary:
 	var options := {}
-	if c == null or s == null or s.is_game_over or s.active_player_id != p or s.current_phase != Enums.Phase.ACTION:
+	if c == null or s == null or not s.can_resolve_effect_for(p):
 		return options
 	var rules := rules_for_trigger(c, "STONE_ACTIVATE")
 	for idx in rules.size():
@@ -343,15 +343,51 @@ static func trigger_on_attack(s: GameState, u: UnitInstance) -> void:
 
 static func hand_discard_options(s: GameState, p: int, c: CardData) -> Dictionary:
 	var options := {}
-	if c == null or not s.hand[p].has(c):
+	if c == null or not s.has_priority(p) or not s.hand[p].has(c):
 		return options
+	# 卡表的 HAND_DISCARD 只表示舍弃方式，不能代替「送墓时」「受伤时」「进场时」事件。
+	if c.id in ["M13-62","M13-73","P2-65"]: return {}
+	if c.id in ["G1-12","GT-34","SF-00"]:
+		return _counter_activation_options(s,p,c)
+	if c.id == "AS-10":
+		var found := false
+		for board: BoardState in s.boards:
+			for u: UnitInstance in board.get_attack_units()+board.get_guard_units():
+				if u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and "飞马" in u.card_data.subtypes: found = true
+		if not found: return {}
 	for rule: Dictionary in rules_for_trigger(c, "HAND_DISCARD"):
-		var cost: Dictionary = rule.get("cost", {})
+		# 舍弃自身有时仅记录在触发类型中，不能漏付，也不修改共享卡表。
+		var cost: Dictionary = rule.get("cost", {}).duplicate()
+		cost["discard_self"] = true
 		var ops: Array = rule.get("ops", [])
 		if not _can_pay_cost(s, p, null, c, cost):
 			continue
 		options["舍弃发动 · " + _describe_ops(ops)] = _execute_hand_discard.bind(s, p, c, cost, ops)
 	return options
+
+## 无效战魂起动的规则须紧跟实际的起动宣言。不允许把简化的破坏指令当成任意除去。
+static func _counter_activation_options(s: GameState,p: int,c: CardData) -> Dictionary:
+	if s.effect_chain.items.is_empty() or s.mana_zone[p].count(Enums.Element.WATER) < 3: return {}
+	var link: Dictionary = s.effect_chain.items.back()
+	if link.source_zone != "field" or link.card.card_type != Enums.CardType.BATTLE_SPIRIT: return {}
+	var board := s.boards[link.controller]
+	var unit: UnitInstance = link.source_unit
+	if not unit:
+		for u: UnitInstance in board.get_attack_units()+board.get_guard_units():
+			if u.card_data != link.card: continue
+			if unit: return {}
+			unit = u
+	if unit == null or unit not in board.attack_slots+board.defense_slots: return {}
+	if unit.owner_id != p and unit.immune_to_opponent_battle_spirit_effects(): return {}
+	var label := "水3 · 舍弃此卡，无效%s「%s」的起动并破坏该战魂" % ["对方" if unit.owner_id != p else "己方",unit.card_data.card_name]
+	return {label:_counter_activation.bind(s,p,c,link,unit)}
+
+static func _counter_activation(s: GameState,p: int,c: CardData,link: Dictionary,unit: UnitInstance) -> void:
+	if not s.has_priority(p) or s.effect_chain.items.is_empty() or not is_same(s.effect_chain.items.back(),link): return
+	if _counter_activation_options(s,p,c).is_empty() or not s.discard_card(p,c): return
+	s.effect_chain.items.pop_back()
+	s.leave_field(unit,s.graveyard[unit.owner_id],null,false,true)
+	s.rule_action_resolved(p)
 
 # --- Cost Checks & Payment ---
 
@@ -453,9 +489,10 @@ static func _execute_leave_rule(s: GameState, p: int, card: CardData, ops: Array
 	return _apply_ops(s, p, null, card, ops)
 
 static func _execute_hand_discard(s: GameState, p: int, c: CardData, cost: Dictionary, ops: Array) -> Dictionary:
-	if not s.hand[p].has(c) or not _can_pay_cost(s, p, null, c, cost):
+	if not s.has_priority(p) or not s.hand[p].has(c) or not _can_pay_cost(s, p, null, c, cost):
 		return {}
 	_pay_cost(s, p, null, c, cost)
+	s.rule_action_resolved(p)
 	return _apply_ops(s, p, null, c, ops)
 
 # --- Atomic Operation Interpreter ---

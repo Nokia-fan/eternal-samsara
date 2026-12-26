@@ -468,8 +468,27 @@ def is_header_line(line: str) -> bool:
     return True
 
 
+# 专用命令负责对象、区域、费用及时点。禁止根据同一句里的动词再生成无条件操作。
+# native 只说明由专用路径处理，未对该牌其余能力的完成度作出保证。
+NATIVE_EFFECTS = set("""
+    G1-55 S8-110 S9-105 S11-D16 ST-52 SA-97 G1-56 ST-48 G2-194 M2-87 S8-81
+    M8-18 M8-34 M8-56 M9-05 M9-24 M9-51 M10-16 M10-53 M11-27 M11-50
+    M12-17 M12-34 M13-01 M13-36 G2-131 NOID-04 NOID-05
+    M8-19 M8-20 M8-22 M8-35 M8-36 M8-37 M8-80 M9-55 M8-38 M8-57 M8-60 M9-06 M9-07 M9-09 M9-10 M9-14
+    M9-52 M9-53 M10-19 M10-74 M12-30 M12-35 M12-36 M13-37 6TH-02 G2-133
+    M11-16 M11-30 M13-02 M13-42 M13-43
+    M11-22 M11-23 M11-49 M11-80 M11-81 M12-03 M13-20 M13-27 M13-51 M14-39
+    G2-134 G2-135 M9-26 M9-27 M10-12 M11-13 M11-15 M11-29 M11-52 M12-28 M12-44 M13-03 SP-77 SP-97 6TH-01
+    M8-21 M8-23 M8-58 M13-04 M13-06 M9-29 M9-30 M9-33 SP-54 M10-02 M10-11 M9-28 M9-31 M9-32 M10-17 M10-18 M10-20 M11-51 M12-29 M14-54 G2-132 SP-76 SP-95
+    M8-74 M8-79 M8-91 M9-70 M9-83 M9-95 G2-224 M10-64 M10-73 SP-90 SP-91
+    SP-101 SP-102 SP-136 SP-137 GG2015-04 GG2015-04v2 GG2015-09 GG2015-09v2
+""".split())
+
+
 def compile_card(card: dict) -> dict:
     cid = str(card["id"])
+    if cid in NATIVE_EFFECTS:
+        return {"rules": [], "status": "native"}
     ctype = str(card.get("type", "战魂"))
     effect_text = str(card.get("effect", "") or "").replace("\ufeff", "")
     effect_text = re.sub(r"line-height:\s*\d+px>", "", effect_text).strip()
@@ -609,21 +628,21 @@ def main() -> None:
     lines = [
         "# 全量导入卡牌原子效果编译覆盖报告",
         "",
-        "由 `tools/compile_card_effects.py` 自动生成（**绝不虚报，区分复刻/已编译/关键词与光环/待手写特殊效果**）。",
+        "由 `tools/compile_card_effects.py` 自动生成。专用规则表示相关效果已从通用编译器分流，不代表整张牌已通过全部裁定。",
         "",
         f"- 生成文件：`data/cards/compiled_effects.json`（含 **{len(compiled)}** 张有结构化规则的卡牌，原始 `{OUT_JSON.stat().st_size:,}` B，gzip -9 `{gz_size:,}` B）",
         "",
         "## 按数据来源汇总",
         "",
-        "| 来源 | 总卡数 | 复刻复用 | 已编译原子规则 | 纯关键词/白板 | 持续/结界光环 | 待人工精修特殊效果 |",
-        "|---|---:|---:|---:|---:|---:|---:|",
+        "| 来源 | 总卡数 | 复刻复用 | 已编译原子规则 | 专用规则 | 纯关键词/白板 | 持续/结界光环 | 待人工精修特殊效果 |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for src_name, _ in SOURCES:
         c = by_source_status[src_name]
         tot = sum(c.values())
         kw = c["keyword_only"] + c["vanilla"]
         lines.append(
-            f"| `{src_name}` | {tot} | {c['reprint']} | {c['compiled']} | {kw} | {c['keyword_or_aura']} | {c['unparsed']} |"
+            f"| `{src_name}` | {tot} | {c['reprint']} | {c['compiled']} | {c['native']} | {kw} | {c['keyword_or_aura']} | {c['unparsed']} |"
         )
 
     lines.extend(["", "## 原子操作分布", "", "| 操作 | 次数 |", "|---|---:|"])
@@ -638,8 +657,8 @@ def main() -> None:
         "",
         "## G1 / G2 / M1–M14 明细",
         "",
-        "| 系列 | 总数 | 复刻 | 已编译 | 关键词/白板 | 持续/光环 | 待精修 |",
-        "|---|---:|---:|---:|---:|---:|---:|",
+        "| 系列 | 总数 | 复刻 | 已编译 | 专用规则 | 关键词/白板 | 持续/光环 | 待精修 |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
     ])
     for s in ["G1", "G2"] + [f"M{i}" for i in range(1, 15)]:
         if s not in by_series_status:
@@ -648,7 +667,7 @@ def main() -> None:
         tot = sum(c.values())
         kw = c["keyword_only"] + c["vanilla"]
         lines.append(
-            f"| `{s}` | {tot} | {c['reprint']} | {c['compiled']} | {kw} | {c['keyword_or_aura']} | {c['unparsed']} |"
+            f"| `{s}` | {tot} | {c['reprint']} | {c['compiled']} | {c['native']} | {kw} | {c['keyword_or_aura']} | {c['unparsed']} |"
         )
 
     OUT_REPORT.write_text("\n".join(lines) + "\n", encoding="utf-8")

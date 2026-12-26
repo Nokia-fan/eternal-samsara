@@ -6,6 +6,7 @@ const CardData = preload("res://core/CardData.gd")
 const BoardState = preload("res://core/BoardState.gd")
 const UnitInstance = preload("res://core/UnitInstance.gd")
 const EffectChainModel = preload("res://core/EffectChain.gd")
+const StartEffects = preload("res://core/TurnStartEffects.gd")
 
 ## 玩家生命值 (标准为各 30 点生命值)
 var print_mode := false
@@ -23,6 +24,11 @@ var destiny_sea_active: Array[bool] = [false, false]
 var destiny_sea: Array[Array] = [[], []]
 var response_player := -1
 var effect_chain: EffectChainModel
+## 304.3 每个手牌连锁项持有一个副本。只有当前项的施放/部署可以取走它。
+var _resolving_play: Dictionary = {}
+var _hand_play_succeeded := false
+## 自由时机二只绑定本次实际的攻击者和被攻击者，槽号不能替代单位实例。
+var pending_combat: Dictionary = {}
 
 func has_instant(p: int,c: CardData) -> bool:
 	if c.is_instant: return true
@@ -34,14 +40,29 @@ func has_instant(p: int,c: CardData) -> bool:
 			if "人鱼" in unit.card_data.subtypes or "水族" in unit.card_data.subtypes: return true
 	return false
 
-func permits_card(p: int,c: CardData) -> bool:
-	if is_game_over: return false
+func permits_card(p: int,c: CardData,face_down: bool = false) -> bool:
+	if is_game_over or not c: return false
+	if boards[p].sea_replaces_magic and c.card_type in [Enums.CardType.CONTINUOUS_SPELL,Enums.CardType.FORMATION]: return false
 	if effect_chain and effect_chain.is_resolving:
 		if p != effect_chain.current_controller: return false
-		return not effect_chain.current_is_response_action or has_instant(p,c)
+		return has_play_source(p,c) and _resolving_play.face_down == face_down
 	if print_mode and response_player >= 0:
-		return p == response_player and has_instant(p,c) and current_phase in [Enums.Phase.ACTION,Enums.Phase.END]
+		if _conflicts_with_pending_play(p,c,face_down): return false
+		return p == response_player and has_instant(p,c) and current_phase in [Enums.Phase.ACTION,Enums.Phase.COMBAT_SUB,Enums.Phase.END]
 	return current_phase == Enums.Phase.ACTION and active_player_id == p
+
+## 使用中的卡已占用这次通常使用名额。结算失败后释放，闪现不占名额。
+func _conflicts_with_pending_play(p: int,c: CardData,face_down: bool) -> bool:
+	for link: Dictionary in effect_chain.items:
+		if link.controller != p or link.source_zone != "hand": continue
+		var other: CardData = link.card
+		if c.is_round_unique and other.card_name == c.card_name: return true
+		if not face_down and not link.face_down:
+			if c.is_unique_on_field and other.card_name == c.card_name: return true
+			if c.is_sanctuary and other.is_sanctuary: return true
+		if c.card_type in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.VEHICLE] and c.card_type == other.card_type:
+			if not c.has_flash and not other.has_flash: return true
+	return false
 
 ## Priority belongs to the response player during a response window and to the
 ## active player during an ordinary action phase. Card effects use this gate so
@@ -63,23 +84,41 @@ func can_resolve_effect_for(player_id: int) -> bool:
 	return has_priority(player_id)
 
 func begin_priority_window(first_player: int) -> bool:
+	if is_game_over or not pending_turn_start.is_empty(): return false
 	if effect_chain == null: effect_chain = EffectChainModel.new()
 	if not effect_chain.begin(first_player): return false
 	response_player = first_player
 	return true
 
-func queue_chain_effect(player: int, card: Variant, source_zone: String, label: String, effect: Callable, response_action: bool = false) -> bool:
+func queue_chain_effect(player: int, card: Variant, source_zone: String, label: String, effect: Callable, response_action: bool = false, source_unit: UnitInstance = null) -> bool:
+	if not effect.is_valid() or not has_priority(player): return false
+	if source_zone == "field" and card is CardData and card.card_type == Enums.CardType.CONTINUOUS_SPELL:
+		source_zone = "magic"
+	var covered := effect.get_object() is EffectChainModel.CoveredPlay
+	if source_zone in ["hand","hand_stone"] and (not card is CardData or card not in hand[player]): return false
+	if source_zone == "hand_stone" and not can_place_mana(player): return false
+	if source_zone == "hand":
+		if not permits_card(player,card,covered): return false
+		if print_mode:
+			if covered:
+				if not ActionValidator.can_pay_ambush(card,mana_zone[player]): return false
+			elif not ActionValidator.check_mana_threshold(card,mana_zone[player]):
+				return false
+			if card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] and used.has("silence%d" % player): return false
+	if current_phase == Enums.Phase.COMBAT_SUB: response_action = true
 	if effect_chain == null: effect_chain = EffectChainModel.new()
 	var opened_here := false
 	if not effect_chain.is_open:
-		if not has_priority(player) or not effect_chain.begin(player): return false
+		if not effect_chain.begin(player): return false
 		response_player = player
 		opened_here = true
-	if not effect_chain.queue(player,card,source_zone,label,effect,response_action):
+	if not effect_chain.queue(player,card,source_zone,label,effect,response_action,source_unit):
 		if opened_here:
 			effect_chain.finish()
 			response_player = -1
 		return false
+	# 入链成功后才移出一张。取消、失去优先权和连锁已满都不影响手牌。
+	if source_zone in ["hand","hand_stone"]: hand[player].erase(card)
 	keep_opening_hand()
 	response_player = effect_chain.priority_player
 	return true
@@ -91,12 +130,73 @@ func pass_response_priority(player: int) -> bool:
 	return should_resolve
 
 func pop_chain_effect() -> Dictionary:
-	if effect_chain == null: return {}
-	return effect_chain.pop_top()
+	if not effect_chain or not effect_chain.is_resolving: return {}
+	complete_chain_card()
+	var item := effect_chain.pop_top()
+	if item.get("source_zone","") in ["hand","hand_stone"]:
+		_resolving_play = item
+	return item
+
+## 仅供通常使用/施放查询。展示、变幻、舍弃和手牌费用始终只读 hand。
+func has_play_source(player: int, card: CardData, as_stone: bool = false) -> bool:
+	if effect_chain.is_resolving:
+		if _resolving_play.is_empty() or _hand_play_succeeded: return false
+		var zone := "hand_stone" if as_stone else "hand"
+		return _resolving_play.controller == player and _resolving_play.card == card and _resolving_play.source_zone == zone
+	return card in hand[player]
+
+## 304.1.f 入链前校验门槛。当前结算的魔法已在使用时支付，不重复校验。
+func has_spell_source(player: int, card: CardData) -> bool:
+	if not has_play_source(player,card): return false
+	return effect_chain.is_resolving or (not used.has("silence%d" % player) and ActionValidator.check_mana_threshold(card,mana_zone[player]))
+
+func consume_play_source(player: int, card: CardData, as_stone: bool = false) -> void:
+	if effect_chain.is_resolving:
+		assert(has_play_source(player,card,as_stone))
+		_hand_play_succeeded = true
+	else:
+		hand[player].erase(card)
+
+## 305.7 结算失败时将本次使用的副本送墓。成功事件只能领取一次。
+func complete_chain_card() -> CardData:
+	refresh_colonies()
+	if _resolving_play.is_empty(): return null
+	var item := _resolving_play
+	_resolving_play = {}
+	if not _hand_play_succeeded:
+		graveyard[item.controller].append(item.card)
+		return null
+	_hand_play_succeeded = false
+	# 盖放及作为灵石使用的卡没有可公开的原卡名。
+	if item.face_down or item.source_zone == "hand_stone": return null
+	return item.card
 
 func finish_chain_resolution() -> void:
-	if effect_chain: effect_chain.finish()
+	complete_chain_card()
+	if effect_chain:
+		# 对局在连锁中途结束时，仍需回收尚未弹出的使用中副本。
+		for link: Dictionary in effect_chain.items:
+			if link.source_zone in ["hand","hand_stone"]: graveyard[link.controller].append(link.card)
+		effect_chain.finish()
 	response_player = -1
+	if not is_game_over and has_valid_combat_target():
+		begin_priority_window(active_player_id)
+
+func has_attacking_unit() -> bool:
+	if current_phase != Enums.Phase.COMBAT_SUB or pending_combat.is_empty() or is_game_over: return false
+	var attacker: UnitInstance = pending_combat.attacker
+	var board := boards[active_player_id]
+	if attacker not in board.face_up_units() or not attacker.can_attack(): return false
+	return attacker.current_zone == Enums.ZoneType.ATTACK_ZONE or ActionValidator.has_advance(self,attacker)
+
+## 503.7.b–d 原目标失效时先结清栈，随后直接退回选择攻击对象。
+func has_valid_combat_target() -> bool:
+	if not has_attacking_unit(): return false
+	var b := pending_combat
+	var board := boards[1-active_player_id]
+	if b.kind == Enums.TargetType.ATTACK_ZONE and b.defender != board.attack_slots[b.slot]: return false
+	if b.kind == Enums.TargetType.DEFENSE_ZONE and b.defender != board.defense_slots[b.slot]: return false
+	return ActionValidator.can_declare_attack(self,b.attacker,b.kind,b.slot) == Enums.ActionResult.SUCCESS
 
 func spirit_used(p: int) -> bool:
 	return has_summoned_spirit_this_turn if p == active_player_id else used.has("spirit%d" % p)
@@ -105,10 +205,13 @@ var stones: Array[Array] = [[], []]
 ## 方尖碑沙虫的延迟效果跟随被移入战区的单位，不能收回原本就在墓地的同名牌。
 var returning_stones: Array[UnitInstance] = []
 var stone_modifiers: Dictionary[int, Dictionary] = {}
+var colony_stones: Dictionary[int,int] = {}
 var prior_stone_colors: Dictionary[int, int] = {}
 var damage_transfers: Dictionary[UnitInstance, UnitInstance] = {}
-var battle_attacker: UnitInstance
-var battle_defender: UnitInstance
+var battle_attacker: UnitInstance:
+	get: return pending_combat.get("attacker")
+var battle_defender: UnitInstance:
+	get: return pending_combat.get("defender")
 ## 同名实卡共享 CardData。进区流水号绑定这一次进区，不随槽位、同名副本移动。
 var _stone_ids: Array[Array] = [[], []]
 var _next_stone_id := 1
@@ -141,6 +244,8 @@ var boards: Array[BoardState] = []
 var current_turn: int = 1
 var active_player_id: int = 0
 var current_phase: Enums.Phase = Enums.Phase.DRAW
+var pending_turn_start: Array[Dictionary] = []
+var turn_start_sides_ordered := false
 
 ## 每回合频率限制
 var has_placed_mana_this_turn: bool = false
@@ -238,6 +343,22 @@ func discard_card(player_id:int,card:CardData,source_zone:String="hand") -> bool
 		pending_leave_triggers.append({"kind":"discard","owner_id":player_id,"card":card})
 	return true
 
+func blocks_effect_move(unit: UnitInstance, controller: int) -> bool:
+	if unit.blocks_effect_move(): return true
+	var p := unit.owner_id
+	if p == controller or unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	if mana_zone[p].count(Enums.Element.DARK) < 2: return false
+	for ally: UnitInstance in boards[p].face_up_units():
+		if ally.card_data.id == "M8-59" and not preload("res://core/FantasyDamage.gd").non_keyword_suppressed(self,ally) and unit.allows_effect(p,ally.card_data): return true
+	return false
+
+func can_exile_grave(p: int, controller: int = -1) -> bool:
+	if controller < 0 and effect_chain.is_resolving: controller = effect_chain.current_controller
+	if controller == 1-p and used.has("M13-51:grave:%d" % p): return false
+	for u: UnitInstance in boards[p].face_up_units():
+		if u.card_data.id == "M9-28" and not u.effects_suppressed_this_turn: return false
+	return true
+
 ## Move a card from a supported non-field zone to the removed-from-game zone.
 ## S12 leave triggers are queued here and resolved after the current effect.
 func move_card_to_removed(player_id:int,card:CardData,source_zone:String="hand") -> bool:
@@ -246,7 +367,9 @@ func move_card_to_removed(player_id:int,card:CardData,source_zone:String="hand")
 	match source_zone:
 		"hand": source = hand[player_id]
 		"deck": source = deck[player_id]
-		"graveyard": source = graveyard[player_id]
+		"graveyard":
+			if not can_exile_grave(player_id): return false
+			source = graveyard[player_id]
 		_: return false
 	if card not in source: return false
 	source.erase(card)
@@ -284,6 +407,9 @@ func hand_for_stone(p: int) -> Array:
 	if used.has("stone_hand_immunity_%d" % p): return []
 	return hand[p]
 
+func refresh_colonies() -> void:
+	if not colony_stones.is_empty(): preload("res://core/FantasyBattleActions.gd").refresh_colonies(self)
+
 func change_stone_color(p: int, serial: int, element: int) -> void:
 	var index := stone_index(p,serial)
 	if index < 0: return
@@ -304,6 +430,7 @@ func take_stone(p: int, index: int, moving_to: UnitInstance = null) -> CardData:
 	var serial := stone_id(p,index)
 	var board := boards[p]
 	prior_stone_colors.erase(serial)
+	colony_stones.erase(serial)
 	if stone_modifiers.has(serial):
 		var mods := stone_modifiers[serial]
 		stone_modifiers.erase(serial)
@@ -344,7 +471,7 @@ func place_extra_mana_stone(player_id: int, stone_card: CardData) -> bool:
 	if not can_use_extra_stone(player_id): return false
 	return _place_physical_stone(player_id,stone_card,true)
 
-## 206.6.c 宣言时要求空连锁，305.5 结算时再移动对应实体卡并触发进场。
+## 206.6.c 宣言时要求空连锁，手牌入链即离手，305.5 结算成功才进入法力区。
 func mana_placement(p: int, card: CardData, from_extra: bool = false) -> Callable:
 	if not print_mode or not card or not can_place_mana(p): return Callable()
 	if from_extra:
@@ -358,9 +485,13 @@ func _resolve_mana_placement(p: int, card: CardData, from_extra: bool, turn: int
 	_place_physical_stone(p,card,from_extra)
 
 func _place_physical_stone(p: int, card: CardData, from_extra: bool) -> bool:
-	var source := extra_deck[p] if from_extra else hand[p]
-	if not card or card not in source or (from_extra and card.card_type != Enums.CardType.MANA_STONE): return false
-	source.erase(card)
+	if not card: return false
+	if from_extra:
+		if card not in extra_deck[p] or card.card_type != Enums.CardType.MANA_STONE: return false
+		extra_deck[p].erase(card)
+	else:
+		if not has_play_source(p,card,true): return false
+		consume_play_source(p,card,true)
 	keep_opening_hand()
 	if print_mode or from_extra: add_stone(p,card,true)
 	else: mana_zone[p].append(card.primary_element)
@@ -382,19 +513,41 @@ func place_card_as_mana(player_id: int, card: CardData) -> bool:
 	if not can_place_mana(player_id): return false
 	return _place_physical_stone(player_id,card,false)
 
+func player_immune_to(p: int, controller: int) -> bool:
+	return controller == 1-p and used.has("player_opponent_immunity_%d" % p)
+
+func prevents_player_damage(p: int) -> bool:
+	if used.has("prevent_player_dmg%d" % p): return true
+	if print_mode:
+		for u: UnitInstance in boards[p].get_guard_units(false):
+			if u.card_data.id == "M10-02" and not u.effects_suppressed_this_turn: return true
+	return false
+
+func heal_by_magic(p: int, amount: int) -> void:
+	if amount <= 0 or is_game_over: return
+	if print_mode and preload("res://core/FantasyEvents.gd").prevents_magic_healing(self,p): return
+	player_hp[p] = mini(30,player_hp[p]+amount)
+
 ## 扣减生命值并判定胜负
-func apply_damage_to_player(player_id: int, amount: int, unpreventable: bool = false) -> void:
+func apply_damage_to_player(player_id: int, amount: int, unpreventable: bool = false, source_owner: int = -1) -> void:
 	if is_game_over or amount <= 0:
 		return
-	if not unpreventable and used.has("prevent_player_dmg%d" % player_id):
+	if print_mode and effect_chain.is_resolving and player_immune_to(player_id,effect_chain.current_controller): return
+	if print_mode and preload("res://core/DamageResolver.gd").redirect_player_damage(self,player_id,amount,unpreventable):
+		return
+	if not unpreventable and (prevents_player_damage(player_id) or used.erase("M13-27:next:%d" % player_id)):
 		return
 	player_hp[player_id] = max(0, player_hp[player_id] - amount)
 	if player_hp[player_id] <= 0:
 		trigger_loss(player_id, "生命值归零")
 		return
 	# 白皮书 840 & M11-80 生命之泉：玩家受伤害后从命运之海随机翻开 1 张尝试入场
-	if destiny_sea_active[player_id] and not destiny_sea[player_id].is_empty():
-		flip_destiny_sea(player_id)
+	if source_owner < 0 and effect_chain.is_resolving: source_owner = effect_chain.current_controller
+	if destiny_sea_active[player_id] and not destiny_sea[player_id].is_empty() and source_owner != player_id:
+		if source_owner < 0:
+			flip_destiny_sea(player_id)
+		else:
+			pending_leave_triggers.append({"kind":"sea","owner_id":player_id,"card":CardDatabase.get_card("M11-80")})
 
 ## 白皮书 840.3：从命运之海随机翻开 1 张；若因场上唯一/满场无法入场则还原盖放且不触发效果
 func flip_destiny_sea(player_id: int) -> CardData:
@@ -410,13 +563,16 @@ func flip_destiny_sea(player_id: int) -> CardData:
 		can_enter = false
 	if can_enter and card.is_sanctuary and board.has_sanctuary():
 		can_enter = false
-	if can_enter:
+	if can_enter and board.allows_unit(card):
 		for zone: Enums.ZoneType in [Enums.ZoneType.DEFENSE_ZONE, Enums.ZoneType.ATTACK_ZONE]:
 			for slot in 3:
 				if board.is_slot_empty(zone, slot):
 					var unit := UnitInstance.new(card, player_id, slot, zone)
 					if board.place_unit(unit, zone, slot):
 						destiny_sea[player_id].remove_at(idx)
+						unit.entered_turn = current_turn
+						used["sea_entry:%d" % unit.get_instance_id()] = true
+						PrintDuel.queue_placement_entry(self,unit)
 						return card
 	# 无法进场：原位还原盖放，不触发任何其他效果
 	return null
@@ -427,19 +583,11 @@ func trigger_loss(loser_id: int, reason: String) -> void:
 	winner_id = get_opponent_id(loser_id)
 	game_over_reason = reason
 
-## 开启新回合：进入抽牌阶段 -> 自动抽牌 -> 流转至行动阶段
+## 501.3 先收集本时点的效果。没有决策时沿用原来的同步开回合流程。
 func start_turn() -> void:
-	if is_game_over:
-		return
-	
+	if is_game_over or not pending_turn_start.is_empty() or effect_chain.is_open or not pending_combat.is_empty(): return
 	response_player = -1
-	if effect_chain: effect_chain.finish()
-	if print_mode:
-		var other := 1-active_player_id
-		for unit: UnitInstance in boards[other].face_up_units():
-			if unit.card_data.id in ["M1-50","M1-51","M1-52","M1-53","M1-54","M1-55"]:
-				leave_field(unit,hand[other])
-	current_phase = Enums.Phase.DRAW
+	current_phase = Enums.Phase.TURN_START
 	has_placed_mana_this_turn = false
 	has_summoned_spirit_this_turn = false
 	
@@ -451,23 +599,40 @@ func start_turn() -> void:
 		if unit != null:
 			unit.reset_turn_flags()
 	
-	# 执行抽牌阶段自动抽牌
-	var drawn: CardData = draw_card(active_player_id)
-	if is_game_over:
-		return
-	
-	# 抽牌完毕，平滑切入行动阶段 (Main Action Phase)
-	current_phase = Enums.Phase.ACTION
+	turn_start_sides_ordered = false
+	pending_turn_start = StartEffects.collect(self)
+	refresh_start_effects()
+
+func turn_start_options() -> Dictionary:
+	return StartEffects.options(self)
+
+func turn_start_order_player() -> int:
+	return StartEffects.order_player(self)
+
+func complete_start_effect(event: Dictionary) -> void:
+	if pending_turn_start.is_empty() or not is_same(pending_turn_start[0],event) or turn_start_order_player() >= 0: return
+	pending_turn_start.pop_front()
+	refresh_start_effects()
+
+func refresh_start_effects() -> void:
+	if is_game_over or current_phase != Enums.Phase.TURN_START or effect_chain.is_open: return
+	StartEffects.advance(self)
+	if not pending_turn_start.is_empty() or is_game_over: return
+	current_phase = Enums.Phase.DRAW
+	draw_card(active_player_id)
+	if not is_game_over: current_phase = Enums.Phase.ACTION
 
 ## 切换回合
 func next_turn() -> void:
-	if is_game_over:
+	if is_game_over or not pending_turn_start.is_empty() or effect_chain.is_open or not pending_combat.is_empty():
 		return
 	keep_opening_hand()
 	
 	# 结束阶段清理
 	current_phase = Enums.Phase.END
 	if print_mode:
+		preload("res://core/FantasyEvents.gd").end_turn(self)
+		if is_game_over: return
 		var end_draws := int(used.get("pending_end_draw_%d" % active_player_id, 0))
 		if end_draws > 0:
 			used.erase("pending_end_draw_%d" % active_player_id)
@@ -494,14 +659,13 @@ func next_turn() -> void:
 				if slot >= 0: mana_zone[p][slot] = prior_stone_colors[serial]
 		prior_stone_colors.clear()
 		damage_transfers.clear()
-		battle_attacker = null
-		battle_defender = null
 		stone_modifiers.clear()
 		used.clear()
 		exile_on_leave.clear()
 		pending_unit_damage_triggers.clear()
 		pending_damage_prevention_triggers.clear()
 		for board in boards:
+			board.forbidden_names.clear()
 			for unit: UnitInstance in board.attack_slots + board.defense_slots:
 				if unit:
 					unit.max_dp -= unit.temporary_dp_bonus
@@ -515,6 +679,7 @@ func next_turn() -> void:
 					unit.temporary_defense = false
 					unit.temporary_attack_from_defense = false
 					unit.clear_stone_effects()
+					unit.clear_sealed_turn_stats()
 					unit.rider_bonuses.clear()
 					unit.has_stealth = false
 					unit.effects_suppressed_this_turn = false
@@ -524,6 +689,7 @@ func next_turn() -> void:
 					if unit.owner_id == active_player_id:
 						unit.is_frozen = false
 	
+		refresh_colonies()
 	# 换人并推进回合数
 	active_player_id = get_opponent_id(active_player_id)
 	current_turn += 1
@@ -542,6 +708,14 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 	if unit not in board.attack_slots + board.defense_slots: return false
 	clear_damage_transfer(unit)
 	board.remove_unit(unit.current_zone,unit.slot_index)
+	if unit.card_data.id == "SP-95": refresh_colonies()
+	if print_mode and source and (unit.is_destroyed() or effect_destroyed):
+		preload("res://core/FantasyDamage.gd").on_destroy(self,source,unit)
+	# π 等可结界于对方战魂。由结界的控制者清理对应魔法位。
+	var other_board := boards[1-p]
+	for slot: int in other_board.shield_targets.keys():
+		if other_board.shield_targets[slot] == unit:
+			send_magic_to_grave(1-p,other_board.remove_magic(slot))
 	var following: Array[int] = []
 	for slot: int in board.shield_targets.keys():
 		if board.shield_targets[slot] == unit:
@@ -552,7 +726,7 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 			var shield := board.remove_magic(slot)
 			send_magic_to_grave(p,shield)
 			if shield.id in ["M2-94","G2-211"]: draw_card(p)
-			elif shield.id in ["M2-93","G2-213"]: player_hp[p] = mini(30,player_hp[p]+3)
+			elif shield.id in ["M2-93","G2-213"]: heal_by_magic(p,3)
 			elif print_mode and shield.art_source == "archive" and preload("res://core/CardEffectRuntime.gd").has_trigger(shield, "ON_LEAVE"):
 				pending_leave_triggers.append({"kind":"magic_leave","owner_id":p,"card":shield})
 	# 白皮书 919 / 842：载具离场时结算搭载的战魂（M1-28 回手，其余送墓）
@@ -570,6 +744,8 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 			if arm_card:
 				graveyard[p].append(arm_card)
 		unit.attached_arms.clear()
+	if print_mode and unit.card_data.id.begins_with("TOKEN-"):
+		preload("res://core/FantasyEvents.gd").on_leave(self,unit,source,false,unit.is_destroyed() or effect_destroyed)
 	if unit.card_data.id.begins_with("TOKEN-"): return true # 828.2 指示物离场即消失。
 	var banished := exile_on_leave.has(unit) or (effect_destroyed and unit.card_data.id == "M1-96" and is_same(destination,graveyard[p]))
 	# 白皮书 924.3：在卡组构筑时放入额外卡组的卡牌被移回卡组或手牌时，改为移出游戏
@@ -597,6 +773,8 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 	else:
 		destination.append(unit.card_data)
 	if not banished and is_same(destination,stones[p]): return true
+	if print_mode:
+		preload("res://core/FantasyEvents.gd").on_leave(self,unit,source,not banished and is_same(destination,graveyard[p]),unit.is_destroyed() or effect_destroyed)
 	if print_mode and unit.card_data.id in ["M1-34","M1-35","M1-36","M1-37","G1-06","G1-24"]:
 		pending_leave_triggers.append({"kind":"unit","owner_id":p,"card":unit.card_data})
 	elif print_mode and unit.card_data.art_source == "archive" and preload("res://core/CardEffectRuntime.gd").has_trigger(unit.card_data,"ON_LEAVE"):

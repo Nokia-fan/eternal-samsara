@@ -92,5 +92,44 @@ func run() -> void:
 	assert(s_ds.destiny_sea[0].is_empty() and s_ds.boards[0].has_unit_named(unique_sp.card_name))
 	print("  OK Destiny Sea (840) M11-80 + damage flip + 840.3 restore")
 
+	var sea := GameState.new()
+	sea.print_mode = true
+	sea.current_phase = Enums.Phase.ACTION
+	sea.current_turn = 5
+	sea.extra_deck[0] = [CardDatabase.get_card("M11-80")]
+	assert(PrintDuel.activate_destiny_sea(sea,0))
+	assert(not sea.boards[0].place_magic(CardDatabase.get_card("M1-140"),0))
+	assert(sea.boards[0].magic_slots.count(null) == 3)
+	var goddess := UnitInstance.new(CardDatabase.get_card("M11-49"),0,0,Enums.ZoneType.ATTACK_ZONE)
+	assert(sea.boards[0].place_unit(goddess,Enums.ZoneType.ATTACK_ZONE,0))
+	for id: String in ["M13-20","M13-20","M13-27","M14-39","M1-01","M1-07"]:
+		sea.deck[0].append(CardDatabase.get_card(id))
+	var picks := PrintDuel.entry_options(sea,goddess)
+	for i in 4:
+		assert(not picks.is_empty())
+		picks = PrintDuel.resolve(picks.values()[0])
+	assert(sea.destiny_sea[0].size() == 3 and sea.deck[0].size() == 3)
+	assert(sea.destiny_sea[0].count(CardDatabase.get_card("M13-20")) == 1)
+	sea.destiny_sea[0] = [CardDatabase.get_card("M14-39")]
+	sea.apply_damage_to_player(0,1,false,0)
+	assert(sea.pending_leave_triggers.is_empty())
+	sea.apply_damage_to_player(0,1,false,1)
+	picks = PrintDuel.leave_trigger_options(sea)
+	assert(picks.size() == 2)
+	PrintDuel.resolve(picks.values()[1])
+	assert(sea.destiny_sea[0].size() == 1)
+	sea.apply_damage_to_player(0,1,false,1)
+	PrintDuel.resolve(PrintDuel.leave_trigger_options(sea).values()[0])
+	assert(sea.destiny_sea[0].is_empty())
+	PrintDuel.resolve(PrintDuel.leave_trigger_options(sea).values()[0])
+	assert(sea.hand[0].size() == 2)
+	var crossing := CardDatabase.get_card("M11-81")
+	sea.hand[0] = [crossing,CardDatabase.get_card("M13-20"),CardDatabase.get_card("M13-27")]
+	sea.mana_zone[0] = [0,0,1,1,2,2,3,3,4,4,5,5]
+	sea.deck[0] = [unique_sp,unique_sp,unique_sp,unique_sp]
+	var plays := PrintDuel.player_choices(sea,0,crossing,null)
+	assert(plays.size() == 3)
+	PrintDuel.resolve(plays.values()[-1])
+	assert(sea.hand[0].size() == 4 and sea.destiny_sea[0].size() == 2)
 	print("PASS test_vehicle_arm_destiny")
 	quit()

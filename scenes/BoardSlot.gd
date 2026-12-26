@@ -17,6 +17,7 @@ var _showing_back := false
 var _shown_card: CardData
 var ready_to_attack := false
 var occupying_unit: UnitInstance = null
+var _display_state: GameState
 @onready var art: TextureRect = $Panel/UnitContainer/ArtRect
 
 @onready var panel: Panel = $Panel
@@ -217,7 +218,8 @@ func _apply_slot_texture(source_texture: Texture2D) -> void:
 	if is_instance_valid(unit_container):
 		unit_container.visible = false
 
-func set_unit(unit: UnitInstance) -> void:
+func set_unit(unit: UnitInstance, state: GameState = null) -> void:
+	_display_state = state
 	var covered := unit != null and unit.face_down
 	var next_card := unit.card_data if unit and not covered else null
 	var changed := unit != occupying_unit or covered != _showing_back or next_card != _shown_card
@@ -307,10 +309,13 @@ func update_visuals(highlight_type: String = "NORMAL") -> void:
 		unit_container.visible = not art.visible
 		tooltip_text = occupying_unit.card_data.card_name
 		stats_label.hide()
-		badge.set_stats(occupying_unit.current_ap,occupying_unit.current_dp)
+		var stats := Vector2i(occupying_unit.current_ap,occupying_unit.current_dp)
+		if _display_state and _display_state.print_mode:
+			stats = preload("res://core/FantasyDamage.gd").combat_stats(_display_state,occupying_unit)
+		badge.set_stats(stats.x,stats.y)
 		title_label.visible = false
 		unit_name_label.text = occupying_unit.card_data.card_name
-		stats_label.text = "攻 %d / 防 %d" % [occupying_unit.current_ap, occupying_unit.current_dp]
+		stats_label.text = "攻 %d / 防 %d" % [stats.x,stats.y]
 		var stealth_status := occupying_unit.has_stealth and highlight_type == "NORMAL"
 		var is_veh := occupying_unit.card_data.card_type == Enums.CardType.VEHICLE
 		var veh_status := is_veh and highlight_type == "NORMAL"
@@ -349,8 +354,12 @@ func show_forecast(result: Dictionary) -> void:
 		status_label.text = "盖放 · 伤害未知"
 		return
 	var hit := "击破" if result.defender_destroyed else "伤%d" % result.damage_to_defender
-	if result.get("piercing_damage_dealt",0)>0: hit += " 溢出%d" % result.piercing_damage_dealt
+	var player_damage := int(result.get("damage_to_defending_player",0))
+	if player_damage > int(result.get("piercing_damage_dealt",0)):
+		hit += " 敌方玩家−%d" % player_damage
+	elif result.get("piercing_damage_dealt",0)>0: hit += " 溢出%d" % result.piercing_damage_dealt
 	var counter := "己方被击破" if result.attacker_destroyed else "反击%d" % result.counter_damage_to_attacker
+	if result.get("damage_to_attacking_player",0) > 0: counter = "己方玩家−%d" % result.damage_to_attacking_player
 	status_label.text = "双方击破" if result.attacker_destroyed and result.defender_destroyed else "%s %s" % [hit, counter]
 	status_label.modulate = Color("ff967e" if result.attacker_destroyed else "ffe29a")
 

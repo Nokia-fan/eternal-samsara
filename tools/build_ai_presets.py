@@ -34,6 +34,12 @@ OUT_PATH = ROOT / "data/cards/ai_presets.json"
 RX_LIM = re.compile(r"[『「]([^』」]+)[』」]限定[（(]?(\d*)[）)]?")
 RX_NEG = re.compile(r"非[『「]([^』」]+)[』」]限定")
 RX_OR = re.compile(r"[『「]([^』」]+)[』」]或[『「]([^』」]+)[』」]限定")
+FANTASY_DEVICES = {
+    "ai_huandian_1": ("M10-73", "M8-79"),
+    "ai_huandian_2": ("SP-101", "M9-83"),
+    "ai_huandian_wind_earth": ("SP-91", "M9-83"),
+    "ai_huandian_pure_fire": ("SP-137", "M9-70"),
+}
 
 
 def load_cards() -> dict[str, dict]:
@@ -54,6 +60,9 @@ def load_cards() -> dict[str, dict]:
             if not has_img:
                 continue
             eff = str(c.get("effect") or "")
+            # M10-98 实卡从额外放置的描述与构筑栏冲突。预组只选有明确入口的支援。
+            if cid == "M10-98":
+                continue
             hdr = eff.split("\n")[0] if eff else ""
             if hdr[:2] in ("触发", "自动", "起动", "规则", "效果"):
                 hdr = ""
@@ -67,6 +76,11 @@ def load_cards() -> dict[str, dict]:
             restr_min = 0
             restr_neg = False
             restr_or: list[str] = []
+            for line in eff.splitlines()[:2]:
+                if "幻典战灵" in line and "限定" in line and "或" in line:
+                    restr_or = re.findall(r"[「『]([^」』]+)[」』]", line.split("限定")[0].split()[-1])
+                    if restr_or:
+                        restr = "或".join(restr_or)
             if not restr and "限定" in hdr:
                 m_neg = RX_NEG.search(hdr)
                 m_or = RX_OR.search(hdr)
@@ -127,6 +141,8 @@ RX_RULE_NEED_TRAIT = re.compile(
 
 def rule_line_ok(card: dict, allowed_traits: set[str]) -> bool:
     eff = str(card.get("effect") or "")
+    if "Fantasy Device" in card.get("name", ""):
+        return "幻典战灵" in allowed_traits and card["id"] != "SP-136"
     for raw in eff.splitlines():
         ln = raw.strip()
         if not ln.startswith("规则"):
@@ -171,10 +187,13 @@ def build_deck(
     allow_restricted = bool(strict_trait)
     allowed_restr_set = {strict_trait} if strict_trait else set()
     variant_offset = int(spec.get("variant_offset", 0))
+    devices = FANTASY_DEVICES.get(spec["id"], ())
 
     # 1. Gather primary theme cards (deduped by card name, preferring newer/reviewed prints with effects)
     theme_pool: list[dict] = []
     for c in all_cards.values():
+        if "Fantasy Device" in c["name"] and c["id"] not in devices:
+            continue
         if c.get("id", "").startswith("EL-G1-"):
             continue
         if not card_matches(c, traits, name_kws, eff_kws):
@@ -221,6 +240,7 @@ def build_deck(
     main_spirits.sort(key=sort_key)
     main_vehicles.sort(key=sort_key)
     main_spells.sort(key=sort_key)
+    main_spells.sort(key=lambda c: devices.index(c["id"]) if c["id"] in devices else len(devices))
     extra_pool.sort(key=sort_key)
 
     if variant_offset > 0 and len(main_spirits) > 12:
@@ -234,21 +254,17 @@ def build_deck(
     def add_card(c: dict, target: list[str], copies: int) -> int:
         if not rule_line_ok(c, allowed_restr_set):
             return 0
+        if c["id"] == "M10-74" and not any("薛西斯" in all_cards[cid]["name"] for cid in main_ids):
+            return 0
         nm = c["name"]
         lim = 1 if (c["_deck_unique"] or c.get("type") == "阵型") else 3
         can_add = max(0, min(copies, lim - used_names[nm]))
+        if "Device" in nm:
+            can_add = min(can_add, 6 - sum(n for name, n in used_names.items() if "Device" in name))
         for _ in range(can_add):
             target.append(c["id"])
             used_names[nm] += 1
         return can_add
-
-    # Pick extra deck first (up to 6-9 thematic extra cards)
-    for c in extra_pool:
-        if len(extra_ids) >= 8:
-            break
-        if strict_trait and is_spirit(c) and strict_trait not in (c.get("traits") or []):
-            continue
-        add_card(c, extra_ids, 1 if (c["_deck_unique"] or c.get("type") == "阵型") else 2)
 
     # Pick main deck spirits & vehicles (target 36-40 cards)
     for c in main_spirits:
@@ -256,6 +272,14 @@ def build_deck(
             break
         copies = 3 if c["_cost"] <= 5 else 2
         add_card(c, main_ids, copies)
+
+    # Pick extra deck after confirming the main deck characters (up to 6-9 thematic extra cards)
+    for c in extra_pool:
+        if len(extra_ids) >= 8:
+            break
+        if strict_trait and is_spirit(c) and strict_trait not in (c.get("traits") or []):
+            continue
+        add_card(c, extra_ids, 1 if (c["_deck_unique"] or c.get("type") == "阵型") else 2)
 
     for c in main_vehicles:
         if len(main_ids) >= 42:

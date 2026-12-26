@@ -23,14 +23,17 @@ static func choose_response(s:GameState,p:int,level:int) -> Dictionary:
 		for label:Variant in choices:
 			candidates.append({"card":card,"source":"hand","label":str(label),"effect":choices[label],"source_label":"手牌"})
 	for action:Dictionary in PrintResponse.activated_effect_options(s,p):
+		if action.get("immediate",false): continue
 		var choices:Dictionary = action.options
 		for label:Variant in choices:
 			if EffectChain.is_immediate_rule(choices[label]): continue
-			candidates.append({"card":action.card,"source":str(action.source),"label":str(label),"effect":choices[label],"source_label":str(action.get("source_label",action.label))})
+			candidates.append({"card":action.card,"source_unit":action.get("source_unit"),"source":str(action.source),"label":str(label),"effect":choices[label],"source_label":str(action.get("source_label",action.label))})
 	var best:Dictionary = {}
 	var best_score := -INF
 	for candidate:Dictionary in candidates:
 		var score := _response_score(candidate)
+		if candidate.source == "hand" and PrintDuel.EffectRuntime.can_deploy_combat_magic(s,p,candidate.card):
+			score += 10.0
 		if score > best_score:
 			best_score = score
 			best = candidate
@@ -69,12 +72,33 @@ static func choose_resolution_option(player_id:int,options:Dictionary) -> Dictio
 			best = {"label":label,"effect":options[label_variant]}
 	return best
 
+static func choose_turn_start_order(s: GameState) -> void:
+	if s.turn_start_order_player() >= 0:
+		PrintDuel.resolve(s.turn_start_options().values()[0])
+
+static func resolve_turn_start_effect(s: GameState) -> void:
+	if s.pending_turn_start.is_empty(): return
+	# 同分时沿用收集顺序。决定双方次序后交还界面，不能替另一位玩家选目标。
+	if s.turn_start_order_player() >= 0:
+		var player := s.turn_start_order_player()
+		choose_turn_start_order(s)
+		if s.pending_turn_start.is_empty() or s.turn_start_order_player() >= 0 or s.pending_turn_start[0].owner_id != player: return
+	var event := s.pending_turn_start[0]
+	var choices := s.turn_start_options()
+	while not choices.is_empty() and not s.is_game_over:
+		var selected := choose_resolution_option(event.owner_id,choices)
+		choices = PrintDuel.resolve(selected.effect)
+
 ## 执行完整的 AI 回合行动决策
 ## 返回执行步骤的文本日志列表 Array[String]
 static func take_ai_turn(game_state: GameState, ai_player_id: int,level: int = 1) -> Array[String]:
 	if game_state.print_mode:
 		var actions: Array[String] = []
 		if ai_player_id == game_state.active_player_id and not game_state.is_game_over:
+			# 无界面对打时由模拟器处理两方选择，实机回合交接由战场分别询问。
+			while not game_state.pending_turn_start.is_empty() and not game_state.is_game_over:
+				resolve_turn_start_effect(game_state)
+			if game_state.is_game_over: return actions
 			PrintDuel.prepare(game_state,ai_player_id,actions,level)
 			while not game_state.is_game_over:
 				var move := choose_attack(game_state,ai_player_id,level)
@@ -223,7 +247,7 @@ static func _execute_ai_combat(game_state: GameState, p: int, opp_id: int, logs:
 		if attacker == null or attacker.has_attacked_this_turn or attacker.is_destroyed():
 			continue
 		
-		if game_state.print_mode and ((i >= 3 and not attacker.card_data.has_advance) or game_state.current_turn == 1): continue
+		if game_state.print_mode and ((i >= 3 and not ActionValidator.has_advance(game_state,attacker)) or game_state.current_turn == 1): continue
 		var opp_board: BoardState = game_state.boards[opp_id]
 		
 		# 1. 对手防守区存在护卫：必须且只能攻击防守区
@@ -287,6 +311,8 @@ static func choose_attack(s: GameState,p: int,level: int) -> Dictionary:
 			var prediction := CombatResolver.preview_attack(s,u,kind,slot)
 			if not prediction.success:
 				continue
+			if index == 0 and prediction.damage_dealt <= 0 and PrintDuel.attack_trigger_options(s,u).is_empty():
+				continue
 			var move := {"unit":u,"kind":kind,"slot":slot}
 			if level == 0:
 				return move
@@ -298,9 +324,12 @@ static func choose_attack(s: GameState,p: int,level: int) -> Dictionary:
 				score = float(u.current_ap) if index <= 3 else 0.0
 			else:
 				var target: UnitInstance = (enemy.defense_slots if index<=3 else enemy.attack_slots)[slot]
-				if level == 1 and index > 3:
+				var player_damage := int(prediction.get("damage_to_defending_player",0))
+				if level == 1 and index > 3 and player_damage < s.player_hp[1-p]:
 					continue
-				score = minf(prediction.damage_to_defender,target.current_dp)
+				score = minf(prediction.damage_to_defender,target.current_dp) + player_damage * 3.0
+				score -= int(prediction.get("damage_to_attacking_player",0)) * 3.0
+				if player_damage >= s.player_hp[1-p]: return move
 				if prediction.defender_destroyed:
 					score += 10 + target.current_ap*2
 				if prediction.attacker_destroyed:
@@ -319,7 +348,7 @@ static func choose_attack(s: GameState,p: int,level: int) -> Dictionary:
 				best = move
 	return best
 
-static func execute_attack(s: GameState,move: Dictionary,logs: Array[String],defender_choice: UnitInstance = null,manual_defense := false) -> Dictionary:
+static func execute_attack(s: GameState,move: Dictionary,logs: Array[String],defender_choice: UnitInstance = null,manual_defense := false,interactive := false) -> Dictionary:
 	var u: UnitInstance = move.unit
 	var trigger_options := PrintDuel.attack_trigger_options(s,u)
 	while not trigger_options.is_empty():
@@ -331,8 +360,18 @@ static func execute_attack(s: GameState,move: Dictionary,logs: Array[String],def
 		logs.append(u.card_data.card_name + " · AI 触发移出 · " + selected)
 		trigger_options = PrintDuel.resolve(trigger_options[selected])
 	PrintDuel.resolve_ai_leave_triggers(s,1-u.owner_id)
-	var result := CombatResolver.resolve_combat(s,u,move.kind,move.slot,defender_choice,not manual_defense)
-	if result.success:
-		var damage: int = result.get("damage_dealt",result.get("damage_to_defender",0))
-		logs.append("%s  ·  %s  %d%s" % [u.card_data.card_name,"直击" if move.kind == Enums.TargetType.PLAYER else "交战",damage," · 防守词条拦截" if result.has("target_unit") else ""])
+	var result := CombatResolver.resolve_combat(s,u,move.kind,move.slot,defender_choice,not manual_defense,interactive)
+	if result.success and not result.get("awaiting_response",false):
+		log_attack(u,result,logs)
 	return result
+
+static func log_attack(u: UnitInstance,result: Dictionary,logs: Array[String]) -> void:
+	if result.get("battle_cancelled",false):
+		logs.append(u.card_data.card_name + " · 攻击终止")
+	else:
+		var damage: int = result.get("damage_dealt",result.get("damage_to_defender",0))
+		logs.append("%s  ·  %s  %d%s" % [u.card_data.card_name,"直击" if result.target_type == "PLAYER" else "交战",damage," · 防守词条拦截" if result.get("target_unit") else ""])
+		if result.target_type == "UNIT" and int(result.get("damage_to_defending_player",0)) > 0:
+			logs.append("防守方玩家受到 %d 点伤害" % result.damage_to_defending_player)
+		if int(result.get("damage_to_attacking_player",0)) > 0:
+			logs.append("攻击方玩家受到 %d 点伤害" % result.damage_to_attacking_player)

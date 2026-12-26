@@ -58,7 +58,11 @@ func face_up_units(attack_first: bool = false) -> Array:
 	return get_guard_units(false) + get_attack_units(false)
 
 ## 效果明置战魂或载具时，同样检查区域限制。盖放跳过这些限制。
+var forbidden_names: Dictionary = {}
+var sea_replaces_magic := false
+
 func allows_unit(card: CardData) -> bool:
+	if card and card.card_name in forbidden_names: return false
 	if not card or card.card_type not in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.VEHICLE] or card.defense_power <= 0: return false
 	if card.is_unique_on_field and has_unit_named(card.card_name): return false
 	if not card.unique_group.is_empty() and has_card_name_containing(card.unique_group): return false
@@ -90,12 +94,14 @@ func is_slot_empty(zone: Enums.ZoneType, slot: int) -> bool:
 		if slot < 0 or slot > 2: return false
 		return defense_slots[slot] == null
 	elif zone == Enums.ZoneType.MAGIC_ZONE:
+		if sea_replaces_magic: return false
 		if slot < 0 or slot > 2: return false
 		return magic_slots[slot] == null
 	return false
 
 ## 放置持续魔法
 func place_magic(card: CardData, slot: int) -> bool:
+	if sea_replaces_magic: return false
 	if slot < 0 or slot > 2 or magic_slots[slot] != null:
 		return false
 	magic_slots[slot] = card
@@ -112,6 +118,7 @@ func remove_magic(slot: int) -> CardData:
 		shield_stat_applied.erase(slot)
 	if shield_targets.has(slot):
 		var target := shield_targets[slot]
+		if removed and removed.id == "M9-97": target.remove_pi_seal()
 		if shield_stat_applied.get(slot, true):
 			var bonus: Vector2i = enchant_bonuses.get(slot, Vector2i(1, 1))
 			target.current_ap -= bonus.x
@@ -125,6 +132,7 @@ func remove_magic(slot: int) -> CardData:
 
 ## 展开阵型 (替换已有阵型，旧阵型送墓)
 func deploy_formation(card: CardData) -> CardData:
+	if sea_replaces_magic: return card
 	var old_formation: CardData = formation_slot
 	formation_slot = card
 	return old_formation
@@ -137,6 +145,7 @@ func remove_formation() -> CardData:
 
 ## 放置单位进槽位
 func place_unit(unit: UnitInstance, zone: Enums.ZoneType, slot: int) -> bool:
+	if unit and not unit.face_down and unit.card_data and unit.card_data.card_name in forbidden_names: return false
 	if not is_slot_empty(zone, slot):
 		return false
 	unit.current_zone = zone
@@ -212,8 +221,9 @@ func immune_to_opponent_magic_effects(unit: UnitInstance, source_card: CardData 
 		return false
 	if unit.card_data.is_sanctuary: return true
 	if unit.immune_to_opponent_magic_effects(): return true
-	if source_card and not unit.effects_suppressed_this_turn and unit.card_data.magic_resist > 0:
-		if not source_card.variable_cost and source_card.total_cost <= unit.card_data.magic_resist:
+	var resist := maxi(unit.card_data.magic_resist,unit.temporary_magic_resist)
+	if source_card and not unit.effects_suppressed_this_turn and resist > 0:
+		if not source_card.variable_cost and source_card.total_cost <= resist:
 			return true
 	for source: UnitInstance in face_up_units():
 		if source.card_data.id == "M1-74" and not source.effects_suppressed_this_turn:

@@ -1,47 +1,59 @@
 extends RefCounted
 
 const Duel := preload("res://core/PrintDuel.gd")
+const Rule := preload("res://core/StoneRules.gd")
 
-static func choices(s: GameState, p: int, c: CardData) -> Dictionary:
-	if s.response_player >= 0 or s.is_game_over or s.current_phase != Enums.Phase.ACTION or s.active_player_id != p:
-		return {}
-	if not s.hand[p].has(c) or c.card_type != Enums.CardType.BATTLE_SPIRIT:
-		return {}
-	if s.used.has("shift"):
-		return {}
-	var entries := _shift_entries(c.effect_text)
-	if entries.is_empty(): return {}
+static func can_shift_from_removed(c: CardData) -> bool:
+	return c != null and c.id in ["M9-32","M9-33","SP-54"]
+
+static func removed_choices(s: GameState, p: int, c: CardData) -> Dictionary:
+	return choices(s,p,c,"removed")
+
+## 913.3。回合玩家沿用昼夜变幻共用的次数，另一位玩家单独计次。
+static func _key(s: GameState, p: int) -> String:
+	return "shift" if p == s.active_player_id else "shift_%d" % p
+
+static func _available(s: GameState, p: int, c: CardData, source: String) -> bool:
+	if not c or not s.has_priority(p) or s.used.has(_key(s,p)): return false
+	if c.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	if c.is_round_unique and s.used.has("ru_%d_%s" % [p,c.card_name]): return false
+	match source:
+		"removed": return can_shift_from_removed(c) and c in s.removed[p]
+		"hand": return c in s.hand[p]
+	return false
+
+## 601.5、601.7。交换时忽略将离开原位的战魂，其余在场限制仍生效。
+static func _legal_pair(s: GameState, p: int, c: CardData, old: UnitInstance, marker: String) -> bool:
+	var board := s.boards[p]
+	if old not in board.face_up_units() or old.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	if old.blocks_effect_move() or old.card_data.card_name == c.card_name or marker not in old.card_data.card_name: return false
+	for other: UnitInstance in board.face_up_units():
+		if other == old: continue
+		if c.is_unique_on_field and other.card_data.card_name == c.card_name: return false
+		if not c.unique_group.is_empty() and c.unique_group in other.card_data.card_name: return false
+		if c.is_sanctuary and other.card_data.is_sanctuary: return false
+	if c.is_sanctuary:
+		for magic: CardData in board.magic_slots:
+			if magic and magic.is_sanctuary: return false
+	return true
+
+static func choices(s: GameState, p: int, c: CardData, source: String = "hand") -> Dictionary:
+	if not c or not s.has_priority(p): return {}
+	if source == "hand" and c.card_type == Enums.CardType.CONTINUOUS_SPELL:
+		if s.response_player >= 0 or s.current_phase != Enums.Phase.ACTION or s.active_player_id != p: return {}
+		return Duel.Spells.shift_choices(s,p,c)
+	if not _available(s,p,c,source): return {}
 	var options := {}
-	for entry: Dictionary in entries:
-		var marker: String = entry.marker
-		var cost_text: String = entry.cost
-		if not _cost_text_met(cost_text, s.mana_zone[p]):
-			continue
+	for entry: Dictionary in _shift_entries(c.effect_text):
+		if not _cost_text_met(entry.cost,s.mana_zone[p]): continue
 		for u: UnitInstance in s.boards[p].face_up_units(true):
-			if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: continue
-			if u.card_data.card_name == c.card_name or not u.card_data.card_name.contains(marker): continue
-			if c.is_unique_on_field:
-				var duplicate := false
-				for other: UnitInstance in s.boards[p].face_up_units(true):
-					if other != u and other.card_data.card_name == c.card_name: duplicate = true
-				if duplicate: continue
-			if not c.unique_group.is_empty():
-				var group_conflict := false
-				for other: UnitInstance in s.boards[p].face_up_units(true):
-					if other != u and other.card_data.card_name.contains(c.unique_group): group_conflict = true
-				if group_conflict: continue
-			if c.is_round_unique and s.used.has("ru_%d_%s" % [p, c.card_name]): continue
-			if c.is_sanctuary:
-				var sanc_conflict := false
-				for other: UnitInstance in s.boards[p].face_up_units(true):
-					if other != u and other.card_data.is_sanctuary: sanc_conflict = true
-				for m: CardData in s.boards[p].magic_slots:
-					if m != null and m.is_sanctuary: sanc_conflict = true
-				if sanc_conflict: continue
+			if not _legal_pair(s,p,c,u,entry.marker): continue
 			var zone := "攻击" if u.current_zone == Enums.ZoneType.ATTACK_ZONE else "防守"
 			var label := "变幻 · %s区 %d · %s → %s" % [zone,u.slot_index+1,u.card_data.card_name,c.card_name]
-			if not options.has(label):
-				options[label] = _shift.bind(s,p,c,u,marker)
+			if options.has(label): continue
+			var action := _shift.bind(s,p,c,u,entry,source,s.current_turn)
+			# 913.1。变幻立即结算，不入连锁，不转移优先权。
+			options[label] = Rule.Command.new(action).as_callable()
 	return options
 
 static func _marker(text: String) -> String:
@@ -79,42 +91,35 @@ static func _cost_text_met(prefix: String, mana: Array) -> bool:
 		if mana.count(enum_map[key]) < required[key]: return false
 	return true
 
-static func _shift(s: GameState,p: int,c: CardData,old: UnitInstance,marker: String = "") -> Dictionary:
-	if choices(s,p,c).is_empty(): return {}
-	if old not in s.boards[p].face_up_units(true): return {}
-	var target_marker := marker if not marker.is_empty() else _marker(c.effect_text)
-	if old.card_data.card_name == c.card_name or not old.card_data.card_name.contains(target_marker): return {}
+static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: Dictionary, source: String, turn: int) -> Dictionary:
+	if s.current_turn != turn or not _available(s,p,c,source): return {}
+	if not _cost_text_met(entry.cost,s.mana_zone[p]) or not _legal_pair(s,p,c,old,entry.marker): return {}
 	var zone := old.current_zone
 	var slot := old.slot_index
-	if c.is_unique_on_field:
-		for other: UnitInstance in s.boards[p].face_up_units(true):
-			if other != old and other.card_data.card_name == c.card_name: return {}
-	if not c.unique_group.is_empty():
-		for other: UnitInstance in s.boards[p].face_up_units(true):
-			if other != old and other.card_data.card_name.contains(c.unique_group): return {}
-	if c.is_round_unique and s.used.has("ru_%d_%s" % [p, c.card_name]): return {}
-	if c.is_sanctuary:
-		for other: UnitInstance in s.boards[p].face_up_units(true):
-			if other != old and other.card_data.is_sanctuary: return {}
-		for m: CardData in s.boards[p].magic_slots:
-			if m != null and m.is_sanctuary: return {}
-	if c.is_round_unique:
-		s.used["ru_%d_%s" % [p, c.card_name]] = true
+	# 804.1。旧形态进入新形态所在区域，不能按同名牌是否在手决定来源。
+	var origin: Array = s.removed[p] if source == "removed" else s.hand[p]
+	if not s.leave_field(old,origin): return {}
+	origin.erase(c)
+	if c.is_round_unique: s.used["ru_%d_%s" % [p,c.card_name]] = true
 	var replacement := UnitInstance.new(c,p,slot,zone)
 	replacement.attacks_performed_this_turn = old.attacks_performed_this_turn
 	replacement.has_attacked_this_turn = old.has_attacked_this_turn
-	s.leave_field(old,s.hand[p])
+	replacement.has_defended_this_turn = old.has_defended_this_turn
+	replacement.temporary_max_attacks_per_turn = old.temporary_max_attacks_per_turn
 	replacement.current_ap += old.current_ap-old.card_data.attack_power
 	replacement.current_dp += old.current_dp-old.card_data.defense_power
 	replacement.max_dp += old.max_dp-old.card_data.defense_power
 	replacement.is_frozen = old.is_frozen
 	replacement.temporary_first_strike = old.temporary_first_strike
 	replacement.temporary_ap_bonus = old.temporary_ap_bonus
+	replacement.temporary_dp_bonus = old.temporary_dp_bonus
 	replacement.temporary_piercing = old.temporary_piercing
 	if not s.boards[p].place_unit(replacement,zone,slot):
 		return {}
-	s.hand[p].erase(c)
-	s.used["shift"] = true
+	# 804.2。战斗自由时机中的替换沿用原攻击者和防守者的身份。
+	for role: String in ["attacker","defender","redirect"]:
+		if s.pending_combat.get(role) == old: s.pending_combat[role] = replacement
+	s.used[_key(s,p)] = true
 	if replacement.is_destroyed():
 		s.leave_field(replacement,s.graveyard[p])
 		return {}

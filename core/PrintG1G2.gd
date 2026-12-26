@@ -7,6 +7,9 @@ const Damage := preload("res://core/DamageResolver.gd")
 const Runtime := preload("res://core/CardEffectRuntime.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
+const COUNTER_SPELLS := ["G1-55","S8-110","S9-105","S11-D16","ST-52","SA-97","G1-56","ST-48"]
+const EXILE_COUNTERS := ["G1-56","ST-48"]
+const RAINBOW := ["G2-194","M2-87","S8-81"]
 
 static func is_g1g2(c: CardData) -> bool:
 	return c != null and c.art_source == "archive" and CardData.is_print_id(c.id)
@@ -14,6 +17,7 @@ static func is_g1g2(c: CardData) -> bool:
 static func has_spell_menu(c: CardData) -> bool:
 	if not is_g1g2(c):
 		return false
+	if c.id in COUNTER_SPELLS: return true
 	if c.is_enchant:
 		return Runtime.has_enchant_rule(c)
 	if c.card_type != Enums.CardType.SPELL:
@@ -33,6 +37,41 @@ static func has_spell_menu(c: CardData) -> bool:
 		or _parse_buff(t).size() == 2
 	)
 
+## 使用中的魔法只在未结算的手牌使用项中。场上的魔法起动、置石及盖放不是使用魔法。
+static func _pending_magic(s: GameState, p: int, link: Dictionary) -> bool:
+	if link.source_zone != "hand" or link.face_down: return false
+	var card: CardData = link.card
+	if not card or card.card_type not in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]: return false
+	if link.controller != p:
+		for magic: CardData in s.boards[link.controller].magic_slots:
+			if magic and magic.id in RAINBOW: return false
+	return true
+
+static func _counter_options(s: GameState, p: int, c: CardData) -> Dictionary:
+	var options := {}
+	if not s.permits_card(p,c) or s.effect_chain.is_resolving: return options
+	var verb := "移出" if c.id in EXILE_COUNTERS else "破坏"
+	for link: Dictionary in s.effect_chain.items:
+		if not _pending_magic(s,p,link): continue
+		var side := "对方" if link.controller != p else "己方"
+		var label := "%s%s使用中的魔法 · 连锁 %d · %s" % [verb,side,link.chain_index,link.card.card_name]
+		options[label] = _counter.bind(s,p,c,link)
+	return options
+
+static func _counter(s: GameState, p: int, c: CardData, target: Dictionary) -> void:
+	if not s.effect_chain.is_resolving or not s.permits_card(p,c) or not s.has_spell_source(p,c): return
+	for i in s.effect_chain.items.size():
+		var link: Dictionary = s.effect_chain.items[i]
+		# 多张同名牌共用 CardData。目标消失时不能改选另一份副本。
+		if not is_same(link,target): continue
+		if not _pending_magic(s,p,link): return
+		s.effect_chain.items.remove_at(i)
+		var dest: Array = s.removed[link.controller] if c.id in EXILE_COUNTERS else s.graveyard[link.controller]
+		dest.append(link.card)
+		s.consume_play_source(p,c)
+		s.graveyard[p].append(c)
+		return
+
 static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 	var options := {}
 	if not is_g1g2(c):
@@ -41,10 +80,9 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 		return Runtime.enchant_choices(s, p, c)
 	if c.card_type != Enums.CardType.SPELL:
 		return options
-	if not s.hand[p].has(c) or s.used.has("silence%d" % p):
+	if not s.has_spell_source(p,c):
 		return options
-	if not ActionValidator.check_mana_threshold(c, s.mana_zone[p]):
-		return options
+	if c.id in COUNTER_SPELLS: return _counter_options(s,p,c)
 
 	match c.id:
 		"G1-08":
@@ -81,7 +119,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 				for u: UnitInstance in s.boards[owner].face_up_units(true):
 					if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 						continue
-					if owner != p and s.boards[owner].immune_to_opponent_magic_effects(u):
+					if not u.allows_effect(p,c) or (owner != p and s.boards[owner].immune_to_opponent_magic_effects(u,c)):
 						continue
 					var label := "对 %s · %s%s%d 造成 1 点火焰伤害，抽 1 牌" % [u.card_data.card_name, "己" if owner == p else "敌", "攻" if u.current_zone == ATK else "防", u.slot_index + 1]
 					options[label] = _play_spell.bind(s, p, c, _damage_unit_and_draw.bind(s, u, 1, p, 1))
@@ -119,7 +157,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 				for u: UnitInstance in s.boards[owner].face_up_units(true):
 					if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 						continue
-					if owner != p and s.boards[owner].immune_to_opponent_magic_effects(u):
+					if not u.allows_effect(p,c) or (owner != p and s.boards[owner].immune_to_opponent_magic_effects(u,c)):
 						continue
 					var label := "对 %s · %s%s%d 造成 %d 点伤害" % [u.card_data.card_name, "己" if owner == p else "敌", "攻" if u.current_zone == ATK else "防", u.slot_index + 1, dmg_n]
 					options[label] = _play_spell.bind(s, p, c, _damage_unit_and_draw.bind(s, u, dmg_n, p, draw_n))
@@ -158,7 +196,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 			options[label] = _play_spell.bind(s, p, c, _bounce_unit_and_draw.bind(s, u, p, draw_n))
 
 	if options.is_empty() and heal_n > 0:
-		options["回复我方玩家 %d 点生命%s" % [heal_n, ("，抽 %d 牌" % draw_n) if draw_n > 0 else ""]] = _play_spell.bind(s, p, c, _heal_and_draw.bind(s, p, heal_n, draw_n))
+		options["回复我方玩家 %d 点生命%s" % [heal_n, ("，抽 %d 牌" % draw_n) if draw_n > 0 else ""]] = _play_spell.bind(s, p, c, _heal_and_draw.bind(s, p, heal_n, draw_n, true))
 
 	if options.is_empty() and draw_n > 0:
 		options["抽 %d 张牌" % draw_n] = _play_spell.bind(s, p, c, _draw_only.bind(s, p, draw_n))
@@ -345,11 +383,9 @@ static func support_tags(c: CardData) -> Array[String]:
 # --- Helpers ---
 
 static func _play_spell(s: GameState, p: int, c: CardData, action: Callable) -> Dictionary:
-	if not s.hand[p].has(c) or s.used.has("silence%d" % p):
+	if not s.has_spell_source(p,c):
 		return {}
-	if not ActionValidator.check_mana_threshold(c, s.mana_zone[p]):
-		return {}
-	s.hand[p].erase(c)
+	s.consume_play_source(p,c)
 	s.graveyard[p].append(c)
 	if c.is_round_unique:
 		s.used["ru_%d_%s" % [p, c.card_name]] = true
@@ -415,8 +451,9 @@ static func _buff_unit_and_draw(s: GameState, target: UnitInstance, ap_b: int, d
 	for i in draw_n:
 		s.draw_card(drawer)
 
-static func _heal_and_draw(s: GameState, p: int, amount: int, draw_n: int) -> void:
-	s.player_hp[p] = mini(30, s.player_hp[p] + amount)
+static func _heal_and_draw(s: GameState, p: int, amount: int, draw_n: int, magic: bool = false) -> void:
+	if magic: s.heal_by_magic(p,amount)
+	else: s.player_hp[p] = mini(30,s.player_hp[p]+amount)
 	for i in draw_n:
 		s.draw_card(p)
 

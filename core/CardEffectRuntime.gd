@@ -1,13 +1,14 @@
 class_name CardEffectRuntime
 extends RefCounted
 ## Unified atomic DSL runtime backed by res://data/cards/compiled_effects.json.
-## Provides real, card-conserving execution for all 3,073 compiled cards across
+## Interprets compiled operations for cards across
 ## G1, G2, M1-M14, S1-S13, classic sets, and promo sets.
 ## Hand-crafted rules in PrintDuel / PrintSpells / PrintS12 / PrintG1G2 always take priority.
 
 const Damage := preload("res://core/DamageResolver.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
+const COMBAT_MAGIC := ["SP-119","M10-91"]
 
 static var _loaded: bool = false
 static var _rules_by_id: Dictionary = {}
@@ -79,9 +80,7 @@ static func enchant_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 	var options := {}
 	if not has_enchant_rule(c):
 		return options
-	if not s.hand[p].has(c) or s.used.has("silence%d" % p):
-		return options
-	if not ActionValidator.check_mana_threshold(c, s.mana_zone[p]):
+	if not s.has_spell_source(p,c):
 		return options
 	var board := s.boards[p]
 	var slot := board.magic_slots.find(null)
@@ -100,6 +99,7 @@ static func enchant_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 	for u: UnitInstance in board.face_up_units(true):
 		if u == null or u.card_data == null or u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 			continue
+		if not u.allows_enchant(p,c): continue
 		if not req_traits.is_empty():
 			var ok_trait := false
 			for tr: String in req_traits:
@@ -114,15 +114,14 @@ static func enchant_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 	return options
 
 static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInstance, bonus: Vector2i) -> Dictionary:
+	if not target or not target.allows_enchant(p,c): return {}
 	var board := s.boards[p]
-	if not s.hand[p].has(c) or target == null or target not in board.face_up_units(true):
-		return {}
-	if not ActionValidator.check_mana_threshold(c, s.mana_zone[p]):
+	if not s.has_spell_source(p,c) or target == null or target not in board.face_up_units(true):
 		return {}
 	var slot := board.magic_slots.find(null)
 	if slot < 0 or not board.place_magic(c, slot):
 		return {}
-	s.hand[p].erase(c)
+	s.consume_play_source(p,c)
 	if c.is_round_unique:
 		s.used["ru_%d_%s" % [p, c.card_name]] = true
 	board.shield_targets[slot] = target
@@ -144,9 +143,16 @@ static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInst
 	return {}
 
 static func magic_activation_options(s: GameState, p: int, slot: int, c: CardData) -> Dictionary:
+	if c and c.id in ["M8-80","M10-74"]: return preload("res://core/FantasyActions.gd").magic_options(s,p,slot,c)
 	var options := {}
-	if c == null or not s.has_priority(p) or s.boards[p].magic_slots[slot] != c:
+	if c == null or not s.has_priority(p) or slot < 0 or slot >= s.boards[p].magic_slots.size() or s.boards[p].magic_slots[slot] != c:
 		return options
+	if c.id in COMBAT_MAGIC:
+		var target := _combat_magic_target(s,p,slot,c)
+		if not target: return {}
+		var action := "对方攻击中的战魂 · 3 点火焰伤害" if c.id == "SP-119" else "破坏与我方艾伦交战的对方卡牌"
+		var label := _unit_option_label(action,p,target)
+		return {label:_resolve_combat_magic.bind(s,p,c,s.pending_combat,target,_combat_use_key(s,p,slot))}
 	var rules := rules_for_trigger(c, "ACTIVATE")
 	for idx in rules.size():
 		var rule: Dictionary = rules[idx]
@@ -162,6 +168,70 @@ static func magic_activation_options(s: GameState, p: int, slot: int, c: CardDat
 		options[label] = _execute_magic_activate.bind(s, p, slot, c, cost, ops, use_key)
 	return options
 
+## 只在本次交战确有专属响应时暂停自动战斗，普通行动和抽牌前不提供这些效果。
+static func has_combat_activation(s: GameState) -> bool:
+	if preload("res://core/FantasyBattleActions.gd").has_combat_activation(s): return true
+	for player in 2:
+		for slot in s.boards[player].magic_slots.size():
+			var card: CardData = s.boards[player].magic_slots[slot]
+			if card and card.id in COMBAT_MAGIC and _combat_magic_target(s,player,slot,card):
+				return true
+	var p := 1 - s.active_player_id
+	for card: CardData in s.hand[p]:
+		if can_deploy_combat_magic(s,p,card): return true
+	return false
+
+## 可以先响应使用瞬间持续魔法。在它进场、连锁结算完毕后才能另行起动。
+static func can_deploy_combat_magic(s: GameState,p: int,c: CardData) -> bool:
+	if c.id != "SP-119" or not s.has_instant(p,c) or not _combat_target(s,p,c): return false
+	if not s.boards[p].magic_slots.has(null) or s.boards[p].has_magic_named(c.card_name): return false
+	return s.has_spell_source(p,c)
+
+static func _combat_use_key(s: GameState,p: int,slot: int) -> String:
+	return "combat_magic_%d_%d_%d" % [p,slot,s.boards[p].magic_generation[slot]]
+
+static func _combat_magic_target(s: GameState,p: int,slot: int,c: CardData) -> UnitInstance:
+	if s.boards[p].magic_slots[slot] != c or s.used.has(_combat_use_key(s,p,slot)): return null
+	if c.id == "M10-91" and (s.mana_zone[p].size() < 3 or s.mana_zone[p].count(Enums.Element.EARTH) < 2): return null
+	return _combat_target(s,p,c)
+
+static func _combat_target(s: GameState,p: int,c: CardData) -> UnitInstance:
+	if not s.has_attacking_unit(): return null
+	var attacker: UnitInstance = s.pending_combat.attacker
+	var defender: UnitInstance = s.pending_combat.defender
+	var target := attacker
+	if c.id == "SP-119":
+		if attacker.owner_id == p or attacker.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return null
+	elif c.id == "M10-91":
+		if not defender or defender not in s.boards[defender.owner_id].face_up_units(): return null
+		var ally := attacker if attacker.owner_id == p else defender
+		if ally.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or "艾伦" not in ally.card_data.card_name: return null
+		target = defender if ally == attacker else attacker
+	else:
+		return null
+	if s.boards[target.owner_id].immune_to_opponent_magic_effects(target,c): return null
+	return target
+
+static func _resolve_combat_magic(s: GameState,p: int,c: CardData,combat: Dictionary,target: UnitInstance,key: String) -> void:
+	if not s.can_resolve_effect_for(p) or s.used.has(key) or not is_same(s.pending_combat,combat): return
+	# 209.3.d、304.1.g 来源离场或费用变化不取消已起动的效果。丢失对象仍消耗次数。
+	s.used[key] = true
+	if _combat_target(s,p,c) != target: return
+	var owner := target.owner_id
+	if c.id == "M10-91":
+		s.leave_field(target,s.graveyard[owner],null,false,true)
+		return
+	if s.boards[owner].prevents_special_damage(target): return
+	var received := Damage.adjusted_amount(s,target,3) > 0
+	var destroyed := Damage.deal(s,target,3)
+	if not received: return
+	target.suppress_effects_this_turn()
+	if destroyed or target.is_destroyed():
+		s.leave_field(target,s.graveyard[owner],null,false,true)
+	else:
+		# 与埋伏的延迟破坏共用回合末处理，换到同一格的其他单位不会继承。
+		s.used["destroy_at_end_%d" % target.get_instance_id()] = true
+
 static func _execute_magic_activate(s: GameState, p: int, slot: int, c: CardData, cost: Dictionary, ops: Array, use_key: String) -> Dictionary:
 	if s.boards[p].magic_slots[slot] != c or not _can_pay_cost(s, p, null, c, cost):
 		return {}
@@ -172,8 +242,7 @@ static func _execute_magic_activate(s: GameState, p: int, slot: int, c: CardData
 			s.graveyard[p].append(removed_m)
 	_pay_cost(s, p, null, c, cost)
 	var host: UnitInstance = s.boards[p].shield_targets.get(slot)
-	_apply_ops(s, p, host, c, ops)
-	return {}
+	return _apply_ops(s, p, host, c, ops)
 
 static func stone_enter_options(s: GameState, p: int, c: CardData) -> Dictionary:
 	if not s or s.pending_leave_triggers.is_empty(): return {}
@@ -234,9 +303,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 	var options := {}
 	if c == null or c.card_type != Enums.CardType.SPELL:
 		return options
-	if not s.hand[p].has(c) or s.used.has("silence%d" % p):
-		return options
-	if not ActionValidator.check_mana_threshold(c, s.mana_zone[p]):
+	if not s.has_spell_source(p,c):
 		return options
 	var rules := rules_for_trigger(c, "SPELL")
 	if rules.is_empty():
@@ -251,7 +318,7 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 
 static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var options := {}
-	if u == null or u.face_down or u.card_data == null or u.effects_suppressed_this_turn:
+	if u == null or u.face_down or u.card_data == null or u.effects_suppressed_this_turn or preload("res://core/FantasyDamage.gd").non_keyword_suppressed(s,u):
 		return options
 	var rules := rules_for_trigger(u.card_data, "ON_ENTER")
 	for idx in rules.size():
@@ -280,7 +347,7 @@ static func leave_options(s: GameState, card: CardData, p: int) -> Dictionary:
 
 static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var options := {}
-	if u == null or u.face_down or u.card_data == null or u.effects_suppressed_this_turn:
+	if u == null or u.face_down or u.card_data == null or u.effects_suppressed_this_turn or preload("res://core/FantasyDamage.gd").non_keyword_suppressed(s,u):
 		return options
 	var p := u.owner_id
 	if not s.has_priority(p):
@@ -304,7 +371,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 
 static func combat_damage_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var options := {}
-	if u == null or u.face_down or u.card_data == null or u.effects_suppressed_this_turn:
+	if u == null or u.face_down or u.card_data == null or u.effects_suppressed_this_turn or preload("res://core/FantasyDamage.gd").non_keyword_suppressed(s,u):
 		return options
 	for rule: Dictionary in rules_for_trigger(u.card_data, "ON_COMBAT_DMG"):
 		var ops: Array = rule.get("ops", [])
@@ -313,7 +380,7 @@ static func combat_damage_options(s: GameState, u: UnitInstance) -> Dictionary:
 
 static func battle_kill_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var options := {}
-	if u == null or u.face_down or u.card_data == null or u.effects_suppressed_this_turn:
+	if u == null or u.face_down or u.card_data == null or u.effects_suppressed_this_turn or preload("res://core/FantasyDamage.gd").non_keyword_suppressed(s,u):
 		return options
 	for rule: Dictionary in rules_for_trigger(u.card_data, "ON_BATTLE_KILL"):
 		var ops: Array = rule.get("ops", [])
@@ -322,7 +389,7 @@ static func battle_kill_options(s: GameState, u: UnitInstance) -> Dictionary:
 
 static func trigger_on_attack(s: GameState, u: UnitInstance) -> void:
 	if u and u.face_down: return
-	if u == null or u.face_down or u.card_data == null or u.effects_suppressed_this_turn:
+	if u == null or u.face_down or u.card_data == null or u.effects_suppressed_this_turn or preload("res://core/FantasyDamage.gd").non_keyword_suppressed(s,u):
 		return
 	for rule: Dictionary in rules_for_trigger(u.card_data, "ON_ATTACK"):
 		var ops: Array = rule.get("ops", [])
@@ -360,7 +427,8 @@ static func _can_pay_cost(s: GameState, p: int, u: UnitInstance, c: CardData, co
 	if cost.get("discard_self", false) and not s.hand[p].has(c):
 		return false
 	if int(cost.get("discard_hand", 0)) > 0:
-		var avail := s.hand[p].size() - (1 if s.hand[p].has(c) else 0)
+		# 使用中或场上的来源已经不在手牌中，同名副本可以独立支付费用。
+		var avail := s.hand[p].size() - int(cost.get("discard_self",false))
 		if avail < int(cost.get("discard_hand", 0)):
 			return false
 	if cost.get("banish_grave", false) and s.graveyard[p].is_empty():
@@ -378,11 +446,8 @@ static func _pay_cost(s: GameState, p: int, u: UnitInstance, c: CardData, cost: 
 		s.hand[p].erase(c)
 		s.graveyard[p].append(c)
 	for i in int(cost.get("discard_hand", 0)):
-		for cand: CardData in s.hand[p]:
-			if cand != c:
-				s.hand[p].erase(cand)
-				s.graveyard[p].append(cand)
-				break
+		if not s.hand[p].is_empty():
+			s.graveyard[p].append(s.hand[p].pop_front())
 	if cost.get("banish_grave", false):
 		var want_trait := str(cost.get("banish_grave_trait", ""))
 		var want_type := str(cost.get("banish_grave_type", ""))
@@ -412,13 +477,11 @@ static func _pay_cost(s: GameState, p: int, u: UnitInstance, c: CardData, cost: 
 # --- Execution Wrappers ---
 
 static func _execute_spell(s: GameState, p: int, c: CardData, cost: Dictionary, ops: Array) -> Dictionary:
-	if not s.hand[p].has(c) or s.used.has("silence%d" % p):
-		return {}
-	if not ActionValidator.check_mana_threshold(c, s.mana_zone[p]):
+	if not s.has_spell_source(p,c):
 		return {}
 	if not _can_pay_cost(s, p, null, c, cost):
 		return {}
-	s.hand[p].erase(c)
+	s.consume_play_source(p,c)
 	s.graveyard[p].append(c)
 	if c.is_round_unique:
 		s.used["ru_%d_%s" % [p, c.card_name]] = true
@@ -469,6 +532,7 @@ static func _apply_unit_target_op(s: GameState, p: int, self_unit: UnitInstance,
 			s.leave_field(tgt_u, s.graveyard[tgt_u.owner_id])
 		"SILENCE_UNIT":
 			tgt_u.suppress_effects_this_turn()
+			s.refresh_colonies()
 		"SET_ELEMENT":
 			var el_i := "火水风地光暗无".find(str(op.get("element", "光")))
 			if el_i >= 0:
@@ -482,7 +546,7 @@ static func _apply_unit_target_op(s: GameState, p: int, self_unit: UnitInstance,
 		"BANISH_UNIT":
 			s.leave_field(tgt_u, s.removed[tgt_u.owner_id])
 		"BOUNCE_UNIT":
-			if not tgt_u.cannot_be_moved_by_card_effect_this_turn and not (source_card and source_card.card_type == Enums.CardType.SPELL and tgt_u.card_data.immune_to_magic_move):
+			if not s.blocks_effect_move(tgt_u,p) and not (source_card and source_card.card_type == Enums.CardType.SPELL and tgt_u.card_data.immune_to_magic_move):
 				s.leave_field(tgt_u, s.hand[tgt_u.owner_id])
 		"BOUNCE_TO_DECK_BOTTOM":
 			s.leave_field(tgt_u, s.deck[tgt_u.owner_id])
@@ -503,7 +567,7 @@ static func _apply_unit_target_op(s: GameState, p: int, self_unit: UnitInstance,
 		"PREVENT_UNIT_DMG":
 			tgt_u.has_stealth = true
 		"MOVE_ZONE":
-			if not tgt_u.cannot_be_moved_by_card_effect_this_turn and not (source_card and source_card.card_type == Enums.CardType.SPELL and tgt_u.card_data.immune_to_magic_move):
+			if not s.blocks_effect_move(tgt_u,p) and not (source_card and source_card.card_type == Enums.CardType.SPELL and tgt_u.card_data.immune_to_magic_move):
 				var dest_str := str(op.get("dest", ""))
 				var dest: Enums.ZoneType = DEF if tgt_u.current_zone == ATK else ATK
 				if dest_str == "DEF":
@@ -637,7 +701,10 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 						s.graveyard[target_p].append(s.hand[target_p].pop_back())
 			"HEAL_PLAYER":
 				var heal_amt := s.mana_zone[p].size() if str(op.get("scale", "")) == "MANA" else int(op.get("amount", 1))
-				s.player_hp[p] = mini(30, s.player_hp[p] + heal_amt)
+				if source_card and source_card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
+					s.heal_by_magic(p,heal_amt)
+				else:
+					s.player_hp[p] = mini(30, s.player_hp[p]+heal_amt)
 			"HEAL_UNIT":
 				var cands := _all_units_by_scope(s, p, "ALLY", source_card, 999, str(op.get("trait", "")))
 				var ask := _offer_or_apply_unit(s, p, self_unit, source_card, "HEAL_UNIT", op, "回复", cands, rest_ops)

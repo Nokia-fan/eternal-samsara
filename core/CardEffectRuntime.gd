@@ -147,6 +147,36 @@ static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInst
 		target.temporary_attack_from_defense = true
 	return {}
 
+# 回合归属独立于当前优先权。只匹配当前效果行，不把「此效果」扩大到整张牌。
+static func allows_turn_text(line: String,own: bool) -> bool:
+	var side := "对方" if own else "我方"
+	var text := line.replace(" ","").replace("　","").replace("的回合","回合").replace("回合中","回合").replace("回合内","回合")
+	for prefix: String in ["只能在","只可在","只能","仅可在"]:
+		var key := prefix + side + "回合"
+		if key not in text: continue
+		for verb: String in ["使用","起动","启动","发动","触发"]:
+			if key + verb in text: return false
+	return true
+
+static func permits_timing(s: GameState,p: int,c: CardData,kind: String,idx: int = 0) -> bool:
+	if not c or "回合" not in c.effect_text: return true
+	var lines: PackedStringArray = []
+	for raw: String in c.effect_text.split("\n"):
+		var line := raw.strip_edges().replace("启动","起动")
+		match kind:
+			"ACTIVATE":
+				if line.begins_with("起动") or line.begins_with("瞬间 起动") or "（起动" in line or "(起动" in line:
+					lines.append(line)
+			"ON_ENTER":
+				if line.begins_with("触发") and ("进场时" in line or "进入战区时" in line): lines.append(line)
+			"RULE":
+				if line.begins_with("规则"): lines.append(line)
+			"PLAY":
+				if "此卡只能在" in line or "此卡只可在" in line: lines.append(line)
+	# 太平要术仅编译了第二条起动。其他缺少尾行的旧卡仍按原序号对齐。
+	if c.id == "MR-97" and kind == "ACTIVATE" and lines.size() == 2 and rules_for_trigger(c,kind).size() == 1: idx = 1
+	return idx >= lines.size() or allows_turn_text(lines[idx],s.active_player_id == p)
+
 static func magic_activation_options(s: GameState, p: int, slot: int, c: CardData) -> Dictionary:
 	if c and c.id in Runes.ACTIVATED: return Runes.magic_options(s,p,slot,c)
 	if c and c.id in ["M8-80","M10-74"]: return preload("res://core/FantasyActions.gd").magic_options(s,p,slot,c)
@@ -161,6 +191,7 @@ static func magic_activation_options(s: GameState, p: int, slot: int, c: CardDat
 		return {label:_resolve_combat_magic.bind(s,p,c,s.pending_combat,target,_combat_use_key(s,p,slot))}
 	var rules := rules_for_trigger(c, "ACTIVATE")
 	for idx in rules.size():
+		if not permits_timing(s,p,c,"ACTIVATE",idx): continue
 		var rule: Dictionary = rules[idx]
 		var cost: Dictionary = rule.get("cost", {})
 		var ops: Array = rule.get("ops", [])
@@ -328,6 +359,7 @@ static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
 		return options
 	var rules := rules_for_trigger(u.card_data, "ON_ENTER")
 	for idx in rules.size():
+		if not permits_timing(s,u.owner_id,u.card_data,"ON_ENTER",idx): continue
 		var rule: Dictionary = rules[idx]
 		var ops: Array = rule.get("ops", [])
 		var cost: Dictionary = rule.get("cost", {})
@@ -359,14 +391,8 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 	if not s.has_priority(p):
 		return options
 	var rules := rules_for_trigger(u.card_data, "ACTIVATE")
-	# 限制只属于这条起动，不能把同卡上的其他效果一并封锁。
-	var lines: PackedStringArray = []
-	for line: String in u.card_data.effect_text.split("\n"):
-		if line.begins_with("起动") or line.begins_with("瞬间 起动"): lines.append(line)
 	for idx in rules.size():
-		if rules.size() == lines.size():
-			if p == s.active_player_id and "此效果只能在对方回合使用" in lines[idx]: continue
-			if p != s.active_player_id and "此效果只能在我方回合使用" in lines[idx]: continue
+		if not permits_timing(s,p,u.card_data,"ACTIVATE",idx): continue
 		var rule: Dictionary = rules[idx]
 		var cost: Dictionary = rule.get("cost", {})
 		var ops: Array = rule.get("ops", [])

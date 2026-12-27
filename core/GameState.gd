@@ -49,8 +49,7 @@ func permits_card(p: int,c: CardData,face_down: bool = false) -> bool:
 		if p != effect_chain.current_controller: return false
 		return has_play_source(p,c) and _resolving_play.face_down == face_down
 	if print_mode and not face_down and c.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
-		if p == active_player_id and "此卡只能在对方回合使用" in c.effect_text: return false
-		if p != active_player_id and "此卡只能在我方回合使用" in c.effect_text: return false
+		if not CardEffectRuntime.permits_timing(self,p,c,"PLAY"): return false
 	if print_mode and response_player >= 0:
 		if _conflicts_with_pending_play(p,c,face_down): return false
 		return p == response_player and has_instant(p,c) and current_phase in [Enums.Phase.TURN_START,Enums.Phase.ACTION,Enums.Phase.COMBAT_SUB,Enums.Phase.END]

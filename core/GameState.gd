@@ -48,6 +48,8 @@ func permits_card(p: int,c: CardData,face_down: bool = false) -> bool:
 	if effect_chain and effect_chain.is_resolving:
 		if p != effect_chain.current_controller: return false
 		return has_play_source(p,c) and _resolving_play.face_down == face_down
+	if print_mode and not face_down and c.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
+		if p != active_player_id and "此卡只能在我方回合使用" in c.effect_text: return false
 	if print_mode and response_player >= 0:
 		if _conflicts_with_pending_play(p,c,face_down): return false
 		return p == response_player and has_instant(p,c) and current_phase in [Enums.Phase.TURN_START,Enums.Phase.ACTION,Enums.Phase.COMBAT_SUB,Enums.Phase.END]
@@ -684,6 +686,8 @@ func _finish_turn_end() -> void:
 				graveyard[p].erase(unit.card_data)
 				add_stone(p,unit.card_data)
 		returning_stones.clear()
+		preload("res://core/PrintSpells.gd").finish_turn(self)
+		if is_game_over: return
 		if not pending_leave_triggers.is_empty(): return
 	complete_end_effects()
 

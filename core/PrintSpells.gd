@@ -3,7 +3,8 @@ extends RefCounted
 const P3 := preload("res://core/PrintP3.gd")
 const Runes := preload("res://core/PrintRunes.gd")
 const Draw := preload("res://core/PrintDraw.gd")
-const MENU := P3.IDS + Draw.IDS + Runes.PLACED + Runes.ATTACHED + ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M1-140","M8-69","M8-72","SP-119","P3-X30","M13-71","M12-55"]
+const RIVALS := ["P1-83","S8-90","QX-74"]
+const MENU := RIVALS + P3.IDS + Draw.IDS + Runes.PLACED + Runes.ATTACHED + ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M1-140","M8-69","M8-72","SP-119","P3-X30","M13-71","M12-55"]
 const Damage = preload("res://core/DamageResolver.gd")
 const G1G2 = preload("res://core/PrintG1G2.gd")
 const StoneEntry = preload("res://core/PrintStoneEntry.gd")
@@ -19,6 +20,13 @@ static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,p
 	var options := {}
 	if not legal(s,p,c): return options
 	var cid := CardDatabase.canonical_id(c)
+	if c.id in RIVALS:
+		for u: UnitInstance in s.boards[p].face_up_units(true):
+			if preferred and u != preferred: continue
+			if not _rival_target(s,p,c,u): continue
+			var label := "%s区%d · %s移到法力区" % ["攻击" if u.current_zone == ATK else "防守",u.slot_index+1,u.card_data.card_name]
+			options[label] = _rivals.bind(s,p,c,u)
+		return options
 	if c.id in Runes.ATTACHED: return Runes.enchant_choices(s,p,c,preferred)
 	if c.id in Runes.PLACED or cid in ["M1-140","SP-119","P3-X30","M13-71","M12-55"] or c.id in G1G2.RAINBOW or StoneEntry.is_device(c):
 		var slot := s.boards[p].next_magic_slot()
@@ -267,3 +275,38 @@ static func hint(s: GameState, p: int, c: CardData) -> String:
 		if Runes.enchant_choices(s,p,c).is_empty(): return "需要一张可结界的战魂（双方均可）"
 		return ""
 	return ""
+
+static func _rival_target(s: GameState,p: int,c: CardData,u: UnitInstance) -> bool:
+	return u in s.boards[p].face_up_units() and u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not u.blocks_effect_move() and u.allows_effect(p,c)
+
+static func _rivals(s: GameState,p: int,c: CardData,u: UnitInstance) -> void:
+	if not legal(s,p,c) or not _rival_target(s,p,c,u): return
+	s.consume_play_source(p,c)
+	s.graveyard[p].append(c)
+	var n := s.stones[p].size()
+	if not s.leave_field(u,s.stones[p]) or s.stones[p].size() <= n: return
+	# 追踪这次进区的序号。同一实卡换区后再放回，或另一张同名牌，均不替代它。
+	if not s.used.has("rival_returns"): s.used.rival_returns = []
+	s.used.rival_returns.append({"player":p,"serial":s.stone_id(p,n),"defense":c.id == "QX-74"})
+
+static func finish_turn(s: GameState) -> void:
+	for entry: Dictionary in s.used.get("rival_returns",[]):
+		var p: int = entry.player
+		var index := s.stone_index(p,entry.serial)
+		if index < 0: continue
+		var card: CardData = s.stones[p][index]
+		if entry.defense:
+			var b := s.boards[p]
+			var slot := b.defense_slots.find(null)
+			if slot < 0 or not b.allows_unit(card): continue
+			var returned := UnitInstance.new(card,p,slot,DEF)
+			if not b.place_unit(returned,DEF,slot): continue
+			s.take_stone(p,index,returned)
+			PrintDuel.queue_placement_entry(s,returned)
+		elif card.is_extra_deck:
+			s.removed[p].append(s.take_stone(p,index))
+			s.queue_banish_trigger(p,card,"mana")
+		else:
+			s.hand[p].append(s.take_stone(p,index))
+		if not s.draw_card(p): return
+	s.used.erase("rival_returns")

@@ -189,7 +189,7 @@ func test_turns(p: int) -> void:
 			var target := unit(s,q,"M1-08")
 			s.graveyard[p] = [c("M1-98")]
 			s.hand[q] = [c("M1-04")]
-			s.deck[p].append(c("M12-08"))
+			if id == "M12-54": s.deck[p].append(c("M12-08"))
 			if spell: s.hand[p] = [c(id)]
 			if not own: assert(s.begin_priority_window(p))
 			var opts := play(s,p,id) if spell else PrintDuel.activation_options(s,u)
@@ -207,7 +207,13 @@ func test_turns(p: int) -> void:
 				"M8-57": done = s.hand[q].is_empty() and target.current_dp == 1
 				"SA-05": done = u in s.boards[p].defense_slots
 				"M12-54": done = s.boards[p].has_unit_named(target.card_data.card_name)
-				_: done = u.card_data in s.stones[p]
+				_:
+					done = u.card_data in s.stones[p] and s.hand[p].is_empty() and s.deck[p].size() == 10
+					if done and own:
+						TurnSteps.end_turn(s)
+						done = u.card_data not in s.stones[p] and s.deck[p].size() == 9
+						if id == "QX-74": done = done and s.boards[p].get_guard_units(false).size() == 1 and s.hand[p].size() == 1
+						else: done = done and s.hand[p].size() == 2 and u.card_data in s.hand[p]
 			var valid := (activated and done) if own == own_only else (not exposed and not activated)
 			check(p,id+(" 己方" if own else " 对方"),valid,[exposed,activated,done,str(opts.keys()).left(44)])
 

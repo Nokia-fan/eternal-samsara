@@ -4,6 +4,7 @@ func _init() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	GameSettings.set_val("auto_pass_empty", false, false)
 	CardDatabase.initialize()
 	for count in [5, 7]:
 		for flags in 4:

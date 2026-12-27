@@ -569,6 +569,12 @@ custom_minimum_size = Vector2(0, 78)
 text = "自动对手"
 theme_override_font_sizes/font_size = 23
 
+[node name="AutoPassEmpty" type="CheckButton" parent="DuelMenu/Center/Plate/Rows"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 78)
+text = "无可用响应时自动让过"
+tooltip_text = "没有能用的牌或效果时直接让过。有可用响应时仍会询问。"
+
 [node name="BtnDeckBuilder" type="Button" parent="DuelMenu/Center/Plate/Rows"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 78)

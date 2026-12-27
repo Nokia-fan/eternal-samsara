@@ -76,6 +76,7 @@ var _hero_target_btn: Button = null
 @onready var turn_label: Label = $MainBattlefield/CenterBoard/Divider/TurnLabel
 @onready var phase_label: Label = $SidePanel/PhaseLabel
 @onready var ai_opponent_toggle: CheckButton = $DuelMenu/Center/Plate/Rows/AiOpponentToggle
+@onready var _auto_pass_toggle: CheckButton = $DuelMenu/Center/Plate/Rows/AutoPassEmpty
 @onready var btn_deck_builder: Button = $DuelMenu/Center/Plate/Rows/BtnDeckBuilder
 
 @onready var p1_defense_row: HBoxContainer = $MainBattlefield/CenterBoard/P1DefenseRow
@@ -497,6 +498,8 @@ func _apply_tilt_frame(t: float) -> void:
 	arena_mat.queue_redraw()
 
 func _build_hud() -> void:
+	_auto_pass_toggle.toggled.connect(_set_auto_pass_empty)
+	_sync_auto_pass_empty()
 	$SidePanel/Toolbar/BtnMenu.pressed.connect(_show_menu)
 	$SidePanel/Toolbar/BtnBattleLog.pressed.connect(_show_journal)
 	$SidePanel/Toolbar/BtnSettings.pressed.connect(func() -> void: SettingsDialogRef.open(self))
@@ -550,7 +553,27 @@ func _build_hud() -> void:
 			_update_mode()
 	)
 
+func _supports_auto_pass() -> bool:
+	return game_state.print_mode and not is_running_story
+
+func _set_auto_pass_empty(enabled: bool) -> void:
+	GameSettingsRef.set_val("auto_pass_empty", enabled)
+
+func _sync_auto_pass_empty() -> void:
+	var enabled := bool(GameSettingsRef.get_val("auto_pass_empty", true))
+	_auto_pass_toggle.set_pressed_no_signal(enabled)
+	var panel := get_node_or_null("InstantResponse") as PriorityPanel
+	# 等弹窗关闭再让过，避免遮罩下方已经开始下一次选择。
+	if not panel or $DuelMenu.visible: return
+	var settings := get_node_or_null("SettingsDialogOverlay")
+	if settings:
+		if not settings.tree_exited.is_connected(_sync_auto_pass_empty):
+			settings.tree_exited.connect(_sync_auto_pass_empty, CONNECT_ONE_SHOT | CONNECT_DEFERRED)
+		return
+	panel.sync_auto_pass(enabled)
+
 func _show_menu() -> void:
+	_auto_pass_toggle.visible = _supports_auto_pass()
 	$DuelMenu.move_to_front()
 	$DuelMenu.show()
 	_web_battle_hud(false)
@@ -558,6 +581,7 @@ func _show_menu() -> void:
 
 func _close_menu() -> void:
 	$DuelMenu.hide()
+	_sync_auto_pass_empty.call_deferred()
 	_web_battle_hud(true)
 
 func _web_battle_hud(active: bool) -> void:
@@ -2801,14 +2825,25 @@ func _response_window(title: String) -> void:
 				if game_state.pass_response_priority(player): await _resolve_effect_chain()
 			continue
 
-		var panel := PriorityPanel.new()
-		add_child(panel)
-		panel.show_priority(game_state,player,title,_effect_chain_summary())
-		Layout.position_response(self,panel)
-		var action: Dictionary = await panel.selected
-		remove_child(panel)
-		panel.queue_free()
-		if not game_state.has_priority(player): continue
+		# 每次交接或连锁结算后重新获取候选。灰色的「查看原因」不算可用响应。
+		var actions := Responses.options(game_state, player)
+		var effects := Responses.activated_effect_options(game_state, player)
+		var can_toggle := _supports_auto_pass()
+		var automatic := can_toggle and bool(GameSettingsRef.get_val("auto_pass_empty", true))
+		var action: Dictionary = {}
+		if not automatic or not actions.is_empty() or not effects.is_empty():
+			var panel := PriorityPanel.new()
+			add_child(panel)
+			panel.show_priority(game_state, player, title, _effect_chain_summary(), actions, effects)
+			if can_toggle:
+				panel.add_auto_pass_toggle(automatic)
+				panel.auto_pass_toggled.connect(_set_auto_pass_empty)
+			Layout.position_response(self, panel)
+			action = await panel.selected
+			remove_child(panel)
+			panel.queue_free()
+			if not game_state.has_priority(player) or action.get("recheck", false): continue
+		# 自动与手动让过走同一条路径，保留双方连续让过和连锁结算。
 		if action.is_empty():
 			game_state.pass_response_priority(player)
 		else:
@@ -2904,6 +2939,7 @@ func _setup_arena_polish() -> void:
 	var bus := get_node_or_null("/root/EventBus")
 	if bus and bus.has_signal("settings_changed") and not bus.settings_changed.is_connected(_sync_view_preference):
 		bus.settings_changed.connect(_sync_view_preference)
+		bus.settings_changed.connect(_sync_auto_pass_empty, CONNECT_DEFERRED)
 	hand_hint.add_theme_font_size_override("font_size",21)
 	hand_hint.add_theme_color_override("font_color",Color("d0dfeb"))
 	turn_label.add_theme_color_override("font_color",Style.LIGHT)

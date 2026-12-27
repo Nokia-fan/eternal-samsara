@@ -153,7 +153,7 @@ func check_turn_and_legacy() -> void:
 	assert(response.get_global_rect().end.y <= arena.size.y)
 	await capture("response")
 	for i in 2:
-		await click(arena.get_node("InstantResponse").get_child(0).get_child(0).get_child(1),true)
+		await click(arena.get_node("InstantResponse").find_child("PassPriority", true, false),true)
 	assert(not arena.response_window_running and not arena.has_node("InstantResponse"))
 	# 大手牌可横滚，最右一张可单独点选。
 	s.active_player_id = 0
@@ -282,7 +282,7 @@ func check_magic_sources() -> void:
 	assert(s.response_player == 1 and s.effect_chain.items.size() == 1)
 	assert(s.effect_chain.items[0].source_zone == "magic" and victim.current_dp == before)
 	for i in 2:
-		await click(arena.get_node("InstantResponse").get_child(0).get_child(0).get_child(1),true)
+		await click(arena.get_node("InstantResponse").find_child("PassPriority", true, false),true)
 	if arena.has_node("EffectPicker"):
 		await click(arena.get_node("EffectPicker").find_children("*","Button",true,false)[0],true)
 	assert(victim.current_dp == before-2 and not s.effect_chain.is_open and not arena.response_window_running)
@@ -364,6 +364,7 @@ func check_spell_controls() -> void:
 	assert(not arena.effect_choice_open and s.hand[0].size() == 5)
 
 func run() -> void:
+	GameSettings.set_val("auto_pass_empty", false, false)
 	seed(1026)
 	var old_aspect := root.content_scale_aspect
 	var old_size := root.size

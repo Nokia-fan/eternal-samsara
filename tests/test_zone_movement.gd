@@ -28,6 +28,7 @@ func from_row(s: GameState,p: int,z: Enums.ZoneType) -> Array:
 	return s.boards[p].attack_slots if z == ATK else s.boards[p].defense_slots
 
 func run() -> void:
+	GameSettings.set_val("auto_pass_empty", false, false)
 	CardDatabase.initialize()
 	arena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)

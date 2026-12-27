@@ -14,6 +14,7 @@ static func playable_rect(arena: Control) -> Rect2:
 			return safe
 	return bounds
 
+const PriorityPanel := preload("res://scenes/PriorityPanel.gd")
 const SideZones := preload("res://scenes/duel/SideZones.gd")
 
 static func arrange(arena: DuelArena) -> void:
@@ -100,7 +101,7 @@ static func arrange(arena: DuelArena) -> void:
 	area(side,column,Vector2(rail-44,height-actions_h-65))
 	area(controls,column+Vector2(0,height-actions_h-40),Vector2(rail-44,actions_h))
 	arena.get_node("SidePanel").configure(target)
-	var response := arena.get_node_or_null("InstantResponse") as PanelContainer
+	var response := arena.get_node_or_null("InstantResponse") as PriorityPanel
 	if response:
 		position_response(arena,response)
 	arena.arena_mat.arrange(Rect2(origin,Vector2(width,height)),board)
@@ -110,13 +111,16 @@ static func arrange(arena: DuelArena) -> void:
 	if arena._tilt_progress > 0.0:
 		arena.call_deferred("_apply_tilt_frame",arena._tilt_progress)
 
-static func position_response(arena: DuelArena, panel: PanelContainer) -> void:
+static func position_response(arena: DuelArena, panel: PriorityPanel) -> void:
+	panel.set_touch_span(touch_span(arena))
 	# 响应取代手牌区，右栏和法力石仍可查看。内容超高时向上扩展。
 	var hand := arena.get_node("BottomArea") as Control
 	var rail := arena.get_node("SidePanel") as Control
 	var left := hand.position.x-4
 	panel.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	area(panel,Vector2(left,hand.position.y),Vector2(rail.position.x-22-left,hand.size.y))
+	# 窗口旋转后用实际高度对齐底边，避免容器最小高度把响应牌挤出屏幕。
+	panel.size = Vector2(rail.position.x-22-left, hand.size.y).round()
+	panel.position = Vector2(left, hand.position.y + hand.size.y - panel.size.y).round()
 
 static func touch_span(arena: Control) -> float:
 	var screen := Vector2(arena.get_window().size)

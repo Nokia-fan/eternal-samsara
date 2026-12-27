@@ -9,7 +9,7 @@
 
 己方行动阶段，点选战魂或载具，再点另一战区标有「可移动」的空位，也可直接拖过去。每张卡每回合可主动移动一次，进场回合和攻击宣言后不能主动移动。
 
-抽牌前和结束阶段都有自由时机。轮到你持有优先权时，点亮起的卡牌，再选效果、目标或区域。双方连续让过后先结算连锁，再由回合玩家先操作。只有空连锁上的连续两次让过才推进到抽牌或结束结算。详见[实卡练习局](docs/cards/print_play.md)。
+抽牌前和结束阶段都有自由时机。实卡对局默认在没有可用的牌或效果时自动让过。可从对局菜单或响应条切换，选择会保留到下一局。轮到你持有优先权时，点亮起的卡牌，再选效果、目标或区域。双方连续让过后先结算连锁，再由回合玩家先操作。只有空连锁上的连续两次让过才推进到抽牌或结束结算。详见[实卡练习局](docs/cards/print_play.md)。
 
 > 官方依据优先。按版本核对规则书、对应编号实卡及适用的官方勘误和裁定。项目约定、旧测试与转载不能代替官方裁定，有冲突时标明待核。
 
@@ -141,7 +141,7 @@ godot scenes/DeckBuilder.tscn
 
 - [瞬间响应](core/PrintResponse.gd) · [变幻](core/PrintShift.gd) · [响应实机测试](tests/test_response.gd) · [变幻测试](tests/test_shift.gd) · [黄道与神键测试](tests/test_zodiac.gd) · [琉璃测试](tests/test_glass.gd) · [魔法补充测试](tests/test_more_spells.gd)
 - [回合开始效果](core/TurnStartEffects.gd) · [同时点顺序测试](tests/test_turn_start.gd) · [抽牌前优先权测试](tests/test_turn_priority.gd) · [对局测试步骤](tests/TurnSteps.gd)
-- [优先权与手牌调整界面](scenes/PriorityPanel.gd) · [回合结束和双向出牌测试](tests/test_turn_end.gd)
+- [优先权与手牌调整界面](scenes/PriorityPanel.gd) · [回合结束和双向出牌测试](tests/test_turn_end.gd) · [无可用响应时自动让过测试](tests/test_auto_pass.gd)
 - [借刀杀人与大闹天宫](core/PrintP3.gd) · [盖放、攻击力与免疫测试](tests/test_p3_spells.gd)
 - [LIFO 响应连锁](core/EffectChain.gd) · [连锁状态与优先权](core/GameState.gd) · [连锁及 AI 响应回归](tests/test_effect_chain.gd)
 

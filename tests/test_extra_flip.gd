@@ -8,6 +8,7 @@ const EARTH := Enums.Element.EARTH
 const WATER := Enums.Element.WATER
 
 func run() -> void:
+	GameSettings.set_val("auto_pass_empty", false, false)
 	CardDatabase.initialize()
 	_deck_rules()
 	_flip_matrix()

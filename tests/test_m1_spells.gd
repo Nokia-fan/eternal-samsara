@@ -49,6 +49,7 @@ func select_spell(n: int) -> void:
 	assert(false,"missing card")
 
 func run() -> void:
+	GameSettings.set_val("auto_pass_empty", false, false)
 	CardDatabase.initialize()
 	arena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)

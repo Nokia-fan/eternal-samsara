@@ -4,6 +4,7 @@ extends "res://tests/test_feedback_ui.gd"
 const Responses := preload("res://core/PrintResponse.gd")
 
 func run() -> void:
+	GameSettings.set_val("auto_pass_empty", false, false)
 	CardDatabase.initialize()
 	set_meta("auto_rival",true)
 	set_meta("difficulty",0)

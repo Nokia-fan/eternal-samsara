@@ -12,6 +12,7 @@ func card(id: String) -> CardData:
 	return CardDatabase.get_card(id)
 
 func run() -> void:
+	GameSettings.set_val("auto_pass_empty", false, false)
 	CardDatabase.initialize()
 	var s := GameState.new()
 	s.print_mode = true

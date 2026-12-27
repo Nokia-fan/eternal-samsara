@@ -64,6 +64,7 @@ func save_frame(path:String) -> void:
 	root.get_texture().get_image().save_png(path)
 
 func run() -> void:
+	GameSettings.set_val("auto_pass_empty", false, false)
 	CardDatabase.initialize()
 	root.size = Vector2i(1280,720)
 	var arena := load("res://scenes/DuelArena.tscn").instantiate() as DuelArena

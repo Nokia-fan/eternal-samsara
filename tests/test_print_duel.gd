@@ -16,6 +16,7 @@ func pass_priority(arena:DuelArena,player:int) -> void:
 	(panel.find_child("PassPriority",true,false) as Button).pressed.emit()
 
 func run() -> void:
+	GameSettings.set_val("auto_pass_empty", false, false)
 	seed(81)
 	CardDatabase.initialize()
 	var count := 0

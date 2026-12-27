@@ -29,6 +29,7 @@ func pass_handoff(arena: DuelArena) -> void:
 	await process_frame
 
 func run() -> void:
+	GameSettings.set_val("auto_pass_empty", false, false)
 	var home := load("res://scenes/Home.tscn").instantiate() as Control
 	home.album_path = "user://lobby_test_%d.cfg" % Time.get_ticks_usec()
 	root.add_child(home)

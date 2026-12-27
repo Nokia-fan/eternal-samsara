@@ -382,7 +382,7 @@ func _build_gameplay_tab() -> Control:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	_section(box, "操作偏好")
-	_add_toggle(box, "auto_pass_empty", "无可用响应时自动让过", "没有可用的瞬间或起动响应时，自动跳过提示。")
+	_add_toggle(box, "auto_pass_empty", "无可用响应时自动让过", "没有可用的牌或效果时直接让过。也可在对局菜单或响应条切换。")
 	_add_toggle(box, "confirm_play", "高费关键卡出牌二次提示", "打出 5 费及以上核心卡牌时再次确认。")
 	_add_toggle(toggles, "reduce_motion", "减弱动效", "减少背景动画并直接切换视角，适合长时间对局。")
 

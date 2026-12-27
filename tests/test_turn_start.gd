@@ -6,6 +6,7 @@ func _init() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	GameSettings.set_val("auto_pass_empty", false, false)
 	CardDatabase.initialize()
 	_check_turn_triggers()
 	_check_timed_rules()

@@ -8,6 +8,7 @@ func _init() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	GameSettings.set_val("auto_pass_empty", false, false)
 	CardDatabase.initialize()
 	_check_priority()
 	_check_chain()

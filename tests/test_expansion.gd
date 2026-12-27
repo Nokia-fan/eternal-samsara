@@ -24,6 +24,7 @@ func unit(s: GameState, p: int, id: String,z: Enums.ZoneType,i: int) -> UnitInst
 	return u
 
 func run() -> void:
+	GameSettings.set_val("auto_pass_empty", false, false)
 	CardDatabase.initialize()
 	for code in ["M1-41","M1-42"]:
 		var s := state()

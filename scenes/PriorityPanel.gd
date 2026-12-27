@@ -2,6 +2,7 @@ extends PanelContainer
 
 ## 同一个操作条显示当前持权方的实卡。无权执行的手牌只解释原因，绝不发出让过。
 signal selected(action: Dictionary)
+signal auto_pass_toggled(enabled: bool)
 
 const Responses = preload("res://core/PrintResponse.gd")
 const ScanArt = preload("res://scenes/ScanArt.gd")
@@ -12,12 +13,15 @@ var _status := Label.new()
 var _list := HBoxContainer.new()
 var _scroll := ScrollContainer.new()
 
-func show_priority(s: GameState,player: int,title: String,summary: String) -> void:
-	var actions := Responses.options(s,player)
-	var effects := Responses.activated_effect_options(s,player)
-	var count := actions.size() + effects.size()
-	var prompt := "点亮起的牌使用" if count else "当前没有可用的牌或效果"
-	_setup("%s    P%d 优先    %s" % [title,player,prompt],summary,true)
+var _auto_pass: CheckButton
+var _header := HBoxContainer.new()
+var _has_response := false
+
+func show_priority(s: GameState, player: int, title: String, summary: String,
+		actions: Dictionary, effects: Array[Dictionary]) -> void:
+	_has_response = not actions.is_empty() or not effects.is_empty()
+	var prompt := "点亮起的牌使用" if _has_response else "没有可用的牌或效果"
+	_setup("%s    P%d 优先    %s" % [title, player, prompt], summary, true)
 	var playable := {}
 	for card: CardData in actions:
 		playable[card] = true
@@ -32,6 +36,29 @@ func show_priority(s: GameState,player: int,title: String,summary: String) -> vo
 			if playable.has(card): continue
 			playable[card] = true
 			_add_card(card,card.card_name+" · 查看原因",{},Responses.unavailable_reason(s,player,card))
+
+func add_auto_pass_toggle(automatic: bool) -> void:
+	_auto_pass = CheckButton.new()
+	_auto_pass.name = "AutoPassResponse"
+	_auto_pass.text = "无响应自动让过"
+	_auto_pass.tooltip_text = "仅在没有可用的牌或效果时让过。可在对局菜单中随时关闭。"
+	_auto_pass.set_pressed_no_signal(automatic)
+	_auto_pass.toggled.connect(auto_pass_toggled.emit)
+	_header.add_child(_auto_pass)
+	_header.move_child(_auto_pass, 1)
+
+func sync_auto_pass(enabled: bool) -> void:
+	if not _auto_pass: return
+	_auto_pass.set_pressed_no_signal(enabled)
+	# 已经在等用户选择时，从原有信号返回，交由对局重新核对合法响应。
+	if enabled and not _has_response:
+		select_action({"recheck": true})
+
+func set_touch_span(target: float) -> void:
+	_header.custom_minimum_size.y = target
+	var font_size := clampi(roundi(target * 0.23), 23, 32)
+	for control: Control in _header.get_children():
+		control.add_theme_font_size_override("font_size", font_size)
 
 func show_adjustment(s: GameState) -> void:
 	var player := s.active_player_id
@@ -58,14 +85,17 @@ func _setup(title: String,summary: String,can_pass: bool) -> void:
 	var stack := VBoxContainer.new()
 	stack.alignment = BoxContainer.ALIGNMENT_CENTER
 	add_child(stack)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation",24)
-	stack.add_child(row)
+	_header.alignment = BoxContainer.ALIGNMENT_CENTER
+	_header.add_theme_constant_override("separation", 16)
+	stack.add_child(_header)
 	var hint := Label.new()
 	hint.text = title
 	hint.add_theme_font_size_override("font_size",24)
-	row.add_child(hint)
+	hint.tooltip_text = title
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_header.add_child(hint)
 	if can_pass:
 		var skip := Button.new()
 		skip.name = "PassPriority"
@@ -73,7 +103,7 @@ func _setup(title: String,summary: String,can_pass: bool) -> void:
 		skip.custom_minimum_size = Vector2(200,66)
 		skip.add_theme_font_size_override("font_size",23)
 		skip.pressed.connect(select_action.bind({}))
-		row.add_child(skip)
+		_header.add_child(skip)
 	_status.name = "PriorityStatus"
 	_status.text = summary
 	_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER

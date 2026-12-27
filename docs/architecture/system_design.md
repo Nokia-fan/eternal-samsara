@@ -138,6 +138,10 @@ docs/cards/lookup/ 与 tools/build_card_lookup.py 生成独立静态查卡页，
 
 `GameState.next_turn()` 从行动阶段进入 `END`。人机和手动交接都经 `DuelArena._play_end_phase()`。两处自由时机共用 [PriorityPanel](../../scenes/PriorityPanel.gd)，候选来自实际持权方。选择卡牌后进入原有效果选择器，取消不让过。只有 `pass_response_priority()` 在空连锁上收到双方连续让过时才启动对应的抽牌或结束处理。每次连锁结算重新开放原时机。
 
+[对局控制器](../../scenes/DuelArena.gd)在每次交接时读取实卡对局的 `auto_pass_empty` 偏好，默认开启。对人类玩家同时查询 `PrintResponse.options` 和 `activated_effect_options`，用同一份结果判断是否显示响应条并填充选项。两者都为空时可直接调用 `pass_response_priority()`，继续原有连锁和阶段处理。AI 仍走自己的决策。
+
+响应条与对局菜单共用 `GameSettings`，由 `settings_changed` 同步。空窗口中切换为开启时，响应条通过 `selected` 返回，控制器重新检查持权方和候选。在菜单或设置中切换时，等弹窗关闭再继续。触发顺序、结算选项和手牌调整独立处理。
+
 `_finish_turn_end()` 按持有者处理回合结束抽牌、场上对象及灵石。若在此时触发离场效果，停在 `END_EFFECTS` 等待选择。`complete_end_effects()` 再清除临时状态。超过上限时进入 `HAND_ADJUST`，由 `adjust_hand()` 移动指定牌。之后 `_advance_turn()` 移交回合。响应循环在阶段切换时退出，下一回合的优先权由新窗口处理。用 `godot --headless -s tests/test_turn_end.gd` 验证。
 
 `DuelArena._show_turn_start` 在 AI 行动前也等待玩家响应。剧情固定演示自动让过，测试用 `TurnSteps` 模拟确认和让过。运行 `godot --headless -s tests/test_turn_start.gd` 检查双方时序、触发和鼠标操作。
@@ -236,3 +240,5 @@ S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、
 [幻典战灵核对表](../rules/fantasy.md)索引专用规则与测试。PrintDuel 汇集区域和战位动作，EffectChain 保存当前结算卡及控制者，反制操作按连锁项身份检查对象。FantasyEvents 收集跨区、离场和结束事件。FantasyDamage 与 DamageResolver 共用预估和实伤路径，战位只读取计算后的数值。专用效果由编译器跳过通用匹配，避免同一张牌执行两次。
 
 2026-12-26　接入 [P3 魔法结算](../../core/PrintP3.gd)，修正无效选项回退和范围伤害的处理，增加 [实卡回归](../../tests/test_p3_spells.gd)。
+
+2026-12-27　[响应条](../../scenes/PriorityPanel.gd)和[布局](../../scenes/duel/DuelLayout.gd)接入局内开关，避免重复生成空窗口，附[回归测试](../../tests/test_auto_pass.gd)。

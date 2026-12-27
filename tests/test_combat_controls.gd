@@ -19,6 +19,7 @@ func resolve_action(arena: DuelArena) -> void:
 	assert(not arena.response_window_running and not arena.game_state.effect_chain.is_open)
 
 func run() -> void:
+	GameSettings.set_val("auto_pass_empty", false, false)
 	CardDatabase.initialize()
 	var arena: DuelArena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)

@@ -43,6 +43,7 @@ const DuelArtRef = preload("res://scenes/DuelArt.gd")
 const OpeningHand = preload("res://scenes/OpeningHand.gd")
 
 var game_state: GameState
+var _duel_deck_name := "__active_duel_deck__"
 var opening_panel: OpeningHand
 var effect_choice_open := false
 var leave_trigger_window_open := false
@@ -649,6 +650,9 @@ func _ready() -> void:
 	_arrange_duel()
 	_init_board_slots()
 	_sync_view_preference(true)
+	if get_tree().has_meta("home_duel_deck"):
+		_duel_deck_name = str(get_tree().get_meta("home_duel_deck"))
+		get_tree().remove_meta("home_duel_deck")
 	_init_new_game()
 	_wire_buttons()
 	btn_charge_mana.text = "起动技能" if game_state.print_mode else "额外充能"
@@ -717,9 +721,9 @@ func _init_new_game() -> void:
 	details.hide()
 	ai_opponent_toggle.button_pressed = get_tree().get_meta("auto_rival",true) if is_inside_tree() else true
 	
-	# 检查玩家是否在卡组构筑器指定了出战卡组
-	var active_deck_info: Dictionary = DeckManager.load_deck_from_file("__active_duel_deck__")
-	var saved: bool = active_deck_info.success and DeckManager.validate_deck(active_deck_info.main,active_deck_info.extra).is_legal
+	# 重开沿用同一副卡组，每次从原始清单恢复额外法力石的实际数量。
+	var active_deck_info := DeckManager.load_deck_from_file(_duel_deck_name) if not _duel_deck_name.is_empty() else {"success":false}
+	var saved := DeckManager.is_playable_save(active_deck_info)
 	if not is_running_story and (not saved or CardData.is_print_id(str(active_deck_info.main[0]))):
 		var ids: Array = active_deck_info.main if saved else DeckManager.get_preset_decks()["M1 · 赤炎"].main
 		var rival := PrintDuel.start(game_state,ids)
@@ -729,6 +733,8 @@ func _init_new_game() -> void:
 		btn_charge_mana.text = "起动技能"
 		btn_story_demo.text = "重新开局"
 		details.show()
+		if not saved and _duel_deck_name not in ["","__active_duel_deck__"]:
+			_add_log("当前卡组无法加载或构筑不合法，本局使用默认实卡预组。")
 		_add_log("对手牌组   " + rival)
 		if game_state.destiny_sea_active[0]: _add_log("生命之泉 · 命运之海已启用。点选二重命运手牌查看放置条件。")
 		if not ai_opponent_toggle.button_pressed:
@@ -1072,7 +1078,7 @@ func _refresh_wing_panels() -> void:
 			_free_mana_btn.visible = true
 			var s_cnt := game_state.get_extra_mana_stones(0).size()
 			_free_mana_btn.text = "额外下石 (%d)" % s_cnt
-			_free_mana_btn.tooltip_text = "从额外卡组放置纯法力石，与手牌充能共享每回合 1 次。" if s_cnt > 0 else "请先在构筑中把纯法力石加入额外卡组。本局仍可以手牌充能。"
+			_free_mana_btn.tooltip_text = "从额外卡组放置纯法力石，与手牌充能共享每回合 1 次。" if s_cnt > 0 else "额外卡组没有剩余法力石，仍可用手牌充能。"
 			_free_mana_btn.disabled = not game_state.can_use_extra_stone(0)
 		else:
 			_free_mana_btn.visible = false
@@ -2144,7 +2150,13 @@ func _add_log(msg: String) -> void:
 func _on_story_demo_pressed() -> void:
 	if game_state.print_mode:
 		_confirm_leave_duel("重新开局", "当前对局尚未结束，确定要放弃本局并重新开始吗？", func() -> void:
-			get_tree().reload_current_scene()
+			# 新场景会重新读取卡组名。空串表示默认预组，取消重开时不传递。
+			var tree := get_tree()
+			tree.set_meta("home_duel_deck", _duel_deck_name)
+			var result := tree.reload_current_scene()
+			if result != OK:
+				tree.remove_meta("home_duel_deck")
+				_add_log("未能重新开局，请重试。")
 		)
 		return
 	if is_running_story:
@@ -2655,7 +2667,7 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 			var serial := game_state.stone_id(p,index) if mana else game_state.boards[p].magic_generation[index]
 			activate.pressed.connect(_activate_from_pile.bind(layer,card,p,source_zone,index,serial))
 			return
-		if source_zone == "extra" and p == 0 and card.card_type == Enums.CardType.MANA_STONE and game_state.can_use_extra_stone(p) and not game_state.normal_actions_blocked():
+		if source_zone == "extra" and p == 0 and game_state.can_use_extra_stone(p,card):
 			var place := Button.new()
 			place.name = "PlaceExtraStone"
 			place.text = "放入法力区  ·  " + card.card_name

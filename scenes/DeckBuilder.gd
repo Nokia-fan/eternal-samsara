@@ -119,7 +119,7 @@ func _init_search() -> void:
 		series.add_item(s_code + " · 可构筑")
 		indexed.append(s_code)
 	series.add_item("旧版演示")
-	indexed.append("EL")
+	indexed.append("EL-G1")
 	series.add_item("全部图鉴")
 	indexed.append("*")
 	for topic: String in Scans.THEMES:
@@ -305,11 +305,39 @@ func _ready() -> void:
 	_init_search()
 	_wire_buttons()
 	
-	# 初始加载默认预设卡组
+	# 重新打开时优先显示大厅出战的存档，避免同名预组覆盖编辑内容。
 	_setup_web_input_bridge()
-	load_preset_deck("M1 · 赤炎")
+	_restore_saved_selection()
 	search_edit.placeholder_text = "点此搜索卡号、卡名、特征或效果"
 	_refresh_catalog()
+
+func _restore_saved_selection() -> void:
+	var preferred := str(GameSettingsRef.get_val("active_deck_name", "")).strip_edges()
+	var selected := DeckManager.resolve_saved_deck_name(preferred)
+	if not selected.is_empty():
+		var data := DeckManager.load_deck_from_file(selected)
+		if DeckManager.is_playable_save(data):
+			_show_saved_deck(data, false)
+			return
+	load_preset_deck("M1 · 赤炎")
+	# 无效草稿可能与默认预组同名。此时选中内置预组，不能标成已加载草稿。
+	for i in preset_options.item_count:
+		if preset_options.get_item_text(i) == current_deck_name:
+			preset_options.select(i)
+			break
+
+func _show_saved_deck(data: Dictionary, activate: bool = true) -> void:
+	current_deck_name = str(data.deck_name)
+	if activate:
+		GameSettingsRef.set_val("active_deck_name", current_deck_name)
+	main_deck_ids.clear()
+	for id_v in data.main: main_deck_ids.append(str(id_v))
+	extra_deck_ids.clear()
+	for id_v in data.extra: extra_deck_ids.append(str(id_v))
+	side_deck_ids.clear()
+	for id_v in data.get("side", []): side_deck_ids.append(str(id_v))
+	_refresh_deck_views()
+	_sync_preset_dropdown_selection()
 
 func _init_preset_dropdown() -> void:
 	preset_options.clear()
@@ -611,7 +639,7 @@ func _refresh_catalog(_next_page: int = 0) -> void:
 		catalog_grid.remove_child(child)
 		child.queue_free()
 	var pack := indexed[series.selected]
-	var is_playable_pack := pack == "" or pack == "EL" or pack == "扩展实卡" or pack in PLAYABLE_SERIES_ORDER
+	var is_playable_pack := pack in ["", "EL-G1", "扩展实卡"] or pack in PLAYABLE_SERIES_ORDER
 	var archive := not is_playable_pack
 	_archive_mode = archive
 	_active_cards = []
@@ -853,12 +881,17 @@ func _contains_words(haystack: String) -> bool:
 	return true
 
 func _matches_filter(card: CardData) -> bool:
-	if series.selected == 0 and not CardData.is_print_id(card.id): return false
 	var pack := indexed[series.selected]
-	if pack == "扩展实卡":
-		if not CardData.is_print_id(card.id) or card.id.get_slice("-",0) in ["M1","M8"]: return false
-	elif pack != "" and card.id.get_slice("-",0) != pack:
+	var demo := not CardData.is_print_id(card.id)
+	if demo != (pack == "EL-G1"):
 		return false
+	# MS 是各实卡系列共用的法力石。检索条件和元素过滤仍然生效。
+	if filter_type != Enums.CardType.MANA_STONE:
+		if pack == "扩展实卡":
+			if card.id.get_slice("-", 0) in ["M1", "M8"]:
+				return false
+		elif pack not in ["", "EL-G1"] and card.id.get_slice("-", 0) != pack:
+			return false
 	if filter_element != -1 and card.primary_element != filter_element:
 		return false
 	if filter_type != -1 and card.card_type != filter_type:
@@ -1304,14 +1337,7 @@ func _on_preset_selected(index: int) -> void:
 		var s_name := label.trim_prefix(_preset_saved_prefix)
 		var data: Dictionary = DeckManager.load_deck_from_file(s_name)
 		if data.success:
-			current_deck_name = data.deck_name
-			main_deck_ids.clear()
-			for id_v in data.main: main_deck_ids.append(str(id_v))
-			extra_deck_ids.clear()
-			for id_v in data.extra: extra_deck_ids.append(str(id_v))
-			side_deck_ids.clear()
-			for id_v in data.get("side", []): side_deck_ids.append(str(id_v))
-			_refresh_deck_views()
+			_show_saved_deck(data)
 			_show_toast("📂 已加载卡组: 【%s】" % current_deck_name)
 		else:
 			_show_toast("❌ 读取卡组失败: " + str(data.get("error", "")))
@@ -1330,7 +1356,8 @@ func _on_preset_selected(index: int) -> void:
 			button.theme_type_variation = ""
 	search_edit.clear()
 	if first:
-		series.select(maxi(0,indexed.find(first.id.get_slice("-",0))))
+		var group := first.id.get_slice("-", 0) if CardData.is_print_id(first.id) else "EL-G1"
+		series.select(maxi(0, indexed.find(group)))
 	_refresh_catalog()
 
 func load_preset_deck(preset_name: String) -> void:
@@ -1383,6 +1410,10 @@ func _apply_rename_current_deck(raw_name: String) -> void:
 		_show_toast("卡组名称不能为空")
 		deck_name_edit.text = current_deck_name
 		return
+	if DeckManager._safe_deck_name(clean).begins_with("__"):
+		_show_toast("卡组名不能以双下划线开头")
+		deck_name_edit.text = current_deck_name
+		return
 	var old_name := current_deck_name.strip_edges()
 	var old_safe := DeckManager._safe_deck_name(old_name)
 	var was_saved := (not old_name.is_empty()) and DeckManager.list_saved_decks().has(old_safe)
@@ -1403,6 +1434,9 @@ func _apply_rename_saved_deck(old_key: String, raw_new: String) -> void:
 		_show_toast("卡组名称不能为空")
 		return
 	if DeckManager.rename_deck_file(old_key, clean):
+		var active := str(GameSettingsRef.get_val("active_deck_name", ""))
+		if not active.is_empty() and DeckManager._safe_deck_name(active) == DeckManager._safe_deck_name(old_key):
+			GameSettingsRef.set_val("active_deck_name", clean)
 		if DeckManager._safe_deck_name(current_deck_name) == DeckManager._safe_deck_name(old_key):
 			current_deck_name = clean
 			deck_name_edit.text = clean
@@ -1483,6 +1517,9 @@ func _open_name_dialog(title_txt: String, prompt_txt: String, initial_val: Strin
 
 func _on_save_pressed() -> void:
 	var typed := deck_name_edit.text.strip_edges()
+	if DeckManager._safe_deck_name(typed if not typed.is_empty() else current_deck_name).begins_with("__"):
+		_show_toast("卡组名不能以双下划线开头")
+		return
 	if not typed.is_empty():
 		current_deck_name = typed
 	elif current_deck_name.strip_edges().is_empty():
@@ -1602,15 +1639,7 @@ func _on_load_pressed() -> void:
 			b_load.pressed.connect(func() -> void:
 				var d: Dictionary = DeckManager.load_deck_from_file(s_name)
 				if d.success:
-					current_deck_name = d.deck_name
-					GameSettingsRef.set_val("active_deck_name", current_deck_name)
-					main_deck_ids.clear()
-					for id_v in d.main: main_deck_ids.append(str(id_v))
-					extra_deck_ids.clear()
-					for id_v in d.extra: extra_deck_ids.append(str(id_v))
-					side_deck_ids.clear()
-					for id_v in d.get("side", []): side_deck_ids.append(str(id_v))
-					_refresh_deck_views()
+					_show_saved_deck(d)
 					backdrop.queue_free()
 					_show_toast("已加载卡组：【%s】" % current_deck_name)
 			)
@@ -1684,8 +1713,8 @@ func _on_start_duel_pressed() -> void:
 		_show_toast("⚠️ 当前卡组不符合 TCG 规则，无法开始对决！\n" + val.errors[0])
 		return
 	
-	# 保存当前使用的卡组为活动卡组
-	if not DeckManager.save_deck_to_file("__active_duel_deck__", main_deck_ids, extra_deck_ids):
+	# 直接开战只写临时清单，不覆盖已保存的出战卡组。
+	if not DeckManager.save_deck_to_file("__active_duel_deck__", main_deck_ids, extra_deck_ids, side_deck_ids):
 		_show_toast("出战卡组保存失败")
 		return
 	get_tree().set_meta("auto_rival",true)

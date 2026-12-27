@@ -543,7 +543,9 @@ func _on_play_now() -> void:
 	var dname := "AI · " + str(_selected_preset.get("name", "预组"))
 	var main_ids: Array = _selected_preset.get("main", [])
 	var extra_ids: Array = _selected_preset.get("extra", [])
-	DeckManagerRef.save_deck_to_file(dname, main_ids, extra_ids)
-	DeckManagerRef.save_deck_to_file("__active_duel_deck__", main_ids, extra_ids)
+	if not DeckManagerRef.save_deck_to_file(dname, main_ids, extra_ids) or not DeckManagerRef.save_deck_to_file("__active_duel_deck__", main_ids, extra_ids):
+		_toast_label.text = "未能保存出战卡组，请重试"
+		return
+	GameSettings.set_val("active_deck_name", dname)
 	get_tree().set_meta("auto_rival", true)
 	get_tree().change_scene_to_file("res://scenes/DuelArena.tscn")

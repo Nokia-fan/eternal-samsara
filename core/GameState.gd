@@ -99,6 +99,7 @@ func queue_chain_effect(player: int, card: Variant, source_zone: String, label: 
 	var covered := effect.get_object() is EffectChainModel.CoveredPlay
 	if source_zone in ["hand","hand_stone"] and (not card is CardData or card not in hand[player]): return false
 	if source_zone == "hand_stone" and not can_place_mana(player): return false
+	if source_zone == "extra_stone" and (not card is CardData or not can_use_extra_stone(player,card)): return false
 	if source_zone == "hand":
 		if not permits_card(player,card,covered): return false
 		if print_mode:
@@ -497,18 +498,23 @@ func get_extra_mana_stones(player_id: int) -> Array[CardData]:
 			out.append(c)
 	return out
 
-func can_use_extra_stone(player_id: int) -> bool:
-	return allow_extra_stone and can_place_mana(player_id) and not get_extra_mana_stones(player_id).is_empty()
+## 指定卡牌时按当前玩家额外卡组中的实体副本检查。其他属性的余量不能替代它。
+func _has_extra_stone(p: int, card: CardData) -> bool:
+	return allow_extra_stone and card != null and card.card_type == Enums.CardType.MANA_STONE and card in extra_deck[p]
+
+func can_use_extra_stone(player_id: int, card: CardData = null) -> bool:
+	if not allow_extra_stone or not can_place_mana(player_id): return false
+	return _has_extra_stone(player_id,card) if card else not get_extra_mana_stones(player_id).is_empty()
 
 func place_extra_mana_stone(player_id: int, stone_card: CardData) -> bool:
-	if not can_use_extra_stone(player_id): return false
+	if not can_use_extra_stone(player_id,stone_card): return false
 	return _place_physical_stone(player_id,stone_card,true)
 
 ## 206.6.c 宣言时要求空连锁，手牌入链即离手，305.5 结算成功才进入法力区。
 func mana_placement(p: int, card: CardData, from_extra: bool = false) -> Callable:
 	if not print_mode or not card or not can_place_mana(p): return Callable()
 	if from_extra:
-		if not allow_extra_stone or card not in get_extra_mana_stones(p): return Callable()
+		if not _has_extra_stone(p,card): return Callable()
 	elif card not in hand[p]: return Callable()
 	return _resolve_mana_placement.bind(p,card,from_extra,current_turn)
 
@@ -520,7 +526,7 @@ func _resolve_mana_placement(p: int, card: CardData, from_extra: bool, turn: int
 func _place_physical_stone(p: int, card: CardData, from_extra: bool) -> bool:
 	if not card: return false
 	if from_extra:
-		if not allow_extra_stone or card not in extra_deck[p] or card.card_type != Enums.CardType.MANA_STONE: return false
+		if not _has_extra_stone(p,card): return false
 		extra_deck[p].erase(card)
 	else:
 		if not has_play_source(p,card,true): return false

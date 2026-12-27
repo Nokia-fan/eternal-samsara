@@ -57,7 +57,8 @@ size_flags_horizontal = 10
 custom_minimum_size = Vector2(200, 40)
 layout_mode = 2
 theme_type_variation = &"Primary"
-text = "保存并开战"
+tooltip_text = "使用编辑中的清单开始本局。如需从大厅继续使用，请先点保存。"
+text = "直接开战"
 
 [node name="MainLayout" type="HBoxContainer" parent="."]
 layout_mode = 1

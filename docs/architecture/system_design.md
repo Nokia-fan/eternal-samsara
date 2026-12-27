@@ -128,6 +128,10 @@ docs/cards/lookup/ 与 tools/build_card_lookup.py 生成独立静态查卡页，
 
 [DuelRules](../../core/DuelRules.gd) 统一定义每套规则的起手数、先手首抽、上限和法力来源。设置沿用 `mana_rule_mode` 标识。默认值由 `DuelRules.DEFAULT_MODE` 统一指定。首次开局、恢复默认、无效设置和旧版的跟随规则（起手为 0）均使用新规则。旧存档曾单独指定 5 张或 7 张时，分别迁移到新规则或旧规则，原自由练习保留。新版保存的明确选择在重启后继续生效。每次开局由 `DuelArena` 读取设置，`GameState` 在发牌后锁定本局选择。对局中更改设置只影响下一局。[切换回归](../../tests/test_duel_rules.gd) 检查两个版本的结算和操作。
 
+主页开局通过一次性的 `home_duel_deck` 传递当前显示的卡组名。对战场景读取后清除该值。确认重开或对局结束后直接重开时，重载前再次传入本局卡组名（空串表示默认预组）。取消重开不会传递名称。新场景从原清单恢复主卡组和额外卡组。构筑器和预组直接出战沿用 `__active_duel_deck__`。选石时按己方额外卡组中的实体卡分组显示余量，`GameState` 在宣言、入链和放置时核对所选卡的副本，成功时移除一张。详见[构筑与下费回归](../../tests/test_extra_stone_stock.gd)。
+
+`DeckManager.is_playable_save` 在大厅和对局入口复用构筑器的三份清单校验。存档接口接收卡组名，扩展名只在枚举磁盘文件时去掉一次，`A` 和 `A.json` 各自保存、加载、改名和删除。大厅和构筑器共用 `resolve_saved_deck_name` 确定出战存档。管理页改名时同步当前出战名称。双下划线开头的名称留给内部使用。「直接开战」写入带备牌的临时清单，保留大厅选择。AI 预组点「设为出战并开战」成功后更新当前出战名称，单独收藏预组不改选择。
+
 发牌后，`GameState.deal_opening_hands` 进入 `OPENING` 阶段。`opening_player_id` 记录待确认玩家，`choose_opening_hand` 校验顺序并执行整手洗回和等量抽牌。回合与响应优先权在双方确认前保持关闭。`scenes/OpeningHand.gd` 负责预览、选择和同设备交接，`DuelArena` 将决定传给规则引擎。人机对战中，`BattleAI.wants_opening_redraw` 只读取自己的起手牌，在缺少三费以内可部署的战魂或载具时重抽。回归命令为 `godot --headless -s tests/test_opening_hand.gd`。
 
 双方确认和每次换回合都进入 `GameState.start_turn()`。`TURN_START` 是抽牌阶段内的自由时机。`TurnStartEffects` 仅在开始时收集一次待选效果，最后一个选择完成后才向回合玩家开放优先权。`PrintResponse` 对双方按来源区域、门槛、次数和时机生成候选。规则动作直接处理并清除连续让过记录。连锁结算后只重开窗口，不再重置回合。空连锁上两次有效让过才进入 `DRAW`，检查首回合豁免与抽空判负后转入 `ACTION`。
@@ -220,6 +224,8 @@ S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、
 - [素材、生成来源与复测方式](../design/duel_visuals.md) · [布局回归](../../tests/test_duel_layout.gd)
 
 ## 修订记录
+
+2026-12-27　为避免出战与重开读取不同卡组，统一存档校验并在战场重载时传递卡组名。对应 `core/DeckManager.gd`、`scenes/Home.gd` 和 `scenes/DuelArena.gd`。
 
 2026-12-26　战场恢复原桌布、左侧牌库和原卡背，引入实卡属性图集与按位点选的持续魔法区。将视角移入设置，扩展触控、横屏和偏好保存测试。
 

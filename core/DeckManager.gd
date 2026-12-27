@@ -673,6 +673,7 @@ static func _ls_write_all(all_decks: Dictionary) -> void:
 	var c_b64 := Marshalls.utf8_to_base64(JSON.stringify(cloud_decks))
 	JavaScriptBridge.eval("try{if(typeof window.ewSaveDecks==='function'){window.ewSaveDecks(new TextDecoder().decode(Uint8Array.from(atob('%s'),c=>c.charCodeAt(0))));}}catch(e){}" % c_b64)
 
+## 调用方传入的是卡组名。磁盘文件的扩展名只在枚举文件时剥去一次。
 static func _safe_deck_name(deck_name: String) -> String:
 	var s: String = deck_name.replace("/", "_").replace("\\", "_").replace(":", "_").strip_edges()
 	return s if not s.is_empty() else "未命名卡组"
@@ -720,7 +721,7 @@ static func save_deck_to_file(deck_name: String, main_ids: Array, extra_ids: Arr
 
 ## 从文件加载卡组 (Web 端优先合并 localStorage 兜底)
 static func load_deck_from_file(deck_name: String) -> Dictionary:
-	var safe_name := _safe_deck_name(deck_name.trim_suffix(".json"))
+	var safe_name := _safe_deck_name(deck_name)
 	var file_path: String = _decks_dir() + safe_name + ".json"
 	if FileAccess.file_exists(file_path):
 		var file := FileAccess.open(file_path, FileAccess.READ)
@@ -751,6 +752,20 @@ static func load_deck_from_file(deck_name: String) -> Dictionary:
 				"saved_at": d.get("saved_at", "")
 			}
 	return { "success": false, "error": "卡组文件不存在" }
+
+## 大厅和对战入口都按构筑器的完整清单判定，备牌不洗入主卡组。
+static func is_playable_save(info: Dictionary) -> bool:
+	if not info.get("success", false): return false
+	if not info.get("main") is Array or not info.get("extra") is Array or not info.get("side", []) is Array:
+		return false
+	return validate_deck(info.main, info.extra, info.get("side", [])).is_legal
+
+## 大厅与构筑器用同一份选择。内部快照不在可选存档中。
+static func resolve_saved_deck_name(preferred: String) -> String:
+	var saved := list_saved_decks()
+	if not preferred.is_empty() and _safe_deck_name(preferred) in saved:
+		return preferred
+	return saved[0] if not saved.is_empty() else ""
 
 ## 枚举所有已存卡组列表（过滤内部临时文件）
 static func list_saved_decks() -> Array[String]:
@@ -801,7 +816,7 @@ static func list_saved_decks_detailed() -> Array[Dictionary]:
 
 ## 重命名已存卡组
 static func rename_deck_file(old_name: String, new_name: String) -> bool:
-	var clean_new := _safe_deck_name(new_name.trim_suffix(".json"))
+	var clean_new := _safe_deck_name(new_name)
 	if clean_new.is_empty() or clean_new.begins_with("__"):
 		return false
 	var loaded := load_deck_from_file(old_name)
@@ -809,7 +824,7 @@ static func rename_deck_file(old_name: String, new_name: String) -> bool:
 		return false
 	if not save_deck_to_file(clean_new, loaded.main, loaded.extra, loaded.get("side", [])):
 		return false
-	var clean_old := _safe_deck_name(old_name.trim_suffix(".json"))
+	var clean_old := _safe_deck_name(old_name)
 	if clean_old != clean_new:
 		delete_deck_file(clean_old)
 	return true
@@ -827,7 +842,7 @@ static func next_available_deck_name(prefix: String = "我的卡组") -> String:
 
 ## 删除已存卡组
 static func delete_deck_file(deck_name: String) -> bool:
-	var safe_name := _safe_deck_name(deck_name.trim_suffix(".json"))
+	var safe_name := _safe_deck_name(deck_name)
 	var ok := false
 	if OS.has_feature("web"):
 		var all_ls := _ls_read_all()

@@ -284,6 +284,13 @@ func test_multi(p: int) -> void:
 			var second := strike(s,a)
 			var third := strike(s,a)
 			check(p,id+(" 攻击后起动" if used else " 攻击前起动"),fired and paid and second and not third and a.attacks_performed_this_turn == 2,[opts.keys(),paid,a.get_max_attacks_per_turn(),second,third,a in s.boards[p].face_up_units(),s.deck[p].back().id,s.graveyard[p].size()])
+	var repeat := state(p)
+	var zhao := unit(repeat,p,"P1-41")
+	for i in 8: repeat.graveyard[p].append(c("P1-02"))
+	for i in 7: assert(activate(repeat,zhao,PrintDuel.activation_options(repeat,zhao)))
+	assert(PrintDuel.activation_options(repeat,zhao).is_empty() and zhao.get_max_attacks_per_turn() == 8)
+	TurnSteps.end_turn(repeat)
+	assert(zhao.get_max_attacks_per_turn() == 1)
 	for id: String in ["M5-29","GT-22"]:
 		for used in [false,true]:
 			var s := state(p)

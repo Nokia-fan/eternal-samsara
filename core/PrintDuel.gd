@@ -1204,6 +1204,13 @@ static func _m1_25_move(s: GameState,u: UnitInstance,target: UnitInstance,destin
 static func entry_options(s: GameState,u: UnitInstance,played: bool = true) -> Dictionary:
 	if not u or u.face_down: return {}
 	if FantasyEvents.triggers_blocked(s,u): return {}
+	if u.card_data.id in ["M5-29","GT-22"]:
+		var choices := {}
+		for target: UnitInstance in s.boards[u.owner_id].face_up_units(true):
+			if target.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or not target.allows_effect(u.owner_id,u.card_data): continue
+			var label := "二次攻击 · %s%d · %s" % ["攻" if target.current_zone == ATK else "防",target.slot_index+1,target.card_data.card_name]
+			choices[label] = _more_attacks.bind(s,target,false)
+		return choices
 	if DoubleDestiny.handles(u.card_data): return DoubleDestiny.entry_options(s,u)
 	if u.card_data.id in ["M11-22","M11-23","M12-03"]: return _sea_entry(s,u)
 	if FantasyEntry.handles(u.card_data): return FantasyEntry.entry_options(s,u)
@@ -1438,6 +1445,12 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 					if s.boards[p].is_slot_empty(z, sl):
 						options["解放武装 · %s → %s区%d" % [arm_c.card_name, "攻" if z == ATK else "防", sl + 1]] = _liberate_soul_arm.bind(s, u, a_idx, z, sl)
 						break
+	if u.card_data.id == "P1-41":
+		if int(s.used.get("zhao:%d" % u.get_instance_id(),0)) >= 7: return options
+		for c: CardData in s.graveyard[p]:
+			if c.card_type == Enums.CardType.BATTLE_SPIRIT and "三国" in c.subtypes:
+				options["墓地 · %s回卡组底，赵云多攻击一次" % c.card_name] = _zhao.bind(s,u,c)
+		return options
 	if u.card_data.id == "M2-54":
 		options.merge(Runes.cruel_choices(s,u))
 		return options
@@ -2164,3 +2177,21 @@ static func _m11_81_exec(s: GameState,p: int,c: CardData,cards: Array) -> Dictio
 	for i in placed*2:
 		if not s.draw_card(p): break
 	return {}
+
+static func _zhao(s: GameState,u: UnitInstance,c: CardData) -> void:
+	var p := u.owner_id
+	var key := "zhao:%d" % u.get_instance_id()
+	if u not in s.boards[p].face_up_units() or c not in s.graveyard[p] or int(s.used.get(key,0)) >= 7: return
+	s.used[key] = int(s.used.get(key,0)) + 1
+	s.graveyard[p].erase(c)
+	if c.is_extra_deck:
+		s.removed[p].append(c)
+		s.queue_banish_trigger(p,c,"graveyard")
+	else: s.deck[p].append(c)
+	_more_attacks(s,u,true)
+
+static func _more_attacks(s: GameState,u: UnitInstance,additional: bool) -> void:
+	if u not in s.boards[u.owner_id].face_up_units(): return
+	var n := u.get_max_attacks_per_turn()
+	u.temporary_max_attacks_per_turn = n+1 if additional else maxi(n,2)
+	u.has_attacked_this_turn = u.attacks_performed_this_turn >= u.get_max_attacks_per_turn()

@@ -23,6 +23,7 @@ func run() -> void:
 	for p in 2:
 		test_destruction(p)
 		test_han(p)
+		test_sunce(p)
 	for p in 2:
 		test_turns(p)
 	for p in 2:
@@ -32,7 +33,7 @@ func run() -> void:
 	for p in 2:
 		test_locks(p)
 	print("核对 %d 项，通过 %d 项，差异 %d 项" % [checked,checked-failed,failed])
-	quit(1 if failed > 0 or checked != 132 else 0)
+	quit(1 if failed > 0 or checked != 156 else 0)
 
 func c(id: String) -> CardData:
 	var card := CardDatabase.get_card(id)
@@ -406,3 +407,42 @@ func test_han(p: int) -> void:
 				s.leave_field(han,s.graveyard[p],null,false,true)
 				ok = ok and PrintDuel.leave_trigger_options(s).size() == 2
 		check(p,"韩梅梅 "+mode,ok,opts.keys())
+
+func test_sunce(p: int) -> void:
+	for mode: String in ["三国","二重命运","神","效果","魔法","拒绝","一水","三费","满场","己方破坏","无特征","禁止无效"]:
+		var q := 1-p
+		var s := state(q)
+		var id: String = {"二重命运":"M11-21","神":"P2-46","无特征":"M1-04"}.get(mode,"P1-05")
+		var d := unit(s,p,id,0,DEF)
+		var a := unit(s,q,"P3-S29" if mode == "禁止无效" else "M13-18")
+		s.hand[p] = [c("M12-03")]
+		s.mana_zone[p] = [Enums.Element.WATER,Enums.Element.WATER,Enums.Element.FIRE,Enums.Element.FIRE]
+		if mode == "一水": s.mana_zone[p][1] = Enums.Element.FIRE
+		if mode == "三费": s.mana_zone[p].pop_back()
+		if mode == "满场":
+			for i in 3:
+				unit(s,p,"M1-04",i)
+				if i > 0: unit(s,p,"M1-04",i,DEF)
+		if mode == "魔法":
+			assert(s.boards[p].add_magic(c("P1-101")))
+			var magic := preload("res://core/FieldMagic.gd")
+			s.effect_chain.current_controller = q
+			magic.destroy(s,p,magic.entries(s,p)[0])
+		elif mode in ["效果","己方破坏","禁止无效"]:
+			s.leave_field(d,s.graveyard[p],unit(s,p,"M1-04") if mode == "己方破坏" else a,false,true)
+		else:
+			assert(CombatResolver.resolve_combat(s,a,GUARD,0,null,false).success)
+		var can_save := mode in ["三国","二重命运","神","效果","魔法","拒绝"]
+		var opts := PrintDuel.leave_trigger_options(s)
+		var label := "放置东国战霸—孙策 · 攻击区3"
+		var ok := opts.has(label) == can_save
+		if can_save and opts.has(label):
+			if mode == "拒绝":
+				PrintDuel.resolve(opts["不发动 · 结算破坏"])
+			else:
+				PrintDuel.resolve(opts[label])
+				var sun: UnitInstance = s.boards[p].attack_slots[2]
+				ok = ok and sun and sun.card_data.id == "M12-03" and s.hand[p].is_empty() and d.current_dp == d.max_dp and s.graveyard[p].is_empty()
+				if mode == "魔法": ok = ok and s.boards[p].magic_count() == 1
+		if not can_save or mode == "拒绝": ok = ok and d.card_data in s.graveyard[p] and s.hand[p].size() == 1
+		check(p,"孙策 "+mode,ok,opts.size())

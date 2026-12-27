@@ -251,7 +251,7 @@ static func queue_placement_entry(s: GameState,u: UnitInstance) -> void:
 	FantasyEvents.on_entry(s,u)
 	ExtraRules.on_entry(s,u)
 	var c := u.card_data
-	if "此卡进场时" in c.effect_text or "此卡进入战区时" in c.effect_text or "此卡进入战区，" in c.effect_text or DoubleDestiny.handles(c):
+	if "此卡进场时" in c.effect_text or "此卡进入战区时" in c.effect_text or "此卡进入战区，" in c.effect_text or c.id == "M12-03" or DoubleDestiny.handles(c):
 		s.pending_leave_triggers.append({"kind":"unit_enter","owner_id":u.owner_id,"card":c,"unit":u})
 
 static func player_choices(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictionary:
@@ -340,7 +340,7 @@ static func _stone(s: GameState,p: int,c: CardData) -> void:
 static func _hit(s: GameState,u: UnitInstance,damage: int,drain_triggers: bool = true,source: UnitInstance = null) -> Dictionary:
 	if not u or u.face_down or u.immune_to_card_effects(): return {}
 	if Damage.deal(s,u,damage,source):
-		s.leave_field(u,s.graveyard[u.owner_id],null,false,true)
+		s.leave_field(u,s.graveyard[u.owner_id],source,false,true)
 	return Damage.choices(s,0) if drain_triggers else {}
 
 static func damage_trigger_options(s: GameState,human_player_id: int = 0) -> Dictionary:

@@ -81,7 +81,8 @@ static func present(s: GameState, p: int, item: Dictionary) -> bool:
 		if is_same(entry,item.attachment) and entry.owner_id == p and entry.card == item.card: return true
 	return false
 
-static func destroy(s: GameState, p: int, item: Dictionary, by_activation: bool = false) -> bool:
+static func destroy(s: GameState, p: int, item: Dictionary, by_activation: bool = false,controller: int = -1,allow_save: bool = true) -> bool:
+	if allow_save and s.print_mode and present(s,p,item) and preload("res://core/PrintDestruction.gd").offer_magic(s,p,item,by_activation,controller): return false
 	if not _detach(s,p,item): return false
 	s.send_magic_to_grave(p,item.card,by_activation)
 	if s.print_mode and item.card.art_source == "archive" and CardEffectRuntime.has_trigger(item.card,"ON_LEAVE"):

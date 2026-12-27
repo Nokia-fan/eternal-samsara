@@ -100,7 +100,7 @@ static func _magic_choices(s: GameState, p: int, wolf: bool = false, enemy_only:
 			var card: CardData = board.magic_effect_target(slot)
 			if not card or card.card_type not in MAGIC or card.magic_resist > 0: continue
 			var title := "%s魔法%d · %s" % ["己方" if side == p else "对方",slot+1,card.card_name]
-			var item := {"side":side,"slot":slot,"generation":board.magic_generation[slot],"card":card,"title":title}
+			var item := {"side":side,"slot":slot,"index":slot,"zone":"magic","controller":p,"generation":board.magic_generation[slot],"card":card,"title":title}
 			options["破坏"+title] = _destroy_magic.bind(s,[item])
 			for first: Dictionary in prior:
 				options["破坏%s、%s" % [first.title,title]] = _destroy_magic.bind(s,[first,item])
@@ -113,7 +113,7 @@ static func _destroy_magic(s: GameState, selected: Array) -> void:
 		var board := s.boards[item.side]
 		if board.magic_generation[item.slot] != item.generation or board.magic_slots[item.slot] != item.card: continue
 		if item.card.magic_resist > 0: continue
-		s.send_magic_to_grave(item.side,board.remove_magic(item.slot))
+		preload("res://core/FieldMagic.gd").destroy(s,item.side,item,false,item.controller)
 
 static func _balor(s: GameState, p: int) -> Dictionary:
 	if not s.draw_card(p) or s.is_game_over: return {}

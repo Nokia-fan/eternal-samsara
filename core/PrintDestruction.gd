@@ -25,18 +25,62 @@ static func _protectors(s: GameState, u: UnitInstance) -> Array[UnitInstance]:
 				sources.append(ally)
 	return sources
 
+# 从手牌放置救援者。同类效果共用对方来源、区域、属性门槛和同名唯一校验。
+const HAND_RESCUE := {
+	"M12-03":[Enums.Element.WATER,2,4,["神","二重命运","三国"]],
+}
+
+static func _rescuers(s: GameState,event: Dictionary) -> Array[CardData]:
+	var p: int = event.owner_id
+	var result: Array[CardData] = []
+	if not event.enemy: return result
+	var target: CardData = event.card
+	for c: CardData in s.hand[p]:
+		if not c or c.id not in HAND_RESCUE or c in result: continue
+		var rule: Array = HAND_RESCUE[c.id]
+		if s.mana_zone[p].size() < rule[2] or s.mana_zone[p].count(rule[0]) < rule[1]: continue
+		if not target.subtypes.any(func(tag: String) -> bool: return tag in rule[3]): continue
+		if c.id != "M12-03" and target.card_type != Enums.CardType.BATTLE_SPIRIT: continue
+		if event.unit and not event.unit.allows_effect(p,c): continue
+		if c.is_unique_on_field and target.card_name == c.card_name: continue
+		if PrintDuel.placement_options(s,p,c,s.hand[p]).is_empty(): continue
+		result.append(c)
+	return result
+
+static func _forbids(source: CardData,target: CardData) -> bool:
+	if not source: return false
+	return source.id in ["P3-S29","M12-49"] or (source.id == "P3-X01" and target.primary_element != Enums.Element.NEUTRAL)
+
+static func offer_magic(s: GameState,p: int,item: Dictionary,by_activation: bool,controller: int) -> bool:
+	if controller < 0: controller = s.effect_chain.current_controller
+	if controller != 1-p or _forbids(s.effect_chain.current_card,item.card): return false
+	var event := {"kind":EVENT,"owner_id":p,"card":item.card,"unit":null,"magic":item,
+		"by_activation":by_activation,"enemy":true}
+	if _rescuers(s,event).is_empty(): return false
+	s.pending_leave_triggers.push_front(event)
+	return true
+
 static func offer(s: GameState,u: UnitInstance,dest: Array,source: UnitInstance,top: bool,by_effect: bool) -> bool:
 	for queued: Dictionary in s.pending_leave_triggers:
 		if queued.get("kind") == EVENT and queued.unit == u: return true
-	if _protectors(s,u).is_empty(): return false
-	s.pending_leave_triggers.push_front({"kind":EVENT,"owner_id":u.owner_id,"card":u.card_data,
-		"unit":u,"destination":dest,"source":source,"top":top,"by_effect":by_effect})
+	if u.max_dp <= 0: return false
+	var cause := source.card_data if source else s.effect_chain.current_card
+	if (not source or not source.effects_suppressed_this_turn) and _forbids(cause,u.card_data): return false
+	var controller := source.owner_id if source else s.effect_chain.current_controller
+	var event := {"kind":EVENT,"owner_id":u.owner_id,"card":u.card_data,"enemy":controller == 1-u.owner_id,
+		"unit":u,"destination":dest,"source":source,"top":top,"by_effect":by_effect}
+	if _protectors(s,u).is_empty() and _rescuers(s,event).is_empty(): return false
+	s.pending_leave_triggers.push_front(event)
 	return true
 
 static func choices(s: GameState,event: Dictionary) -> Dictionary:
 	var u: UnitInstance = event.unit
 	var options := {}
-	for protector: UnitInstance in _protectors(s,u):
+	var p: int = event.owner_id
+	for card: CardData in _rescuers(s,event):
+		for label: String in PrintDuel.placement_options(s,p,card,s.hand[p]):
+			options[label] = _rescue.bind(s,event,card,label)
+	for protector: UnitInstance in _protectors(s,u) if u else []:
 		var label := "无效此次破坏"
 		if protector.card_data.id == "SP-143":
 			label = "韩梅梅 · 无效此次破坏并抽一张牌"
@@ -48,8 +92,24 @@ static func choices(s: GameState,event: Dictionary) -> Dictionary:
 	options["不发动 · 结算破坏"] = _decide.bind(s,event,null)
 	return options
 
+static func _rescue(s: GameState,event: Dictionary,card: CardData,label: String) -> Dictionary:
+	var p: int = event.owner_id
+	var u: UnitInstance = event.unit
+	if u and u not in s.boards[p].attack_slots + s.boards[p].defense_slots: return {}
+	if not u and not preload("res://core/FieldMagic.gd").present(s,p,event.magic): return {}
+	var options := PrintDuel.placement_options(s,p,card,s.hand[p])
+	if card not in _rescuers(s,event) or not options.has(label):
+		_decide(s,event,null)
+		return {}
+	PrintDuel.resolve(options[label])
+	if u: u.current_dp = u.max_dp
+	return {}
+
 static func _decide(s: GameState,event: Dictionary,protector: UnitInstance) -> void:
 	var u: UnitInstance = event.unit
+	if not u:
+		preload("res://core/FieldMagic.gd").destroy(s,event.owner_id,event.magic,event.by_activation,-1,false)
+		return
 	var board := s.boards[event.owner_id]
 	if u not in board.attack_slots + board.defense_slots: return
 	if protector and protector in _protectors(s,u):

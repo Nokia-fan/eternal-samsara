@@ -435,7 +435,7 @@ static func _damage_all_enemy_units(s: GameState, p: int, amount: int, draw_n: i
 
 static func _destroy_unit_and_draw(s: GameState, target: UnitInstance, drawer: int, draw_n: int) -> void:
 	if target:
-		s.leave_field(target, s.graveyard[target.owner_id])
+		s.leave_field(target, s.graveyard[target.owner_id],null,false,true)
 	for i in draw_n:
 		s.draw_card(drawer)
 

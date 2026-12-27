@@ -22,6 +22,7 @@ var _title_sub: Label
 var _theme_chip_btn: Button
 var _album_chip: Label
 var _deck_chip: Label
+var _home_deck_name := ""
 var _mode_cards: Array[PanelContainer] = []
 
 func _ready() -> void:
@@ -304,11 +305,11 @@ func _refresh_status_chips() -> void:
 	if _theme_chip_btn:
 		_theme_chip_btn.text = "主题：%s" % p.name
 	if _deck_chip:
-		var active_name := str(GameSettingsRef.get_val("active_deck_name", ""))
-		if active_name.is_empty():
-			var saved := DeckManager.list_saved_decks()
-			active_name = saved[0] if not saved.is_empty() else "默认实卡预组"
-		_deck_chip.text = "当前卡组：%s" % active_name
+		_home_deck_name = str(GameSettingsRef.get_val("active_deck_name",""))
+		var saved := DeckManager.list_saved_decks()
+		if _home_deck_name.is_empty() or DeckManager._safe_deck_name(_home_deck_name) not in saved:
+			_home_deck_name = saved[0] if not saved.is_empty() else ""
+		_deck_chip.text = "当前卡组：%s" % (_home_deck_name if not _home_deck_name.is_empty() else "默认实卡预组")
 
 func _on_theme_changed(theme_id: String) -> void:
 	UIThemeRef.apply_to(self, theme_id)
@@ -316,6 +317,8 @@ func _on_theme_changed(theme_id: String) -> void:
 	_refresh_status_chips()
 
 func _play(auto: bool) -> void:
+	# 主页展示的卡组与本次出战一致。构筑器直接开局仍使用自己的临时快照。
+	get_tree().set_meta("home_duel_deck",_home_deck_name)
 	get_tree().set_meta("game_mode", "free")
 	get_tree().set_meta("difficulty", difficulty.selected)
 	get_tree().set_meta("auto_rival", auto)

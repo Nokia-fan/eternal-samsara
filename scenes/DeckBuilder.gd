@@ -853,9 +853,11 @@ func _contains_words(haystack: String) -> bool:
 	return true
 
 func _matches_filter(card: CardData) -> bool:
-	if series.selected == 0 and not CardData.is_print_id(card.id): return false
 	var pack := indexed[series.selected]
-	if pack == "扩展实卡":
+	# 纯法力石是各实卡系列共用的 MS 卡。预组锁定系列后也可以按属性筛选它们。
+	if pack == "" or (filter_type == Enums.CardType.MANA_STONE and pack != "EL"):
+		if not CardData.is_print_id(card.id): return false
+	elif pack == "扩展实卡":
 		if not CardData.is_print_id(card.id) or card.id.get_slice("-",0) in ["M1","M8"]: return false
 	elif pack != "" and card.id.get_slice("-",0) != pack:
 		return false
@@ -1305,6 +1307,7 @@ func _on_preset_selected(index: int) -> void:
 		var data: Dictionary = DeckManager.load_deck_from_file(s_name)
 		if data.success:
 			current_deck_name = data.deck_name
+			GameSettingsRef.set_val("active_deck_name",current_deck_name)
 			main_deck_ids.clear()
 			for id_v in data.main: main_deck_ids.append(str(id_v))
 			extra_deck_ids.clear()

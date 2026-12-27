@@ -104,7 +104,9 @@ static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: 
 	# 武装的修正已经包含在原战斗力差值内，继承记录时不再加一次。
 	var arms := old.attached_arms
 	old.attached_arms = []
-	if not s.leave_field(old,origin):
+	# 924.3 改为移出时，leave_field 返回 false 仅表示未到原目的地。
+	s.leave_field(old,origin)
+	if old in s.boards[p].face_up_units():
 		old.attached_arms = arms
 		old.attached_enchantments.append_array(runes)
 		return {}

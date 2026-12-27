@@ -79,6 +79,7 @@ func _run() -> void:
 	assert(draw_state.boards[0].attack_slots[2].card_data == shift_card)
 	assert(draw_state.hand[0].has(old_wolf) and draw_state.hand[0].has(CardDatabase.get_card("M1-91")) == false)
 	assert(draw_state.hand[0].size()==2 and draw_state.used.has("shift"))
+	_extra_origin()
 	_removed_shifts()
 	_invalid_shifts()
 	_response_shift()
@@ -175,3 +176,19 @@ func _response_shift() -> void:
 	assert(s.battle_defender == s.boards[1].attack_slots[0] and s.battle_defender.card_data == c)
 	assert(s.has_priority(1) and s.hand[1].is_empty() and s.removed[1] == [CardDatabase.get_card("M9-32")])
 	assert(Shift.removed_choices(s,1,s.removed[1][0]).is_empty())
+
+func _extra_origin() -> void:
+	for id: String in ["M9-33","SP-54"]:
+		var s := _caesar("M9-32")
+		s.removed[0].clear()
+		var incoming := CardDatabase.get_card("M9-32")
+		var old := CardDatabase.get_card(id)
+		s.boards[0].remove_unit(ATK,0)
+		assert(s.boards[0].place_unit(UnitInstance.new(old,0,0,ATK),ATK,0))
+		s.hand[0] = [incoming]
+		var opts := Shift.choices(s,0,incoming)
+		assert(opts.size() == 1)
+		PrintDuel.resolve(opts.values()[0])
+		assert(s.removed[0] == [old] and s.hand[0].is_empty())
+		assert(s.boards[0].attack_slots[0].card_data == incoming and s.shift_used(0))
+		assert(s.has_priority(0) and s.effect_chain.items.is_empty())

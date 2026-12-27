@@ -16,6 +16,8 @@ func run() -> void:
 		_rewrite(id,false)
 		_rewrite(id,true)
 	_shared()
+	_vehicles()
+	_vehicle_rewrite()
 	_before_activation()
 	arena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)
@@ -23,10 +25,11 @@ func run() -> void:
 	await frame()
 	for id: String in [QIAN,KUN]:
 		await _touch_summon(id)
-	await _touch_rewrite()
+	await _touch_rewrite(false)
+	await _touch_rewrite(true)
 	arena.queue_free()
 	await frame()
-	print("PASS GG2015 玄武 · 召唤、瞬间、结界、解放、共享起动1、现在女神")
+	print("PASS GG2015 玄武 · 召唤、瞬间、结界、解放、共享起动1、载具独立搭载、现在女神")
 	quit()
 
 func _state() -> GameState:
@@ -196,23 +199,87 @@ func _touch_summon(id: String) -> void:
 	var u: UnitInstance = s.boards[0].defense_slots[1]
 	assert(u and u.card_data == card(id) and u.current_ap == 6 and u.current_dp == 6)
 
-func _touch_rewrite() -> void:
+func _boarding(s: GameState, vehicle: UnitInstance) -> Dictionary:
+	var picks := {}
+	var actions := PrintDuel.activation_options(s,vehicle)
+	for label: String in actions:
+		if label.begins_with("搭载战魂"): picks[label] = actions[label]
+	return picks
+
+func _vehicles() -> void:
+	for p in 2:
+		var s := _state()
+		s.active_player_id = p
+		var board := s.boards[p]
+		var a := UnitInstance.new(card("M1-29"),p)
+		var b := UnitInstance.new(card("M1-29"),p)
+		assert(board.place_unit(a,ATK,0) and board.place_unit(b,ATK,1))
+		assert(board.place_unit(UnitInstance.new(card("M1-27"),p),ATK,2))
+		for i in 3:
+			var rider := UnitInstance.new(card("G1-13"),p)
+			rider.face_down = i == 2
+			assert(board.place_unit(rider,DEF,i))
+		assert(s.boards[1-p].place_unit(UnitInstance.new(card("G1-13"),1-p),DEF,0))
+		var opts := _boarding(s,a)
+		assert(opts.size() == 2)
+		assert(s.queue_chain_effect(p,a.card_data,"field","搭载",_choose(opts,"防区2"),false,a))
+		assert(a.mounted_spirits.is_empty())
+		assert(not s.pass_response_priority(1-p))
+		assert(_boarding(s,b).is_empty())
+		assert(s.pass_response_priority(p))
+		PrintDuel.resolve(s.pop_chain_effect().effect)
+		s.finish_chain_resolution()
+		assert(board.defense_slots[1] == null and board.defense_slots[0] and a.mounted_spirits == [card("G1-13")])
+		assert(a.card_data.boarding_capacity > 1 and _boarding(s,a).is_empty())
+		PrintDuel.resolve(_choose(opts,"防区1"))
+		assert(s.queue_chain_effect(p,b.card_data,"field","搭载",_choose(_boarding(s,b),"防区1"),false,b))
+		_finish(s,p)
+		assert(b.mounted_spirits == [card("G1-13")] and a.mounted_spirits.size() == 1)
+		assert(not s.used.has("soul_arm_%d" % p))
+		board.defense_slots[2].face_down = false
+		assert(_boarding(s,a).is_empty() and _boarding(s,b).is_empty())
+		s.used.clear()
+		s.current_turn += 2
+		assert(s.queue_chain_effect(p,a.card_data,"field","搭载",_choose(_boarding(s,a),"防区3"),false,a))
+		assert(s.leave_field(board.defense_slots[2],s.hand[p]))
+		assert(board.place_unit(UnitInstance.new(card("G1-13"),p),DEF,2))
+		_finish(s,p)
+		assert(a.mounted_spirits.size() == 1 and _boarding(s,a).is_empty() and _boarding(s,b).size() == 1)
+
+func _vehicle_rewrite() -> void:
+	var s := _state()
+	var a := _place(s,"M1-29",0)
+	var b := _place(s,"M1-29",1)
+	var rider := _place(s,"G1-13",2)
+	assert(s.begin_priority_window(1))
+	PrintDuel.resolve(_choose(_goddess(s),"搭载 · 攻区1"))
+	s.pass_response_priority(1)
+	s.pass_response_priority(0)
+	PrintDuel.resolve(_choose(PrintDuel.activation_options(s,a),"神圣伤害"))
+	assert(s.player_hp[1] == 29 and a.mounted_spirits.is_empty() and rider in s.boards[0].face_up_units())
+	assert(PrintDuel.activation_options(s,a).is_empty())
+	PrintDuel.resolve(_choose(_boarding(s,b),"攻区3"))
+	assert(b.mounted_spirits == [rider.card_data] and a.mounted_spirits.is_empty())
+
+func _touch_rewrite(vehicle: bool) -> void:
 	var s := set_state()
-	var a := _place(s,QIAN,0)
-	var b := _place(s,KUN,1)
+	var a := _place(s,"M1-29" if vehicle else QIAN,0)
+	var b := _place(s,"G1-13" if vehicle else KUN,1)
 	s.mana_zone[0] = [WATER,WATER,FIRE,FIRE]
 	s.hand[1] = [card(GODDESS)]
 	s.destiny_sea[1] = [card("M11-49")]
 	arena._refresh_ui()
 	await frame()
-	var effect := _choose(PrintDuel.activation_options(s,a),"灵魂武装结界")
-	assert(arena._queue_chain_callable(a.card_data,"结界",effect,0,"field",false,Callable(),a))
+	var label := "搭载战魂" if vehicle else "灵魂武装结界"
+	var effect := _choose(PrintDuel.activation_options(s,a),label)
+	assert(arena._queue_chain_callable(a.card_data,label,effect,0,"field",false,Callable(),a))
 	await frame()
 	await press(button(arena.get_node("InstantResponse"),"现在女神"),true)
 	await press(button(arena,"防守区1"),true)
-	await press(button(arena,"已起动的玄武·乾"),true)
+	await press(button(arena,"已起动的"+a.card_data.card_name),true)
 	assert(s.has_priority(1) and s.effect_chain.items.size() == 1)
 	await both_pass()
 	assert(s.player_hp[1] == 29 and s.boards[1].defense_slots[0].card_data == card(GODDESS))
 	assert(a in s.boards[0].face_up_units() and b.attached_arms.is_empty())
-	assert(PrintDuel.activation_options(s,b).is_empty())
+	assert(b in s.boards[0].face_up_units() and a.mounted_spirits.is_empty())
+	assert(PrintDuel.activation_options(s,a).is_empty())

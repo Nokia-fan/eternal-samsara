@@ -94,7 +94,7 @@
 
 - [C1 血族联动卡组说明书核对](docs/rules/c1_sources.md)（与 M1 分版记录）
 
-- [玄武与灵魂武装](docs/rules/tcg_core_rules.md#玄武与灵魂武装) · [场上起动与现在女神](core/SoulArms.gd) · [召唤与改写回归](tests/test_xuanwu.gd)
+- [玄武与灵魂武装](docs/rules/tcg_core_rules.md#玄武与灵魂武装) · [载具搭载](docs/rules/tcg_core_rules.md#载具搭载与现在女神) · [场上起动与现在女神](core/SoulArms.gd) · [召唤与改写回归](tests/test_xuanwu.gd)
 - [M1 卡面规则核对表](docs/rules/m1_reference.md) · [M8 星武装机图鉴](docs/cards/m8/README.md) · [浏览器检查](docs/cards/check_catalogs.py)
 
 - [Godot 实卡练习局](docs/cards/print_play.md) · [启动脚本](启动游戏.sh) · [数据生成](tools/import_prints.py) · [实卡逻辑](core/PrintDuel.gd) · [对战测试](tests/test_print_duel.gd)
@@ -119,7 +119,8 @@
 
 - [瞬间响应](core/PrintResponse.gd) · [变幻](core/PrintShift.gd) · [响应实机测试](tests/test_response.gd) · [变幻测试](tests/test_shift.gd) · [黄道与神键测试](tests/test_zodiac.gd) · [琉璃测试](tests/test_glass.gd) · [魔法补充测试](tests/test_more_spells.gd)
 - [回合开始效果](core/TurnStartEffects.gd) · [同时点顺序测试](tests/test_turn_start.gd) · [抽牌前优先权测试](tests/test_turn_priority.gd) · [对局测试步骤](tests/TurnSteps.gd)
-- [优先权与手牌调整界面](scenes/PriorityPanel.gd) · [回合结束和双向出牌测试](tests/test_turn_end.gd) · [无可用响应时自动让过测试](tests/test_auto_pass.gd)
+- [优先权与手牌调整界面](scenes/PriorityPanel.gd) · [回合结束和双向出牌测试](tests/test_turn_end.gd) · [自动让过与交战瞬间触屏测试](tests/test_auto_pass.gd) · [效果列表拖动与防误选测试](tests/test_effect_scroll.gd)
+- [持续魔法叠牌](scenes/duel/MagicZone.gd) · [在场清单](scenes/duel/MagicList.gd) · [拖动与起动测试](tests/test_magic_fan.gd)
 - [符文与堕天使规则、50+12 牌表](docs/rules/runes_and_angels.md) · [场上魔法](core/FieldMagic.gd) · [符文](core/PrintRunes.gd) · [额外放置](core/PrintAngels.gd) · [抽牌检索](core/PrintDraw.gd) · [武装组群](core/PrintArms.gd) · [牌组回归](tests/test_rune_deck.gd) · [触屏回归](tests/test_rune_ui.gd)
 - [借刀杀人与大闹天宫](core/PrintP3.gd) · [盖放、攻击力与免疫测试](tests/test_p3_spells.gd)
 - [LIFO 响应连锁](core/EffectChain.gd) · [连锁状态与优先权](core/GameState.gd) · [连锁及 AI 响应回归](tests/test_effect_chain.gd)

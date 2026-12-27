@@ -9,6 +9,7 @@ const GameState = preload("res://core/GameState.gd")
 const BoardState = preload("res://core/BoardState.gd")
 const ActionValidator = preload("res://core/ActionValidator.gd")
 const Runtime := preload("res://core/CardEffectRuntime.gd")
+const Responses := preload("res://core/PrintResponse.gd")
 
 ## 206.3.g 空载时，攻击和反击都不能造成战斗伤害。
 static func _combat_power(s: GameState,unit: UnitInstance,consume: bool = false,bonus: int = 0,preview: Dictionary = {}) -> int:
@@ -235,7 +236,8 @@ static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_
 			"attacker":attacker,"defender":defender,"kind":target_type,"slot":target_slot,
 			"redirect":redirect,"original_type":original_type,"original_slot":original_slot
 		}
-		var needs_response := burrow_trigger or Runtime.has_combat_activation(game_state) or PrintDuel.Stones.Legacy.has_battle_options(game_state)
+		var needs_response := (burrow_trigger or Runtime.has_combat_activation(game_state)
+			or PrintDuel.Stones.Legacy.has_battle_options(game_state) or Responses.has_combat_instant(game_state))
 		if needs_response and game_state.begin_priority_window(attacker.owner_id):
 			if redirect: redirect.has_defended_this_turn = true
 			return {"success":true,"awaiting_response":true}

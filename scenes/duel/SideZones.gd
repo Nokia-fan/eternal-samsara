@@ -22,8 +22,8 @@ func _notification(what: int) -> void:
 		fit_child_in_rect(count,Rect2(0,0 if p==1 else size.y-row_h,size.x,row_h))
 		if compact:
 			var row_y := row_h+8 if p==1 else size.y-half
-			var w := (size.x-6)*0.5
-			fit_child_in_rect(extra,Rect2(w+6,row_y,w,half-row_h-8))
+			var w := maxf((size.x-6)*0.5,size.x-6-target)
+			fit_child_in_rect(extra,Rect2(w+6,row_y,size.x-6-w,half-row_h-8))
 			fit_child_in_rect(magic,Rect2(0,row_y,w,half-row_h-8))
 		else:
 			var extra_h := half-row_h-spell_h-14

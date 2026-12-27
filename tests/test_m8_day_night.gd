@@ -50,7 +50,7 @@ func run() -> void:
 	assert(legal_magic == Enums.ActionResult.SUCCESS)
 	s.deck[0] = [night,CardDatabase.get_card("M1-01")]
 	var day_choices: Dictionary = Spells.choices(s,0,day)
-	assert(day_choices.size() == 3 and find_key(day_choices,"部署持续魔法") != "")
+	assert(day_choices.size() == 1 and find_key(day_choices,"部署持续魔法") != "")
 	var search := PrintDuel.resolve(day_choices.values()[0])
 	assert(s.boards[0].magic_slots[0] == day and not s.hand[0].has(day))
 	assert(s.deck[0].has(night) and search.size() == 1)

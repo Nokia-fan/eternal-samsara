@@ -5,6 +5,18 @@ const Shift := preload("res://core/PrintShift.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 
+## 503.7.a 正式开窗前分别按双方的手牌查询瞬间选项。只设置同步查询时的
+## 响应方，不开连锁、不替玩家让过。由 options 统一判断门槛、区域和目标。
+static func has_combat_instant(s: GameState) -> bool:
+	if s.current_phase != Enums.Phase.COMBAT_SUB or s.response_player != -1 or s.effect_chain.is_open: return false
+	for p in 2:
+		if s.hand[p].is_empty(): continue
+		s.response_player = p
+		var playable := not options(s,p).is_empty()
+		s.response_player = -1
+		if playable: return true
+	return false
+
 # The turn owner never changes while the other player responds.
 static func options(s: GameState,p: int) -> Dictionary:
 	var result := {}

@@ -1,12 +1,24 @@
 extends Panel
-## 公开的三个持续魔法位。空位保留原下标，整区可点，命运之海只接收数量。
+## 最新副本在上。只复用一扇牌面的控件，拖动可以越过任意多张在场牌。
 signal view_requested(slot: int)
 
 const Art := preload("res://scenes/DuelArt.gd")
 const Style := preload("res://scenes/duel/DuelStyle.gd")
+const Choices := preload("res://scenes/TouchChoices.gd")
+const VISIBLE_CARDS := 9
+const RATIO := 0.708
 @onready var title: Label = $Label
-var _slots: Array[TextureRect] = []
 var _sea := Label.new()
+var _faces: Array[TextureRect] = []
+var _cards: Array[Dictionary] = []
+var _board_id := 0
+var _attached := 0
+var _cursor := 0.0
+var _snap: Tween
+var _finger := -1
+var _start := Vector2.ZERO
+var _origin := 0.0
+var _moved := false
 
 func _ready() -> void:
 	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
@@ -14,152 +26,210 @@ func _ready() -> void:
 	focus_mode = Control.FOCUS_ALL
 	mouse_filter = Control.MOUSE_FILTER_STOP
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	clip_contents = true
 	title.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	title.grow_vertical = Control.GROW_DIRECTION_END
 	title.autowrap_mode = TextServer.AUTOWRAP_OFF
 	title.add_theme_color_override("font_color",Color("d8e0ee"))
 	_sea.name = "DestinySeaCount"
 	_sea.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sea.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_sea.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_sea.add_theme_color_override("font_color",Color("b8d2ea"))
-	_sea.add_theme_font_size_override("font_size",19)
+	_sea.add_theme_font_size_override("font_size",22)
 	add_child(_sea)
-	for i in 3:
-		var view := TextureRect.new()
-		view.name = "Spell%d" % i
-		view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		view.material = preload("res://assets/duel/hand_card.tres")
-		view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		add_child(view)
-		_slots.append(view)
+	_sea.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	for i in VISIBLE_CARDS:
+		var face := TextureRect.new()
+		face.name = "Spell%d" % i
+		face.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		face.material = preload("res://assets/duel/hand_card.tres")
+		face.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		face.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		face.draw.connect(_draw_edge.bind(face,i))
+		add_child(face)
+		_faces.push_front(face)
 	resized.connect(_arrange)
 	for event: Signal in [mouse_entered,mouse_exited,focus_entered,focus_exited]:
 		event.connect(queue_redraw)
 
-func display(cards: Array, sea: int, own: bool) -> void:
-	var names := PackedStringArray()
-	for i in _slots.size():
-		var card := cards[i] as CardData
-		var view := _slots[i]
-		if card: names.append(card.card_name)
-		var id := card.id if card else ""
-		if view.get_meta("spell_id","") == id: continue
-		# 清空标识可让在途的旧图请求失效。
-		view.set_meta("spell_id",id)
-		view.set_meta("scan","")
-		view.texture = null
-		if card:
-			view.texture = Art.get_art_texture(card)
-			if not view.texture:
-				Art.render(view,id,true)
-	title.text = "魔法  %d / 3" % names.size()
+func display(snapshot: Dictionary, own: bool) -> void:
+	var cards: Array[Dictionary] = snapshot.spells
+	var sea: int = snapshot.sea
+	if _board_id != snapshot.board_id or _cards != cards:
+		_stop_snap()
+		_finger = -1
+		# 普通界面刷新不改变浏览位置。新牌到场时始终翻回最新一张。
+		var current := roundi(_cursor)
+		if _board_id == snapshot.board_id and not _cards.is_empty() and not cards.is_empty() and cards[0].generation <= _cards[0].generation:
+			_cursor = float(maxi(0,cards.find(_cards[current])))
+		else:
+			_cursor = 0.0
+		_cards = cards
+		_board_id = snapshot.board_id
+	_attached = snapshot.attached.size()
 	_sea.visible = sea >= 0
 	_sea.text = "命运之海 %d" % sea if sea >= 0 else ""
-	var area := "己方持续魔法区（点击查看或起动）" if own else "对手持续魔法区"
-	tooltip_text = area + "  %d / 3" % names.size()
-	if not names.is_empty(): tooltip_text += "\n"+" / ".join(names)
-	if sea >= 0: tooltip_text += "\n"+_sea.text+("" if own else "（非公开）")
+	title.visible = not _sea.visible
+	var side := "己方" if own else "对手"
+	tooltip_text = "%s持续魔法 %d 张 · 附着结界 %d 张" % [side,_cards.size(),_attached]
+	if _cards.size() > 1: tooltip_text += "\n左右滑动翻看，点选查看详情"
+	if _sea.visible: tooltip_text = side + _sea.text
 	accessibility_name = tooltip_text
 	_arrange()
 
-func _occupied(i: int) -> bool:
-	return _slots[i].get_meta("spell_id","") != ""
+func _face_art(face: TextureRect, card: CardData) -> void:
+	var id := card.id if card else ""
+	if face.get_meta("spell_id","") == id: return
+	face.set_meta("spell_id",id)
+	# 在途的旧缩略图不能覆盖复用后的控件。
+	face.set_meta("scan","")
+	face.texture = Art.get_art_texture(card) if card else null
+	if card and not face.texture: Art.render(face,id,true)
 
 func _arrange() -> void:
-	if size.x < 56 or size.y < 52: return
-	var compact := size.x < 198
-	var fs := 26 if compact else 21
+	if not is_node_ready() or size.x < 48 or size.y < 48: return
+	var fs := 28 if size.x < 210 and size.y > 152 else 21
 	title.add_theme_font_size_override("font_size",fs)
-	title.size = Vector2(size.x,fs+19)
-	var bottom := 32 if _sea.visible else 8
-	_sea.position = Vector2(0,size.y-31)
-	_sea.size = Vector2(size.x,29)
-	var w := floorf(minf((size.x-18)/3,(size.y-title.size.y-bottom)*0.708))
-	if w < 1: return
-	# 窄屏的持续魔法在原位放大，保留不同卡位的中心和外侧留白。
-	var step := w+6
-	var mid := title.size.y+(size.y-title.size.y-bottom)*0.5
-	for i in _slots.size():
-		var item := _slots[i]
-		var card_w := w
-		if compact and _occupied(i):
-			card_w = minf(w*1.52,(size.y-title.size.y-bottom)*0.68)
-		item.size = Vector2(roundf(card_w),roundf(card_w/0.708))
-		var x := clampf((size.x-card_w)*0.5+step*(i-1),2,size.x-card_w-2)
-		item.position = Vector2(x,mid-item.size.y/2).round()
+	title.size = Vector2(size.x,fs+11)
+	title.position = Vector2.ZERO
+	_show_position(_cursor)
+
+func _show_position(value: float) -> void:
+	_cursor = clampf(value,0,maxi(0,_cards.size()-1))
+	var count := _cards.size()
+	var current := roundi(_cursor)
+	title.text = "魔法  %d" % count if current == 0 else "%d / %d" % [current+1,count]
+	if not count and _attached: title.text = "结界  %d" % _attached
+	accessibility_description = _cards[current].card.card_name if count else ""
+	var height := maxf(1,size.y-title.size.y-19)
+	var width := minf(height*RATIO,(size.x-12)/(1.0 if count < 2 else 1.55 if count == 2 else 2.06))
+	var span := minf(size.x-12-width,width*1.65)
+	var first := floori(_cursor)
+	var fraction := _cursor-first
+	# 每张露出的部分约为上一张的六成。前两道宽边能直接点选，尾部轻收。
+	var spread := span*(1.0-pow(0.60,clampf(count-1-_cursor,0,VISIBLE_CARDS-1)))
+	var x := (size.x-width-spread)*0.5
+	var y := title.size.y+4+(height-width/RATIO)*0.5
+	for i in _faces.size():
+		var face := _faces[i]
+		var index := first+i
+		face.visible = index < count and not _sea.visible
+		if not face.visible:
+			_face_art(face,null)
+			continue
+		var depth := i-fraction
+		var tail := 1.0-pow(0.60,maxf(0,depth))
+		var dx := span*tail if depth >= 0 else depth*(width+x)
+		face.size = Vector2(width,width/RATIO).round()
+		face.position = Vector2(x+dx,y+tail*6).round()
+		face.modulate = Color(1.0,1.0,1.0,1.0-fraction if i == 0 else 1.0)
+		face.self_modulate = Color.WHITE.darkened(0.28*tail)
+		face.set_meta("slot",_cards[index].index)
+		_face_art(face,_cards[index].card)
 	queue_redraw()
 
-func _draw() -> void:
-	var lit := has_focus() or Rect2(Vector2.ZERO,size).has_point(get_local_mouse_position())
-	var edge := Color("a6bada9c") if lit else Color("97acbf60")
-	for i in _slots.size():
-		var slot := _slots[i]
-		var frame := slot.get_rect()
-		if not frame.has_area(): continue
-		draw_rect(frame,Color("03132065"))
-		draw_rect(frame,Style.CYAN if _occupied(i) else edge,false,1.6,true)
-		if _occupied(i) and not slot.texture:
-			Style.caption(self,str(i+1),frame.get_center(),20,Style.LIGHT,frame.size.x)
+func _draw_edge(face: TextureRect, i: int) -> void:
+	var area := Rect2(Vector2.ZERO,face.size)
+	if not face.texture:
+		face.draw_rect(area,Style.INK)
+		Style.caption(face,"魔法",area.get_center(),16,Style.LIGHT,area.size.x)
+	face.draw_rect(area.grow(1),Style.GOLD if i == VISIBLE_CARDS-1 else Color("8faabf"),false,2,true)
 
-# 详情保留三个格号，点空位打开时默认选择第一张在场卡。
-func add_slot_list(parent: VBoxContainer, cards: Array, group: ButtonGroup, first: int, show_card: Callable, touch: float) -> void:
-	if cards.count(null) == cards.size(): return
-	if first >= cards.size() or (first >= 0 and not cards[first]): first = -1
-	var fs := 31 if touch > 94 else 25
-	for i in cards.size():
-		var card := cards[i] as CardData
-		var button := Button.new()
-		button.name = "PileCard%d" % i
-		Style.button(button,fs)
-		button.custom_minimum_size.y = touch
-		button.size_flags_vertical = Control.SIZE_EXPAND_FILL
-		button.text = "第 %d 格     " % (i+1) + (card.card_name if card else "空位")
-		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		button.disabled = card == null
-		parent.add_child(button)
-		if not card: continue
-		button.toggle_mode = true
-		button.button_group = group
-		button.tooltip_text = card.id + " · " + card.card_name
-		var thumb := TextureRect.new()
-		thumb.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		thumb.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-		thumb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		thumb.material = _slots[i].material
-		button.add_child(thumb)
-		thumb.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
-		thumb.offset_left = 16
-		thumb.offset_right = 128
-		thumb.offset_top = 10
-		thumb.offset_bottom = -10
-		thumb.texture = _slots[i].texture
-		if not thumb.texture: Art.render(thumb,card.id,true)
-		var current := StyleBoxFlat.new()
-		current.bg_color = Color("193345")
-		current.border_color = Style.GOLD
-		current.set_border_width_all(3)
-		current.set_corner_radius_all(7)
-		current.set_content_margin_all(9)
-		for state: String in ["pressed","hover_pressed"]:
-			button.add_theme_stylebox_override(state,current)
-			button.add_theme_color_override("font_"+state+"_color",Style.GOLD)
-		for state: String in ["normal","hover","pressed","hover_pressed"]:
-			button.get_theme_stylebox(state).content_margin_left = 145
-		var select_slot := show_card.bind(card,"magic",i)
-		button.pressed.connect(select_slot)
-		if first == i or (first < 0 and not group.get_pressed_button()):
-			button.button_pressed = true
-			select_slot.call()
+func _draw() -> void:
+	if _sea.visible: return
+	var lit := has_focus() or Rect2(Vector2.ZERO,size).has_point(get_local_mouse_position())
+	if _cards.is_empty():
+		var h := minf(size.y-title.size.y-12,size.x*0.53)
+		if h <= 0: return
+		var center := Vector2(size.x*0.5,(size.y+title.size.y)*0.5)
+		var area := Rect2(center-Vector2(h*0.42,h*0.48),Vector2(h*RATIO,h))
+		draw_rect(Rect2(area.position+Vector2(h*0.16,-4),area.size),Color("97acbf55"),false,1.6,true)
+		draw_rect(area,Color("0b1c2adb"))
+		draw_rect(area,Color("97acbf80") if not lit else Style.CYAN,false,1.6,true)
+	elif _cards.size() > 1:
+		var mid := title.size.y*0.53
+		for direction: int in [-1,1]:
+			if (direction < 0 and _cursor < 0.5) or (direction > 0 and _cursor > _cards.size()-1.5): continue
+			var x := 13.0 if direction < 0 else size.x-13.0
+			draw_polyline(PackedVector2Array([Vector2(x,mid-6),Vector2(x+direction*5,mid),Vector2(x,mid+6)]),Style.GOLD,2,true)
+		var y := size.y-3
+		var track := size.x-18
+		var marker := maxf(14,track/_cards.size())
+		var x := 9+_cursor/(_cards.size()-1)*(track-marker)
+		draw_line(Vector2(9,y),Vector2(size.x-9,y),Color("63889880"),2)
+		draw_line(Vector2(x,y),Vector2(x+marker,y),Style.CYAN if lit else Style.GOLD,3)
+
+func _stop_snap() -> void:
+	if _snap and _snap.is_valid(): _snap.kill()
+
+func _go_to(index: int) -> void:
+	_stop_snap()
+	var target := float(clampi(index,0,maxi(0,_cards.size()-1)))
+	if is_equal_approx(target,_cursor):
+		_show_position(target)
+		return
+	_snap = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_snap.tween_method(_show_position,_cursor,target,0.16)
+
+func _open(point: Vector2) -> void:
+	if point.y >= 0 and point.y < title.size.y:
+		if point.x <= 0.2*size.x and _cursor >= 0.5:
+			_go_to(roundi(_cursor)-1)
+			return
+		if point.x >= 0.8*size.x and _cursor < _cards.size()-1.5:
+			_go_to(roundi(_cursor)+1)
+			return
+	for face: TextureRect in _faces:
+		if face.visible and face.get_rect().has_point(point):
+			view_requested.emit(face.get_meta("slot"))
+			return
+	view_requested.emit(-1 if _cards.is_empty() else _cards[roundi(_cursor)].index)
 
 func _gui_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_accept"):
 		accept_event()
-		view_requested.emit(-1)
-	elif (event is InputEventScreenTouch and event.pressed) or (event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT and event.pressed):
+		_open(Vector2(-1,-1))
+		return
+	var step := 0
+	if event.is_action_pressed("ui_left"): step = -1
+	if event.is_action_pressed("ui_right"): step = 1
+	if event is InputEventMouseButton and event.pressed:
+		if event.button_index in [MOUSE_BUTTON_WHEEL_DOWN,MOUSE_BUTTON_WHEEL_RIGHT]: step = 1
+		if event.button_index in [MOUSE_BUTTON_WHEEL_UP,MOUSE_BUTTON_WHEEL_LEFT]: step = -1
+	if step:
+		if _cards.size() > 1:
+			accept_event()
+			_go_to(roundi(_cursor)+step)
+		return
+	if event.device == InputEvent.DEVICE_ID_EMULATION: return
+	var mouse := event is InputEventMouseButton or event is InputEventMouseMotion
+	if not mouse and not (event is InputEventScreenTouch or event is InputEventScreenDrag): return
+	if event is InputEventMouseButton and event.button_index != MOUSE_BUTTON_LEFT: return
+	var pointer: int = Choices.MOUSE_POINTER if mouse else event.index
+	var point: Vector2 = event.position
+	var press := event is InputEventMouseButton or event is InputEventScreenTouch
+	if press and event.pressed:
+		if _finger != -1: return
 		accept_event()
-		var point: Vector2 = event.position
-		for i in range(_slots.size()-1,-1,-1):
-			if _occupied(i) and _slots[i].get_rect().grow(3).has_point(point):
-				view_requested.emit(i)
-				return
-		view_requested.emit(-1)
+		_stop_snap()
+		_finger = pointer
+		_moved = false
+		_origin = _cursor
+		_start = point
+		return
+	if pointer != _finger: return
+	accept_event()
+	var delta := _start-point
+	if delta.length() >= Choices.DRAG_THRESHOLD: _moved = true
+	if _moved and absf(delta.x) >= absf(delta.y):
+		_show_position(_origin+delta.x/clampf(size.x*0.42,54,96))
+	if not press: return
+	_finger = -1
+	if event.canceled:
+		_go_to(roundi(_origin))
+	elif _moved or not Rect2(Vector2.ZERO,size).has_point(point):
+		_go_to(roundi(_cursor))
+	else:
+		_go_to(roundi(_cursor))
+		_open(point)

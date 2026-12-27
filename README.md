@@ -9,7 +9,9 @@
 
 己方行动阶段，点选战魂或载具，再点另一战区标有「可移动」的空位，也可直接拖过去。每张卡每回合可主动移动一次，进场回合和攻击宣言后不能主动移动。
 
-抽牌前和结束阶段都有自由时机。实卡对局默认在没有可用的牌或效果时自动让过。可从对局菜单或响应条切换，选择会保留到下一局。轮到你持有优先权时，点亮起的卡牌，再选效果、目标或区域。双方连续让过后先结算连锁，再由回合玩家先操作。只有空连锁上的连续两次让过才推进到抽牌或结束结算。详见[实卡练习局](docs/cards/print_play.md)。
+[持续魔法区](docs/cards/print_play.md#查看持续魔法与结界)没有通用张数上限。最新一张显示在最前，左滑看旧牌，右滑返回。点牌面打开在场清单，可上下滑动查看效果和结界归属，选择可起动的牌进行操作。
+
+抽牌前、战斗伤害结算前和结束阶段都有自由时机。交战双方都可以使用满足条件的瞬间牌。实卡对局默认在没有可用的牌或效果时自动让过。可从对局菜单或响应条切换，选择会保留到下一局。轮到你持有优先权时，点亮起的卡牌，再选效果、目标或区域。双方连续让过后先结算连锁，再由回合玩家先操作。只有空连锁上的连续两次让过才推进到抽牌或结束结算。详见[实卡练习局](docs/cards/print_play.md)。
 
 > 官方依据优先。按版本核对规则书、对应编号实卡及适用的官方勘误和裁定。项目约定、旧测试与转载不能代替官方裁定，有冲突时标明待核。
 
@@ -118,7 +120,7 @@ godot scenes/DeckBuilder.tscn
 
 - [C1 血族联动卡组说明书核对](docs/rules/c1_sources.md)（与 M1 分版记录）
 
-- [玄武与灵魂武装](docs/rules/tcg_core_rules.md#玄武与灵魂武装) · [场上起动与现在女神](core/SoulArms.gd) · [召唤与改写回归](tests/test_xuanwu.gd)
+- [玄武与灵魂武装](docs/rules/tcg_core_rules.md#玄武与灵魂武装) · [载具搭载](docs/rules/tcg_core_rules.md#载具搭载与现在女神) · [场上起动与现在女神](core/SoulArms.gd) · [召唤与改写回归](tests/test_xuanwu.gd)
 - [M1 卡面规则核对表](docs/rules/m1_reference.md) · [M8 星武装机图鉴](docs/cards/m8/README.md) · [浏览器检查](docs/cards/check_catalogs.py)
 - [S12 迪亚比露项目试玩牌组与效果边界](docs/cards/s12/README.md) · [白皮书 1.22 起动规则核查](docs/rules/whitepaper_1.22_audit.md) · [卡牌效果回归](tests/test_s12.gd) · [真实鼠标起动与连锁目标走查](tests/test_s12_manual_ui.gd) · [AI 防守与回合交接走查](tests/test_lobby.gd) · [跨区触发回归](tests/test_cross_zone.gd) · [限定构筑回归](tests/test_deck_restriction.gd)
 
@@ -144,7 +146,8 @@ godot scenes/DeckBuilder.tscn
 
 - [瞬间响应](core/PrintResponse.gd) · [变幻](core/PrintShift.gd) · [响应实机测试](tests/test_response.gd) · [变幻测试](tests/test_shift.gd) · [黄道与神键测试](tests/test_zodiac.gd) · [琉璃测试](tests/test_glass.gd) · [魔法补充测试](tests/test_more_spells.gd)
 - [回合开始效果](core/TurnStartEffects.gd) · [同时点顺序测试](tests/test_turn_start.gd) · [抽牌前优先权测试](tests/test_turn_priority.gd) · [对局测试步骤](tests/TurnSteps.gd)
-- [优先权与手牌调整界面](scenes/PriorityPanel.gd) · [回合结束和双向出牌测试](tests/test_turn_end.gd) · [无可用响应时自动让过测试](tests/test_auto_pass.gd)
+- [优先权与手牌调整界面](scenes/PriorityPanel.gd) · [回合结束和双向出牌测试](tests/test_turn_end.gd) · [自动让过与交战瞬间触屏测试](tests/test_auto_pass.gd) · [效果列表拖动与防误选测试](tests/test_effect_scroll.gd)
+- [持续魔法叠牌](scenes/duel/MagicZone.gd) · [在场清单](scenes/duel/MagicList.gd) · [拖动与起动测试](tests/test_magic_fan.gd)
 - [符文与堕天使规则、50+12 牌表](docs/rules/runes_and_angels.md) · [场上魔法](core/FieldMagic.gd) · [符文](core/PrintRunes.gd) · [额外放置](core/PrintAngels.gd) · [抽牌检索](core/PrintDraw.gd) · [武装组群](core/PrintArms.gd) · [牌组回归](tests/test_rune_deck.gd) · [触屏回归](tests/test_rune_ui.gd)
 - [借刀杀人与大闹天宫](core/PrintP3.gd) · [盖放、攻击力与免疫测试](tests/test_p3_spells.gd)
 - [LIFO 响应连锁](core/EffectChain.gd) · [连锁状态与优先权](core/GameState.gd) · [连锁及 AI 响应回归](tests/test_effect_chain.gd)

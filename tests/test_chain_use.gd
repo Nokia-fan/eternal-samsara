@@ -175,7 +175,7 @@ func _check_rule_shift() -> void:
 	var choices := Shift.choices(s,0,night)
 	assert(choices.size() == 1)
 	var plays := PrintDuel.player_choices(s,0,night,null)
-	assert(plays.size() == 2 and not plays.has(choices.keys()[0]))
+	assert(plays.size() == 1 and not plays.has(choices.keys()[0]))
 	PrintDuel.resolve(choices.values()[0])
 	assert(s.hand[0] == [day] and s.boards[0].magic_slots[0] == night and s.used.has("shift"))
 	assert(s.effect_chain.items.is_empty() and s.has_priority(0) and s.graveyard[0].is_empty())

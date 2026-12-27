@@ -25,6 +25,8 @@ func run() -> void:
 	await _open_dialogs()
 	await _only_effects()
 	await _chain_and_ai()
+	await _combat_instant()
+	await _instant_guard()
 	await _combat_and_cleanup()
 	arena.queue_free()
 	await frame()
@@ -194,6 +196,54 @@ func _chain_and_ai() -> void:
 	assert(not arena.response_window_running and not s.effect_chain.is_open)
 	assert(s.player_hp[0] == 28 and s.player_hp[1] == 29)
 	print("PASS fresh options after resolution and AI field response")
+
+## 攻防两方各只拿一张普通瞬间。自动跳过空手的一方，实际出牌后再结算伤害。
+func _combat_instant() -> void:
+	for p in 2:
+		var s := set_state()
+		var attacker := UnitInstance.new(card("M1-04"),0,0,ATK)
+		assert(s.boards[0].place_unit(attacker,ATK,0))
+		s.hand[p] = [card("M3-96")]
+		s.deck[p] = [card("S11-C07"),card("G1-78")]
+		s.mana_zone[p] = [Enums.Element.LIGHT,Enums.Element.LIGHT]
+		arena._refresh_ui()
+		_prompts = 0
+		arena.selected_attacker_slot = arena.p0_atk_slots[0]
+		arena._on_direct_attack_pressed()
+		await frame()
+		assert(s.has_priority(p) and s.current_phase == Enums.Phase.COMBAT_SUB and s.player_hp[1] == 30)
+		assert(_prompts == 1 and s.effect_chain.consecutive_passes == p)
+		await capture("battle-instant-%d" % p)
+		await press(button(arena.get_node("InstantResponse"),"虚幻的现世"),true)
+		await press(button(arena,"结算时手牌不足"),true)
+		await frame()
+		assert(s.hand[p] == [card("S11-C07"),card("G1-78")] and s.graveyard[p] == [card("M3-96")])
+		assert(s.player_hp[1] == 30-attacker.current_ap and attacker.attacks_performed_this_turn == 1)
+		assert(s.current_phase == Enums.Phase.ACTION and s.has_priority(0) and _prompts == 1)
+		assert(not arena.response_window_running and not arena.has_node("CombatBlocker") and s.pending_combat.is_empty())
+
+## 503.7.b 直击时以瞬间放入防守区，原目标失效，改打唯一护卫。
+func _instant_guard() -> void:
+	var s := set_state()
+	var attacker := UnitInstance.new(card("M1-04"),0,0,ATK)
+	assert(s.boards[0].place_unit(attacker,ATK,0))
+	s.mana_zone[1] = [Enums.Element.DARK,Enums.Element.DARK,Enums.Element.DARK,Enums.Element.LIGHT,Enums.Element.LIGHT]
+	s.hand[1] = [card("S12-C04")]
+	arena._refresh_ui()
+	arena.selected_attacker_slot = arena.p0_atk_slots[0]
+	arena._on_direct_attack_pressed()
+	await frame()
+	assert(s.has_priority(1) and s.current_phase == Enums.Phase.COMBAT_SUB and s.player_hp[1] == 30)
+	await press(button(arena.get_node("InstantResponse"),"迪亚比露"),true)
+	await press(button(arena,"防守区 1"),true)
+	await frame()
+	assert(s.spirit_used(1) and s.hand[1].is_empty() and s.player_hp[1] == 30)
+	assert(attacker.attacks_performed_this_turn == 1 and s.current_phase == Enums.Phase.ACTION)
+	assert(s.has_priority(0) and not s.effect_chain.is_open and s.pending_combat.is_empty())
+	assert(not arena.response_window_running and not arena.has_node("CombatBlocker"))
+	var guard: UnitInstance = s.boards[1].defense_slots[0]
+	assert((guard and guard.card_data.id == "S12-C04" and guard.current_dp < guard.card_data.defense_power) or s.graveyard[1].has(card("S12-C04")))
+	await capture("instant-guard")
 
 func _combat_and_cleanup() -> void:
 	var s := set_state()

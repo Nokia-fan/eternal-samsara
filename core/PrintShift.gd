@@ -13,6 +13,7 @@ static func removed_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 static func _available(s: GameState, p: int, c: CardData, source: String) -> bool:
 	if not c or not s.has_priority(p) or s.shift_used(p): return false
 	if c.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	if c.card_name in s.boards[p].forbidden_names: return false
 	if c.is_round_unique and s.used.has("ru_%d_%s" % [p,c.card_name]): return false
 	match source:
 		"removed": return can_shift_from_removed(c) and c in s.removed[p]
@@ -104,10 +105,9 @@ static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: 
 	var arms := old.attached_arms
 	old.attached_arms = []
 	if not s.leave_field(old,origin):
-		for attachment: Dictionary in runes: s.send_magic_to_grave(attachment.owner_id,attachment.card)
+		old.attached_arms = arms
+		old.attached_enchantments.append_array(runes)
 		return {}
-	origin.erase(c)
-	if c.is_round_unique: s.used["ru_%d_%s" % [p,c.card_name]] = true
 	var replacement := UnitInstance.new(c,p,slot,zone)
 	replacement.entered_turn = old.entered_turn
 	replacement.last_move_turn = old.last_move_turn
@@ -124,7 +124,12 @@ static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: 
 	replacement.temporary_dp_bonus = old.temporary_dp_bonus
 	replacement.temporary_piercing = old.temporary_piercing
 	if not s.boards[p].place_unit(replacement,zone,slot):
+		# 旧形态已经离场。若战位也失效，新卡留在来源，附属卡按离场处理。
+		for attachment: Dictionary in runes: s.send_magic_to_grave(attachment.owner_id,attachment.card)
+		for arm: Dictionary in arms: preload("res://core/PrintArms.gd").leave(s,old,arm.card,null)
 		return {}
+	origin.erase(c)
+	if c.is_round_unique: s.used["ru_%d_%s" % [p,c.card_name]] = true
 	old.replaced_by = replacement
 	replacement.attached_arms = arms
 	replacement.temporary_enemy_spirit_immunity = old.temporary_enemy_spirit_immunity

@@ -26,7 +26,10 @@ func _initialize() -> void:
 	CardDatabase.initialize()
 	_deck()
 	_runes()
+	_unlimited_magic()
 	_magic_actions()
+	_omni_single_choice()
+	_shift_forbidden_name()
 	_extra_demons()
 	_extra_spells()
 	_battle()
@@ -104,13 +107,13 @@ func _runes() -> void:
 	var s := state()
 	var b := s.boards[0]
 	var shield := card("S11-C07")
-	assert(hand(s,"S11-C07").size() == 3)
-	assert(s.queue_chain_effect(0,shield,"hand","天极星",pick(PrintDuel.player_choices(s,0,shield,null),"区 2")))
-	assert(b.magic_slots[1] == null and s.hand[0].is_empty())
+	assert(hand(s,"S11-C07").size() == 1)
+	assert(s.queue_chain_effect(0,shield,"hand","天极星",pick(PrintDuel.player_choices(s,0,shield,null),"部署")))
+	assert(b.magic_count() == 0 and s.hand[0].is_empty())
 	resolve_link(s)
 	assert(s.complete_chain_card() == shield)
 	s.finish_chain_resolution()
-	assert(b.magic_slots[1] == shield)
+	assert(b.magic_slots[0] == shield)
 	cast(s,"S11-C07")
 	cast(s,"S11-C02")
 	assert(hand(s,"S11-C02").is_empty())
@@ -136,9 +139,69 @@ func _runes() -> void:
 	var resistant := unit(s,1,"SP-48")
 	assert(not PrintDuel.player_choices(s,0,card("S11-C03"),resistant).size())
 	s = state([D,D,D])
-	assert(hand(s,"S11-C07").is_empty() and hand(s,"S11-C02").size() == 3)
+	assert(hand(s,"S11-C07").is_empty() and hand(s,"S11-C02").size() == 1)
 	cast(s,"S11-C02")
 	assert(PrintDuel.player_choices(s,0,card("S11-C02"),null).is_empty())
+
+func _unlimited_magic() -> void:
+	var s := state()
+	var b := s.boards[0]
+	for i in 3: cast(s,"S11-C07")
+	var count := b.magic_slots.size()
+	var charm := card("S11-C02")
+	s.hand[0] = [charm,card("M6-92")]
+	for i in 8:
+		assert(PrintDuel.player_choices(s,0,charm,null).size() == 1)
+		assert(b.magic_slots.size() == count and b.magic_generation.size() == count)
+	# 第四和第五张在同一条连锁中宣言，后入链者先放置。
+	var first := PrintDuel.player_choices(s,0,charm,null)
+	assert(s.queue_chain_effect(0,charm,"hand","魅惑",pick(first)))
+	assert(not s.pass_response_priority(1))
+	var instant := card("M6-92")
+	var reply: Dictionary = Responses.options(s,0)[instant]
+	assert(s.queue_chain_effect(0,instant,"hand","铁骨",pick(reply),true))
+	assert(b.magic_count() == 3 and s.hand[0].is_empty())
+	resolve_link(s)
+	assert(s.complete_chain_card() == instant and b.magic_slots[3] == instant)
+	PrintDuel.resolve(s.pop_chain_effect().effect)
+	assert(s.complete_chain_card() == charm and b.magic_slots[4] == charm)
+	s.finish_chain_resolution()
+	assert(hand(s,"S11-C02").is_empty() and b.magic_count() == 5)
+	var host := unit(s,0,"M2-54")
+	var rival := unit(s,1,"S12-C03")
+	assert(b.shield_value_for(host) == 6)
+	assert(not PrintDuel.zone_activation_options(s,0,charm,"field").is_empty())
+	var generation := b.magic_generation[4]
+	assert(b.remove_magic(1) == card("S11-C07") and b.shield_value_for(host) == 5)
+	cast(s,"M8-100")
+	assert(b.matches_magic(4,charm,generation) and b.magic_slots[1] == card("M8-100"))
+	assert(Magic.overview(s,0).spells[0].index == 1)
+	cast(s,"S11-C03","对方")
+	var view := Magic.overview(s,0)
+	assert(view.spells.size() == 5 and view.attached.size() == 1)
+	assert(rival.card_data.card_name in view.attached[0].binding and Magic.overview(s,1).attached.is_empty())
+	assert(b.add_magic(card("M14-70")) and b.magic_effect_target(5) == null)
+	assert(Magic.overview(s,0).spells[0].card.id == "M14-70")
+	s.mana_zone[0] = [Enums.Element.WIND,Enums.Element.WIND,N,N]
+	var back := hand(s,"M1-117")
+	assert(back.size() == 5)
+	var stale := pick(back,"己方5")
+	assert(b.remove_magic(4) == charm and b.add_magic(charm))
+	PrintDuel.resolve(stale)
+	assert(b.magic_slots[4] == charm and not b.matches_magic(4,charm,generation))
+	cast(s,"M1-117","己方5")
+	assert(b.magic_slots[4] == null and s.deck[0].back() == charm and b.magic_count() == 5)
+	# 魔法区可继续增长，攻防位置和命运之海的限制不变。
+	s = state()
+	b = s.boards[0]
+	for i in 80: assert(b.add_magic(card("M6-92")))
+	assert(b.magic_count() == 80 and Magic.overview(s,0).spells[79].index == 0)
+	assert(not b.is_slot_empty(ATK,3) and not b.is_slot_empty(DEF,3))
+	s.extra_deck[0] = [card("M11-80")]
+	assert(extra(s,"M11-80").is_empty() and not PrintDuel.activate_destiny_sea(s,0))
+	for i in 80: assert(b.remove_magic(i) == card("M6-92"))
+	assert(extra(s,"M11-80").size() == 1 and PrintDuel.activate_destiny_sea(s,0))
+	assert(not b.add_magic(charm) and hand(s,"S11-C07").is_empty())
 
 func _magic_actions() -> void:
 	var s := state()
@@ -176,6 +239,58 @@ func _magic_actions() -> void:
 	cast(s,"S11-C07")
 	step(PrintDuel.activation_options(s,cruel),"对方玩家")
 	assert(s.player_hp == [30,26] and cruel.card_data in s.graveyard[0])
+
+func _omni_single_choice() -> void:
+	var omni := card("M8-100")
+	var absorb := card("S11-C03")
+	var aegis := card("S11-C06")
+	var d1 := card("G1-52")
+	var d2 := card("G1-78")
+	for pair: Array in [[absorb, absorb, "手牌1", absorb], [absorb, aegis, "手牌2", aegis]]:
+		var s := state()
+		cast(s, "M8-100")
+		s.deck[0] = [d1, d2]
+		s.hand[0] = [pair[0], pair[1]]
+		var opts := CardEffectRuntime.magic_activation_options(s, 0, 0, omni)
+		assert(s.queue_chain_effect(0, omni, "magic", "全能单选", pick(opts, "回卡组底")))
+		var choices := resolve_link(s)
+		assert(choices.size() == 2)
+		var first_key := str(pair[2])
+		var chosen := pick(choices, first_key)
+		var sibling := pick(choices, "手牌2" if first_key == "手牌1" else "手牌1")
+		PrintDuel.resolve(chosen)
+		PrintDuel.resolve(chosen)
+		PrintDuel.resolve(sibling)
+		s.finish_chain_resolution()
+		assert(s.hand[0] == [absorb, d1] and s.deck[0] == [d2, pair[3]])
+
+func _shift_forbidden_name() -> void:
+	var c4 := card("S12-C04")
+	var axe := card("QX-47")
+	var absorb := card("S11-C03")
+	var s := state()
+	var host := unit(s, 0, "S12-C03", 0, ATK)
+	PrintDuel.attach_arm(host, axe)
+	s.active_player_id = 1
+	step(hand(s, "S11-C03", 1), "对方攻1")
+	s.active_player_id = 0
+	s.hand[0] = [c4]
+	# 禁名在选项产生后生效，取消变幻并保留双方所有牌。
+	var cached := Shift.choices(s, 0, c4)
+	assert(cached.size() == 1)
+	s.boards[0].forbidden_names[c4.card_name] = true
+	assert(step(cached).is_empty())
+	assert(s.boards[0].attack_slots[0] == host and s.hand[0] == [c4] and not s.shift_used(0))
+	assert(host.attached_arms.size() == 1 and host.attached_arms[0].card == axe)
+	assert(host.attached_enchantments.size() == 1 and host.attached_enchantments[0].card == absorb)
+	assert(s.graveyard[0].is_empty() and s.graveyard[1].is_empty())
+	# 封锁期间无选项，解除后正常继承武装与结界。
+	assert(Shift.choices(s, 0, c4).is_empty())
+	s.boards[0].forbidden_names.erase(c4.card_name)
+	step(Shift.choices(s, 0, c4))
+	var changed: UnitInstance = s.boards[0].attack_slots[0]
+	assert(changed != host and changed.card_data == c4 and s.hand[0] == [card("S12-C03")])
+	assert(changed.attached_arms.size() == 1 and changed.attached_enchantments.size() == 1)
 
 func _extra_demons() -> void:
 	var s := state([D,D,L,N])

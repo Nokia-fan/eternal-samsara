@@ -122,7 +122,7 @@ static func _choices(s: GameState,event: Dictionary) -> Dictionary:
 			for c: CardData in s.graveyard[p]:
 				if "达芬奇" not in c.card_name: continue
 				choices.merge(PrintDuel.placement_options(s,p,c,s.graveyard[p],false,skip))
-				if not b.magic_slots.has(null): continue
+				if b.sea_replaces_magic: continue
 				for u: UnitInstance in b.face_up_units():
 					if u.card_data.card_type != Enums.CardType.VEHICLE or not u.allows_enchant(p,c): continue
 					var zone := "攻" if u.current_zone == ATK else "防"
@@ -194,7 +194,7 @@ static func _attach_inventor(s: GameState, event: Dictionary, c: CardData, u: Un
 	var p: int = event.owner_id
 	var b := s.boards[p]
 	if c not in s.graveyard[p] or u not in b.face_up_units() or not u.allows_enchant(p,c): return
-	var slot := b.magic_slots.find(null)
+	var slot := b.next_magic_slot()
 	if not b.place_magic(c,slot): return
 	b.shield_targets[slot] = u
 	b.shield_stat_applied[slot] = false
@@ -220,7 +220,7 @@ static func _sword_options(s: GameState,event: Dictionary) -> Dictionary:
 	var p: int = event.owner_id
 	var b := s.boards[p]
 	if event.card.id == "M7-65" and s.mana_zone[p].count(Enums.Element.WATER) < 2: return {}
-	if not b.magic_slots.has(null) or not _can_place(b,event.card): return {}
+	if b.sea_replaces_magic or not _can_place(b,event.card): return {}
 	var choices := {}
 	for u: UnitInstance in b.face_up_units(true):
 		if u.card_data.card_type != SPIRIT or "魔剑士" not in u.card_data.subtypes: continue
@@ -232,17 +232,25 @@ static func _enchant(s: GameState,event: Dictionary,u: UnitInstance) -> void:
 	if not _current(s,event): return
 	var p: int = event.owner_id
 	var b := s.boards[p]
-	var slot := b.magic_slots.find(null)
+	var slot := b.next_magic_slot()
 	if event.card in s.get(event.zone)[p] and u in b.face_up_units() and _can_place(b,event.card) and b.place_magic(event.card,slot):
 		s.get(event.zone)[p].erase(event.card)
 		b.shield_targets[slot] = u
 		b.shield_stat_applied[slot] = false
 	s.complete_start_effect(event)
 
+## M10-99 只把场上的「梦境」补足三张，其他魔法不参与这项计数。
+static func _can_add_dream(s: GameState,p: int) -> bool:
+	if s.boards[p].sea_replaces_magic: return false
+	var dreams := 0
+	for entry: Dictionary in preload("res://core/FieldMagic.gd").entries(s,p,false):
+		if "梦境" in entry.card.subtypes: dreams += 1
+	return dreams < 3
+
 static func _dream_options(s: GameState,event: Dictionary) -> Dictionary:
 	var p: int = event.owner_id
 	var b := s.boards[p]
-	if not b.magic_slots.has(null): return {}
+	if not _can_add_dream(s,p): return {}
 	var choices := {}
 	for c: CardData in s.extra_deck[p]:
 		if "梦境" not in c.subtypes or c.card_type not in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]: continue
@@ -255,7 +263,7 @@ static func _place_dream(s: GameState,event: Dictionary,c: CardData) -> Dictiona
 	if not _current(s,event): return {}
 	var p: int = event.owner_id
 	var b := s.boards[p]
-	if c in s.extra_deck[p] and _can_place(b,c) and b.place_magic(c,b.magic_slots.find(null)):
+	if c in s.extra_deck[p] and _can_add_dream(s,p) and _can_place(b,c) and b.add_magic(c):
 		s.extra_deck[p].erase(c)
 		event.started = true
 		var more := _dream_options(s,event)
@@ -273,7 +281,7 @@ static func _summon_options(s: GameState,event: Dictionary) -> Dictionary:
 	var choices := {}
 	match c.id:
 		"M14-21":
-			if mana.size() < 3 or mana.count(Enums.Element.WATER) < 2 or b.magic_slots.count(null) == b.magic_slots.size(): return {}
+			if mana.size() < 3 or mana.count(Enums.Element.WATER) < 2 or b.magic_count() == 0: return {}
 			_slots(s,event,choices,"水2无1 · 从手牌放置")
 		"M13-39":
 			if mana.size() < 2 or Enums.Element.LIGHT not in mana: return {}

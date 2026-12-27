@@ -156,6 +156,8 @@ docs/cards/lookup/ 与 tools/build_card_lookup.py 生成独立静态查卡页，
 
 ### M1 目标选择与区域移动
 
+DuelArena 的目标弹窗、详情栏、牌堆和对应的动作列表与 EffectOrder、PriorityPanel 共用 [TouchChoices](../../scenes/TouchChoices.gd) 的滚动处理。按钮把拖动交给父列表，按下时记录位置与偏移。沿列表方向移动达到 12 个逻辑像素后滚动，忽略触屏派生的鼠标事件。拖回原位或系统取消均拦截本次选择。下一次轻点与键盘选择独立处理。[回归测试](../../tests/test_effect_scroll.gd)通过视口输入验证滚动和最终结算。
+
 core/PrintSpells.gd 提供菜单式施法和合法性校验。PrintDuel.resolve 以 Callable 结算，可返回下一组必选项供人机共用。DuelArena 呈现卡面、目标及区域浏览。手动起动在进入效果选择前清空攻击选择；保留的详情栏按卡牌实际所在区域恢复，避免手牌变幻落场后仍显示旧区域操作。详情操作区锚定面板底部，保证小屏也能看到合法起动按钮。AI 行动阻挡层设在 z20，防守响应、效果选项和瞬间响应分别绘制在其上层；AI 交接回归实际等待手动防守并处理 M1-03 受伤触发后确认恢复操作。GameState.leave_field 负责战斗、伤害、换装、回手和回卡组的离场替代；GameState.move_unit 负责攻防区效果移动并记录 M1-59～62 触发。单位伤害经过 `DamageResolver.gd`；受伤触发以及 M1-34～37、M1-59～62 离场/移动触发先入 GameState 队列，再由界面向人类玩家提供选择、由 AI 自动处理。M1-44 的己方木灵魔法送墓触发通过 `send_magic_to_grave` 排队。stones 保存法力石实体，mana_zone 保存对应属性；M1-38、44、47 同步更新两者。UnitInstance 保存临时 AP/DP 修正、临时防守、防区攻击许可和攻击上限；修正受压制时回滚，DP 回滚致死由调用方送墓；回合结束统一还原。M1-48 的三次攻击上限随回合清除。removed 与 graveyard 分开，exile_on_leave、temporary_first_strike、temporary_ap_bonus、temporary_dp_bonus、temporary_defense、temporary_attack_from_defense、temporary_max_attacks_per_turn 和 temporary_piercing 在结束阶段清理。M1 顺序批次回归在 `tests/test_m_series_step.gd`，连续效果测试在 `tests/test_series.gd`。S12 手动点击流程见 `tests/test_s12_manual_ui.gd`。tests/test_m1_spells.gd 在固定局面调用真实场景按钮，图形模式下截图写入 user://。测试请使用独立 XDG_DATA_HOME。
 
 M8-07、08、69、72 的昼夜行者规则由 PrintDuel 和 PrintSpells 分步执行：起动能力按每条效果分别计次，持续魔法支持部署、变幻和检索，M8-08 通过进场候选完成放置与抽牌。DeckManager 在主卡组拥有足够数量的对应战魂时执行限定特征检查；当前卡池不全时发出提示并暂缓判定。S·E·R·S 限制需待 M8 底部特征完整转录后启用。测试见 `tests/test_m8_day_night.gd`。
@@ -165,6 +167,8 @@ M8-07、08、69、72 的昼夜行者规则由 PrintDuel 和 PrintSpells 分步�
 `DuelArena` 和 `ArenaBackground` 沿用 `assets/ui/arena.tres` 主题与 `assets/ui/table.gdshader` 桌布。对手手牌只传公开张数。`BoardSlot` 横排显示公开单位，按实卡位置排列属性与当前攻防。卡组列表由滚动与布局信号驱动可视区图像装载。ArtGallery 在场景内展示实卡对照和 AlphaArt，使用 assets/alternate/pond.gdshader 与补间时间控制循环，关闭后释放。详见[CB-01 异画说明](../cards/alpha_art.md)。
 
 战斗预估由 `CombatResolver.preview_attack` 只读调用攻击合法性判定并计算交锋伤害。正式攻击重新调用同一方法，成功后才记录攻击、扣除防御及执行离场。
+
+正式交战在登记攻击者和目标后，沿用战斗专属效果和灵石检查，同时由 `PrintResponse.has_combat_instant` 复用响应菜单的 `options`，检查双方的瞬间手牌。同步查询只临时指定响应方，返回前恢复，不移交优先权、不入链、不累计让过。存在合法响应时由 `begin_priority_window` 交给回合玩家，再按人机或自动让过设置处理。连锁结束后由 `resume_combat` 复核目标。
 
 阵型背景由 DuelArena 在两翼刷新时读取 formation_slot，实际阵型优先于本地试看。ArenaBackground 按双方独立补间显示横版卡图，重开清空。试看不写入 GameState。
 
@@ -196,6 +200,10 @@ scenes/ArtFraming.gd 共用战位和背景裁切，data/cards/focus.json 采用�
 ### 2026-12-22 攻击输入和防守
 
 BoardSlot 负责选中，DuelArena 在根视图读取拖拽起点与落点，支持目标战位和对手生命值。CombatResolver.defense_candidates 将【防守】单位过滤到可成为目标的候选，DuelArena 通过选择面板接收玩家拦截决定。AI 对局将决定传回 CombatResolver，直接点选攻击也使用同一解析。单位起动的效果面板刷新时可传入 keep_attacker 保持选中。art_corners.gdshader 只装饰战位边角；战位和角色背景通常取卡面中央 62% 宽，M8-01 战位取 66% 宽、56% 高的竖幅并等比居中，横向限 17%–83%，两侧用蓝灰渐层衬底；横版阵型铺图取中央 75% 宽并避开左上角标。行动后保留原画颜色，READY 边框承担行动提示。回归见 tests/test_combat_controls.gd、tests/test_framing.gd、tests/test_field_art.gd。
+
+### 载具搭载与起动次数
+
+载具搭载沿用场上起动命令。每个载具实例独立记录起动和改写，结算时重新核对乘员、所在战区、特征及容量。解放乘员沿用原流程。
 
 ### 灵魂武装与起动次数
 
@@ -230,7 +238,9 @@ S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、
 ### 战场布局与图像
 
 - `DuelLayout` 依据安全区、横屏比例与可用空间安排四排战位。进入横屏对局时临时采用 `CONTENT_SCALE_ASPECT_EXPAND`，退出时恢复窗口设置。网页取画布的 CSS 宽度计算触控尺寸。手牌随容器排序，`HandStrip` 用 Curve2D 和补间排布、翻页。
-- 左翼的 `Leader`、`PileButton`、`ManaWell` 显示生命、牌库与法力。右翼的 `SideZones` 把墓地和移出并为一行，窄屏时将额外卡组和魔法区并排。`MagicZone` 保留三个魔法位与原下标，只接收命运之海的公开张数。详情列表沿用三个格号，空位不可起动。`DuelArena` 用实际格号查询 `magic_activation_options`，起动前复核 `magic_generation` 或灵石进区标识，再通过共用的效果选择和响应窗口处理。`Journal` 在战报与卡文间切换。点击、拖动和响应继续通过 `DuelArena` 调用规则层。
+- 左翼的 `Leader`、`PileButton`、`ManaWell` 显示生命、牌库与法力。右翼的 `SideZones` 把墓地和移出并为一行，窄屏时将额外卡组和魔法区并排。`MagicZone` 横向展示当前浏览的部分牌面，复用缩略图控件。点选打开 `MagicList`，列表按副本定位，沿用 `TouchChoices` 区分滚动与点击。`DuelArena` 查询 `magic_activation_options`，起动前复核副本或灵石进区标识，再通过共用的效果选择和响应窗口处理。`Journal` 在战报与卡文间切换。点击、拖动和响应继续通过 `DuelArena` 调用规则层。
+- `BoardState.next_magic_slot()` 只查询可复用的索引或下一个尾部索引，结算时才写入。为兼容旧版引用，初始预留三个索引，后续按需扩展。离场不搬移其余副本。`magic_generation` 记录本方递增的入场序号，配合稳定索引识别同名卡和重入场，起动次数不会沿用。单张卡的数量条件由对应规则处理。
+- `FieldMagic.overview()` 提供公开快照，按入场序号倒排，单列结界与基础卡。选择目标仍经 `entries()` 或 `magic_effect_target()` 过滤免疫。启用命运之海时清单为空，仅传张数。对局内的索引、浏览位置与快照无需写入玩家档案。
 - `DuelStyle` 复用原卡背和[实卡属性图集](../../assets/duel/attributes.webp)。[导入脚本](../../tools/import_duel_marks.gd)集中维护图源坐标。`CombatBadge` 以实卡白底斜分栏显示当前攻防。
 - `SettingsDialog` 在「对局与操作」下分组展示选项。`GameSettings` 的 `duel_tilt` 偏好默认关闭，使用现有偏好存储与 `settings_changed` 信号同步战场。关闭伤害预估只影响结果文字，目标合法性仍由规则层判断。
 - `ArtFraming.region` 可选传入公开卡号，以便异步返回的 ImageTexture 缺少资源路径时也能找到取景配置。BoardSlot 在异步回填前复核当前单位和盖放状态。手牌材质只处理缩小采样，透视着色器只移动战位纹理的顶点。

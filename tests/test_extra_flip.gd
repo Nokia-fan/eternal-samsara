@@ -289,10 +289,10 @@ func _placement_rule() -> void:
 	var actions := Responses.activated_effect_options(s,0)
 	assert(actions.size() == 1 and actions[0].immediate and actions[0].card == burrow)
 	var opts: Dictionary = actions[0].options
-	assert(opts.size() == 3)
-	PrintDuel.resolve(opts.values()[1])
+	assert(opts.size() == 1)
 	PrintDuel.resolve(opts.values()[0])
-	assert(burrow not in s.extra_deck[0] and s.boards[0].magic_slots == [null,burrow,null])
+	PrintDuel.resolve(opts.values()[0])
+	assert(burrow not in s.extra_deck[0] and s.boards[0].magic_slots.count(burrow) == 1)
 	assert(s.effect_chain.items.is_empty() and s.effect_chain.consecutive_passes == 0)
 	s.extra_deck[0].append(burrow)
 	assert(PrintDuel.zone_activation_options(s,0,burrow,"extra").is_empty())

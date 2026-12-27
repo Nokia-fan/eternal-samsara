@@ -87,14 +87,14 @@ func _same_card() -> void:
 	s.mana_zone[0].append(Enums.Element.WIND)
 	var counter := _card("G1-55")
 	s.hand = [[magic,magic],[counter,counter]]
-	_queue(s,0,magic,"区 2")
+	_queue(s,0,magic,"部署")
 	_queue(s,1,counter,"连锁 1")
-	_queue(s,0,magic,"区 3")
+	_queue(s,0,magic,"部署")
 	var choices: Dictionary = Responses.options(s,1)[counter]
 	assert(choices.size() == 3)
 	_queue(s,1,counter,"连锁 1")
 	assert(_resolve(s) == [4,3])
-	assert(s.boards[0].magic_slots == [_card("M1-140"),null,magic])
+	assert(s.boards[0].magic_slots == [_card("M1-140"),magic,null])
 	assert(s.graveyard[0] == [magic] and s.graveyard[1] == [counter,counter])
 
 func _counter_of_counter() -> void:

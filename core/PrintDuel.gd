@@ -69,7 +69,7 @@ static func _card_support(c: CardData) -> String:
 	if c.id == "SP-133": return "我方三国战魂翻开时，可先移出此卡并抽五张牌"
 	if c.id == "M14-70": return "额外卡组或魔法区 · 双方三费及以下战魂翻开不触发额外魔法 · 地2放置后可在对方攻击时翻开西游"
 	if c.id == "M11-80": return "额外构筑 · 开局将魔法区变成命运之海，受到对方卡牌伤害后可随机翻开一张战魂，再选择战区和空位"
-	if c.id == Arms.VERDANDI: return "命运之海有牌时规则放置 · 可改写灵魂武装结界或解放 · 回合结束可回手"
+	if c.id == Arms.VERDANDI: return "命运之海有牌时规则放置 · 可改写载具搭载、灵魂武装结界或解放 · 回合结束可回手"
 	if c.id == "M11-49": return "进场可检视并盖放3张不同名的二重命运"
 	if c.id == "M11-81": return "展示并盖放1至2张二重命运，每张抽2"
 	if FantasyArchive.handles(c): return FantasyArchive.support(c)
@@ -310,6 +310,7 @@ static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,ind
 			if c.id in Angels.IDS: return Angels.choices(s,p,c)
 			if c.id == "M14-70": return ExtraRules.burrow_options(s,p,c)
 			if c.id == "M11-80" and c in s.extra_deck[p] and not s.destiny_sea_active[p] and s.has_priority(p):
+				if s.boards[p].formation_slot or s.boards[p].magic_count() > 0: return {}
 				return {"生命之泉 · 启用命运之海":activate_destiny_sea.bind(s,p)}
 			if c.id in ["SP-97","M11-52"]: return FantasyArchive.zone_options(s,p,c,zone)
 			if c.id == "SP-77": return FantasyBattle.extra_options(s,p,c)
@@ -325,7 +326,7 @@ static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,ind
 				if u.card_data.id != c.id: continue
 				var choices := activation_options(s,u)
 				for label:String in choices: out["%s%d · %s" % ["攻" if u.current_zone==ATK else "防",u.slot_index+1,label]] = choices[label]
-			for m_slot in 3:
+			for m_slot in s.boards[p].magic_slots.size():
 				var magic: CardData = s.boards[p].magic_slots[m_slot]
 				if magic and magic.id == c.id:
 					out.merge(EffectRuntime.magic_activation_options(s,p,m_slot,magic))
@@ -1410,13 +1411,7 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 	var p := u.owner_id
 	# 白皮书 919.3 / 842：载具挂载与解放战魂
 	if u.card_data.card_type == Enums.CardType.VEHICLE and u.card_data.boarding_capacity > 0 and s.active_player_id == p and s.current_phase == Enums.Phase.ACTION:
-		var m_key := "mount_%d" % u.get_instance_id()
-		var boarding_allowed := u.card_data.id != "SP-95" or (s.mana_zone[p].size() >= 4 and s.mana_zone[p].has(Enums.Element.WATER))
-		if boarding_allowed and not s.used.has(m_key) and u.mounted_spirits.size() < u.card_data.boarding_capacity:
-			for ally: UnitInstance in s.boards[p].face_up_units(true):
-				if ally == u or ally.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: continue
-				if not u.card_data.boarding_trait.is_empty() and u.card_data.boarding_trait not in ally.card_data.subtypes: continue
-				options["搭载战魂 · %s (%d/%d)" % [ally.card_data.card_name, u.mounted_spirits.size() + 1, u.card_data.boarding_capacity]] = _mount_spirit.bind(s, u, ally, m_key)
+		options.merge(Arms.boarding_options(s,u))
 		for idx in u.mounted_spirits.size():
 			var rider: CardData = u.mounted_spirits[idx]
 			for z: Enums.ZoneType in [ATK, DEF]:
@@ -1976,15 +1971,6 @@ static func _banish_pair(s: GameState,u: UnitInstance,target: UnitInstance) -> v
 		s.leave_field(target,s.removed[target.owner_id])
 
 # --- 白皮书 919 / 842：载具与搭载 ---
-static func _mount_spirit(s: GameState, vehicle: UnitInstance, ally: UnitInstance, m_key: String) -> void:
-	var p := vehicle.owner_id
-	if vehicle not in s.boards[p].face_up_units(true): return
-	if ally not in s.boards[p].face_up_units(true): return
-	if vehicle.mounted_spirits.size() >= vehicle.card_data.boarding_capacity or s.used.has(m_key): return
-	s.boards[p].remove_unit(ally.current_zone, ally.slot_index)
-	vehicle.mounted_spirits.append(ally.card_data)
-	s.used[m_key] = true
-
 static func _unmount_spirit(s: GameState, vehicle: UnitInstance, idx: int, zone: Enums.ZoneType, slot: int) -> void:
 	var p := vehicle.owner_id
 	if idx < 0 or idx >= vehicle.mounted_spirits.size() or not s.boards[p].is_slot_empty(zone, slot): return
@@ -2042,7 +2028,7 @@ static func activate_destiny_sea(s: GameState, p: int) -> bool:
 	if fountain == null or s.destiny_sea_active[p]: return false
 	# 规则效果在额外卡组生效，生命之泉本身不占据魔法位。
 	var b := s.boards[p]
-	if b.formation_slot or b.magic_slots.count(null) != 3: return false
+	if b.formation_slot or b.magic_count() > 0: return false
 	b.sea_replaces_magic = true
 	s.destiny_sea_active[p] = true
 	return true

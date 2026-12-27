@@ -17,6 +17,7 @@ func run() -> void:
 	await _extra(true)
 	await _priority()
 	await _hand_materials()
+	await _combat_sp48_priority()
 	if DisplayServer.get_name() != "headless":
 		for size: Vector2i in [Vector2i(844,390),Vector2i(640,360)]:
 			root.size = size
@@ -70,14 +71,14 @@ func _cast_and_activate() -> void:
 		assert(arena.btn_hand_to_mana.position.x < arena.btn_direct_attack.position.x)
 		await press(arena.btn_direct_attack,true)
 		if i == 0: await capture("empty-field")
-		await press(button(arena,"魔法区 %d" % (i+1)),true)
+		await press(button(arena,"魔法区"),true)
 		await frame()
 		assert(not s.effect_chain.is_open and s.boards[0].magic_slots[i])
 	var rival := UnitInstance.new(card("S12-C03"),1,0,DEF)
 	assert(s.boards[1].place_unit(rival,DEF,0))
 	arena._refresh_ui()
 	await frame()
-	await press(arena.magic_zones[0]._slots[1],true)
+	await press(arena.magic_zones[0],true)
 	await press(button(arena.get_node("PileView"),"起动魔法"),true)
 	await press(button(arena,"对方防1"),true)
 	await frame()
@@ -118,9 +119,9 @@ func _drag_runes() -> void:
 	s.mana_zone[0] = [L,L,D]
 	await _present(s)
 	await _drag_card(arena.hand_container.get_child(0),arena.magic_zones[0])
-	await press(button(arena,"魔法区 2"),true)
+	await press(button(arena,"魔法区"),true)
 	await frame()
-	assert(s.boards[0].magic_slots[1] == card("S11-C07"))
+	assert(s.boards[0].magic_slots[0] == card("S11-C07"))
 	var host := UnitInstance.new(card("S12-C03"),0,1,DEF)
 	assert(s.boards[0].place_unit(host,DEF,1))
 	await _present(s)
@@ -216,3 +217,51 @@ func _hand_materials() -> void:
 	await frame()
 	assert(s.removed[0].size() == 3 and s.hand[0].size() == 4 and s.deck[0].is_empty())
 	assert(not arena.response_window_running and not s.effect_chain.is_open and s.pending_leave_triggers.is_empty())
+
+## 交战中选三张同名结界，中途取消后重新放置。
+func _combat_sp48_priority() -> void:
+	var s := set_state()
+	s.mana_zone[0] = [D,D,L,L,L]
+	var host := UnitInstance.new(card("S12-C03"),0,1,DEF)
+	assert(s.boards[0].place_unit(host,DEF,1))
+	for i in 3:
+		s.hand[0] = [card("S11-C03")]
+		await _present(s)
+		await _drag_card(arena.hand_container.get_child(0),arena.p0_def_slots[1])
+		await press(button(arena,"结界于我方防2"),true)
+		await frame()
+	assert(s.hand[0].is_empty() and host.attached_enchantments.size() == 3)
+	for i in 3:
+		assert(host.attached_enchantments[i].card == card("S11-C03"))
+	s.active_player_id = 1
+	s.extra_deck[0] = [card("SP-48")]
+	var attacker := UnitInstance.new(card("M1-04"),1,0,ATK)
+	assert(s.boards[1].place_unit(attacker,ATK,0))
+	await _present(s)
+	var hit := CombatResolver.resolve_combat(s,attacker,Enums.TargetType.DEFENSE_ZONE,1,null,false,true)
+	assert(hit.get("awaiting_response",false) and s.current_phase == Enums.Phase.COMBAT_SUB)
+	arena._response_window("战斗中 · " + attacker.card_data.card_name)
+	await frame()
+	assert(arena.response_window_running and s.has_priority(0))
+	assert(s.effect_chain.consecutive_passes == 1 and arena.has_node("InstantResponse"))
+	for cancel: bool in [true,false]:
+		await press(button(arena.get_node("InstantResponse"),"规则放置"),true)
+		await press(button(arena,"破坏 1/3"),true)
+		await press(button(arena,"破坏 2/3"),true)
+		if cancel:
+			await press(button(arena,"放弃"),true)
+			assert(s.has_priority(0) and s.effect_chain.consecutive_passes == 1)
+			assert(host.attached_enchantments.size() == 3 and s.graveyard[0].is_empty())
+			assert(s.extra_deck[0].size() == 1 and arena.response_window_running)
+			assert(not arena.effect_choice_open and arena.has_node("InstantResponse"))
+			continue
+		await capture("battle-materials")
+		await press(button(arena,"破坏 3/3"),true)
+		await press(button(arena,"攻击区1"),true)
+		await frame()
+	assert(host.attached_enchantments.is_empty() and s.graveyard[0].count(card("S11-C03")) == 3)
+	assert(s.graveyard[0].size() == 3 and s.extra_deck[0].is_empty())
+	assert(s.boards[0].attack_slots[0].card_data == card("SP-48") and not s.spirit_used(0))
+	assert(not arena.response_window_running and not arena.effect_choice_open)
+	assert(not s.effect_chain.is_open and s.response_player == -1 and s.active_player_id == 1)
+	assert(CombatResolver.resume_combat(s).success and attacker.attacks_performed_this_turn == 1)

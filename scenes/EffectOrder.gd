@@ -1,5 +1,6 @@
 extends ColorRect
 
+const Choices := preload("res://scenes/TouchChoices.gd")
 const Style := preload("res://scenes/duel/DuelStyle.gd")
 const Layout := preload("res://scenes/duel/DuelLayout.gd")
 
@@ -28,7 +29,7 @@ func present(player: int, labels: Array, title: String = "选择结算顺序") -
 	heading.add_theme_color_override("font_color",Style.LIGHT)
 	column.add_child(heading)
 	var scroll := ScrollContainer.new()
-	scroll.follow_focus = true
+	Choices.enable_touch_scroll(scroll)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var viewport_size := get_viewport_rect().size
 	scroll.custom_minimum_size = Vector2(viewport_size.x * 0.54,minf(viewport_size.y * 0.6,labels.size() * (touch+14)))
@@ -44,7 +45,7 @@ func present(player: int, labels: Array, title: String = "选择结算顺序") -
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		Style.command(button,29 if touch > 94 else 24,true)
 		list.add_child(button)
-		button.pressed.connect(_select.bind(label))
+		Choices.on_list_tap(button, _select.bind(label))
 		if button.get_index() == 0: button.grab_focus()
 
 func _select(label: String) -> void:

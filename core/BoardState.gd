@@ -11,14 +11,15 @@ var attack_slots: Array = [null, null, null]
 ## 防守区（3 个槽位）
 var defense_slots: Array = [null, null, null]
 
-## 持续魔法区（3 个槽位）
+## 持续魔法及旧版结界共用稳定索引。保留旧局初始索引，按需增长，离场不移动其他副本。
 var shield_targets: Dictionary[int, UnitInstance] = {}
 var shield_stones: Dictionary[int, int] = {}
 var shield_stat_applied: Dictionary[int, bool] = {}
 var enchant_bonuses: Dictionary[int, Vector2i] = {}
 var magic_slots: Array = [null, null, null]
-## 同一份 CardData 可以先后放入同一格。起动次数跟随这次在场的副本。
+## 入场序号既用于区分同一份 CardData 的副本，也给展示层提供先后顺序。
 var magic_generation: Array[int] = [0, 0, 0]
+var _magic_serial := 0
 
 ## 阵型区（1 个专属阵型槽位）
 var formation_slot: CardData = null
@@ -26,7 +27,6 @@ var formation_slot: CardData = null
 func _init() -> void:
 	attack_slots = [null, null, null]
 	defense_slots = [null, null, null]
-	magic_slots = [null, null, null]
 	formation_slot = null
 
 ## 核心护卫查询：防守区是否存在至少一个存活单位
@@ -100,18 +100,34 @@ func is_slot_empty(zone: Enums.ZoneType, slot: int) -> bool:
 		if slot < 0 or slot > 2: return false
 		return defense_slots[slot] == null
 	elif zone == Enums.ZoneType.MAGIC_ZONE:
-		if sea_replaces_magic: return false
-		if slot < 0 or slot > 2: return false
-		return magic_slots[slot] == null
+		if sea_replaces_magic or slot < 0 or slot > magic_slots.size(): return false
+		return slot == magic_slots.size() or magic_slots[slot] == null
 	return false
 
-## 放置持续魔法
+## 查询不扩容。使用动作入链后，结算时再找位置，不能提前抢占空位。
+func next_magic_slot() -> int:
+	if sea_replaces_magic: return -1
+	var free := magic_slots.find(null)
+	return free if free >= 0 else magic_slots.size()
+
+func magic_count() -> int:
+	return magic_slots.size() - magic_slots.count(null)
+
+func matches_magic(slot: int, card: CardData, generation: int) -> bool:
+	return slot >= 0 and slot < magic_slots.size() and magic_generation[slot] == generation and magic_slots[slot] == card
+
+func add_magic(card: CardData) -> bool:
+	return place_magic(card,next_magic_slot())
+
 func place_magic(card: CardData, slot: int) -> bool:
-	if sea_replaces_magic: return false
-	if slot < 0 or slot > 2 or magic_slots[slot] != null:
-		return false
-	magic_slots[slot] = card
-	magic_generation[slot] += 1
+	if not card or not is_slot_empty(Enums.ZoneType.MAGIC_ZONE,slot): return false
+	_magic_serial += 1
+	if slot == magic_slots.size():
+		magic_slots.append(card)
+		magic_generation.append(_magic_serial)
+	else:
+		magic_slots[slot] = card
+		magic_generation[slot] = _magic_serial
 	return true
 
 ## 只在卡牌效果选择和结算时过滤免疫。规则放置、占位与离场清理仍读取真实槽位。
@@ -122,7 +138,7 @@ func magic_effect_target(slot: int) -> CardData:
 
 ## 移除持续魔法
 func remove_magic(slot: int) -> CardData:
-	if slot < 0 or slot > 2:
+	if slot < 0 or slot >= magic_slots.size():
 		return null
 	var removed: CardData = magic_slots[slot]
 	if shield_stones.has(slot):

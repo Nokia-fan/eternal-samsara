@@ -103,14 +103,16 @@ static func _has_rune(s: GameState, p: int) -> bool:
 ## 303.4.b 展示哪张手牌在效果结算时决定，不能在响应期间把同一张移走两次。
 static func _recycle_choices(s: GameState, p: int) -> Dictionary:
 	var out := {}
+	var spent := {} # 同一次起动的选项共享一次选择，不能再次点击同一选项或改选。
 	for i in s.hand[p].size():
 		var c: CardData = s.hand[p][i]
 		if "符文" in c.subtypes:
-			out["展示手牌%d · %s 回卡组底，抽1张" % [i+1,c.card_name]] = _recycle.bind(s,p,c,i)
+			out["展示手牌%d · %s 回卡组底，抽1张" % [i+1,c.card_name]] = _recycle.bind(s,p,c,i,spent)
 	return out
 
-static func _recycle(s: GameState, p: int, c: CardData, i: int) -> void:
-	if i >= s.hand[p].size() or s.hand[p][i] != c: return
+static func _recycle(s: GameState, p: int, c: CardData, i: int, spent: Dictionary) -> void:
+	if spent.has("done") or i < 0 or i >= s.hand[p].size() or s.hand[p][i] != c: return
+	spent["done"] = true
 	s.hand[p].remove_at(i)
 	s.deck[p].append(c)
 	s.draw_card(p)
@@ -177,12 +179,6 @@ static func has_combat_action(s: GameState, p: int) -> bool:
 		if spell and not magic_options(s,p,i,spell,false).is_empty(): return true
 	for u: UnitInstance in b.face_up_units():
 		if u.card_data.id == "M2-54" and not u.effects_suppressed_this_turn and not cruel_choices(s,u).is_empty(): return true
-	if not s.used.has("silence%d" % p):
-		for c: CardData in s.hand[p]:
-			if c.id != "S11-C03" or c.card_name in b.forbidden_names or not s.has_spell_source(p,c): continue
-			for side: BoardState in s.boards:
-				for u: UnitInstance in side.face_up_units():
-					if can_attach(s,p,c,u): return true
 	for c: CardData in s.extra_deck[p]:
 		if c.id in PrintDuel.Angels.IDS and PrintDuel.Angels.available(s,p,c,false): return true
 	return false

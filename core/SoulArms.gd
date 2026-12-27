@@ -4,12 +4,18 @@ extends RefCounted
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const VERDANDI := "M12-32"
+const BOARDING := -2
+
+## 919.3 搭载次数跟随这辆载具，换区不刷新。同名的另一辆载具独立计数。
+static func _mount_key(vehicle: UnitInstance) -> String:
+	return "mount_%d" % vehicle.get_instance_id()
 
 static func timing(s: GameState, p: int) -> bool:
 	return s.active_player_id == p and s.current_phase == Enums.Phase.ACTION and s.has_priority(p) and not s.effect_chain.is_open
 
 static func _key(unit: UnitInstance, index: int) -> String:
 	# -1 是战魂本身的结界效果，非负值指其身上的具体武装。
+	if index == BOARDING: return "verdandi_" + _mount_key(unit)
 	return "verdandi_arm_%d_%d" % [unit.get_instance_id(),index]
 
 class Command extends RefCounted:
@@ -19,18 +25,21 @@ class Command extends RefCounted:
 	var arm: CardData
 	var turn: int
 	var rewrite_key: String
+	var use_key: String
+	var validate: Callable
 	var effect: Callable
 	var declared := false
 	var completed := false
 
 	func declare(player: int, card: CardData, source: UnitInstance) -> bool:
-		if declared or completed or turn != state.current_turn or state.used.has("soul_arm_%d" % player): return false
+		if declared or completed or turn != state.current_turn or state.used.has(use_key): return false
 		if player != unit.owner_id or card != unit.card_data or (source and source != unit): return false
 		if player != state.active_player_id or state.current_phase != Enums.Phase.ACTION or not state.has_priority(player): return false
 		if not state.effect_chain.items.is_empty() or unit not in state.boards[player].face_up_units(): return false
 		if index >= 0 and (index >= unit.attached_arms.size() or unit.attached_arms[index].card != arm): return false
+		if validate.is_valid() and not validate.call(): return false
 		# 209.3.e / 305.8 起动入链即用掉次数。改写或丢失对象均不退还。
-		state.used["soul_arm_%d" % player] = true
+		state.used[use_key] = true
 		declared = true
 		return true
 
@@ -44,7 +53,7 @@ class Command extends RefCounted:
 		elif effect.is_valid():
 			effect.call()
 
-static func _command(s: GameState, u: UnitInstance, index: int, action: Callable = Callable()) -> Callable:
+static func _command(s: GameState, u: UnitInstance, index: int, action: Callable = Callable(), validate: Callable = Callable()) -> Callable:
 	var command := Command.new()
 	command.state = s
 	command.unit = u
@@ -52,8 +61,39 @@ static func _command(s: GameState, u: UnitInstance, index: int, action: Callable
 	command.arm = u.card_data if index < 0 else u.attached_arms[index].card
 	command.turn = s.current_turn
 	command.rewrite_key = _key(u,index)
+	command.use_key = _mount_key(u) if index == BOARDING else "soul_arm_%d" % u.owner_id
+	command.validate = validate
 	command.effect = action
 	return command.execute.bind(command)
+
+static func _can_board(s: GameState, vehicle: UnitInstance, rider: UnitInstance, declaring: bool) -> bool:
+	var p := vehicle.owner_id
+	if rider not in s.boards[p].face_up_units() or rider.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	var c := vehicle.card_data
+	if vehicle.mounted_spirits.size() >= c.boarding_capacity: return false
+	if not c.boarding_trait.is_empty() and c.boarding_trait not in rider.card_data.subtypes: return false
+	if declaring and c.id == "SP-95" and (s.mana_zone[p].size() < 4 or not s.mana_zone[p].has(Enums.Element.WATER)): return false
+	return rider.allows_enchant(p,c)
+
+static func boarding_options(s: GameState, vehicle: UnitInstance) -> Dictionary:
+	var options := {}
+	var p := vehicle.owner_id
+	if not timing(s,p) or s.used.has(_mount_key(vehicle)): return options
+	if s.used.has(_key(vehicle,BOARDING)):
+		options["起动1 · 搭载已改写 · 对对方玩家造成1点神圣伤害"] = _command(s,vehicle,BOARDING)
+		return options
+	for rider: UnitInstance in s.boards[p].face_up_units(true):
+		if not _can_board(s,vehicle,rider,true): continue
+		var label := "搭载战魂 · %s · %s区%d (%d/%d)" % [rider.card_data.card_name,"攻" if rider.current_zone == ATK else "防",rider.slot_index+1,vehicle.mounted_spirits.size()+1,vehicle.card_data.boarding_capacity]
+		options[label] = _command(s,vehicle,BOARDING,_board.bind(s,vehicle,rider),_can_board.bind(s,vehicle,rider,true))
+	return options
+
+static func _board(s: GameState, vehicle: UnitInstance, rider: UnitInstance) -> void:
+	var b := s.boards[vehicle.owner_id]
+	rider = rider.current_target()
+	if vehicle not in b.face_up_units() or not _can_board(s,vehicle,rider,false): return
+	b.remove_unit(rider.current_zone,rider.slot_index)
+	vehicle.mounted_spirits.append(rider.card_data)
 
 static func field_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var options := {}
@@ -105,21 +145,23 @@ static func _liberate(s: GameState, host: UnitInstance, index: int, arm: CardDat
 	host.attached_arms.remove_at(index)
 	PrintDuel.queue_placement_entry(s,u)
 
-## M12-32 规则放置后自选一项。已经入链时只提供本次起动，不改写同名另一张牌。
+## M12-32 可选已经入链的起动，或另一张本回合尚未起动的卡。
 static func rewrite_options(s: GameState, p: int) -> Dictionary:
 	var opts := {}
 	var enemy := 1-p
-	if s.used.has("soul_arm_%d" % enemy):
-		for link: Dictionary in s.effect_chain.items:
-			var cmd := (link.effect as Callable).get_object() as Command
-			if cmd and link.controller == enemy:
-				_offer(opts,s,p,cmd.unit,cmd.index,cmd.arm,true)
-	else:
-		for u: UnitInstance in s.boards[enemy].face_up_units():
-			if u.card_data.has_soul_arm and not u.effects_suppressed_this_turn:
-				_offer(opts,s,p,u,-1,u.card_data,false)
-			for i in u.attached_arms.size():
-				_offer(opts,s,p,u,i,u.attached_arms[i].card,false)
+	for link: Dictionary in s.effect_chain.items:
+		var cmd := (link.effect as Callable).get_object() as Command
+		if cmd and link.controller == enemy:
+			_offer(opts,s,p,cmd.unit,cmd.index,cmd.arm,true)
+	for u: UnitInstance in s.boards[enemy].face_up_units():
+		if u.card_data.card_type == Enums.CardType.VEHICLE and u.card_data.boarding_capacity > 0:
+			if not u.effects_suppressed_this_turn and not s.used.has(_mount_key(u)):
+				_offer(opts,s,p,u,BOARDING,u.card_data,false)
+		if s.used.has("soul_arm_%d" % enemy): continue
+		if u.card_data.has_soul_arm and not u.effects_suppressed_this_turn:
+			_offer(opts,s,p,u,-1,u.card_data,false)
+		for i in u.attached_arms.size():
+			_offer(opts,s,p,u,i,u.attached_arms[i].card,false)
 	if not opts.is_empty(): opts["不改写"] = func() -> void: pass
 	return opts
 
@@ -127,7 +169,8 @@ static func _offer(opts: Dictionary, s: GameState, p: int, u: UnitInstance, inde
 	if index < 0 and (u.immune_to_opponent_battle_spirit_effects() or not u.allows_effect(p,CardDatabase.get_card(VERDANDI))): return
 	var key := _key(u,index)
 	if s.used.has(key): return
-	var label := "改写%s%s的%s · %s区%d · 造成1点神圣伤害" % ["已起动的" if pending else "",arm.card_name,"结界" if index < 0 else "解放","攻" if u.current_zone == ATK else "防",u.slot_index+1]
+	var ability := "搭载" if index == BOARDING else ("结界" if index < 0 else "解放")
+	var label := "改写%s%s的%s · %s区%d · 造成1点神圣伤害" % ["已起动的" if pending else "",arm.card_name,ability,"攻" if u.current_zone == ATK else "防",u.slot_index+1]
 	opts[label] = _rewrite.bind(s,key)
 
 static func _rewrite(s: GameState, key: String) -> void:

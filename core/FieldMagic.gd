@@ -13,6 +13,11 @@ static func entries(s: GameState, p: int, targetable: bool = true) -> Array[Dict
 		if is_spell(c):
 			out.append({"zone":"magic","index":i,"card":c,"generation":board.magic_generation[i],
 				"label":"魔法区%d · %s" % [i+1,c.card_name]})
+	out.append_array(_enchantments(s,p))
+	return out
+
+static func _enchantments(s: GameState, p: int) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
 	for side: int in [p,1-p]:
 		for host: UnitInstance in s.boards[side].face_up_units(true):
 			for i in host.attached_enchantments.size():
@@ -22,6 +27,44 @@ static func entries(s: GameState, p: int, targetable: bool = true) -> Array[Dict
 					"攻" if host.current_zone == Enums.ZoneType.ATTACK_ZONE else "防",host.slot_index+1,i+1,entry.card.card_name]
 				out.append({"zone":"enchant","attachment":entry,"host":host,"card":entry.card,"label":label})
 	return out
+
+static func public_sea_count(s: GameState, p: int) -> int:
+	if s.boards[p].sea_replaces_magic or s.destiny_sea_active[p] or not s.destiny_sea[p].is_empty():
+		return s.destiny_sea[p].size()
+	return -1
+
+## 公开清单和可选目标分开。免疫的牌照常展示，结界列在所属玩家名下，海中暗牌不进入快照。
+static func overview(s: GameState, p: int, viewer: int = 0) -> Dictionary:
+	var spells: Array[Dictionary] = []
+	var attached: Array[Dictionary] = []
+	var b := s.boards[p]
+	var result := {"spells":spells,"attached":attached,"sea":public_sea_count(s,p),"board_id":b.get_instance_id()}
+	if result.sea >= 0: return result
+	for i in b.magic_slots.size():
+		var c: CardData = b.magic_slots[i]
+		if not c: continue
+		var entry := {"zone":"magic","index":i,"card":c,"generation":b.magic_generation[i]}
+		if b.shield_targets.has(i):
+			entry.binding = _host_label(viewer,b.shield_targets[i])
+		elif b.shield_stones.has(i):
+			var pos := s.stone_index(p,b.shield_stones[i])
+			entry.binding = "法力石 %d" % (pos+1) if pos >= 0 else "法力石"
+		if entry.has("binding"): attached.append(entry)
+		else: spells.append(entry)
+	spells.sort_custom(_newest_first)
+	attached.sort_custom(_newest_first)
+	for entry: Dictionary in _enchantments(s,p):
+		attached.append({"zone":"enchant","index":-1,"card":entry.card,"binding":_host_label(viewer,entry.host)})
+	return result
+
+static func _newest_first(a: Dictionary,b: Dictionary) -> bool:
+	if a.generation == b.generation: return a.index > b.index
+	return a.generation > b.generation
+
+static func _host_label(p: int,host: UnitInstance) -> String:
+	if not host or host.face_down: return "盖放单位"
+	return "%s%s%d · %s" % ["己方" if host.owner_id == p else "对方",
+		"攻" if host.current_zone == Enums.ZoneType.ATTACK_ZONE else "防",host.slot_index+1,host.card_data.card_name]
 
 static func has_named(s: GameState, p: int, name: String) -> bool:
 	for entry: Dictionary in entries(s,p,false):

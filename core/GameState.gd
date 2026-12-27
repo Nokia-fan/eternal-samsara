@@ -237,10 +237,20 @@ func spirit_used(p: int) -> bool:
 	return has_summoned_spirit_this_turn if p == active_player_id else used.has("spirit%d" % p)
 
 func shift_used(p: int) -> bool:
-	return used.has("shift" if p == active_player_id else "shift_%d" % p)
+	var key := "shift" if p == active_player_id else "shift_%d" % p
+	if not used.has(key): return false
+	if int(used[key]) >= 2: return true
+	var board := boards[p]
+	for slot: int in board.shield_targets:
+		var target: UnitInstance = board.shield_targets[slot]
+		var magic: CardData = board.magic_slots[slot]
+		if magic and magic.id == "MR-65" and target in board.face_up_units() and "炎空" in target.card_data.card_name:
+			return false
+	return true
 
 func record_shift(p: int) -> void:
-	used["shift" if p == active_player_id else "shift_%d" % p] = true
+	var key := "shift" if p == active_player_id else "shift_%d" % p
+	used[key] = int(used.get(key,0)) + 1
 	rule_action_resolved(p)
 
 var stones: Array[Array] = [[], []]

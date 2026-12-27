@@ -11,7 +11,7 @@ static func removed_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 
 ## 913.3。回合玩家沿用昼夜变幻共用的次数，另一位玩家单独计次。
 static func _available(s: GameState, p: int, c: CardData, source: String) -> bool:
-	if not c or not s.has_priority(p) or s.shift_used(p): return false
+	if not c or not s.has_priority(p) or (s.shift_used(p) and not _unlimited(c)): return false
 	if c.card_type != Enums.CardType.BATTLE_SPIRIT: return false
 	if c.card_name in s.boards[p].forbidden_names: return false
 	if c.is_round_unique and s.used.has("ru_%d_%s" % [p,c.card_name]): return false
@@ -42,7 +42,7 @@ static func choices(s: GameState, p: int, c: CardData, source: String = "hand") 
 		return Duel.Spells.shift_choices(s,p,c)
 	if not _available(s,p,c,source): return {}
 	var options := {}
-	for entry: Dictionary in _shift_entries(c.effect_text):
+	for entry: Dictionary in entries(s,p,c):
 		if not _cost_text_met(entry.cost,s.mana_zone[p]): continue
 		for u: UnitInstance in s.boards[p].face_up_units(true):
 			if not _legal_pair(s,p,c,u,entry.marker): continue
@@ -54,15 +54,35 @@ static func choices(s: GameState, p: int, c: CardData, source: String = "hand") 
 			options[label] = Rule.Command.new(action).as_callable()
 	return options
 
+static func _unlimited(c: CardData) -> bool:
+	return "此卡的变幻效果不受" in c.effect_text
+
+# 仅补上已由原图确认的漏字。缺少费用的其他卡不能用通常费用代替。
+static func entries(s: GameState,p: int,c: CardData) -> Array[Dictionary]:
+	var printed := c.effect_text
+	if c.id == "M8-29": printed = "风1变幻「诸葛静」"
+	if c.id == "M14-29": printed = "风2无2变幻『艾伦』"
+	if _unlimited(c): printed = printed.replace("变化『","变幻『")
+	var options := _shift_entries(printed)
+	if c.card_type == Enums.CardType.BATTLE_SPIRIT and "黄道卫士" in c.card_name:
+		for magic: CardData in s.boards[p].magic_slots:
+			if not magic: continue
+			if magic.id == "GT-125": options.append({"cost":"水2无2","marker":"黄道卫士"})
+			if magic.id == "DF-80" and p == s.active_player_id: options.append({"cost":"水3无2","marker":"黄道卫士"})
+	return options
+
 static func _marker(text: String) -> String:
 	var entries := _shift_entries(text)
 	return str(entries[0].marker) if not entries.is_empty() else ""
 
 static func _shift_entries(text: String) -> Array[Dictionary]:
 	var header := text.get_slice("\n", 0)
+	# 卡文里的授予对象另行检查，不能把授予的能力当成来源自己的变幻。
+	for word: String in ["得到","获得","以下效果","触发","起动","自动","规则"]:
+		header = header.get_slice(word,0)
 	var result: Array[Dictionary] = []
 	var regex := RegEx.new()
-	regex.compile("((?:\\[[火水风地光暗无]\\d+\\]|[火水风地光暗无]\\d+)+)变幻[「『]([^」』]+)[」』]")
+	regex.compile("((?:\\[[火水风地光暗无]\\d+\\]|[火水风地光暗无]\\d+|\\d+[火水风地光暗无])+)变幻[「『【]([^」』】]+)[」』】]")
 	for m: RegExMatch in regex.search_all(header):
 		result.append({"cost": m.get_string(1), "marker": m.get_string(2)})
 	return result
@@ -77,9 +97,12 @@ static func _shift_threshold(c: CardData, mana: Array) -> bool:
 static func _cost_text_met(prefix: String, mana: Array) -> bool:
 	var required := {"火":0,"水":0,"风":0,"地":0,"光":0,"暗":0,"无":0}
 	var regex := RegEx.new()
-	regex.compile("([火水风地光暗无])([0-9]+)")
+	regex.compile("([火水风地光暗无])([0-9]+)|([0-9]+)([火水风地光暗无])")
 	for match: RegExMatch in regex.search_all(prefix):
-		required[match.get_string(1)] += int(match.get_string(2))
+		if match.get_string(1).is_empty():
+			required[match.get_string(4)] += int(match.get_string(3))
+		else:
+			required[match.get_string(1)] += int(match.get_string(2))
 	var enum_map := {"火":Enums.Element.FIRE,"水":Enums.Element.WATER,"风":Enums.Element.WIND,"地":Enums.Element.EARTH,"光":Enums.Element.LIGHT,"暗":Enums.Element.DARK,"无":Enums.Element.NEUTRAL}
 	var total := 0
 	for key: String in required: total += required[key]
@@ -91,7 +114,7 @@ static func _cost_text_met(prefix: String, mana: Array) -> bool:
 
 static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: Dictionary, source: String, turn: int) -> Dictionary:
 	if s.current_turn != turn or not _available(s,p,c,source): return {}
-	if not _cost_text_met(entry.cost,s.mana_zone[p]) or not _legal_pair(s,p,c,old,entry.marker): return {}
+	if entry not in entries(s,p,c) or not _cost_text_met(entry.cost,s.mana_zone[p]) or not _legal_pair(s,p,c,old,entry.marker): return {}
 	var zone := old.current_zone
 	var slot := old.slot_index
 	# 804.1。旧形态进入新形态所在区域，不能按同名牌是否在手决定来源。
@@ -143,7 +166,8 @@ static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: 
 	# 804.2。战斗自由时机中的替换沿用原攻击者和防守者的身份。
 	for role: String in ["attacker","defender","redirect"]:
 		if s.pending_combat.get(role) == old: s.pending_combat[role] = replacement
-	s.record_shift(p)
+	if _unlimited(c): s.rule_action_resolved(p)
+	else: s.record_shift(p)
 	if replacement.is_destroyed():
 		s.leave_field(replacement,s.graveyard[p])
 		return {}

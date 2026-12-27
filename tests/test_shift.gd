@@ -79,6 +79,7 @@ func _run() -> void:
 	assert(draw_state.boards[0].attack_slots[2].card_data == shift_card)
 	assert(draw_state.hand[0].has(old_wolf) and draw_state.hand[0].has(CardDatabase.get_card("M1-91")) == false)
 	assert(draw_state.hand[0].size()==2 and draw_state.used.has("shift"))
+	_printed_costs()
 	_extra_origin()
 	_removed_shifts()
 	_invalid_shifts()
@@ -192,3 +193,14 @@ func _extra_origin() -> void:
 		assert(s.removed[0] == [old] and s.hand[0].is_empty())
 		assert(s.boards[0].attack_slots[0].card_data == incoming and s.shift_used(0))
 		assert(s.has_priority(0) and s.effect_chain.items.is_empty())
+
+func _printed_costs() -> void:
+	for id: String in ["PN-04","M5-72","G1-69"]:
+		var data := CardDatabase.get_card(id)
+		assert(Shift._shift_threshold(data,[5,5,6]),id)
+		assert(not Shift._shift_threshold(data,[5,5]),id)
+		assert(not Shift._shift_threshold(data,[5,6,6]),id)
+	var both := CardDatabase.get_card("M1-147")
+	assert(Shift._shift_threshold(both,[0,5,6,6]))
+	assert(not Shift._shift_threshold(both,[0,0,6,6]))
+	assert(Shift._shift_entries(CardDatabase.get_card("FH-42").effect_text).is_empty())

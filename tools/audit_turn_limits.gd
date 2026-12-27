@@ -54,7 +54,7 @@ func run() -> void:
 			print("%s %s %s %s %s %s" % [result,card.id,kind,match_text.get_string(),card.card_name,example])
 			totals[result] = int(totals.get(result,0))+1
 	print("回合检查 ",totals)
-	quit(1 if totals.has("越界") or int(totals.get("通过",0)) < 135 else 0)
+	quit(1 if totals.has("越界") or int(totals.get("通过",0)) < 137 else 0)
 
 func probe(card: CardData,p: int,own: bool,kind: String,index: int,count: int) -> Dictionary:
 	var s := state(p if own else 1-p)
@@ -82,6 +82,13 @@ func probe(card: CardData,p: int,own: bool,kind: String,index: int,count: int) -
 		s.graveyard[p].append(card)
 		rules.merge(PrintDuel.zone_activation_options(s,p,card,"graveyard"))
 		return rules
+	if card.id == "FH-105":
+		s.hand[p].erase(card)
+		s.add_stone(p,card)
+		return PrintDuel.stone_options(s,p,s.stones[p].size()-1)
+	if card.id == "MR-80":
+		s.curse_counters[p] = 2
+		s.graveyard[p].append(c("MR-31"))
 	if card.card_type == Enums.CardType.FORMATION: return {}
 	if card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
 		if kind != "起动" or not s.boards[p].add_magic(card): return {}

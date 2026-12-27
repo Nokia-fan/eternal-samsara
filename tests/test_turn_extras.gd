@@ -11,6 +11,7 @@ func run() -> void:
 		magic_actions(p)
 		unit_actions(p)
 		dragon(p)
+		curse_and_stone(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -113,3 +114,36 @@ func dragon(p: int) -> void:
 		if mode == "self": assert(s.deck[p].front() == actor.card_data)
 		elif mode == "owner": assert(s.deck[p].front() == other.card_data and s.boards[1-p].attack_slots[0] == null)
 		else: assert(s.boards[1-p].attack_slots[0] == other and s.boards[p].attack_slots[0] == actor)
+
+func curse_and_stone(p: int) -> void:
+	var s := state(p)
+	var spell := c("MR-80")
+	s.hand[p] = [spell]
+	assert(queue(s,p,spell.id,play(s,p,spell.id)))
+	settle(s)
+	assert(s.boards[p].magic_slots[0] == spell)
+	s.curse_counters[p] = 2
+	s.graveyard[p] = [c("M1-08")]
+	assert(Runtime.magic_activation_options(s,p,0,spell).is_empty())
+	s.graveyard[p].append_array([c("MR-31"),c("MR-32")])
+	s.curse_counters[p] = 1
+	assert(Runtime.magic_activation_options(s,p,0,spell).is_empty())
+	s.curse_counters[p] = 4
+	var opts := Runtime.magic_activation_options(s,p,0,spell)
+	assert(opts.size() == 2)
+	fire(s,p,spell,"magic",opts,null,"嗔")
+	finish(s)
+	assert(s.hand[p] == [c("MR-32")] and s.graveyard[p] == [c("M1-08"),c("MR-31")])
+	assert(s.curse_counters[p] == 2 and Runtime.magic_activation_options(s,p,0,spell).is_empty())
+	for color in 6:
+		s = state(p)
+		var stone := c("FH-105")
+		s.add_stone(p,stone)
+		var slot := s.stones[p].size()-1
+		opts = PrintDuel.stone_options(s,p,slot)
+		assert(opts.size() == 6)
+		fire(s,p,stone,"mana",opts,null,["火","水","风","地","光","暗"][color])
+		finish(s)
+		assert(s.mana_zone[p][slot] == color and PrintDuel.stone_options(s,p,slot).is_empty())
+		TurnSteps.end_turn(s)
+		assert(s.mana_zone[p][slot] == stone.primary_element)

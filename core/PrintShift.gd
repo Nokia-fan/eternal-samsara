@@ -12,7 +12,7 @@ static func removed_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 ## 913.3。回合玩家沿用昼夜变幻共用的次数，另一位玩家单独计次。
 static func _available(s: GameState, p: int, c: CardData, source: String) -> bool:
 	if not c or not s.has_priority(p) or (s.shift_used(p) and not _unlimited(c)): return false
-	if c.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	if c.card_type not in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.VEHICLE]: return false
 	if c.card_name in s.boards[p].forbidden_names: return false
 	if c.is_round_unique and s.used.has("ru_%d_%s" % [p,c.card_name]): return false
 	match source:
@@ -23,7 +23,7 @@ static func _available(s: GameState, p: int, c: CardData, source: String) -> boo
 ## 601.5、601.7。交换时忽略将离开原位的战魂，其余在场限制仍生效。
 static func _legal_pair(s: GameState, p: int, c: CardData, old: UnitInstance, marker: String) -> bool:
 	var board := s.boards[p]
-	if old not in board.face_up_units() or old.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	if old not in board.face_up_units() or old.card_data.card_type != c.card_type: return false
 	if old.blocks_effect_move() or old.card_data.card_name == c.card_name or marker not in old.card_data.card_name: return false
 	for other: UnitInstance in board.face_up_units():
 		if other == old: continue
@@ -125,11 +125,14 @@ static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: 
 		if old.attached_enchantments[i].card.id in Duel.Runes.ATTACHED:
 			runes.push_front(old.attached_enchantments.pop_at(i))
 	# 武装的修正已经包含在原战斗力差值内，继承记录时不再加一次。
+	var riders := old.mounted_spirits
+	old.mounted_spirits = []
 	var arms := old.attached_arms
 	old.attached_arms = []
 	# 924.3 改为移出时，leave_field 返回 false 仅表示未到原目的地。
 	s.leave_field(old,origin)
 	if old in s.boards[p].face_up_units():
+		old.mounted_spirits = riders
 		old.attached_arms = arms
 		old.attached_enchantments.append_array(runes)
 		return {}
@@ -150,6 +153,7 @@ static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: 
 	replacement.temporary_piercing = old.temporary_piercing
 	if not s.boards[p].place_unit(replacement,zone,slot):
 		# 旧形态已经离场。若战位也失效，新卡留在来源，附属卡按离场处理。
+		s.graveyard[p].append_array(riders)
 		for attachment: Dictionary in runes: s.send_magic_to_grave(attachment.owner_id,attachment.card)
 		for arm: Dictionary in arms: preload("res://core/PrintArms.gd").leave(s,old,arm.card,null)
 		return {}
@@ -157,6 +161,15 @@ static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: 
 	if c.is_round_unique: s.used["ru_%d_%s" % [p,c.card_name]] = true
 	old.replaced_by = replacement
 	replacement.attached_arms = arms
+	# 804.6、919.2 乘员是结界，按新载具的特征和容量重检，修正跟随同一张乘员。
+	for i in riders.size():
+		var rider: CardData = riders[i]
+		if replacement.mounted_spirits.size() >= c.boarding_capacity or (not c.boarding_trait.is_empty() and c.boarding_trait not in rider.subtypes):
+			s.graveyard[p].append(rider)
+			continue
+		if old.rider_bonuses.has(i):
+			replacement.rider_bonuses[replacement.mounted_spirits.size()] = old.rider_bonuses[i]
+		replacement.mounted_spirits.append(rider)
 	replacement.temporary_enemy_spirit_immunity = old.temporary_enemy_spirit_immunity
 	for rune: Dictionary in runes:
 		if Duel.Runes.can_attach(s,rune.owner_id,rune.card,replacement):

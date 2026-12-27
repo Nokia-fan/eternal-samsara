@@ -79,6 +79,7 @@ func _run() -> void:
 	assert(draw_state.boards[0].attack_slots[2].card_data == shift_card)
 	assert(draw_state.hand[0].has(old_wolf) and draw_state.hand[0].has(CardDatabase.get_card("M1-91")) == false)
 	assert(draw_state.hand[0].size()==2 and draw_state.used.has("shift"))
+	_vehicle_shift()
 	_printed_costs()
 	_extra_origin()
 	_removed_shifts()
@@ -204,3 +205,26 @@ func _printed_costs() -> void:
 	assert(Shift._shift_threshold(both,[0,5,6,6]))
 	assert(not Shift._shift_threshold(both,[0,0,6,6]))
 	assert(Shift._shift_entries(CardDatabase.get_card("FH-42").effect_text).is_empty())
+
+func _vehicle_shift() -> void:
+	for p in 2:
+		var s := GameState.new()
+		s.print_mode = true
+		s.current_phase = Enums.Phase.ACTION
+		s.active_player_id = 1-p
+		var old := UnitInstance.new(CardDatabase.get_card("M1-29"),p,1,DEF)
+		var next := CardDatabase.get_card("G2-23")
+		var rider := CardDatabase.get_card("M1-31")
+		assert(s.boards[p].place_unit(old,DEF,1))
+		old.mounted_spirits.append(rider)
+		old.rider_bonuses[0] = 2
+		s.hand[p] = [next]
+		s.mana_zone[p] = [1,1,6,6,6]
+		assert(s.begin_priority_window(p))
+		var options := Shift.choices(s,p,next)
+		assert(options.size() == 1)
+		PrintDuel.resolve(options.values()[0])
+		var current: UnitInstance = s.boards[p].defense_slots[1]
+		assert(current.card_data == next and current.mounted_spirits == [rider])
+		assert(current.rider_bonuses.get(0) == 2 and s.graveyard[p].is_empty())
+		assert(s.hand[p] == [old.card_data] and s.has_priority(p) and s.shift_used(p))

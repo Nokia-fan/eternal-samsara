@@ -6,6 +6,8 @@ const CardData = preload("res://core/CardData.gd")
 const UnitInstance = preload("res://core/UnitInstance.gd")
 
 ## 攻击区（3 个槽位）
+var duel: WeakRef
+var side := -1
 var attack_slots: Array = [null, null, null]
 
 ## 防守区（3 个槽位）
@@ -132,6 +134,9 @@ func place_magic(card: CardData, slot: int) -> bool:
 func magic_effect_target(slot: int) -> CardData:
 	if slot < 0 or slot >= magic_slots.size(): return null
 	var c: CardData = magic_slots[slot]
+	if c and c.id == "M4-69" and duel:
+		var s := duel.get_ref() as GameState
+		if s and s.mana_zone[1-side].size() < 5: return null
 	return null if c and c.id == "M14-70" else c
 
 ## 移除持续魔法

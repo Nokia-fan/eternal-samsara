@@ -4,7 +4,7 @@ const P3 := preload("res://core/PrintP3.gd")
 const Runes := preload("res://core/PrintRunes.gd")
 const Draw := preload("res://core/PrintDraw.gd")
 const RIVALS := ["P1-83","S8-90","QX-74"]
-const MENU := ["M12-54"] + RIVALS + P3.IDS + Draw.IDS + Runes.PLACED + Runes.ATTACHED + ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","G2-187","WD-77","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M1-140","M8-69","M8-72","SP-119","P3-X30","M13-71","M12-55"]
+const MENU := ["M12-54","M4-69"] + RIVALS + P3.IDS + Draw.IDS + Runes.PLACED + Runes.ATTACHED + ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","G2-187","WD-77","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M1-140","M8-69","M8-72","SP-119","P3-X30","M13-71","M12-55"]
 const Damage = preload("res://core/DamageResolver.gd")
 const G1G2 = preload("res://core/PrintG1G2.gd")
 const StoneEntry = preload("res://core/PrintStoneEntry.gd")
@@ -38,7 +38,7 @@ static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,p
 			options[label] = _rivals.bind(s,p,c,u)
 		return options
 	if c.id in Runes.ATTACHED: return Runes.enchant_choices(s,p,c,preferred)
-	if c.id in Runes.PLACED or cid in ["M1-140","SP-119","P3-X30","M13-71","M12-55"] or c.id in G1G2.RAINBOW or StoneEntry.is_device(c):
+	if c.id in Runes.PLACED or cid in ["M1-140","SP-119","M4-69","P3-X30","M13-71","M12-55"] or c.id in G1G2.RAINBOW or StoneEntry.is_device(c):
 		var slot := s.boards[p].next_magic_slot()
 		if ActionValidator.can_play_card(s,p,c,Enums.ZoneType.MAGIC_ZONE,slot) == Enums.ActionResult.SUCCESS:
 			options["部署%s · 魔法区" % c.card_name] = _place_continuous.bind(s,p,c)

@@ -372,6 +372,11 @@ func test_locks(p: int) -> void:
 			var opts := play(s,p,seal.id)
 			if queue(s,p,seal.id,opts): settle(s)
 			check(p,"M4-69 施放",seal in s.boards[p].magic_slots,[opts.keys(),seal in s.boards[p].magic_slots])
+			assert(s.boards[p].magic_effect_target(0) == seal)
+			s.mana_zone[q].resize(4)
+			assert(s.boards[p].magic_effect_target(0) == null)
+			s.hand[p].append(c("M1-98"))
+			assert(play(s,p,"M1-98").is_empty())
 		# 隔离测试，模拟从上回合已经留在魔法区的封印。
 		s = state(who)
 		assert(s.boards[p].place_magic(seal,0))

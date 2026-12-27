@@ -42,6 +42,19 @@ func has_instant(p: int,c: CardData) -> bool:
 			if "人鱼" in unit.card_data.subtypes or "水族" in unit.card_data.subtypes: return true
 	return false
 
+func _seal_blocks(p: int) -> bool:
+	var active := false
+	for b: BoardState in boards:
+		for magic: CardData in b.magic_slots:
+			if magic and magic.id == "M4-69":
+				active = true
+				break
+	if not active: return false
+	if used.has("spell_played:%d" % p): return true
+	for link: Dictionary in effect_chain.items:
+		if link.controller == p and link.source_zone == "hand" and not link.face_down and link.card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]: return true
+	return false
+
 func permits_card(p: int,c: CardData,face_down: bool = false) -> bool:
 	if is_game_over or not c: return false
 	if boards[p].sea_replaces_magic and c.card_type in [Enums.CardType.CONTINUOUS_SPELL,Enums.CardType.FORMATION]: return false
@@ -51,7 +64,7 @@ func permits_card(p: int,c: CardData,face_down: bool = false) -> bool:
 	if print_mode and used.has("cao:%d" % p) and c.card_type == Enums.CardType.BATTLE_SPIRIT and not c.variable_cost and c.total_cost <= 3: return false
 	if print_mode and not face_down and c.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
 		if used.has("ru_%d_%s" % [p,c.card_name]): return false
-		if used.has("silence%d" % p): return false
+		if used.has("silence%d" % p) or _seal_blocks(p): return false
 		if not CardEffectRuntime.permits_timing(self,p,c,"PLAY"): return false
 	if print_mode and response_player >= 0:
 		if _conflicts_with_pending_play(p,c,face_down): return false
@@ -165,7 +178,7 @@ func has_play_source(player: int, card: CardData, as_stone: bool = false) -> boo
 ## 304.1.f 入链前校验门槛。当前结算的魔法已在使用时支付，不重复校验。
 func has_spell_source(player: int, card: CardData) -> bool:
 	if not has_play_source(player,card): return false
-	if print_mode and not effect_chain.is_resolving and used.has("ru_%d_%s" % [player,card.card_name]): return false
+	if print_mode and not effect_chain.is_resolving and (_seal_blocks(player) or used.has("ru_%d_%s" % [player,card.card_name])): return false
 	return effect_chain.is_resolving or (not used.has("silence%d" % player) and ActionValidator.check_mana_threshold(card,mana_zone[player]))
 
 func consume_play_source(player: int, card: CardData, as_stone: bool = false) -> void:
@@ -174,6 +187,8 @@ func consume_play_source(player: int, card: CardData, as_stone: bool = false) ->
 		_hand_play_succeeded = true
 	else:
 		hand[player].erase(card)
+	if print_mode and not as_stone and card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
+		used["spell_played:%d" % player] = true
 	if print_mode and not as_stone and card.is_round_unique:
 		used["ru_%d_%s" % [player,card.card_name]] = true
 
@@ -301,6 +316,9 @@ func _init() -> void:
 	pending_damage_prevention_triggers = []
 	pending_leave_triggers = []
 	boards = [BoardState.new(), BoardState.new()]
+	for p in 2:
+		boards[p].duel = weakref(self)
+		boards[p].side = p
 	current_turn = 1
 	active_player_id = 0
 	response_player = -1

@@ -47,9 +47,9 @@ static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,p
 	match cid:
 		"M8-69","M8-72":
 			var board := s.boards[p]
-			if include_rules: options = shift_choices(s,p,c)
+			if include_rules: options = preload("res://core/PrintShift.gd").choices(s,p,c)
 			if board.next_magic_slot() >= 0:
-				options["部署持续魔法 · %s" % c.card_name] = _play_day_night.bind(s,p,c,-1,false)
+				options["部署持续魔法 · %s" % c.card_name] = _play_day_night.bind(s,p,c)
 		"M2-93","G2-213","M2-94","G2-211":
 			var board := s.boards[p]
 			if board.sea_replaces_magic: return {}
@@ -122,42 +122,17 @@ static func _place_continuous(s: GameState,p: int,c: CardData) -> Dictionary:
 		if StoneEntry.is_device(c): return StoneEntry.choices(s,p,c,true)
 	return {}
 
-## 昼夜变幻是规则效果，只检查变幻门槛，不开放普通持续魔法部署。
-static func shift_choices(s: GameState,p: int,c: CardData) -> Dictionary:
-	if c.id not in ["M8-69","M8-72"] or not s.has_priority(p) or c not in s.hand[p]: return {}
-	if s.shift_used(p) or not _m8_shift_legal(s,p,c): return {}
-	var old_id := "M8-72" if c.id == "M8-69" else "M8-69"
-	var options := {}
-	for slot in s.boards[p].magic_slots.size():
-		var old: CardData = s.boards[p].magic_slots[slot]
-		if old and old.id == old_id:
-			options["变幻 · %s → %s · 魔法区%d" % [old.card_name,c.card_name,slot+1]] = _play_day_night.bind(s,p,c,slot,true)
-	return options
-
-static func _m8_shift_legal(s: GameState,p: int,c: CardData) -> bool:
-	var required := Enums.Element.WATER if c.id == "M8-69" else Enums.Element.FIRE
-	return s.mana_zone[p].count(required) >= 1
-
-static func _play_day_night(s: GameState,p: int,c: CardData,slot: int,shifting: bool) -> Dictionary:
-	if not shifting and not legal(s,p,c): return {}
+## 601.8、601.9 仅正常使用进入魔法区触发检索。
+static func _play_day_night(s: GameState,p: int,c: CardData) -> Dictionary:
+	if not legal(s,p,c): return {}
 	var board := s.boards[p]
-	if shifting:
-		if board.sea_replaces_magic or slot < 0 or slot >= board.magic_slots.size(): return {}
-		if not s.can_resolve_effect_for(p) or c not in s.hand[p] or s.shift_used(p) or not _m8_shift_legal(s,p,c): return {}
-		var old: CardData = board.magic_slots[slot]
-		var expected := "M8-72" if c.id == "M8-69" else "M8-69"
-		if not old or old.id != expected: return {}
-		board.remove_magic(slot)
-		s.hand[p].append(old)
-		s.record_shift(p)
-	else:
-		slot = board.next_magic_slot()
+	var slot := board.next_magic_slot()
 	if not board.place_magic(c,slot): return {}
 	s.consume_play_source(p,c)
-	var wanted := "M8-72" if c.id == "M8-69" else "M8-69"
+	var wanted := "夜" if c.card_name == "昼" else "昼"
 	var options := {}
 	for found: CardData in s.deck[p]:
-		if found.id == wanted:
+		if found.card_name == wanted:
 			options["检索并展示「%s」· 加入手牌" % found.card_name] = _search_day_night.bind(s,p,found)
 	if options.is_empty(): s.deck[p].shuffle()
 	return options

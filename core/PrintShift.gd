@@ -38,8 +38,7 @@ static func _legal_pair(s: GameState, p: int, c: CardData, old: UnitInstance, ma
 static func choices(s: GameState, p: int, c: CardData, source: String = "hand") -> Dictionary:
 	if not c or not s.has_priority(p): return {}
 	if source == "hand" and c.card_type == Enums.CardType.CONTINUOUS_SPELL:
-		if s.response_player >= 0 or s.current_phase != Enums.Phase.ACTION or s.active_player_id != p: return {}
-		return Duel.Spells.shift_choices(s,p,c)
+		return _magic_options(s,p,c)
 	if not _available(s,p,c,source): return {}
 	var options := {}
 	for entry: Dictionary in entries(s,p,c):
@@ -187,3 +186,62 @@ static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: 
 	if c.id in ["M1-91","G2-142"]:
 		s.draw_card(p)
 	return Duel.entry_options(s,replacement)
+
+# 913.2 按同类卡和名称选择魔法区目标，允许跨版。选择后再核对原卡和入场序号。
+static func _magic_options(s: GameState,p: int,c: CardData) -> Dictionary:
+	var opts := {}
+	if c not in s.hand[p] or s.shift_used(p): return opts
+	var board := s.boards[p]
+	for entry: Dictionary in _shift_entries(c.effect_text):
+		for slot in board.magic_slots.size():
+			var old: CardData = board.magic_slots[slot]
+			if not _magic_pair(s,p,c,old,slot,entry): continue
+			var label := "变幻 · %s → %s · 魔法区%d" % [old.card_name,c.card_name,slot+1]
+			var action := _swap_magic.bind(s,p,c,old,slot,board.magic_generation[slot],entry,s.current_turn)
+			opts[label] = Rule.Command.new(action).as_callable()
+	return opts
+
+static func _magic_pair(s: GameState,p: int,c: CardData,old: CardData,slot: int,entry: Dictionary) -> bool:
+	var board := s.boards[p]
+	if not old or old.card_type != c.card_type or board.sea_replaces_magic or c.card_name in board.forbidden_names: return false
+	if entry.marker not in old.card_name or c.card_name.replace("·","—") == old.card_name.replace("·","—"): return false
+	if not _cost_text_met(entry.cost,s.mana_zone[p]): return false
+	for i in board.magic_slots.size():
+		var other: CardData = board.magic_slots[i]
+		if slot == i or not other: continue
+		if (c.is_sanctuary and other.is_sanctuary) or (c.is_unique_on_field and c.card_name == other.card_name): return false
+	if c.is_sanctuary:
+		for u: UnitInstance in board.face_up_units():
+			if u.card_data.is_sanctuary: return false
+	if entry.marker == "古尔达雷":
+		var host: UnitInstance = board.shield_targets.get(slot)
+		return host != null and host in board.face_up_units() and "逆行者" in host.card_data.subtypes and host.allows_enchant(p,c)
+	return true
+
+static func _swap_magic(s: GameState,p: int,c: CardData,old: CardData,slot: int,serial: int,entry: Dictionary,turn: int) -> Dictionary:
+	var board := s.boards[p]
+	if s.current_turn != turn or not s.has_priority(p) or s.shift_used(p) or c not in s.hand[p]: return {}
+	if not board.matches_magic(slot,old,serial) or not _magic_pair(s,p,c,old,slot,entry): return {}
+	var host: UnitInstance = board.shield_targets.get(slot)
+	# 魔剑保留结界对象，撤掉旧修正，再按新形态门槛应用一次。
+	if host and not board.enchant_bonuses.has(slot): board.shield_stat_applied[slot] = false
+	board.remove_magic(slot)
+	if not board.place_magic(c,slot):
+		board.place_magic(old,slot)
+		return {}
+	if host and entry.marker == "古尔达雷":
+		board.shield_targets[slot] = host
+		var needed := 2 if c.id == "M4-95" else 3
+		var bonus := 3 if c.id == "M4-95" else (10 if c.id == "M3-116" else 5)
+		var active := s.mana_zone[p].count(Enums.Element.DARK) >= needed and host.can_receive_stat_modifiers()
+		board.shield_stat_applied[slot] = active
+		board.enchant_bonuses[slot] = Vector2i(bonus,bonus)
+		if active:
+			host.current_ap += bonus
+			host.current_dp += bonus
+			host.max_dp += bonus
+	s.hand[p].erase(c)
+	if old.is_extra_deck: s.removed[p].append(old)
+	else: s.hand[p].append(old)
+	s.record_shift(p)
+	return {}

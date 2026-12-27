@@ -99,6 +99,8 @@ static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: 
 	origin.erase(c)
 	if c.is_round_unique: s.used["ru_%d_%s" % [p,c.card_name]] = true
 	var replacement := UnitInstance.new(c,p,slot,zone)
+	replacement.entered_turn = old.entered_turn
+	replacement.last_move_turn = old.last_move_turn
 	replacement.attacks_performed_this_turn = old.attacks_performed_this_turn
 	replacement.has_attacked_this_turn = old.has_attacked_this_turn
 	replacement.has_defended_this_turn = old.has_defended_this_turn

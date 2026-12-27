@@ -256,7 +256,10 @@ var graveyard: Array[Array] = [[], []]
 var boards: Array[BoardState] = []
 
 ## 对局流转
-var current_turn: int = 1
+var current_turn: int = 1:
+	set(value):
+		current_turn = value
+		for board: BoardState in boards: board.current_turn = value
 var active_player_id: int = 0
 var current_phase: Enums.Phase = Enums.Phase.DRAW
 var opening_player_id: int = -1
@@ -868,12 +871,52 @@ func send_magic_to_grave(owner_id: int,card: CardData) -> void:
 			pending_leave_triggers.append({"kind":"magic","owner_id":owner_id,"card":card,"source":unit})
 			return
 
-## Move a field unit between attack and defense rows and record M1 zone-change triggers.
+## 白皮书 502.2、603。检查与实际操作共用，不能把主动移动的限制套到卡牌效果上。
+func voluntary_move_error(player: int, unit: UnitInstance, destination: Enums.ZoneType, slot: int) -> String:
+	if is_game_over or current_phase != Enums.Phase.ACTION or player != active_player_id or not has_priority(player):
+		return "仅能在己方行动阶段持有优先权时移动"
+	if response_player >= 0 or effect_chain.is_open or effect_chain.is_resolving or not pending_combat.is_empty():
+		return "请等连锁和战斗结束"
+	if not pending_leave_triggers.is_empty() or not pending_turn_start.is_empty() or not pending_unit_damage_triggers.is_empty() or not pending_damage_prevention_triggers.is_empty():
+		return "请先结算待处理效果"
+	if not unit or unit.owner_id != player or unit.face_down or unit.is_destroyed() or not unit.card_data:
+		return "请选择己方明置战魂或载具"
+	var board := boards[player]
+	if unit.card_data.card_type not in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.VEHICLE] or unit not in board.face_up_units():
+		return "只能移动战区中的战魂或载具"
+	if destination not in [Enums.ZoneType.ATTACK_ZONE,Enums.ZoneType.DEFENSE_ZONE] or destination == unit.current_zone:
+		return "请选择另一战区"
+	if not board.is_slot_empty(destination,slot): return "请选择空位"
+	if unit.entered_turn >= current_turn: return "进场回合不能主动移动"
+	if unit.last_move_turn == current_turn: return "本回合已主动移动"
+	if unit.has_attacked_this_turn or unit.attacks_performed_this_turn > 0: return "攻击宣言后不能主动移动"
+	if unit.pi_seals > 0 or (not unit.effects_suppressed_this_turn and unit.card_data.id in ["M11-14","M12-16"]):
+		return "该单位不能移动"
+	for side: BoardState in boards:
+		for i: int in side.shield_targets:
+			if side.shield_targets[i] == unit and _prevents_voluntary_move(side.magic_slots[i]): return "结界禁止主动移动"
+	for entry: Dictionary in unit.attached_enchantments:
+		if _prevents_voluntary_move(entry.card): return "结界禁止主动移动"
+	return ""
+
+static func _prevents_voluntary_move(c: CardData) -> bool:
+	return c != null and c.id in ["SA-95","SA-96","S8-113","S9-40","ST-39","ST-51","M7-67"]
+
+func move_voluntarily(player: int, unit: UnitInstance, destination: Enums.ZoneType, slot: int) -> bool:
+	if not voluntary_move_error(player,unit,destination,slot).is_empty(): return false
+	if not move_unit(unit,destination,slot): return false
+	unit.last_move_turn = current_turn
+	return true
+
+## 主动移动与效果移动共用换区及移动触发。
 func move_unit(unit: UnitInstance,destination: Enums.ZoneType,slot: int) -> bool:
 	if unit == null or unit.face_down or destination not in [Enums.ZoneType.ATTACK_ZONE,Enums.ZoneType.DEFENSE_ZONE]: return false
 	var owner := unit.owner_id
 	var board := boards[owner]
-	if unit not in board.attack_slots+board.defense_slots or destination == unit.current_zone or not board.is_slot_empty(destination,slot): return false
+	if destination == unit.current_zone or not board.is_slot_empty(destination,slot): return false
+	var row := board.attack_slots if unit.current_zone == Enums.ZoneType.ATTACK_ZONE else board.defense_slots
+	if unit.slot_index < 0 or unit.slot_index >= row.size() or row[unit.slot_index] != unit: return false
+	if unit.card_data.card_name in board.forbidden_names: return false
 	var from_zone := unit.current_zone
 	board.remove_unit(from_zone,unit.slot_index)
 	if not board.place_unit(unit,destination,slot):

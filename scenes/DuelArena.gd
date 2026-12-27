@@ -53,6 +53,8 @@ var _free_mana_btn: Button = null
 # 交互状态
 var selected_hand_card: CardView = null
 var selected_attacker_slot: BoardSlot = null
+# 关闭自动对手时，上方战区的移动选择不能进入己方的攻击流程。
+var _opponent_move_slot: BoardSlot
 var attack_drag_source: BoardSlot = null
 var attack_drag_started := false
 var _attack_finger := -1
@@ -973,6 +975,7 @@ func _on_deck_builder_pressed() -> void:
 	)
 
 func _refresh_ui(keep_attacker: UnitInstance = null) -> void:
+	_opponent_move_slot = null
 	selected_hand_card = null
 	selected_attacker_slot = null
 	_hide_inspector()
@@ -1167,7 +1170,7 @@ func _sync_player_attack_target() -> void:
 	var ready := false
 	var dmg := 0
 	var guard_blocked := false
-	if active_attacker:
+	if active_attacker and active_attacker.owner_id == 0:
 		var check := CombatResolver.preview_attack(game_state, active_attacker, Enums.TargetType.PLAYER, 0)
 		ready = check.success
 		if ready:
@@ -1384,6 +1387,45 @@ func _on_hand_card_dropped(card_view: CardView, drop_pos: Vector2) -> void:
 	_clear_slot_highlights()
 	selected_hand_card = null
 
+func _manual_field(player: int) -> bool:
+	return game_state.print_mode and player == game_state.active_player_id and not _is_ai_priority_player(player) and not ai_busy and not effect_choice_open and not response_window_running
+
+func _field_slots(player: int) -> Array:
+	return p0_atk_slots+p0_def_slots if player == 0 else p1_atk_slots+p1_def_slots
+
+func _show_move_targets(source: BoardSlot) -> bool:
+	var p := source.slot_owner_id
+	if not _manual_field(p): return false
+	var found := false
+	for target: BoardSlot in _field_slots(p):
+		if target.occupying_unit or target.zone_type == source.zone_type: continue
+		if game_state.voluntary_move_error(p,source.occupying_unit,target.zone_type,target.slot_index).is_empty():
+			target.update_visuals("MOVE_VALID")
+			found = true
+	return found
+
+func _select_opponent_move(slot: BoardSlot) -> void:
+	if not _show_move_targets(slot): return
+	_opponent_move_slot = slot
+	slot.update_visuals("ATTACKER")
+	slot.status_label.text = "选择空位"
+
+func _move_to_slot(source: BoardSlot, target: BoardSlot) -> void:
+	var p := source.slot_owner_id
+	if not _manual_field(p) or target.slot_owner_id != p: return
+	var unit := source.occupying_unit
+	var reason := game_state.voluntary_move_error(p,unit,target.zone_type,target.slot_index)
+	if not reason.is_empty():
+		_add_log(reason)
+		return
+	if not game_state.move_voluntarily(p,unit,target.zone_type,target.slot_index): return
+	var origin := source.get_global_rect().get_center()
+	var zone := "攻击" if target.zone_type == Enums.ZoneType.ATTACK_ZONE else "防守"
+	_add_log("P%d · %s 移至%s区%d" % [p,unit.card_data.card_name,zone,target.slot_index+1])
+	_clear_attack_selection_for_effect()
+	_refresh_ui()
+	_fly_card(unit.card_data,origin,target)
+
 func _on_slot_clicked(slot: BoardSlot) -> void:
 	if game_state.print_mode:
 		btn_charge_mana.text = "起动技能"
@@ -1409,7 +1451,19 @@ func _on_slot_clicked(slot: BoardSlot) -> void:
 				btn_charge_mana.tooltip_text = "进场回合之后，可在己方行动阶段且连锁为空时翻开。"
 				if not can_flip: details.add_text("\n\n"+btn_charge_mana.tooltip_text)
 				return
-		if game_state.normal_actions_blocked() or game_state.active_player_id != 0 or game_state.is_game_over: return
+		if game_state.normal_actions_blocked() or game_state.is_game_over: return
+		if game_state.active_player_id == 1:
+			if _opponent_move_slot and not slot.occupying_unit and slot.slot_owner_id == 1:
+				_move_to_slot(_opponent_move_slot,slot)
+			else:
+				var previous := _opponent_move_slot
+				_clear_slot_highlights()
+				if slot.slot_owner_id == 1 and slot.occupying_unit and previous != slot:
+					_select_opponent_move(slot)
+			return
+		if not slot.occupying_unit and selected_attacker_slot and not selected_hand_card and slot.slot_owner_id == 0:
+			_move_to_slot(selected_attacker_slot,slot)
+			return
 		if selected_hand_card and (selected_hand_card.card_data.id in PrintDuel.SPELLS or selected_hand_card.card_data.id == PrintDuel.Spells.P3.KNIFE) and slot.occupying_unit:
 			_cast_selected(slot.occupying_unit)
 			return
@@ -1498,6 +1552,7 @@ func _highlight_valid_attack_targets() -> void:
 	if selected_attacker_slot == null or selected_attacker_slot.occupying_unit == null:
 		return
 	var attacker_unit: UnitInstance = selected_attacker_slot.occupying_unit
+	var movable := _show_move_targets(selected_attacker_slot)
 	var direct := CombatResolver.preview_attack(game_state, attacker_unit, Enums.TargetType.PLAYER, 0)
 	btn_direct_attack.visible = direct.success
 	if direct.success:
@@ -1518,9 +1573,9 @@ func _highlight_valid_attack_targets() -> void:
 		elif result.error_code == Enums.ActionResult.FAIL_GUARD_BLOCKED:
 			slot.status_label.show()
 			slot.status_label.text = "护卫保护中"
-	if available:
+	if available or movable:
 		selected_attacker_slot.update_visuals("ATTACKER")
-		selected_attacker_slot.status_label.text = "再点取消"
+		selected_attacker_slot.status_label.text = "再点取消" if available else "选择空位"
 	else:
 		var reason := "无法攻击"
 		if direct.error_code == Enums.ActionResult.FAIL_ALREADY_ATTACKED:
@@ -1752,7 +1807,9 @@ func _input(event: InputEvent) -> void:
 			_update_attack_drag_visuals(event.position)
 
 func _own_slot_at(pos: Vector2) -> BoardSlot:
-	for slot: BoardSlot in p0_atk_slots + p0_def_slots:
+	var p := game_state.active_player_id if game_state.print_mode else 0
+	if game_state.print_mode and not _manual_field(p): return null
+	for slot: BoardSlot in _field_slots(p):
 		if slot.occupying_unit and not slot.occupying_unit.face_down and slot.get_global_rect().has_point(pos):
 			return slot
 	return null
@@ -1760,6 +1817,12 @@ func _own_slot_at(pos: Vector2) -> BoardSlot:
 func _handle_attack_drop(pos: Vector2) -> void:
 	if not attack_drag_source or not attack_drag_source.occupying_unit:
 		return
+	if game_state.print_mode:
+		for target: BoardSlot in _field_slots(attack_drag_source.slot_owner_id):
+			if target.get_global_rect().has_point(pos):
+				_move_to_slot(attack_drag_source,target)
+				return
+		if attack_drag_source.slot_owner_id == 1: return
 	for slot: BoardSlot in p1_atk_slots + p1_def_slots:
 		if slot.occupying_unit and slot.get_global_rect().has_point(pos):
 			_execute_attack_on_slot(attack_drag_source,slot)
@@ -1772,8 +1835,11 @@ func _handle_attack_drop(pos: Vector2) -> void:
 
 func _begin_attack_drag(source: BoardSlot) -> void:
 	attack_drag_started = true
-	selected_attacker_slot = source
-	_highlight_valid_attack_targets()
+	if source.slot_owner_id == 1:
+		_select_opponent_move(source)
+	else:
+		selected_attacker_slot = source
+		_highlight_valid_attack_targets()
 	_sync_player_attack_target()
 	attack_drag_glow = Line2D.new()
 	attack_drag_glow.z_index = 29
@@ -1809,6 +1875,14 @@ func _update_attack_drag_visuals(end_pos: Vector2) -> void:
 				break
 	var col := Color("ff5947") if hovering_target else Color("ffda73")
 	var glow_col := Color(1.0, 0.28, 0.20, 0.48) if hovering_target else Color(1.0, 0.55, 0.18, 0.34)
+	if game_state.print_mode:
+		var p := attack_drag_source.slot_owner_id
+		for target: BoardSlot in _field_slots(p):
+			if not target.get_global_rect().has_point(end_pos): continue
+			if game_state.voluntary_move_error(p,attack_drag_source.occupying_unit,target.zone_type,target.slot_index).is_empty():
+				col = Color("62dc93")
+				glow_col = Color(0.3,1.0,0.4,0.4)
+			break
 	attack_drag_line.default_color = col
 	attack_drag_line.points = PackedVector2Array([start_pos, end_pos])
 	if is_instance_valid(attack_drag_glow):
@@ -2048,6 +2122,7 @@ func _choose_defense_response(attacker: UnitInstance, move: Dictionary, defender
 	return await defense_response_selected
 
 func _clear_slot_highlights() -> void:
+	_opponent_move_slot = null
 	if not selected_hand_card:
 		for child: CardView in hand_container.get_children():
 			child.mark_selected(false)
@@ -2365,7 +2440,7 @@ func _resolve_leave_trigger_window() -> void:
 	while not game_state.is_game_over and not game_state.pending_leave_triggers.is_empty():
 		var trigger: Dictionary = game_state.pending_leave_triggers[0]
 		var owner: int = trigger.owner_id
-		var manual_window: bool = game_state.is_turn_window() or game_state.current_phase == Enums.Phase.END_EFFECTS or trigger.get("kind") in ["flip","extra_rule","burrow_attack"]
+		var manual_window: bool = game_state.is_turn_window() or game_state.current_phase == Enums.Phase.END_EFFECTS or trigger.get("kind") in ["flip","extra_rule","burrow_attack","zone"]
 		if owner != 0 and (not manual_window or _is_ai_priority_player(owner)):
 			PrintDuel.resolve_ai_leave_triggers(game_state,0)
 			if game_state.is_game_over or (not game_state.pending_leave_triggers.is_empty() and is_same(game_state.pending_leave_triggers[0],trigger)): break

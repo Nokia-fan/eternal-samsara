@@ -287,11 +287,11 @@ func update_visuals(highlight_type: String = "NORMAL") -> void:
 		art.hide()
 		unit_container.visible = false
 		title_label.visible = true
-		var allowed := highlight_type == "DROP_VALID"
-		title_label.text = "可放置" if allowed else default_title
+		var allowed := highlight_type in ["DROP_VALID","MOVE_VALID"]
+		title_label.text = ("可移动" if highlight_type == "MOVE_VALID" else "可放置") if allowed else default_title
 		title_label.add_theme_color_override("font_color",Style.CYAN if allowed else Color("cadae0a8"))
-		accessibility_name = default_title
-		tooltip_text = default_title
+		tooltip_text = default_title + (" · 可移动" if highlight_type == "MOVE_VALID" else "")
+		accessibility_name = tooltip_text
 	elif occupying_unit.face_down:
 		art.show()
 		title_label.hide()
@@ -373,7 +373,7 @@ func _apply_style(highlight_type: String, is_attack_zone: bool) -> void:
 	var style := StyleBoxFlat.new()
 	style.set_border_width_all(2)
 	match highlight_type:
-		"DROP_VALID":
+		"DROP_VALID","MOVE_VALID":
 			style.bg_color = Color(0.1, 0.25, 0.12, 0.85)
 			style.border_color = Color(0.3, 1.0, 0.4, 1.0) # 绿色呼吸出牌泛光
 			style.set_border_width_all(4)

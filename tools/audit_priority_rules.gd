@@ -26,6 +26,7 @@ func run() -> void:
 		test_sunce(p)
 		test_field_saves(p)
 		test_save_costs(p)
+		test_support(p)
 	for p in 2:
 		test_turns(p)
 	for p in 2:
@@ -35,7 +36,7 @@ func run() -> void:
 	for p in 2:
 		test_locks(p)
 	print("核对 %d 项，通过 %d 项，差异 %d 项" % [checked,checked-failed,failed])
-	quit(1 if failed > 0 or checked != 196 else 0)
+	quit(1 if failed > 0 or checked != 210 else 0)
 
 func c(id: String) -> CardData:
 	var card := CardDatabase.get_card(id)
@@ -507,3 +508,26 @@ func test_save_costs(p: int) -> void:
 			s.leave_field(d,s.graveyard[p],a,false,true)
 			ok = ok and d.card_data in s.graveyard[p] and s.pending_leave_triggers.is_empty()
 		check(p,"支付保护 "+row[0]+" "+row[2],ok,opts.keys())
+
+func test_support(p: int) -> void:
+	for row: Array in [["M1-15","SP-106"],["M1-97","M13-29"],["M1-20","M13-40"],["M13-17","M14-43"],["M14-29","P2-03"],["P3-X33","P2-11"],["M12-25","M1-66"]]:
+		var s := state(p)
+		var d := unit(s,p,row[0])
+		var a := unit(s,1-p,"M1-04")
+		s.hand[p] = [c(row[1])]
+		d.take_damage(20)
+		s.leave_field(d,s.graveyard[p],a)
+		var opts := PrintDuel.leave_trigger_options(s)
+		var label := PrintDuel.placement_label(c(row[1]),DEF,2)
+		if opts.has(label):
+			var follow := PrintDuel.resolve(opts[label])
+			if not follow.is_empty(): PrintDuel.resolve(follow.values()[0])
+		var ok := opts.has(label) and s.boards[p].defense_slots[2] != null and d.current_dp == d.max_dp and d in s.boards[p].face_up_units()
+		match row[1]:
+			"SP-106": ok = ok and d.immune_to_opponent_battle_spirit_effects() and d.immune_to_opponent_magic_effects()
+			"M13-40": ok = ok and a.card_data in s.graveyard[1-p]
+			"M14-43": ok = ok and a.card_data in s.graveyard[1-p] and s.hand[p].size() == 1
+			"P2-03":
+				TurnSteps.end_turn(s)
+				ok = ok and d.card_data in s.removed[p]
+		check(p,"手牌救援 "+row[0]+" "+row[1],ok,opts.size())

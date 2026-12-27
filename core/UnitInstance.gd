@@ -52,6 +52,7 @@ var temporary_attack_from_defense := false
 var temporary_stone_immunity := false
 var temporary_opponent_immunity := false
 var temporary_enemy_spirit_immunity := false
+var temporary_enemy_magic_immunity := false
 var temporary_own_immunity := false
 var temporary_immunity_cost := -1
 var temporary_magic_resist := 0
@@ -153,6 +154,7 @@ func allows_effect(player: int, source: CardData = null, from_stone: bool = fals
 			for value: int in source.element_cost.values(): neutral -= value
 			if neutral in [3,1,4]: return false
 	if from_stone: return not temporary_stone_immunity
+	if temporary_enemy_magic_immunity and player != owner_id and source and source.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]: return false
 	if temporary_enemy_spirit_immunity and player != owner_id and source and source.card_type == Enums.CardType.BATTLE_SPIRIT: return false
 	return not source or source.variable_cost or source.total_cost > temporary_immunity_cost
 
@@ -167,6 +169,7 @@ func clear_stone_effects() -> void:
 	temporary_stone_immunity = false
 	temporary_opponent_immunity = false
 	temporary_enemy_spirit_immunity = false
+	temporary_enemy_magic_immunity = false
 	temporary_own_immunity = false
 	temporary_immunity_cost = -1
 	temporary_magic_resist = 0
@@ -240,5 +243,5 @@ func immune_to_opponent_battle_spirit_effects() -> bool:
 	return not effects_suppressed_this_turn and card_data != null and (card_data.id in ["M1-20","M1-149","S12-C03"] or "S12-C03" in s12_copied_effects)
 
 func immune_to_opponent_magic_effects() -> bool:
-	if face_down or immune_to_opponent_effects() or is_fantasy_reader(): return true
+	if face_down or immune_to_opponent_effects() or temporary_enemy_magic_immunity or is_fantasy_reader(): return true
 	return not effects_suppressed_this_turn and card_data != null and (card_data.id == "S12-C09" or "S12-C09" in s12_copied_effects)

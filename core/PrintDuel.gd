@@ -683,7 +683,7 @@ static func resolve_ai_leave_trigger(s: GameState) -> void:
 	if kind == "extra_rule" and s.pending_leave_triggers[0].card.id == "SP-133" and s.deck[owner].size() < 5:
 		s.pending_leave_triggers.pop_front()
 		return
-	var nested_zone_sequence := kind in ["flip","stone_enter","unit_enter","fantasy","fantasy_hit"] or (kind == "zone" and str(s.pending_leave_triggers[0].card.id) in ["M1-60","M1-62"])
+	var nested_zone_sequence := kind in ["prevent_destruction","flip","stone_enter","unit_enter","fantasy","fantasy_hit"] or (kind == "zone" and str(s.pending_leave_triggers[0].card.id) in ["M1-60","M1-62"])
 	for label: String in options:
 		if not label.begins_with("不发动") and not label.begins_with("发动 · 检视后"):
 			selected = label

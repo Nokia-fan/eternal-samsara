@@ -2,7 +2,7 @@ extends RefCounted
 ## 白皮书 838。保留原实例和结界，待玩家表态后才决定是否执行离场。
 # 这些卡的保护发生在破坏前，不应再由通用离场解析器复制一次。
 const Costs := preload("res://core/PrintSaveCosts.gd")
-const PREVENT_ONLY := Costs.SELF + ["SP-128","M13-07","M14-40","P3-S17","SP-143","SP-96","M12-18","M12-27","M11-32"]
+const PREVENT_ONLY := Costs.SELF + ["P3-X33","M12-25","M14-29","SP-106","M13-29","M13-40","M14-43","M12-03","SP-128","M13-07","M14-40","P3-S17","SP-143","SP-96","M12-18","M12-27","M11-32"]
 const EVENT := "prevent_destruction"
 
 static func _protectors(s: GameState, u: UnitInstance) -> Array[UnitInstance]:
@@ -30,8 +30,22 @@ static func _protectors(s: GameState, u: UnitInstance) -> Array[UnitInstance]:
 
 # 从手牌放置救援者。同类效果共用对方来源、区域、属性门槛和同名唯一校验。
 const HAND_RESCUE := {
+	"SP-106":[Enums.Element.LIGHT,2,4,["龙","恶魔"]],
+	"M13-29":[Enums.Element.WIND,2,2,["恶魔"]],
+	"M13-40":[Enums.Element.LIGHT,2,4,["阿萨神族","瓦尔基莉","英灵"]],
+	"M14-43":[Enums.Element.EARTH,2,2,["F·J"]],
 	"M12-03":[Enums.Element.WATER,2,4,["神","二重命运","三国"]],
 }
+
+static func _can_call(s: GameState,u: UnitInstance,c: CardData) -> bool:
+	if not u or u.effects_suppressed_this_turn or c.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	var mana := s.mana_zone[u.owner_id]
+	if mana.size() < 4: return false
+	match u.card_data.id:
+		"P3-X33": return "行者" in c.subtypes
+		"M12-25": return mana.count(Enums.Element.EARTH) >= 2 and not c.variable_cost and c.total_cost <= 5 and ("虚华" in c.subtypes or "空暝" in c.subtypes)
+		"M14-29": return mana.count(Enums.Element.WIND) >= 2 and "西游" in c.subtypes and mana.count(c.primary_element) >= 2
+	return false
 
 static func _rescuers(s: GameState,event: Dictionary) -> Array[CardData]:
 	var p: int = event.owner_id
@@ -39,11 +53,16 @@ static func _rescuers(s: GameState,event: Dictionary) -> Array[CardData]:
 	if not event.enemy: return result
 	var target: CardData = event.card
 	for c: CardData in s.hand[p]:
-		if not c or c.id not in HAND_RESCUE or c in result: continue
+		if not c or c in result: continue
+		if _can_call(s,event.unit,c) and not PrintDuel.placement_options(s,p,c,s.hand[p]).is_empty():
+			result.append(c)
+			continue
+		if c.id not in HAND_RESCUE: continue
 		var rule: Array = HAND_RESCUE[c.id]
 		if s.mana_zone[p].size() < rule[2] or s.mana_zone[p].count(rule[0]) < rule[1]: continue
 		if not target.subtypes.any(func(tag: String) -> bool: return tag in rule[3]): continue
 		if c.id != "M12-03" and target.card_type != Enums.CardType.BATTLE_SPIRIT: continue
+		if c.id == "M13-29" and event.unit.max_dp > 7: continue
 		if event.unit and not event.unit.allows_effect(p,c): continue
 		if c.is_unique_on_field and target.card_name == c.card_name: continue
 		if PrintDuel.placement_options(s,p,c,s.hand[p]).is_empty(): continue
@@ -158,8 +177,35 @@ static func _rescue(s: GameState,event: Dictionary,card: CardData,label: String)
 		_decide(s,event,null)
 		return {}
 	PrintDuel.resolve(options[label])
-	if u: u.current_dp = u.max_dp
+	if not u: return {}
+	u.current_dp = u.max_dp
+	if _can_call(s,u,card):
+		if u.card_data.id == "M14-29": s.used["banish_at_end_%d" % u.get_instance_id()] = true
+		return {}
+	if card.id == "SP-106":
+		u.temporary_enemy_spirit_immunity = true
+		u.temporary_enemy_magic_immunity = true
+	if card.id in ["M13-40","M14-43"]:
+		var tiger := card.id == "M14-43"
+		if tiger and not s.draw_card(p): return {}
+		var follow := {}
+		var source: UnitInstance
+		for ally: UnitInstance in s.boards[p].face_up_units():
+			if ally.card_data == card: source = ally
+		for other: UnitInstance in s.boards[1-p].face_up_units():
+			if tiger and other.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: continue
+			if other.immune_to_opponent_battle_spirit_effects() or not other.allows_effect(p,card): continue
+			var title := "%s · %s%d · %s" % ["6点物理伤害" if tiger else "10点自然伤害","攻" if other.current_zone == Enums.ZoneType.ATTACK_ZONE else "防",other.slot_index+1,other.card_data.card_name]
+			follow[title] = _rescue_damage.bind(s,source,other,tiger)
+		if tiger and not follow.is_empty(): follow["不发动追加伤害"] = func() -> void: pass
+		return follow
 	return {}
+
+static func _rescue_damage(s: GameState,source: UnitInstance,other: UnitInstance,tiger: bool) -> void:
+	if not source or other not in s.boards[other.owner_id].face_up_units(): return
+	var hit := DamageResolver.hit(s,other,6 if tiger else 10,source,false,true,tiger)
+	if DamageResolver.apply_hit(s,other,hit,source,not tiger):
+		s.leave_field(other,s.graveyard[other.owner_id],source,false,true)
 
 static func _decide(s: GameState,event: Dictionary,protector: UnitInstance) -> void:
 	var u: UnitInstance = event.unit

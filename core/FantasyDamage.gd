@@ -46,6 +46,8 @@ static func combat_stats(s: GameState, u: UnitInstance, preview: Dictionary = {}
 				return Vector2i(10,10-(u.max_dp-u.current_dp))
 	if non_keyword_suppressed(s,u,preview): return stats
 	match u.card_data.id:
+		"SP-48":
+			if mana.size() >= 4: stats.x += preload("res://core/PrintAngels.gd").spell_count(s,u.owner_id)
 		"M9-30":
 			for ally: UnitInstance in s.boards[u.owner_id].face_up_units():
 				if ally.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and "骑兵" in ally.card_data.subtypes: stats.x += 1
@@ -245,6 +247,8 @@ static func alexander_protects(s: GameState, u: UnitInstance, preview: Dictionar
 	return false
 
 static func prevents(s: GameState, u: UnitInstance, combat: bool, consume: bool, spent: Dictionary) -> bool:
+	# 800.6–7。卡牌效果造成的物理伤害也属特殊伤害。按转移后的实际承受者判断。
+	if not combat and s.boards[u.owner_id].prevents_special_damage(u): return true
 	var key := "M12-36:%d" % u.get_instance_id()
 	if s.used.has(key) and not spent.has(key):
 		spent[key] = true
@@ -315,7 +319,7 @@ static func group_bonus(source: UnitInstance, u: UnitInstance, s: GameState = nu
 
 static func has_piercing(s: GameState, u: UnitInstance) -> bool:
 	if u.effects_suppressed_this_turn: return false
-	if u.temporary_piercing: return true
+	if u.temporary_piercing or preload("res://core/PrintArms.gd").axe(u): return true
 	if not u.card_data.has_piercing: return false
 	match u.card_data.id:
 		"G2-133": return s.mana_zone[u.owner_id].count(Enums.Element.LIGHT) >= 2

@@ -88,7 +88,7 @@ static func _fire(s: GameState, u: UnitInstance, combat: Dictionary, target: Uni
 	if not is_same(s.pending_combat,combat) or not _use(s,u,"fire"): return
 	# 826.1。移出是效果的前半段，成功后才处理原指定的参战对象。
 	if spell and not s.move_card_to_removed(u.owner_id,spell,"graveyard"): return
-	if _battle_target(s,u,target): PrintDuel._hit(s,target,7 if spell else 4,false,true,u)
+	if _battle_target(s,u,target): PrintDuel._hit(s,target,7 if spell else 4,false,u)
 
 static func _can_colonize(s: GameState, enemy: int) -> bool:
 	var colors := {}
@@ -165,7 +165,7 @@ static func _guard_shot(s: GameState, u: UnitInstance, target: UnitInstance, car
 	if not s.can_resolve_effect_for(p) or s.used.has(key) or not s.discard_card(p,card): return
 	s.used[key] = true
 	if not destroyed or not _attacker(s,u,target): return
-	PrintDuel._hit(s,target,5,false,true,u)
+	PrintDuel._hit(s,target,5,false,u)
 	for i in 2:
 		if not s.draw_card(p): break
 

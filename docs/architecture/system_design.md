@@ -197,6 +197,12 @@ scenes/ArtFraming.gd 共用战位和背景裁切，data/cards/focus.json 采用�
 
 BoardSlot 负责选中，DuelArena 在根视图读取拖拽起点与落点，支持目标战位和对手生命值。CombatResolver.defense_candidates 将【防守】单位过滤到可成为目标的候选，DuelArena 通过选择面板接收玩家拦截决定。AI 对局将决定传回 CombatResolver，直接点选攻击也使用同一解析。单位起动的效果面板刷新时可传入 keep_attacker 保持选中。art_corners.gdshader 只装饰战位边角；战位和角色背景通常取卡面中央 62% 宽，M8-01 战位取 66% 宽、56% 高的竖幅并等比居中，横向限 17%–83%，两侧用蓝灰渐层衬底；横版阵型铺图取中央 75% 宽并避开左上角标。行动后保留原画颜色，READY 边框承担行动提示。回归见 tests/test_combat_controls.gd、tests/test_framing.gd、tests/test_field_art.gd。
 
+### 符文、结界与额外战魂
+
+2026-12-27　为区分施放和起动，[PrintRunes](../../core/PrintRunes.gd)生成放置、附着和起动命令。EffectChain 接受起动时才占次数，魔法按槽位和入场序号、战魂按实例区分。[FieldMagic](../../core/FieldMagic.gd)按控制方枚举魔法区和双方战魂下的结界，同名副本以附着记录区分。UnitInstance.current_target 只沿变幻的替换关系追踪待结算对象。DamageResolver 在检查不能防止和伤害转移后，按实际承受者处理护盾及特殊伤害防止。
+
+[PrintAngels](../../core/PrintAngels.gd)沿用 StoneRules.Command。选择材料只生成下一组选项，战位命令复核后一次移动。PrintResponse 和行动面板复用条件。DuelArena 在嵌套选择后只分派一次后续触发，完成后再通知优先权面板。[PrintDraw](../../core/PrintDraw.gd)把非公开区域的选牌留在结算期，战报隐藏检视内容。[PrintArms](../../core/PrintArms.gd)记录组群的战破和专用离场。[实卡编号](../rules/runes_and_angels.md)由编译器排除重复的通用效果，测试覆盖[牌表](../../tests/test_rune_deck.gd)和[触屏](../../tests/test_rune_ui.gd)。
+
 ### 2026-12-22 S12 起动与规则书 1.22
 
 S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、全局移出触发和 C09 三目标预选接入；响应面板改为列出所有当前合法的场上起动效果。EffectChain 将普通动作和合法响应送入 LIFO 栈，AI 可使用 C04 响应并自动通过后续空窗口。真实鼠标流程覆盖 C01 手/墓地操作、C04 响应以及 C02 的挂起、双方让过和目标选择。回归：`tests/test_effect_chain.gd`、`tests/test_response.gd`、`tests/test_s12_manual_ui.gd`。规则核对记录见 `docs/rules/whitepaper_1.22_audit.md`。

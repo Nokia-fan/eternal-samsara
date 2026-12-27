@@ -474,6 +474,14 @@ func _test_m1_44_to_64() -> void:
 		if label.contains(protected45.card_data.card_name): physical_hit = hit61[label]
 	assert(physical_hit.is_valid())
 	PrintDuel.resolve(physical_hit)
+	# 800.6–7。卡牌效果造成的物理伤害可以被白杨防止，战斗伤害仍可正常击破。
+	assert(protected45 in s61.boards[1].attack_slots and protected45.current_dp == protected45.max_dp)
+	assert(DamageResolver.adjusted_amount(s61,protected45,3,archer61,true) == 3)
+	protected45.effects_suppressed_this_turn = true
+	assert(s61.move_unit(archer61,ATK,0))
+	var again := PrintDuel.leave_trigger_options(s61)
+	for label: String in again:
+		if label.contains(protected45.card_data.card_name): PrintDuel.resolve(again[label])
 	assert(protected45 not in s61.boards[1].attack_slots and s61.graveyard[1].has(protected45.card_data))
 	var s26_physical := state()
 	var captain26 := unit(s26_physical,"M1-26",0,ATK,0)
@@ -485,7 +493,7 @@ func _test_m1_44_to_64() -> void:
 		if label.contains(sacrifice26.card_data.card_name) and label.contains(protected26.card_data.card_name): physical26 = options26[label]
 	assert(physical26.is_valid())
 	PrintDuel.resolve(physical26)
-	assert(protected26.current_dp == protected26.card_data.defense_power-2 and s26_physical.graveyard[0].has(sacrifice26.card_data))
+	assert(protected26.current_dp == protected26.card_data.defense_power and s26_physical.graveyard[0].has(sacrifice26.card_data))
 
 	var s62 := state()
 	var beast62 := unit(s62,"M1-62",0,ATK,0)

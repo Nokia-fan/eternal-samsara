@@ -6,6 +6,24 @@ const ATK := Enums.ZoneType.ATTACK_ZONE
 func _init() -> void:
 	run.call_deferred()
 
+## 结界可能由我方控制并附在对方战魂下。逐编号核对，避免仅核总数漏过等量错换。
+static func inventory(s: GameState, p: int) -> Dictionary:
+	var b := s.boards[p]
+	var cards := s.hand[p]+s.graveyard[p]+s.removed[p]+s.stones[p]+s.deck[p]+s.extra_deck[p]+b.magic_slots
+	if b.formation_slot: cards.append(b.formation_slot)
+	for u: UnitInstance in b.get_guard_units()+b.get_attack_units():
+		cards.append(u.card_data)
+		cards.append_array(u.mounted_spirits)
+		for entry: Dictionary in u.attached_arms: cards.append(entry.card)
+	for side: BoardState in s.boards:
+		for u: UnitInstance in side.face_up_units():
+			for entry: Dictionary in u.attached_enchantments:
+				if entry.owner_id == p: cards.append(entry.card)
+	var counts := {}
+	for c: CardData in cards:
+		if c: counts[c.id] = int(counts.get(c.id,0))+1
+	return counts
+
 func run() -> void:
 	seed(2028)
 	CardDatabase.initialize()
@@ -57,15 +75,17 @@ func run() -> void:
 		for game in 2:
 			var ds := GameState.new()
 			PrintDuel.start(ds, presets[title].main)
+			var initial := [inventory(ds,0),inventory(ds,1)]
+			var expected := [51+ds.extra_deck[0].size(),51+ds.extra_deck[1].size()]
 			for player in 2: ds.choose_opening_hand(player,false)
 			TurnSteps.pass_start(ds)
 			while not ds.is_game_over and ds.current_turn < 100:
 				var p := ds.active_player_id
 				BattleAI.take_ai_turn(ds, p)
 				for side in 2:
-					var b := ds.boards[side]
-					var total: int = ds.hand[side].size()+ds.graveyard[side].size()+ds.removed[side].size()+ds.stones[side].size()+ds.deck[side].size()+b.get_guard_units().size()+b.get_attack_units().size()+b.magic_slots.size()-b.magic_slots.count(null)
-					assert(total == 51 and ds.stones[side].size()==ds.mana_zone[side].size(), "conservation fail %s game=%d turn=%d side=%d total=%d" % [title, game, ds.current_turn, side, total])
+					var counts := inventory(ds,side)
+					var total := int(counts.values().reduce(func(n: int, x: int) -> int: return n+x,0))
+					assert(total == expected[side] and counts == initial[side] and ds.stones[side].size()==ds.mana_zone[side].size(), "conservation fail %s game=%d turn=%d side=%d total=%d" % [title, game, ds.current_turn, side, total])
 				TurnSteps.end_turn(ds)
 				TurnSteps.pass_start(ds)
 			assert(ds.is_game_over and ds.winner_id in [0, 1])

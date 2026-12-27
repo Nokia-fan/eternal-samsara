@@ -10,6 +10,7 @@ const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 const VEHICLE := Enums.CardType.VEHICLE
+const FieldMagic := preload("res://core/FieldMagic.gd")
 const MAGIC := [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]
 const WATER := Enums.Element.WATER
 const EARTH := Enums.Element.EARTH
@@ -457,16 +458,15 @@ static func _sacrifice(s: GameState, p: int, target: UnitInstance, strategist: b
 	s.leave_field(target,s.graveyard[p],null,false,true)
 	if not strategist: return _buff_options(s,p,3)
 	var opts := {}
-	for i in 3:
-		var magic: CardData = s.boards[1-p].magic_effect_target(i)
-		if not magic or magic.card_type not in MAGIC or magic.magic_resist > 0: continue
-		opts["破坏对方魔法%d · %s" % [i+1,magic.card_name]] = _destroy_magic.bind(s,1-p,i,magic)
+	for item: Dictionary in FieldMagic.entries(s,1-p):
+		if item.card.magic_resist > 0: continue
+		opts["破坏对方魔法 · "+item.label] = FieldMagic.destroy.bind(s,1-p,item,true)
 	if not opts.is_empty(): opts["不破坏对方魔法"] = func() -> void: pass
 	return opts
 
 static func _destroy_magic(s: GameState, p: int, i: int, c: CardData) -> void:
 	if s.boards[p].magic_effect_target(i) == c:
-		s.send_magic_to_grave(p,s.boards[p].remove_magic(i))
+		s.send_magic_to_grave(p,s.boards[p].remove_magic(i),true)
 
 static func _buff_options(s: GameState, p: int, amount: int) -> Dictionary:
 	var opts := {}

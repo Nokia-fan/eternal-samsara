@@ -46,6 +46,10 @@ func _draw() -> void:
 	if compact:
 		var h := minf(size.y-56,101)
 		Style.deck(self,Vector2(center.x+3,h/2+4),h,_count)
+		if kind == Kind.EXTRA and not _caption.is_empty():
+			var badge := Rect2(2,h/2-18,size.x-4,44)
+			draw_rect(badge,Color("123e3afa"))
+			Style.caption(self,_caption,badge.get_center(),26,Color("a5f3c3"),badge.size.x)
 		Style.caption(self,info,Vector2(center.x,size.y-24),26,ink,size.x)
 		return
 	var h := minf(size.y-19,113)

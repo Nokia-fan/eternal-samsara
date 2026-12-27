@@ -359,7 +359,14 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 	if not s.has_priority(p):
 		return options
 	var rules := rules_for_trigger(u.card_data, "ACTIVATE")
+	# 限制只属于这条起动，不能把同卡上的其他效果一并封锁。
+	var lines: PackedStringArray = []
+	for line: String in u.card_data.effect_text.split("\n"):
+		if line.begins_with("起动") or line.begins_with("瞬间 起动"): lines.append(line)
 	for idx in rules.size():
+		if rules.size() == lines.size():
+			if p == s.active_player_id and "此效果只能在对方回合使用" in lines[idx]: continue
+			if p != s.active_player_id and "此效果只能在我方回合使用" in lines[idx]: continue
 		var rule: Dictionary = rules[idx]
 		var cost: Dictionary = rule.get("cost", {})
 		var ops: Array = rule.get("ops", [])

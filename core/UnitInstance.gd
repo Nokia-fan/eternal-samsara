@@ -62,8 +62,35 @@ var temporary_unpreventable := false
 var temporary_heal_on_hit := false
 var temporary_flying := false
 ## 本回合失去卡牌效果及临时战斗修正（M1-18、M1-20）。
-var effects_suppressed_this_turn := false:
-	get: return effects_suppressed_this_turn or (pi_seals > 0 and card_data and card_data.id not in ["M8-20","M8-40","M11-14","M12-29"])
+var duel: WeakRef
+var _suppressed := false
+var effects_suppressed_this_turn: bool:
+	get:
+		if _plant_protected(): return false
+		return _local_suppression() or _sea_suppressed()
+	set(value): _suppressed = value
+
+func _local_suppression() -> bool:
+	return _suppressed or (pi_seals > 0 and card_data and card_data.id not in ["M8-20","M8-40","M11-14","M12-29"])
+
+func _plant_protected() -> bool:
+	if not duel or not card_data or "植物" not in card_data.subtypes or face_down: return false
+	var s := duel.get_ref() as GameState
+	if not s or not s.print_mode or s.mana_zone[owner_id].count(Enums.Element.LIGHT) < 2: return false
+	for ally: UnitInstance in s.boards[owner_id].face_up_units():
+		if ally.card_data.id == "SP-143": return true
+	return false
+
+## 按当前区域与法力石动态计算。只读取来源自己的失效标志，避免双方海渊递归查询。
+func _sea_suppressed() -> bool:
+	if not duel or face_down or current_zone != Enums.ZoneType.ATTACK_ZONE or not card_data or card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	if temporary_enemy_spirit_immunity or temporary_opponent_immunity or card_data.immune_to_opponent_effects or "此卡不会失去效果" in card_data.effect_text: return false
+	var s := duel.get_ref() as GameState
+	var q := 1-owner_id
+	if not s or not s.print_mode or s.mana_zone[q].count(Enums.Element.WATER) < 2 or self not in s.boards[owner_id].attack_slots: return false
+	for source: UnitInstance in s.boards[q].face_up_units():
+		if source.card_data.id == "M12-02" and not source._local_suppression(): return true
+	return false
 ## 多重 π 结界。独立于回合失效，直到最后一张离开才恢复。
 var pi_seals := 0
 var _sealed_stats := Vector2i.ZERO
@@ -222,6 +249,7 @@ func strikes_first() -> bool:
 	return not face_down and not effects_suppressed_this_turn and (temporary_first_strike or card_data.first_strike)
 
 func suppress_effects_this_turn() -> void:
+	if _plant_protected(): return
 	if face_down or effects_suppressed_this_turn or immune_to_card_effects():
 		return
 	if card_data and card_data.id in ["M8-20","M8-40","M11-14","M12-29"]:

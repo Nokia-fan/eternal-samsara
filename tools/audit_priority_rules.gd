@@ -390,17 +390,30 @@ func test_locks(p: int) -> void:
 		var s := state(q)
 		while not s.stones[p].is_empty(): s.take_stone(p,0)
 		for i in 4: s.add_stone(p,c("MS-WATER" if i < water else "MS-FIRE"))
-		unit(s,p,"M12-02")
+		var sea := unit(s,p,"M12-02")
 		unit(s,p,"M1-04",0,DEF)
 		var a := unit(s,q,"M1-77")
 		var b := unit(s,q,"M1-15",0,DEF)
 		s.graveyard[q] = [c("M1-98")]
+		if water == 2:
+			assert(a.effects_suppressed_this_turn and not b.effects_suppressed_this_turn)
+			assert(s.boards[q].move_between_zones(a,DEF,2) and not a.effects_suppressed_this_turn)
+			assert(s.boards[q].move_between_zones(a,ATK,0) and a.effects_suppressed_this_turn)
+			var stone := s.take_stone(p,0)
+			assert(not a.effects_suppressed_this_turn)
+			s.add_stone(p,stone)
+			var plant := unit(s,q,"M1-45",1)
+			assert(plant.effects_suppressed_this_turn)
+			var han := unit(s,q,"SP-143",2)
+			assert(not plant.effects_suppressed_this_turn and not han.effects_suppressed_this_turn)
 		var ability := not PrintDuel.activation_options(s,a).is_empty()
 		var back := not PrintDuel.activation_options(s,b).is_empty()
 		var hit := CombatResolver.resolve_combat(s,a,GUARD,0,null,false)
 		assert(hit.success)
 		var suppressed: bool = not ability and hit.piercing_damage_dealt == 0 and hit.counter_damage_to_attacker == 3
 		var normal: bool = ability and hit.piercing_damage_dealt == 3 and hit.counter_damage_to_attacker == 0
+		s.leave_field(sea,s.hand[p])
+		assert(not a.effects_suppressed_this_turn)
 		check(p,"M12-02 海渊%d水" % water,back and (suppressed if water == 2 else normal),[ability,back,hit.counter_damage_to_attacker,hit.piercing_damage_dealt])
 
 func test_han(p: int) -> void:

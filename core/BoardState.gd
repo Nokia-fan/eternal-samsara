@@ -182,6 +182,7 @@ func place_unit(unit: UnitInstance, zone: Enums.ZoneType, slot: int) -> bool:
 	if unit and not unit.face_down and unit.card_data and unit.card_data.card_name in forbidden_names: return false
 	if not is_slot_empty(zone, slot):
 		return false
+	unit.duel = duel
 	if unit.entered_turn == 0: unit.entered_turn = current_turn
 	unit.current_zone = zone
 	unit.slot_index = slot

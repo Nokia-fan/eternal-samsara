@@ -1,5 +1,7 @@
 extends RefCounted
 ## 白皮书 838。保留原实例和结界，待玩家表态后才决定是否执行离场。
+# 这些卡的保护发生在破坏前，不应再由通用离场解析器复制一次。
+const PREVENT_ONLY := ["M13-07","M14-40","P3-S17","SP-143","SP-96","M12-18","M12-27","M11-32"]
 const EVENT := "prevent_destruction"
 
 static func _protectors(s: GameState, u: UnitInstance) -> Array[UnitInstance]:
@@ -51,12 +53,54 @@ static func _forbids(source: CardData,target: CardData) -> bool:
 	if not source: return false
 	return source.id in ["P3-S29","M12-49"] or (source.id == "P3-X01" and target.primary_element != Enums.Element.NEUTRAL)
 
+static func _field_protection(s: GameState,event: Dictionary) -> Dictionary:
+	var p: int = event.owner_id
+	var u: UnitInstance = event.unit
+	var options := {}
+	var spirit := u != null and u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT
+	if event.enemy:
+		for ally: UnitInstance in s.boards[p].attack_slots + s.boards[p].defense_slots:
+			if not ally or ally.face_down or (ally != u and ally.is_destroyed()) or ally.effects_suppressed_this_turn: continue
+			var card := ally.card_data
+			if card.id not in ["SP-96","M12-18"] or s.used.has("protect:%d:%s" % [p,card.id]): continue
+			if u and u != ally and not u.allows_effect(p,card): continue
+			if card.id == "M12-18":
+				if not spirit or not u.is_destroyed() or s.mana_zone[p].count(Enums.Element.WATER) < 2 or s.mana_zone[p].size() < 4: continue
+			options[card.card_name+" · 无效此次破坏"] = _protect_field.bind(s,event,card.id)
+	if not spirit: return options
+	for magic: CardData in s.boards[p].magic_slots:
+		if not magic or not u.allows_effect(p,magic): continue
+		if magic.id == "P3-X30" and event.enemy and "妖魔" in u.card_data.subtypes and not s.used.has("protect:%d:P3-X30" % p):
+			options["小雷音寺 · 无效此次破坏"] = _protect_field.bind(s,event,magic.id)
+		if magic.id == "M13-71" and not u.card_data.variable_cost and u.card_data.total_cost >= 7 and u.card_data.regeneration_value > 0 and not u.effects_suppressed_this_turn:
+			options["六日反创世 · 受到5点伤害，无效此次破坏并抽两张"] = _protect_field.bind(s,event,magic.id)
+	if event.get("sun_first",false):
+		for stone: CardData in s.stones[p]:
+			if stone and stone.id == "M11-32" and u.allows_effect(p,stone,true):
+				options["哲学王 · 无效太阳的破坏并抽两张"] = _protect_field.bind(s,event,stone.id)
+	return options
+
+static func _protect_field(s: GameState,event: Dictionary,id: String) -> void:
+	var p: int = event.owner_id
+	var u: UnitInstance = event.unit
+	if not u and not preload("res://core/FieldMagic.gd").present(s,p,event.magic): return
+	if u and u not in s.boards[p].attack_slots + s.boards[p].defense_slots: return
+	if id in ["SP-96","M12-18","P3-X30"]: s.used["protect:%d:%s" % [p,id]] = true
+	if not u: return
+	if id == "M13-71": s.apply_damage_to_player(p,5,false,p)
+	u.current_dp = u.max_dp
+	if id == "M12-18" or (id == "P3-X30" and u.card_data.card_name == "黄眉大王"):
+		var value := 10 if id == "M12-18" else 13
+		PrintDuel._m1_apply_temp_stats(s,u,value-u.current_ap,value-u.max_dp)
+	if id in ["M13-71","M11-32"] and not s.is_game_over:
+		if s.draw_card(p): s.draw_card(p)
+
 static func offer_magic(s: GameState,p: int,item: Dictionary,by_activation: bool,controller: int) -> bool:
 	if controller < 0: controller = s.effect_chain.current_controller
 	if controller != 1-p or _forbids(s.effect_chain.current_card,item.card): return false
 	var event := {"kind":EVENT,"owner_id":p,"card":item.card,"unit":null,"magic":item,
 		"by_activation":by_activation,"enemy":true}
-	if _rescuers(s,event).is_empty(): return false
+	if _rescuers(s,event).is_empty() and _field_protection(s,event).is_empty(): return false
 	s.pending_leave_triggers.push_front(event)
 	return true
 
@@ -69,7 +113,16 @@ static func offer(s: GameState,u: UnitInstance,dest: Array,source: UnitInstance,
 	var controller := source.owner_id if source else s.effect_chain.current_controller
 	var event := {"kind":EVENT,"owner_id":u.owner_id,"card":u.card_data,"enemy":controller == 1-u.owner_id,
 		"unit":u,"destination":dest,"source":source,"top":top,"by_effect":by_effect}
-	if _protectors(s,u).is_empty() and _rescuers(s,event).is_empty(): return false
+	var first := "first_break:%d" % u.get_instance_id()
+	if u.card_data.id == "M12-27" and event.enemy and not s.used.has(first):
+		s.used[first] = true
+		if not u.effects_suppressed_this_turn and Enums.Element.EARTH in s.mana_zone[u.owner_id]:
+			u.current_dp = u.max_dp
+			return true
+	if u.card_data.card_name == "太阳" and not s.used.has(first):
+		event.sun_first = true
+		s.used[first] = true
+	if _protectors(s,u).is_empty() and _rescuers(s,event).is_empty() and _field_protection(s,event).is_empty(): return false
 	s.pending_leave_triggers.push_front(event)
 	return true
 
@@ -77,6 +130,7 @@ static func choices(s: GameState,event: Dictionary) -> Dictionary:
 	var u: UnitInstance = event.unit
 	var options := {}
 	var p: int = event.owner_id
+	options.merge(_field_protection(s,event))
 	for card: CardData in _rescuers(s,event):
 		for label: String in PrintDuel.placement_options(s,p,card,s.hand[p]):
 			options[label] = _rescue.bind(s,event,card,label)

@@ -24,6 +24,7 @@ func run() -> void:
 		test_destruction(p)
 		test_han(p)
 		test_sunce(p)
+		test_field_saves(p)
 	for p in 2:
 		test_turns(p)
 	for p in 2:
@@ -33,7 +34,7 @@ func run() -> void:
 	for p in 2:
 		test_locks(p)
 	print("核对 %d 项，通过 %d 项，差异 %d 项" % [checked,checked-failed,failed])
-	quit(1 if failed > 0 or checked != 156 else 0)
+	quit(1 if failed > 0 or checked != 176 else 0)
 
 func c(id: String) -> CardData:
 	var card := CardDatabase.get_card(id)
@@ -446,3 +447,31 @@ func test_sunce(p: int) -> void:
 				if mode == "魔法": ok = ok and s.boards[p].magic_count() == 1
 		if not can_save or mode == "拒绝": ok = ok and d.card_data in s.graveyard[p] and s.hand[p].size() == 1
 		check(p,"孙策 "+mode,ok,opts.size())
+
+func test_field_saves(p: int) -> void:
+	for row: Array in [["M12-27","M12-27",0],["SP-96","SP-96",0],["SP-96","M1-04",0],["M12-18","M12-18",10],["M12-18","M1-04",10],["M12-18","M1-04",-1],["P3-X30","P3-X27",13],["M13-71","M13-18",0],["M11-32","M11-34",0],["SP-96","M1-04",-1]]:
+		var s := state(p)
+		var id: String = row[0]
+		var d := unit(s,p,row[1],0,DEF)
+		var a := unit(s,1-p,"M13-18")
+		if id == "M11-32": s.add_stone(p,c(id))
+		elif id in ["P3-X30","M13-71"]:
+			s.hand[p] = [c(id)]
+			assert(queue(s,p,id,play(s,p,id)))
+			settle(s)
+			assert(c(id) in s.boards[p].magic_slots)
+		elif id != row[1]: unit(s,p,id)
+		if row[2] != -1: d.take_damage(20)
+		s.leave_field(d,s.graveyard[p],d if id == "SP-96" and row[2] == -1 else a,false,true)
+		var opts := PrintDuel.leave_trigger_options(s)
+		if not opts.is_empty(): PrintDuel.resolve(opts.values()[0])
+		var ok := d in s.boards[p].face_up_units() and d.current_dp == d.max_dp and s.graveyard[p].is_empty()
+		if row[2] == -1: ok = opts.is_empty() and d.card_data in s.graveyard[p]
+		if row[2] > 0: ok = ok and d.current_ap == row[2] and d.max_dp == row[2]
+		if id in ["M11-32","M13-71"]: ok = ok and s.hand[p].size() == 2 and s.player_hp[p] == (25 if id == "M13-71" else 30)
+		if id == "M12-27": ok = ok and opts.is_empty()
+		if row[2] >= 0 and id != "M13-71":
+			d.take_damage(20)
+			s.leave_field(d,s.graveyard[p],a)
+			ok = ok and d.card_data in s.graveyard[p] and s.pending_leave_triggers.is_empty()
+		check(p,"场上保护 "+id+" "+row[1],ok,opts.keys())

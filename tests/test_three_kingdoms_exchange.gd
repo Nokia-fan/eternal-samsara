@@ -22,6 +22,7 @@ func run() -> void:
 	await frame()
 	await _ui_search()
 	await _ui_zuo()
+	await _ui_hand_stone()
 	await _ui_priority()
 	arena.queue_free()
 	await frame()
@@ -263,3 +264,37 @@ func _same_source() -> void:
 		s.extra_deck[0] = [card("P3-S31")]
 		assert(not PrintDuel.Ambush.flip_options(s,{"owner_id":0,"card":card("P3-S14")}).is_empty())
 	print("PASS 手牌或墓地两张同名副本、额外石移出、两点水风法力与黄月英门槛")
+
+func _ui_hand_stone() -> void:
+	# 从手牌实际下费并经过双方让过，再由朱然进场。用不同卡名区分原卡和替换后抽到的牌。
+	for from_hand: bool in [true,false]:
+		var s := set_state()
+		var tai := card("P1-21")
+		var sun := card(SUN)
+		var drawn := card("M1-07")
+		s.hand[0] = [tai,card(ZHU)]
+		if from_hand: s.hand[0].append(sun)
+		else: s.graveyard[0].append(sun)
+		s.deck[0] = [drawn]
+		arena._refresh_ui()
+		await frame()
+		await create_timer(0.45).timeout
+		await press(arena.hand_container.get_child(0),true)
+		await press(arena.btn_hand_to_mana,true)
+		assert(s.effect_chain.items.size() == 1 and s.stones[0].is_empty())
+		await both_pass()
+		assert(s.stones[0] == [tai] and tai not in s.hand[0] and s.pending_leave_triggers.is_empty())
+		await create_timer(0.45).timeout
+		await press(arena.hand_container.get_child(0),true)
+		await press(arena.p0_def_slots[1],true)
+		await both_pass()
+		await press(button(arena,"不发动 · 灵石进场"))
+		var origin := "手牌" if from_hand else "墓地"
+		await press(button(arena,origin+"孙尚香替换法力石1"),true)
+		assert(s.stones[0] == [sun] and s.mana_zone[0] == [WATER])
+		assert(s.hand[0] == ([tai,drawn] if from_hand else [drawn]))
+		assert(s.graveyard[0] == ([] if from_hand else [tai]))
+		assert(s.removed[0].is_empty() and s.deck[0].is_empty() and not s.is_game_over)
+		assert(s.has_placed_mana_this_turn and not s.can_place_mana(0))
+		assert(s.pending_leave_triggers.is_empty() and not arena.effect_choice_open)
+		print("PASS 太史慈手牌下费，朱然进场，孙尚香从%s来，太史慈移回%s并抽1张" % [origin,origin])

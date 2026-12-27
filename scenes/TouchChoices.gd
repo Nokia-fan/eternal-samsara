@@ -5,6 +5,8 @@ extends ColorRect
 const UI := preload("res://core/UITheme.gd")
 const Frame := preload("res://scenes/SafeFrame.gd")
 const Motion := preload("res://scenes/ScreenMotion.gd")
+const DRAG_THRESHOLD := 12
+const MOUSE_POINTER := -2
 const BOUND := &"_touch_choices_bound"
 
 var _option: OptionButton
@@ -172,46 +174,65 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 		_close()
 
+## 按下处可以是选项或间隙。按起点计算位移，避免触屏与模拟鼠标重复滚动。
 static func enable_touch_scroll(scroller: ScrollContainer) -> void:
 	scroller.follow_focus = true
-	scroller.scroll_deadzone = 12
-	# 浏览器会先送模拟鼠标位移，再送手指拖动。以按下时的位置为准，防止重复累加。
-	var touch := {"finger": -1, "origin": Vector2.ZERO, "offset": 0}
+	scroller.scroll_deadzone = DRAG_THRESHOLD
+	var horizontal := scroller.vertical_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED
+	var axis := Vector2.AXIS_X if horizontal else Vector2.AXIS_Y
+	var drag := {"pointer": -1, "origin": Vector2.ZERO, "offset": 0, "active": false}
 	scroller.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventScreenTouch:
-			if event.pressed and (touch.finger < 0 or touch.finger == event.index):
-				touch.finger = event.index
-				touch.origin = event.position
-				touch.offset = scroller.scroll_vertical
-			elif not event.pressed and event.index == touch.finger:
-				touch.finger = -1
-		elif event is InputEventScreenDrag and event.index == touch.finger:
-			var motion: Vector2 = touch.origin - event.position
-			if absf(motion.y) < absf(motion.x):
-				return
-			scroller.scroll_vertical = int(touch.offset) + roundi(motion.y)
-			scroller.accept_event()
+		if event.device == InputEvent.DEVICE_ID_EMULATION: return
+		var mouse := event is InputEventMouseButton or event is InputEventMouseMotion
+		if not mouse and not (event is InputEventScreenTouch or event is InputEventScreenDrag): return
+		if event is InputEventMouseButton and event.button_index != MOUSE_BUTTON_LEFT: return
+		var pointer: int = MOUSE_POINTER if mouse else event.index
+		if event is InputEventScreenTouch or event is InputEventMouseButton:
+			if event.pressed and (drag.pointer == -1 or drag.pointer == pointer):
+				drag.pointer = pointer
+				drag.origin = event.position
+				drag.offset = scroller.scroll_horizontal if horizontal else scroller.scroll_vertical
+				drag.active = false
+			elif not event.pressed and drag.pointer == pointer:
+				drag.pointer = -1
+			return
+		if drag.pointer != pointer: return
+		if event is InputEventMouseMotion and not (event.button_mask & MOUSE_BUTTON_MASK_LEFT): return
+		var motion: Vector2 = drag.origin - event.position
+		if not drag.active and absf(motion[axis]) < maxf(DRAG_THRESHOLD, absf(motion[1 - axis])): return
+		drag.active = true
+		var offset := int(drag.offset) + roundi(motion[axis])
+		if horizontal: scroller.scroll_horizontal = offset
+		else: scroller.scroll_vertical = offset
+		scroller.accept_event()
 	)
 
+## 拖动后即使回到原按钮，也不能把松手解释为选择。下一次点击和键盘操作独立。
 static func on_list_tap(button: Button, action: Callable) -> void:
-	# 触摸从列表项起手时，竖滑或系统取消都要抑制松手后原生的 pressed 信号。
 	button.mouse_filter = Control.MOUSE_FILTER_PASS
+	var tap := {"start": Vector2.ZERO, "skip": false, "previous": null}
 	button.gui_input.connect(func(event: InputEvent) -> void:
-		if event is InputEventScreenTouch:
+		if event is InputEventKey or event is InputEventJoypadButton:
+			tap.skip = false
+			return
+		if event.device == InputEvent.DEVICE_ID_EMULATION: return
+		if event is InputEventScreenTouch or (event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_LEFT):
+			var pos: Vector2 = button.get_global_transform_with_canvas() * event.position
 			if event.pressed:
-				button.set_meta(&"drag_distance", 0.0)
-				button.set_meta(&"skip_tap", false)
-			elif event.canceled:
-				button.set_meta(&"skip_tap", true)
-		elif event is InputEventScreenDrag:
-			var distance: float = float(button.get_meta(&"drag_distance", 0.0)) + event.relative.length()
-			button.set_meta(&"drag_distance", distance)
-			if distance >= 12.0:
-				button.set_meta(&"skip_tap", true)
-		elif event is InputEventKey or (event is InputEventMouseButton and event.pressed):
-			button.set_meta(&"skip_tap", false)
+				tap.start = pos
+				tap.skip = false
+				if button.button_group:
+					tap.previous = button.button_group.get_pressed_button()
+			elif event.canceled or pos.distance_to(tap.start) >= DRAG_THRESHOLD:
+				tap.skip = true
+		elif event is InputEventScreenDrag or (event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT):
+			var pos: Vector2 = button.get_global_transform_with_canvas() * event.position
+			if pos.distance_to(tap.start) >= DRAG_THRESHOLD: tap.skip = true
 	)
 	button.pressed.connect(func() -> void:
-		if not button.get_meta(&"skip_tap", false):
+		if not tap.skip:
 			action.call()
+		elif is_instance_valid(tap.previous):
+			# 牌堆按钮会先切换选中态，再发出 pressed。拖动时恢复原卡的高亮。
+			tap.previous.button_pressed = true
 	)

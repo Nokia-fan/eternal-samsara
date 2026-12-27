@@ -4,6 +4,7 @@ extends PanelContainer
 signal selected(action: Dictionary)
 signal auto_pass_toggled(enabled: bool)
 
+const Choices := preload("res://scenes/TouchChoices.gd")
 const Responses = preload("res://core/PrintResponse.gd")
 const ScanArt = preload("res://scenes/ScanArt.gd")
 const CARD_WIDTH := 204
@@ -133,7 +134,7 @@ func _setup(title: String,summary: String,can_pass: bool) -> void:
 	_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_scroll.custom_minimum_size.y = 182
 	_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_scroll.follow_focus = true
+	Choices.enable_touch_scroll(_scroll)
 	strip.add_child(_scroll)
 	strip.move_child(_scroll,1)
 	_list.name = "Responses"
@@ -161,10 +162,10 @@ func _add_card(card: CardData,label: String,action: Dictionary,reason: String = 
 		ScanArt.render(button,card.id,true)
 	if not reason.is_empty():
 		button.modulate = Color("a6afbb")
-		button.pressed.connect(func() -> void: _status.text = card.card_name+" · "+reason+"    |    "+_status.tooltip_text)
+		Choices.on_list_tap(button, func() -> void: _status.text = card.card_name+" · "+reason+"    |    "+_status.tooltip_text)
 	else:
 		button.add_theme_color_override("font_color",Color("ffe49b"))
-		button.pressed.connect(select_action.bind(action))
+		Choices.on_list_tap(button, select_action.bind(action))
 
 func select_action(action: Dictionary) -> void:
 	if not is_visible_in_tree(): return

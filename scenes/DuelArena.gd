@@ -16,6 +16,7 @@ signal chain_effect_done
 signal priority_choice_done
 
 const Enums = preload("res://core/Enums.gd")
+const Choices := preload("res://scenes/TouchChoices.gd")
 const EffectOrder := preload("res://scenes/EffectOrder.gd")
 const Shift := preload("res://core/PrintShift.gd")
 const S12 := preload("res://core/PrintS12.gd")
@@ -341,6 +342,7 @@ func _refresh_inspector_actions(card: CardData, zone: String, owner_id: int = 0)
 	for child: Node in activation_panel.get_children():
 		activation_panel.remove_child(child)
 		child.queue_free()
+	activation_scroll.scroll_vertical = 0
 	var options := _zone_activation_options(card,zone,owner_id)
 	if zone == "field" and _inspected_unit and _inspected_unit.card_data == card and _inspected_unit.owner_id == 0 and owner_id == 0 and not game_state.normal_actions_blocked():
 		options = PrintDuel.activation_options(game_state,_inspected_unit)
@@ -380,7 +382,7 @@ func _refresh_inspector_actions(card: CardData, zone: String, owner_id: int = 0)
 		return
 	for option: Variant in options.keys():
 		var button := _inspector_button(str(option))
-		button.pressed.connect(func() -> void:
+		Choices.on_list_tap(button, func() -> void:
 			if effect_choice_open: return
 			var preserve_details := inspected_card == card
 			var chain_action := zone not in ["hand","extra"] and card.id != "S12-C01" and not EffectChain.is_immediate_rule(options[option])
@@ -685,6 +687,7 @@ func _ready() -> void:
 	activation_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	activation_panel.add_theme_constant_override("separation",5)
 	if not activation_scroll.get_parent():
+		Choices.enable_touch_scroll(activation_scroll)
 		$SidePanel.add_child(activation_scroll)
 		activation_scroll.add_child(activation_panel)
 	activation_scroll.hide()
@@ -2455,6 +2458,8 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 	column.add_child(hint)
 	overlay.create_tween().tween_property(row,"modulate:a",1.0,0.16).from(0.0)
 	var scroll := ScrollContainer.new()
+	scroll.name = "EffectScroll"
+	Choices.enable_touch_scroll(scroll)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -2482,6 +2487,12 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 	if optional and not has_decline_choice:
 		labels.append("放弃")
 	scroll.custom_minimum_size = Vector2(740, minf(498, maxf(target+20,target_count*(target+14))))
+	var prompt := hint.text
+	var bar := scroll.get_v_scroll_bar()
+	var update_hint := func() -> void:
+		hint.text = prompt + ("  ·  上下滑动查看更多" if bar.visible else "")
+	bar.visibility_changed.connect(update_hint)
+	update_hint.call()
 	for label: String in labels:
 		if grid_placement and label != "放弃" and not options.has(label):
 			var gap := Control.new()
@@ -2499,7 +2510,7 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		button.custom_minimum_size = Vector2(220 if grid_placement else 600,target)
 		Style.command(button,font_size,options.has(label) and not label.begins_with("不发动 · "))
-		button.pressed.connect(func() -> void:
+		Choices.on_list_tap(button, func() -> void:
 			if overlay.is_queued_for_deletion(): return
 			if options.has(label) and (chain_action or EffectChain.is_immediate_rule(options[label])):
 				var more := EffectChain.additional_choices(options[label])
@@ -2704,6 +2715,7 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 	var right_actions := ScrollContainer.new()
 	right_actions.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	right_actions.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	Choices.enable_touch_scroll(right_actions)
 	action_area.add_child(right_actions)
 	var action_list := VBoxContainer.new()
 	action_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -2723,6 +2735,7 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 		detail_text.clear()
 		for line: String in [_card_header(card),card.effect_text,card.flavor_text]:
 			if not line.is_empty(): detail_text.add_text(line+"\n")
+		right_actions.scroll_vertical = 0
 		for child: Node in action_list.get_children():
 			action_list.remove_child(child)
 			child.queue_free()
@@ -2741,7 +2754,7 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 				deploy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 				Style.command(deploy,font_size,true)
 				action_list.add_child(deploy)
-				deploy.pressed.connect(_activate_from_pile.bind(layer,card,p,source_zone,index,-1))
+				Choices.on_list_tap(deploy, _activate_from_pile.bind(layer,card,p,source_zone,index,-1))
 			return
 		if magic:
 			var why := PrintDuel.Runes.activation_hint(game_state,p,card,index) if options.is_empty() and p == 0 else ""
@@ -2772,7 +2785,7 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 			Style.command(activate,font_size,true)
 			action_list.add_child(activate)
 			var serial := game_state.stone_id(p,index) if mana else game_state.boards[p].magic_generation[index]
-			activate.pressed.connect(_activate_from_pile.bind(layer,card,p,source_zone,index,serial))
+			Choices.on_list_tap(activate, _activate_from_pile.bind(layer,card,p,source_zone,index,serial))
 			return
 		if source_zone == "extra" and p == 0 and game_state.can_use_extra_stone(p,card):
 			var place := Button.new()
@@ -2782,7 +2795,7 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 			place.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			Style.command(place,font_size,true)
 			action_list.add_child(place)
-			place.pressed.connect(func() -> void:
+			Choices.on_list_tap(place, func() -> void:
 				if layer.is_queued_for_deletion(): return
 				layer.queue_free()
 				_place_stone(card,true)
@@ -2796,7 +2809,7 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 			action.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			Style.command(action,font_size)
 			action_list.add_child(action)
-			action.pressed.connect(func() -> void:
+			Choices.on_list_tap(action, func() -> void:
 				layer.queue_free()
 				var follow: Dictionary = PrintDuel.resolve(options[option])
 				_add_log(card.card_name + " · " + str(option))
@@ -2814,9 +2827,9 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 		var scroll := ScrollContainer.new()
 		scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		scroll.custom_minimum_size.y = (336 if mana else 240) if not piles[title].is_empty() else 0
-		scroll.scroll_deadzone = 14
 		scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 		scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		Choices.enable_touch_scroll(scroll)
 		left.add_child(scroll)
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation",10)
@@ -2854,7 +2867,7 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 			row.add_child(button)
 			if card_texture == null: DuelArtRef.render(button,card.id,true)
 			var display := show_detail.bind(card,_pile_zone_key(title),idx)
-			button.pressed.connect(display)
+			Choices.on_list_tap(button, display)
 			if title == "额外卡组" and p == 0 and card.id in PrintDuel.Angels.IDS and not shortcuts.has(card.id):
 				shortcuts[card.id] = true
 				var ready := _may_use_extra(p) and PrintDuel.Angels.available(game_state,p,card)

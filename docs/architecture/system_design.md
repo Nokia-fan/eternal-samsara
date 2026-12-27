@@ -197,6 +197,10 @@ scenes/ArtFraming.gd 共用战位和背景裁切，data/cards/focus.json 采用�
 
 BoardSlot 负责选中，DuelArena 在根视图读取拖拽起点与落点，支持目标战位和对手生命值。CombatResolver.defense_candidates 将【防守】单位过滤到可成为目标的候选，DuelArena 通过选择面板接收玩家拦截决定。AI 对局将决定传回 CombatResolver，直接点选攻击也使用同一解析。单位起动的效果面板刷新时可传入 keep_attacker 保持选中。art_corners.gdshader 只装饰战位边角；战位和角色背景通常取卡面中央 62% 宽，M8-01 战位取 66% 宽、56% 高的竖幅并等比居中，横向限 17%–83%，两侧用蓝灰渐层衬底；横版阵型铺图取中央 75% 宽并避开左上角标。行动后保留原画颜色，READY 边框承担行动提示。回归见 tests/test_combat_controls.gd、tests/test_framing.gd、tests/test_field_art.gd。
 
+### 灵魂武装与起动次数
+
+[场上武装操作](../../core/SoulArms.gd)绑定战魂实例及武装序号。EffectChain 接受起动时登记本回合的共享次数。现在女神按同一实例和序号改写已入链或尚未起动的效果，保留原控制者。手牌直装由 PrintDuel 立即处理。UnitInstance 保留法力区数组引用，读取玄武修正时检查当前属性及数量，不持有 GameState。
+
 ### 符文、结界与额外战魂
 
 2026-12-27　为区分施放和起动，[PrintRunes](../../core/PrintRunes.gd)生成放置、附着和起动命令。EffectChain 接受起动时才占次数，魔法按槽位和入场序号、战魂按实例区分。[FieldMagic](../../core/FieldMagic.gd)按控制方枚举魔法区和双方战魂下的结界，同名副本以附着记录区分。UnitInstance.current_target 只沿变幻的替换关系追踪待结算对象。DamageResolver 在检查不能防止和伤害转移后，按实际承受者处理护盾及特殊伤害防止。

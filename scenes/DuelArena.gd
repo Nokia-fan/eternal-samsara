@@ -245,7 +245,7 @@ func _card_header(card: CardData) -> String:
 	if card.card_type in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.VEHICLE]:
 		stats = "  ·  攻 %d / 防 %d" % [card.attack_power,card.defense_power]
 		if card.has_soul_arm:
-			stats += " (武装 +%d/+%d)" % [card.arm_ap_bonus, card.arm_dp_bonus]
+			stats += " (武装 %s)" % card.arm_bonus_label()
 	var traits := " / ".join(card.subtypes)
 	var threshold := _format_card_threshold_requirement(card,true)
 	if card.id in PrintDuel.Angels.IDS:

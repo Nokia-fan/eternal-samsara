@@ -1,0 +1,138 @@
+extends RefCounted
+
+## 830.2 场上结界与解放作为起动1入链。手牌专用直装只共用次数，不能响应。
+const ATK := Enums.ZoneType.ATTACK_ZONE
+const DEF := Enums.ZoneType.DEFENSE_ZONE
+const VERDANDI := "M12-32"
+
+static func timing(s: GameState, p: int) -> bool:
+	return s.active_player_id == p and s.current_phase == Enums.Phase.ACTION and s.has_priority(p) and not s.effect_chain.is_open
+
+static func _key(unit: UnitInstance, index: int) -> String:
+	# -1 是战魂本身的结界效果，非负值指其身上的具体武装。
+	return "verdandi_arm_%d_%d" % [unit.get_instance_id(),index]
+
+class Command extends RefCounted:
+	var state: GameState
+	var unit: UnitInstance
+	var index: int
+	var arm: CardData
+	var turn: int
+	var rewrite_key: String
+	var effect: Callable
+	var declared := false
+	var completed := false
+
+	func declare(player: int, card: CardData, source: UnitInstance) -> bool:
+		if declared or completed or turn != state.current_turn or state.used.has("soul_arm_%d" % player): return false
+		if player != unit.owner_id or card != unit.card_data or (source and source != unit): return false
+		if player != state.active_player_id or state.current_phase != Enums.Phase.ACTION or not state.has_priority(player): return false
+		if not state.effect_chain.items.is_empty() or unit not in state.boards[player].face_up_units(): return false
+		if index >= 0 and (index >= unit.attached_arms.size() or unit.attached_arms[index].card != arm): return false
+		# 209.3.e / 305.8 起动入链即用掉次数。改写或丢失对象均不退还。
+		state.used["soul_arm_%d" % player] = true
+		declared = true
+		return true
+
+	func execute(_keep: RefCounted) -> void:
+		if completed or state.is_game_over or turn != state.current_turn: return
+		var p := unit.owner_id
+		if not declared and (state.effect_chain.is_open or not declare(p,unit.card_data,unit)): return
+		completed = true
+		if state.used.has(rewrite_key):
+			state.apply_damage_to_player(1-p,1,false,p)
+		elif effect.is_valid():
+			effect.call()
+
+static func _command(s: GameState, u: UnitInstance, index: int, action: Callable = Callable()) -> Callable:
+	var command := Command.new()
+	command.state = s
+	command.unit = u
+	command.index = index
+	command.arm = u.card_data if index < 0 else u.attached_arms[index].card
+	command.turn = s.current_turn
+	command.rewrite_key = _key(u,index)
+	command.effect = action
+	return command.execute.bind(command)
+
+static func field_options(s: GameState, u: UnitInstance) -> Dictionary:
+	var options := {}
+	var p := u.owner_id
+	if not timing(s,p) or s.used.has("soul_arm_%d" % p): return options
+	var board := s.boards[p]
+	if u.card_data.has_soul_arm and u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and u.attached_arms.is_empty():
+		if s.used.has(_key(u,-1)):
+			options["起动1 · 结界已改写 · 对对方玩家造成1点神圣伤害"] = _command(s,u,-1)
+		else:
+			for host: UnitInstance in board.face_up_units(true):
+				if host == u or host.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or host.attached_arms.size() >= 2: continue
+				var label := "灵魂武装结界 → %s区%d %s (%s)" % ["攻" if host.current_zone == ATK else "防",host.slot_index+1,host.card_data.card_name,u.card_data.arm_bonus_label()]
+				options[label] = _command(s,u,-1,_equip.bind(s,u,host))
+	for index in u.attached_arms.size():
+		var arm: CardData = u.attached_arms[index].card
+		if s.used.has(_key(u,index)):
+			options["起动1 · %s 解放已改写 · 对对方玩家造成1点神圣伤害" % arm.card_name] = _command(s,u,index)
+			continue
+		if not board.allows_unit(arm,u.attached_arms[index]): continue
+		for zone: Enums.ZoneType in [ATK,DEF]:
+			for slot in 3:
+				if board.is_slot_empty(zone,slot):
+					var label := "解放武装 · %s → %s区%d" % [arm.card_name,"攻" if zone == ATK else "防",slot+1]
+					options[label] = _command(s,u,index,_liberate.bind(s,u,index,arm,zone,slot))
+	return options
+
+static func _equip(s: GameState, u: UnitInstance, host: UnitInstance) -> void:
+	var b := s.boards[u.owner_id]
+	host = host.current_target()
+	if not u.attached_arms.is_empty() or u not in b.face_up_units() or host not in b.face_up_units(): return
+	if host == u or host.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or host.attached_arms.size() >= 2: return
+	s.clear_attached_enchantments(u)
+	b.remove_unit(u.current_zone,u.slot_index)
+	PrintDuel.attach_arm(host,u.card_data,s)
+
+static func _liberate(s: GameState, host: UnitInstance, index: int, arm: CardData, zone: Enums.ZoneType, slot: int) -> void:
+	var p := host.owner_id
+	var b := s.boards[p]
+	if host not in b.face_up_units() or index >= host.attached_arms.size(): return
+	var info := host.attached_arms[index]
+	if info.card != arm or not b.allows_unit(arm,info) or not b.is_slot_empty(zone,slot): return
+	var u := UnitInstance.new(arm,p,slot,zone)
+	u.entered_turn = s.current_turn
+	if not b.place_unit(u,zone,slot): return
+	host.current_ap -= int(info.ap)
+	host.current_dp -= int(info.dp)
+	host.max_dp -= int(info.dp)
+	host.attached_arms.remove_at(index)
+	PrintDuel.queue_placement_entry(s,u)
+
+## M12-32 规则放置后自选一项。已经入链时只提供本次起动，不改写同名另一张牌。
+static func rewrite_options(s: GameState, p: int) -> Dictionary:
+	var opts := {}
+	var enemy := 1-p
+	if s.used.has("soul_arm_%d" % enemy):
+		for link: Dictionary in s.effect_chain.items:
+			var cmd := (link.effect as Callable).get_object() as Command
+			if cmd and link.controller == enemy:
+				_offer(opts,s,p,cmd.unit,cmd.index,cmd.arm,true)
+	else:
+		for u: UnitInstance in s.boards[enemy].face_up_units():
+			if u.card_data.has_soul_arm and not u.effects_suppressed_this_turn:
+				_offer(opts,s,p,u,-1,u.card_data,false)
+			for i in u.attached_arms.size():
+				_offer(opts,s,p,u,i,u.attached_arms[i].card,false)
+	if not opts.is_empty(): opts["不改写"] = func() -> void: pass
+	return opts
+
+static func _offer(opts: Dictionary, s: GameState, p: int, u: UnitInstance, index: int, arm: CardData, pending: bool) -> void:
+	if index < 0 and (u.immune_to_opponent_battle_spirit_effects() or not u.allows_effect(p,CardDatabase.get_card(VERDANDI))): return
+	var key := _key(u,index)
+	if s.used.has(key): return
+	var label := "改写%s%s的%s · %s区%d · 造成1点神圣伤害" % ["已起动的" if pending else "",arm.card_name,"结界" if index < 0 else "解放","攻" if u.current_zone == ATK else "防",u.slot_index+1]
+	opts[label] = _rewrite.bind(s,key)
+
+static func _rewrite(s: GameState, key: String) -> void:
+	s.used[key] = true
+	for link: Dictionary in s.effect_chain.items:
+		var cmd := (link.effect as Callable).get_object() as Command
+		if cmd and cmd.rewrite_key == key:
+			link.label = "现在女神改写 · 对对方玩家造成1点神圣伤害"

@@ -11,6 +11,7 @@ const Spells = preload("res://core/PrintSpells.gd")
 const S12 = preload("res://core/PrintS12.gd")
 const G1G2 = preload("res://core/PrintG1G2.gd")
 const EffectRuntime = preload("res://core/CardEffectRuntime.gd")
+const Arms := preload("res://core/SoulArms.gd")
 const DoubleDestiny := preload("res://core/DoubleDestiny.gd")
 const FantasyReader = preload("res://core/FantasyReader.gd")
 const FantasyActions = preload("res://core/FantasyActions.gd")
@@ -68,6 +69,7 @@ static func _card_support(c: CardData) -> String:
 	if c.id == "SP-133": return "我方三国战魂翻开时，可先移出此卡并抽五张牌"
 	if c.id == "M14-70": return "额外卡组或魔法区 · 双方三费及以下战魂翻开不触发额外魔法 · 地2放置后可在对方攻击时翻开西游"
 	if c.id == "M11-80": return "额外构筑 · 开局将魔法区变成命运之海，受到对方卡牌伤害后可随机翻开一张战魂，再选择战区和空位"
+	if c.id == Arms.VERDANDI: return "命运之海有牌时规则放置 · 可改写灵魂武装结界或解放 · 回合结束可回手"
 	if c.id == "M11-49": return "进场可检视并盖放3张不同名的二重命运"
 	if c.id == "M11-81": return "展示并盖放1至2张二重命运，每张抽2"
 	if FantasyArchive.handles(c): return FantasyArchive.support(c)
@@ -134,7 +136,7 @@ static func _card_support(c: CardData) -> String:
 	if c.boarding_capacity > 0:
 		parts.append("%s载具(%d)" % [("「%s」" % c.boarding_trait) if not c.boarding_trait.is_empty() else "", c.boarding_capacity])
 	if c.has_soul_arm:
-		parts.append("灵魂武装(+%d/+%d)" % [c.arm_ap_bonus, c.arm_dp_bonus])
+		parts.append("灵魂武装(%s)" % c.arm_bonus_label())
 	if c.id == "M1-17": parts.append("起动 · 展示武侠后造成冰霜伤害")
 	if c.id == "M1-21": parts.append("起动 · 回手")
 	if c.id == "M1-25": parts.append("起动 · 移动敌方单位战区")
@@ -294,7 +296,8 @@ static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,ind
 					result["法力石 %d · %s" % [i+1,label]] = stone_choices[label]
 			return result
 		"hand":
-			if c.id == "M12-32" and s.has_priority(p) and not s.destiny_sea[p].is_empty(): return placement_options(s,p,c,s.hand[p])
+			if c.id == Arms.VERDANDI and s.has_priority(p) and not s.destiny_sea[p].is_empty():
+				return placement_options(s,p,c,s.hand[p],false,Arms.rewrite_options.bind(s,p))
 			if DoubleDestiny.handles(c): return DoubleDestiny.hand_options(s,p,c)
 			if c.id == "S12-C01": return S12.hand_choices(s,p,c)
 			if c.id == "M13-04": return FantasyEvents.poet_options(s,p,c)
@@ -1421,20 +1424,7 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 					if s.boards[p].is_slot_empty(z, sl):
 						options["解放乘员 · %s → %s区%d" % [rider.card_name, "攻" if z == ATK else "防", sl + 1]] = _unmount_spirit.bind(s, u, idx, z, sl)
 						break
-	# 白皮书 830.2：灵魂武装（每回合共享 1 次：结界变武装 / 解放）
-	if s.active_player_id == p and s.current_phase == Enums.Phase.ACTION and s.effect_chain.items.is_empty() and not s.used.has("soul_arm_%d" % p):
-		if u.card_data.has_soul_arm and u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and u.attached_arms.is_empty():
-			for host: UnitInstance in s.boards[p].face_up_units(true):
-				if host == u or host.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or host.attached_arms.size() >= 2: continue
-				options["灵魂武装结界 → %s (+%d/+%d)" % [host.card_data.card_name, u.card_data.arm_ap_bonus, u.card_data.arm_dp_bonus]] = _equip_soul_arm_field.bind(s, u, host)
-		for a_idx in u.attached_arms.size():
-			var arm_c: CardData = u.attached_arms[a_idx].get("card")
-			if arm_c == null: continue
-			for z: Enums.ZoneType in [ATK, DEF]:
-				for sl in 3:
-					if s.boards[p].is_slot_empty(z, sl):
-						options["解放武装 · %s → %s区%d" % [arm_c.card_name, "攻" if z == ATK else "防", sl + 1]] = _liberate_soul_arm.bind(s, u, a_idx, z, sl)
-						break
+	options.merge(Arms.field_options(s,u))
 	if u.card_data.id == "M2-54":
 		options.merge(Runes.cruel_choices(s,u))
 		return options
@@ -2011,56 +2001,35 @@ static func _unmount_spirit(s: GameState, vehicle: UnitInstance, idx: int, zone:
 		vehicle.mounted_spirits.remove_at(idx)
 
 # --- 白皮书 830：灵魂武装（结界 / 解放 / 手牌专用直装） ---
-static func attach_arm(host: UnitInstance, c: CardData) -> void:
+static func attach_arm(host: UnitInstance, c: CardData, s: GameState = null) -> void:
 	var ap_b := c.arm_ap_bonus if host.can_receive_stat_modifiers() else 0
 	var dp_b := c.arm_dp_bonus if host.can_receive_stat_modifiers() else 0
 	host.current_ap += ap_b
 	host.current_dp += dp_b
 	host.max_dp += dp_b
-	host.attached_arms.append({"card": c, "ap": ap_b, "dp": dp_b})
-
-static func _equip_soul_arm_field(s: GameState, arm_unit: UnitInstance, host: UnitInstance) -> void:
-	var p := arm_unit.owner_id
-	if s.used.has("soul_arm_%d" % p) or host.attached_arms.size() >= 2: return
-	if arm_unit not in s.boards[p].face_up_units(true): return
-	if host not in s.boards[p].face_up_units(true): return
-	var c := arm_unit.card_data
-	s.clear_attached_enchantments(arm_unit)
-	s.boards[p].remove_unit(arm_unit.current_zone, arm_unit.slot_index)
-	attach_arm(host,c)
-	s.used["soul_arm_%d" % p] = true
-
-static func _liberate_soul_arm(s: GameState, host: UnitInstance, a_idx: int, zone: Enums.ZoneType, slot: int) -> void:
-	var p := host.owner_id
-	if s.used.has("soul_arm_%d" % p) or a_idx < 0 or a_idx >= host.attached_arms.size(): return
-	if not s.boards[p].is_slot_empty(zone, slot): return
-	var info: Dictionary = host.attached_arms[a_idx]
-	var arm_c: CardData = info.get("card")
-	if arm_c and s.boards[p].place_unit(UnitInstance.new(arm_c, p, slot, zone), zone, slot):
-		host.current_ap -= int(info.get("ap", 0))
-		host.current_dp -= int(info.get("dp", 0))
-		host.max_dp -= int(info.get("dp", 0))
-		host.attached_arms.remove_at(a_idx)
-		s.used["soul_arm_%d" % p] = true
+	var arm := {"card": c, "ap": ap_b, "dp": dp_b}
+	if c.is_xuanwu_arm() and s: arm.mana_zones = s.mana_zone
+	host.attached_arms.append(arm)
 
 static func _soul_arm_hand_options(s: GameState, p: int, c: CardData) -> Dictionary:
 	var opts := {}
-	if s.active_player_id != p or s.current_phase != Enums.Phase.ACTION: return opts
-	if s.used.has("soul_arm_%d" % p) or not s.hand[p].has(c) or not s.effect_chain.items.is_empty(): return opts
+	if not Arms.timing(s,p): return opts
+	if s.used.has("soul_arm_%d" % p) or not s.hand[p].has(c): return opts
 	if not s.boards[p].allows_unit(c): return opts
 	if not ActionValidator.check_mana_threshold(c, s.mana_zone[p]): return opts
 	for host: UnitInstance in s.boards[p].face_up_units(true):
 		if host.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or host.attached_arms.size() >= 2: continue
 		if not host.card_data.card_name.contains(c.dedicated_target_name): continue
-		opts["专用武装结界 → %s (+%d/+%d)" % [host.card_data.card_name, c.arm_ap_bonus, c.arm_dp_bonus]] = _equip_soul_arm_hand.bind(s, p, c, host)
+		opts["专用武装结界 → %s (%s)" % [host.card_data.card_name, c.arm_bonus_label()]] = _equip_soul_arm_hand.bind(s, p, c, host)
 	return opts
 
 static func _equip_soul_arm_hand(s: GameState, p: int, c: CardData, host: UnitInstance) -> void:
+	if not Arms.timing(s,p): return
 	if s.used.has("soul_arm_%d" % p) or not s.hand[p].has(c) or host.attached_arms.size() >= 2: return
 	if host not in s.boards[p].face_up_units() or not s.boards[p].allows_unit(c): return
 	if not ActionValidator.check_mana_threshold(c, s.mana_zone[p]): return
 	s.hand[p].erase(c)
-	attach_arm(host,c)
+	attach_arm(host,c,s)
 	s.used["soul_arm_%d" % p] = true
 
 # --- 白皮书 840：命运之海（M11-80 / M11-49 / M11-81） ---

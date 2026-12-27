@@ -20,14 +20,21 @@ var current_zone: Enums.ZoneType = Enums.ZoneType.ATTACK_ZONE
 
 ## M12-35 攻击力发生改变即失去本次许可，之后恢复到 5 也不会恢复许可。
 var odin_double_attack := false
+## 玄武的自动修正按当前法力计算。底值只记录伤害和其他修正，失去或恢复门槛时不重置伤害。
 var current_ap: int = 0:
+	get: return current_ap + _xuanwu_bonus()
 	set(value):
-		if odin_double_attack and value != current_ap:
+		var base := value - _xuanwu_bonus()
+		if odin_double_attack and base != current_ap:
 			odin_double_attack = false
 			has_attacked_this_turn = attacks_performed_this_turn >= get_max_attacks_per_turn()
-		current_ap = value
-var current_dp: int = 0
-var max_dp: int = 0
+		current_ap = base
+var current_dp: int = 0:
+	get: return current_dp + _xuanwu_bonus()
+	set(value): current_dp = value - _xuanwu_bonus()
+var max_dp: int = 0:
+	get: return max_dp + _xuanwu_bonus()
+	set(value): max_dp = value - _xuanwu_bonus()
 
 ## 攻击频次控制：支持单回合单次或多次攻击 (如怒帝·李玄飞)
 var attacks_performed_this_turn: int = 0
@@ -153,7 +160,9 @@ func allows_effect(player: int, source: CardData = null, from_stone: bool = fals
 			for value: int in source.element_cost.values(): neutral -= value
 			if neutral in [3,1,4]: return false
 	if from_stone: return not temporary_stone_immunity
-	if temporary_enemy_spirit_immunity and player != owner_id and source and source.card_type == Enums.CardType.BATTLE_SPIRIT: return false
+	if player != owner_id and source:
+		if source.card_type == Enums.CardType.BATTLE_SPIRIT and (temporary_enemy_spirit_immunity or _active_xuanwu(CardData.XUANWU_QIAN)): return false
+		if source.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] and _active_xuanwu(CardData.XUANWU_KUN): return false
 	return not source or source.variable_cost or source.total_cost > temporary_immunity_cost
 
 func blocks_effect_move() -> bool:
@@ -213,6 +222,20 @@ var attached_arms: Array[Dictionary] = []
 ## 405.2 跨玩家结界按施加者记录，随基础卡移动，不占魔法位或灵魂武装数量。
 var attached_enchantments: Array[Dictionary] = []
 
+## 只由武装提供。保留法力区数组引用，不持有对局对象，也不把免疫写进回合临时效果。
+func _active_xuanwu(id: String = "") -> int:
+	var count := 0
+	for arm: Dictionary in attached_arms:
+		if not arm.has("mana_zones") or (not id.is_empty() and arm.card.id != id): continue
+		var mana: Array = arm.mana_zones[owner_id]
+		if mana.size() >= 4 and mana.count(Enums.Element.WATER) >= 2:
+			count += 1
+	return count
+
+func _xuanwu_bonus() -> int:
+	if attached_arms.is_empty() or not can_receive_stat_modifiers(): return 0
+	return 6 * _active_xuanwu()
+
 func strikes_first() -> bool:
 	return not face_down and not effects_suppressed_this_turn and (temporary_first_strike or card_data.first_strike)
 
@@ -237,8 +260,10 @@ func suppress_effects_this_turn() -> void:
 
 func immune_to_opponent_battle_spirit_effects() -> bool:
 	if face_down or immune_to_opponent_effects() or temporary_enemy_spirit_immunity or is_fantasy_reader(): return true
+	if _active_xuanwu(CardData.XUANWU_QIAN): return true
 	return not effects_suppressed_this_turn and card_data != null and (card_data.id in ["M1-20","M1-149","S12-C03"] or "S12-C03" in s12_copied_effects)
 
 func immune_to_opponent_magic_effects() -> bool:
 	if face_down or immune_to_opponent_effects() or is_fantasy_reader(): return true
+	if _active_xuanwu(CardData.XUANWU_KUN): return true
 	return not effects_suppressed_this_turn and card_data != null and (card_data.id == "S12-C09" or "S12-C09" in s12_copied_effects)

@@ -46,6 +46,8 @@ static func end_turn(s: GameState) -> void:
 	for p: int in [s.active_player_id,1-s.active_player_id]:
 		for u: UnitInstance in s.boards[p].face_up_units():
 			if s.is_game_over: return
+			if u.card_data.id == "M12-32" and not triggers_blocked(s,u):
+				_event(s,p,u.card_data,"verdandi",u)
 			if u.card_data.id not in ["G2-132","M11-51"] or triggers_blocked(s,u): continue
 			if u.card_data.id == "G2-132":
 				if s.mana_zone[p].count(LIGHT) >= 2: s.apply_damage_to_player(1-p,2,false,p)
@@ -140,6 +142,9 @@ static func choices(s: GameState, event: Dictionary) -> Dictionary:
 	var c: CardData = event.card
 	var opts := {}
 	match event.action:
+		"verdandi":
+			if event.unit in s.boards[p].face_up_units():
+				opts["现在女神移回手牌"] = s.leave_field.bind(event.unit,s.hand[p])
 		"wolf":
 			opts = preload("res://core/FantasyEntry.gd")._magic_choices(s,p,true)
 		"dragon":

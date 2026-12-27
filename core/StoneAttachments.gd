@@ -78,7 +78,7 @@ static func _can_equip(p: int, u: UnitInstance) -> bool:
 static func _equip(s: GameState, p: int, serial: int, card: CardData, host: UnitInstance) -> void:
 	if host not in s.boards[p].face_up_units() or not _can_equip(p,host): return
 	if not s.take_stone(p,s.stone_index(p,serial)): return
-	PrintDuel.attach_arm(host,card)
+	PrintDuel.attach_arm(host,card,s)
 	if card.id != "AS-04": PrintDuel._put_top_into_mana(s,p)
 
 static func _search_king(s: GameState, p: int, serial: int, spell: CardData) -> Dictionary:

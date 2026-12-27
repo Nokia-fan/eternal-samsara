@@ -2,6 +2,8 @@ class_name CardData
 extends Resource
 
 const Enums = preload("res://core/Enums.gd")
+const XUANWU_QIAN := "GG2015-01"
+const XUANWU_KUN := "GG2015-02"
 
 @export var id: String = ""
 @export var card_name: String = ""
@@ -73,6 +75,13 @@ const Enums = preload("res://core/Enums.gd")
 
 ## 特殊脚本钩子 (针对非标异能，Callable 签名: func(game_state: GameState, context: Dictionary) -> void)
 var custom_effect_hook: Callable = Callable()
+
+func is_xuanwu_arm() -> bool:
+	return id == XUANWU_QIAN or id == XUANWU_KUN
+
+func arm_bonus_label() -> String:
+	if is_xuanwu_arm(): return "两水两无时 +6/+6"
+	return "+%d/+%d" % [arm_ap_bonus,arm_dp_bonus]
 
 ## 规范：必须提供无参构造器，防止 Inspector 序列化崩溃
 func _init(

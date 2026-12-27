@@ -21,20 +21,19 @@ static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,p
 	var cid := CardDatabase.canonical_id(c)
 	if c.id in Runes.ATTACHED: return Runes.enchant_choices(s,p,c,preferred)
 	if c.id in Runes.PLACED or cid in ["M1-140","SP-119"] or c.id in G1G2.RAINBOW or StoneEntry.is_device(c):
-		for slot in s.boards[p].magic_slots.size():
-			if ActionValidator.can_play_card(s,p,c,Enums.ZoneType.MAGIC_ZONE,slot) == Enums.ActionResult.SUCCESS:
-				options["部署%s · 魔法区 %d" % [c.card_name,slot+1]] = _place_continuous.bind(s,p,c,slot)
+		var slot := s.boards[p].next_magic_slot()
+		if ActionValidator.can_play_card(s,p,c,Enums.ZoneType.MAGIC_ZONE,slot) == Enums.ActionResult.SUCCESS:
+			options["部署%s · 魔法区" % c.card_name] = _place_continuous.bind(s,p,c)
 		return options
 	match cid:
 		"M8-69","M8-72":
 			var board := s.boards[p]
 			if include_rules: options = shift_choices(s,p,c)
-			for slot in board.magic_slots.size():
-				if board.magic_slots[slot] == null:
-					options["部署持续魔法 · %s区 %d" % [c.card_name,slot+1]] = _play_day_night.bind(s,p,c,slot,false)
+			if board.next_magic_slot() >= 0:
+				options["部署持续魔法 · %s" % c.card_name] = _play_day_night.bind(s,p,c,-1,false)
 		"M2-93","G2-213","M2-94","G2-211":
 			var board := s.boards[p]
-			if not board.magic_slots.has(null): return {}
+			if board.sea_replaces_magic: return {}
 			for u: UnitInstance in board.face_up_units(true):
 				if _can_enchant(u) and u.allows_enchant(p,c):
 					var zone := "攻击" if u.current_zone == ATK else "防守"
@@ -71,10 +70,11 @@ static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,p
 		"M1-117":
 			for owner: int in 2:
 				var board := s.boards[owner]
-				for slot: int in 3:
+				for slot: int in board.magic_slots.size():
 					var magic: CardData = board.magic_effect_target(slot)
 					if magic:
-						options["移回卡组底 · %s%d · %s" % ["己方" if owner==p else "对方",slot+1,magic.card_name]] = _play.bind(s,p,c,_bottom_magic.bind(s,owner,slot))
+						var effect := _bottom_magic.bind(s,owner,slot,board.magic_generation[slot])
+						options["移回卡组底 · %s%d · %s" % ["己方" if owner==p else "对方",slot+1,magic.card_name]] = _play.bind(s,p,c,effect)
 		"M1-122":
 			options["破坏全部阵型，抽一张牌"] = _play.bind(s,p,c,_quake.bind(s,p))
 		"M1-132":
@@ -95,7 +95,8 @@ static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,p
 		return G1G2.spell_choices(s,p,c)
 	return options
 
-static func _place_continuous(s: GameState,p: int,c: CardData,slot: int) -> Dictionary:
+static func _place_continuous(s: GameState,p: int,c: CardData) -> Dictionary:
+	var slot := s.boards[p].next_magic_slot()
 	if not legal(s,p,c) or ActionValidator.can_play_card(s,p,c,Enums.ZoneType.MAGIC_ZONE,slot) != Enums.ActionResult.SUCCESS: return {}
 	if s.boards[p].place_magic(c,slot):
 		s.consume_play_source(p,c)
@@ -111,7 +112,7 @@ static func shift_choices(s: GameState,p: int,c: CardData) -> Dictionary:
 	for slot in s.boards[p].magic_slots.size():
 		var old: CardData = s.boards[p].magic_slots[slot]
 		if old and old.id == old_id:
-			options["变幻 · %s → %s" % [old.card_name,c.card_name]] = _play_day_night.bind(s,p,c,slot,true)
+			options["变幻 · %s → %s · 魔法区%d" % [old.card_name,c.card_name,slot+1]] = _play_day_night.bind(s,p,c,slot,true)
 	return options
 
 static func _m8_shift_legal(s: GameState,p: int,c: CardData) -> bool:
@@ -121,8 +122,8 @@ static func _m8_shift_legal(s: GameState,p: int,c: CardData) -> bool:
 static func _play_day_night(s: GameState,p: int,c: CardData,slot: int,shifting: bool) -> Dictionary:
 	if not shifting and not legal(s,p,c): return {}
 	var board := s.boards[p]
-	if slot < 0 or slot >= board.magic_slots.size(): return {}
 	if shifting:
+		if board.sea_replaces_magic or slot < 0 or slot >= board.magic_slots.size(): return {}
 		if not s.can_resolve_effect_for(p) or c not in s.hand[p] or s.shift_used(p) or not _m8_shift_legal(s,p,c): return {}
 		var old: CardData = board.magic_slots[slot]
 		var expected := "M8-72" if c.id == "M8-69" else "M8-69"
@@ -131,7 +132,7 @@ static func _play_day_night(s: GameState,p: int,c: CardData,slot: int,shifting: 
 		s.hand[p].append(old)
 		s.record_shift(p)
 	else:
-		if board.magic_slots[slot] != null: return {}
+		slot = board.next_magic_slot()
 	if not board.place_magic(c,slot): return {}
 	s.consume_play_source(p,c)
 	var wanted := "M8-72" if c.id == "M8-69" else "M8-69"
@@ -195,9 +196,9 @@ static func _carrier_damage(s: GameState,p: int,carrier: UnitInstance,owner: int
 		s.leave_field(u,s.graveyard[owner],null,false,true)
 	return Damage.choices(s,0)
 
-static func _bottom_magic(s: GameState,owner: int,slot: int) -> Dictionary:
+static func _bottom_magic(s: GameState,owner: int,slot: int,generation: int) -> Dictionary:
 	var host: UnitInstance = s.boards[owner].shield_targets.get(slot)
-	if not s.boards[owner].magic_effect_target(slot): return {}
+	if not s.boards[owner].magic_effect_target(slot) or s.boards[owner].magic_generation[slot] != generation: return {}
 	var removed := s.boards[owner].remove_magic(slot)
 	if host and host.is_destroyed(): s.leave_field(host,s.graveyard[owner],null,false,true)
 	if removed: s.deck[owner].push_back(removed)
@@ -241,7 +242,7 @@ static func _can_enchant(u: UnitInstance) -> bool:
 static func _shield(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictionary:
 	var board := s.boards[p]
 	if not legal(s,p,c) or not _can_enchant(u) or not u.allows_enchant(p,c) or u not in board.face_up_units(true): return {}
-	var slot := board.magic_slots.find(null)
+	var slot := board.next_magic_slot()
 	if not board.place_magic(c,slot): return {}
 	s.consume_play_source(p,c)
 	board.shield_targets[slot] = u
@@ -265,5 +266,4 @@ static func hint(s: GameState, p: int, c: CardData) -> String:
 	if c.id in Runes.ATTACHED:
 		if Runes.enchant_choices(s,p,c).is_empty(): return "需要一张可结界的战魂（双方均可）"
 		return ""
-	if null not in s.boards[p].magic_slots: return "魔法区已满"
 	return ""

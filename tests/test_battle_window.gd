@@ -103,41 +103,43 @@ func _check_hand_magic() -> void:
 	s.hand[0] = [bottle]
 	s.mana_zone[0] = [2,2,6]
 	var choices := PrintDuel.player_choices(s,0,bottle,null)
-	assert(choices.size() == 3)
-	var label: String = choices.keys()[1]
+	assert(choices.size() == 1)
+	var label: String = choices.keys()[0]
 	assert(s.queue_chain_effect(0,bottle,"hand",label,choices[label]))
-	assert(s.hand[0].is_empty() and s.boards[0].magic_slots[1] == null)
+	assert(s.hand[0].is_empty() and s.boards[0].magic_count() == 0)
 	s.mana_zone[0].clear() # 304.1.f 使用时已满足门槛
 	_resolve(s)
-	assert(s.boards[0].magic_slots[1] == bottle and s.graveyard[0].is_empty())
+	assert(s.boards[0].magic_slots[0] == bottle and s.graveyard[0].is_empty())
 	assert(PrintDuel.zone_activation_options(s,0,bottle,"field").is_empty())
-	for mode: String in ["mana","silence","full","legal"]:
+	for mode: String in ["mana","silence","sea","fourth","legal"]:
 		s = _state()
 		var attacker := _unit(s,0,"M1-04")
 		s.hand[1] = [bottle,bottle]
 		s.mana_zone[1] = [2,2,6] if mode != "mana" else [2,0,6]
 		if mode == "silence": s.used["silence1"] = true
-		if mode == "full":
+		if mode == "sea": s.boards[1].sea_replaces_magic = true
+		if mode == "fourth":
 			for i in 3: assert(s.boards[1].place_magic(_card("M4-92"),i))
 		var report := CombatResolver.resolve_combat(s,attacker,PLAYER,0,null,true,true)
-		if mode != "legal":
+		if mode not in ["legal","fourth"]:
 			assert(report.success and not report.has("awaiting_response") and s.hand[1].size() == 2)
 			continue
 		assert(report.awaiting_response and s.has_priority(0))
 		s.pass_response_priority(0)
 		choices = Responses.options(s,1)[bottle]
-		assert(choices.size() == 3 and _action(s,1,"SP-119").is_empty())
+		var index := 3 if mode == "fourth" else 0
+		assert(choices.size() == 1 and _action(s,1,"SP-119").is_empty())
 		assert(s.queue_chain_effect(1,bottle,"hand",choices.keys()[0],choices.values()[0],true))
-		assert(s.hand[1] == [bottle] and s.boards[1].magic_slots[0] == null)
+		assert(s.hand[1] == [bottle] and s.boards[1].magic_count() == index)
 		assert(not s.pass_response_priority(0))
 		assert(not Responses.options(s,1).has(bottle),"使用中的场上唯一魔法不能再用同名副本")
 		assert(s.pass_response_priority(1))
 		PrintDuel.resolve(s.pop_chain_effect().effect)
 		s.finish_chain_resolution()
-		assert(s.has_priority(0) and attacker.current_dp == 2 and s.boards[1].magic_slots[0] == bottle)
+		assert(s.has_priority(0) and attacker.current_dp == 2 and s.boards[1].magic_slots[index] == bottle)
 		s.pass_response_priority(0)
 		_queue(s,1,"SP-119")
-		assert(s.boards[1].remove_magic(0) == bottle)
+		assert(s.boards[1].remove_magic(index) == bottle)
 		s.graveyard[1].append(bottle)
 		_resolve(s)
 		assert(CombatResolver.resume_combat(s).battle_cancelled and s.graveyard[0] == [attacker.card_data])
@@ -180,8 +182,7 @@ func _check_lone_instant() -> void:
 		var attacker := _unit(s,0,"M1-04")
 		s.mana_zone[1] = [L,L,L,D,D,D]
 		s.hand[1] = [_card(id)]
-		if id == "M6-92":
-			for i in 3: assert(s.boards[1].place_magic(_card("S11-C07"),i))
+		if id == "M6-92": s.boards[1].sea_replaces_magic = true
 		if id == "M3-96": s.used["silence1"] = true
 		if id == "S12-C04": s.used["spirit1"] = true
 		var report := CombatResolver.resolve_combat(s,attacker,PLAYER,0,null,false,true)
@@ -429,7 +430,7 @@ func _check_ui() -> void:
 		if mode.ends_with("hand"):
 			if not ai:
 				await _click(arena,"阴阳二气瓶")
-				await _click(arena,"部署阴阳二气瓶 · 魔法区 1")
+				await _click(arena,"部署阴阳二气瓶 · 魔法区")
 			assert(s.hand[1].is_empty() and s.boards[1].magic_slots[0] == null)
 			await _click(arena,"让过优先权")
 			if not ai: await _click(arena,"让过优先权")

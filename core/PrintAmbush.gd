@@ -247,7 +247,7 @@ static func _remove_magic_options(s: GameState, p: int, left: int) -> Dictionary
 	if left <= 0: return opts
 	for side: int in [1-p,p]:
 		var who := "己方" if side == p else "对方"
-		for slot in 3:
+		for slot in s.boards[side].magic_slots.size():
 			var magic: CardData = s.boards[side].magic_effect_target(slot)
 			if magic and magic.card_type in MAGIC:
 				opts["移出%s魔法%d · %s" % [who,slot+1,magic.card_name]] = _remove_magic.bind(s,p,side,slot,magic,left)

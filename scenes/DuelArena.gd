@@ -8,6 +8,8 @@ const ManaWell := preload("res://scenes/duel/ManaWell.gd")
 const ManaPicker := preload("res://scenes/duel/ManaPicker.gd")
 const PileButton := preload("res://scenes/PileButton.gd")
 const MagicZone := preload("res://scenes/duel/MagicZone.gd")
+const MagicList := preload("res://scenes/duel/MagicList.gd")
+const FieldMagic := preload("res://core/FieldMagic.gd")
 const LOG_COLORS := {"yellow":"ffda94","cyan":"91dfdf","orange":"ffc17d","red":"ff998a","green":"89dfae"}
 var _old_aspect := -1
 
@@ -1135,9 +1137,7 @@ func _refresh_wing_panels(schedule_triggers: bool = true) -> void:
 			_free_mana_btn.visible = false
 	
 	for p in foundations.size():
-		var has_sea: bool = game_state.destiny_sea_active[p] or not game_state.destiny_sea[p].is_empty()
-		var sea_count: int = game_state.destiny_sea[p].size() if has_sea else -1
-		magic_zones[p].display(game_state.boards[p].magic_slots,sea_count,p==0)
+		magic_zones[p].display(FieldMagic.overview(game_state,p),p==0)
 		for k in 3:
 			var pile: Array = [game_state.graveyard[p],game_state.removed[p],game_state.extra_deck[p]][k]
 			var caption := ""
@@ -2604,7 +2604,7 @@ func _activate_from_pile(layer: Control, card: CardData, p: int, zone: String, i
 	var slot := index
 	if zone == "mana":
 		slot = game_state.stone_index(p,serial)
-	elif zone == "magic" and game_state.boards[p].magic_generation[index] != serial:
+	elif zone == "magic" and not game_state.boards[p].matches_magic(index,card,serial):
 		slot = -1
 	var choices := _zone_activation_options(card,zone,p,slot) if slot >= 0 else {}
 	if choices.is_empty():
@@ -2637,13 +2637,13 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 	add_child(layer)
 	layer.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var target := Layout.touch_span(self)
-	var font_size := 29 if target > 94 else 22
+	var magic := zone == "魔法区"
+	var font_size := (34 if magic else 29) if target > 94 else 22
 	var panel := PanelContainer.new()
 	layer.add_child(panel)
 	Style.dialog(panel,42)
 	panel.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var magic := zone == "魔法区"
-	var side_inset := 0.14 if magic else 0.05
+	var side_inset := 0.09 if magic else 0.05
 	panel.set_anchor_and_offset(SIDE_LEFT,side_inset,0)
 	panel.set_anchor_and_offset(SIDE_RIGHT,1.0-side_inset,0)
 	panel.set_anchor_and_offset(SIDE_TOP,0.048,0)
@@ -2653,7 +2653,7 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 	panel.add_child(layout)
 	var left := VBoxContainer.new()
 	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	left.size_flags_stretch_ratio = 0.9 if magic else 1.65
+	left.size_flags_stretch_ratio = 1.08 if magic else 1.65
 	left.add_theme_constant_override("separation",12)
 	layout.add_child(left)
 	var header := Label.new()
@@ -2689,7 +2689,7 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 	layout.add_child(right)
 	var detail := TextureRect.new()
 	detail.material = preload("res://assets/duel/hand_card.tres")
-	detail.custom_minimum_size.y = 400
+	detail.custom_minimum_size.y = 300 if magic else 400
 	detail.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	detail.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	detail.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -2708,7 +2708,21 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 	detail_text.add_theme_font_size_override("normal_font_size",font_size)
 	detail_text.add_theme_color_override("default_color",Color("e4edf3"))
 	detail_text.add_theme_constant_override("line_separation",4)
-	right.add_child(detail_text)
+	var effect_scroll: ScrollContainer
+	if magic:
+		effect_scroll = ScrollContainer.new()
+		effect_scroll.name = "MagicTextScroll"
+		effect_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+		effect_scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		Choices.enable_touch_scroll(effect_scroll)
+		right.add_child(effect_scroll)
+		detail_text.fit_content = true
+		detail_text.scroll_active = false
+		detail_text.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		detail_text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		effect_scroll.add_child(detail_text)
+	else:
+		right.add_child(detail_text)
 	var action_area := VBoxContainer.new()
 	action_area.custom_minimum_size.y = maxf(116,target)
 	right.add_child(action_area)
@@ -2721,7 +2735,7 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 	action_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	right_actions.add_child(action_list)
 	var group := ButtonGroup.new()
-	var show_detail := func(card: CardData,source_zone: String,index: int) -> void:
+	var show_detail := func(card: CardData,source_zone: String,index: int,generation: int = -1) -> void:
 		detail.set_meta("scan","")
 		var d_tex := _pile_art(card)
 		if d_tex != null:
@@ -2730,16 +2744,19 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 			detail.texture = null
 			DuelArtRef.render(detail, card.id, false)
 		var prefix := "第 %d 张  /  " % (index+1) if mana else ""
-		if source_zone == "magic": prefix = "第 %d 格  /  " % (index+1)
+		if source_zone == "magic": prefix = "#%d  /  " % (index+1)
+		if source_zone == "enchant": prefix = "结界  /  "
 		detail_title.text = prefix + "%s  ·  %s" % [card.id,card.card_name]
 		detail_text.clear()
+		if magic: effect_scroll.scroll_vertical = 0
 		for line: String in [_card_header(card),card.effect_text,card.flavor_text]:
 			if not line.is_empty(): detail_text.add_text(line+"\n")
 		right_actions.scroll_vertical = 0
 		for child: Node in action_list.get_children():
 			action_list.remove_child(child)
 			child.queue_free()
-		var options := _zone_activation_options(card,source_zone,p,index)
+		var stale: bool = source_zone == "magic" and not game_state.boards[p].matches_magic(index,card,generation)
+		var options := _zone_activation_options(card,source_zone,p,index) if not stale and source_zone != "enchant" else {}
 		if source_zone == "extra" and card.id in PrintDuel.Angels.IDS and p == 0:
 			if options.is_empty():
 				var why := PrintDuel.Angels.hint(game_state,p,card)
@@ -2757,7 +2774,10 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 				Choices.on_list_tap(deploy, _activate_from_pile.bind(layer,card,p,source_zone,index,-1))
 			return
 		if magic:
-			var why := PrintDuel.Runes.activation_hint(game_state,p,card,index) if options.is_empty() and p == 0 else ""
+			var why := ""
+			if stale: why = "此牌已离场，请重新查看。"
+			elif options.is_empty() and p == 0 and source_zone == "magic":
+				why = PrintDuel.Runes.activation_hint(game_state,p,card,index)
 			action_area.visible = not options.is_empty() or not why.is_empty()
 			if not why.is_empty(): _pile_hint(action_list,why,font_size)
 		if mana:
@@ -2784,7 +2804,7 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 			activate.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			Style.command(activate,font_size,true)
 			action_list.add_child(activate)
-			var serial := game_state.stone_id(p,index) if mana else game_state.boards[p].magic_generation[index]
+			var serial := game_state.stone_id(p,index) if mana else generation
 			Choices.on_list_tap(activate, _activate_from_pile.bind(layer,card,p,source_zone,index,serial))
 			return
 		if source_zone == "extra" and p == 0 and game_state.can_use_extra_stone(p,card):
@@ -2816,7 +2836,9 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 				_resolve_zone_action_followup(card,follow)
 			)
 	if magic:
-		magic_zones[p].add_slot_list(left,game_state.boards[p].magic_slots,group,initial_slot,show_detail,target)
+		var available := func(card: CardData,source: String,index: int) -> bool:
+			return not _zone_activation_options(card,source,p,index).is_empty()
+		MagicList.build(left,FieldMagic.overview(game_state,p),group,initial_slot,show_detail,available,target)
 	for title: String in piles:
 		var caption := Label.new()
 		caption.text = "%s    %d 张" % [title,piles[title].size()]
@@ -2898,6 +2920,8 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 		empty.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		empty.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		empty.text = "暂无实体卡" if mana else "此区域暂时没有卡牌"
+		if magic and FieldMagic.public_sea_count(game_state,p) >= 0:
+			empty.text = "命运之海  ·  %d 张暗牌" % FieldMagic.public_sea_count(game_state,p)
 		empty.add_theme_font_size_override("font_size",font_size+4)
 		empty.add_theme_color_override("font_color",Style.LIGHT)
 		left.add_child(empty)

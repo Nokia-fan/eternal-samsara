@@ -58,7 +58,7 @@ static func can_play_card(
 		if not face_down and card.card_name in game_state.boards[player_id].forbidden_names: return Enums.ActionResult.FAIL_INVALID_TARGET
 		var unit_play := card.card_type in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.VEHICLE]
 		var magic_play := card.card_type == Enums.CardType.CONTINUOUS_SPELL and target_zone == Enums.ZoneType.MAGIC_ZONE
-		if not game_state.has_play_source(player_id,card) or not (unit_play or magic_play) or target_slot < 0 or target_slot >= 3:
+		if not game_state.has_play_source(player_id,card) or not (unit_play or magic_play) or target_slot < 0 or (unit_play and target_slot >= 3):
 			return Enums.ActionResult.FAIL_INVALID_TARGET
 		if unit_play and (card.defense_power <= 0 or target_zone not in [Enums.ZoneType.ATTACK_ZONE,Enums.ZoneType.DEFENSE_ZONE]):
 			return Enums.ActionResult.FAIL_INVALID_TARGET

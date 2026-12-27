@@ -199,16 +199,16 @@ func check_zones() -> void:
 	arena._refresh_wing_panels()
 	await wait_layout()
 	var zone := arena.magic_zones[0]
-	assert(zone._slots[1].texture == null and zone._slots[0].texture and zone._slots[2].texture)
+	assert(zone._faces[0].texture and zone._faces[1].texture and not zone._faces[2].visible)
 	await capture("magic")
-	await click(zone._slots[2],true)
+	await click(zone._faces[0],true)
 	var layer := arena.get_node("PileView")
 	assert((layer.find_child("PileCard2",true,false) as Button).button_pressed)
-	assert((layer.find_child("PileCard1",true,false) as Button).disabled)
-	assert("第 3 格" in (layer.find_child("PileCardTitle",true,false) as Label).text)
+	assert(not layer.find_child("PileCard1",true,false))
+	assert("#3" in (layer.find_child("PileCardTitle",true,false) as Label).text)
 	await capture("magic-detail")
 	await click(layer.find_child("ClosePile",true,false))
-	await click(zone._slots[1],true)
+	await click_exposed(zone,1)
 	layer = arena.get_node("PileView")
 	assert((layer.find_child("PileCard0",true,false) as Button).button_pressed)
 	await click(layer.find_child("ClosePile",true,false))
@@ -216,7 +216,7 @@ func check_zones() -> void:
 	s.boards[1].magic_slots = [null,null,null]
 	arena._refresh_wing_panels()
 	await wait_layout()
-	assert(not zone._slots[2].texture and zone._slots[2].get_meta("scan") == "")
+	assert(not zone._faces[0].texture and zone._faces[0].get_meta("scan") == "")
 	await click(zone,true)
 	layer = arena.get_node("PileView")
 	assert(not layer.find_child("PileCard0",true,false))
@@ -240,6 +240,14 @@ func check_fields() -> void:
 			await click(arena.foundations[p].get_node("FieldPreview"),true)
 		assert(arena.arena_mat.requested[p] == null)
 
+func click_exposed(zone: Control, depth: int) -> void:
+	var card: Rect2 = zone._faces[depth].get_global_rect()
+	if depth > 0:
+		var edge: float = zone._faces[depth-1].get_global_rect().end.x
+		card = Rect2(edge,card.position.y,card.end.x-edge,card.size.y)
+	assert(card.has_area())
+	await press_at(card.get_center(),true)
+
 func check_magic_sources() -> void:
 	# 第一格和第三格使用同一份卡牌资源。只允许从所点的那一格起动。
 	var s := GameState.new()
@@ -257,12 +265,12 @@ func check_magic_sources() -> void:
 	arena._refresh_ui()
 	await wait_layout()
 	var zone := arena.magic_zones[0]
-	await click(arena.magic_zones[1]._slots[1],true)
+	await click(arena.magic_zones[1],true)
 	var layer := arena.get_node("PileView")
 	assert(not layer.find_child("ActivateMagic",true,false))
 	await click(layer.find_child("ClosePile",true,false))
 	# 按下按钮前同一格的卡已被另一张同名卡替换，旧按钮必须失效。
-	await click(zone._slots[2],true)
+	await click(zone._faces[0],true)
 	layer = arena.get_node("PileView")
 	assert(s.boards[0].remove_magic(2) == card and s.boards[0].place_magic(card,2))
 	await click(layer.find_child("ActivateMagic",true,false),true)
@@ -272,14 +280,14 @@ func check_magic_sources() -> void:
 	arena._response_window("对手即将攻击")
 	await wait_layout()
 	for cancel: bool in [true,false]:
-		await click(zone._slots[0 if cancel else 2],true)
+		await click_exposed(zone,1 if cancel else 0)
 		layer = arena.get_node("PileView")
 		if cancel: await click(layer.find_child("PileCard2",true,false),true)
-		assert("第 3 格" in (layer.find_child("PileCardTitle",true,false) as Label).text)
+		assert("#3" in (layer.find_child("PileCardTitle",true,false) as Label).text)
 		await click(layer.find_child("ActivateMagic",true,false),true)
 		var picker := arena.get_node("EffectPicker")
 		var buttons := picker.find_children("*","Button",true,false)
-		assert(buttons.size() == 2 and "槽3" in buttons[0].text and buttons[1].text == "放弃")
+		assert(buttons.size() == 2 and "#3" in buttons[0].text and buttons[1].text == "放弃")
 		await click(buttons[1 if cancel else 0],true)
 		if cancel:
 			assert(s.response_player == 0 and s.effect_chain.items.is_empty() and arena.has_node("InstantResponse"))
@@ -314,7 +322,7 @@ func check_small_screen(width: int) -> void:
 	await click(arena.get_node("SidePanel/Toolbar/BtnBattleLog"))
 	var zone := arena.magic_zones[0]
 	for i in 3:
-		await click(zone._slots[i],true)
+		await click_exposed(zone,2-i)
 		var pile := arena.get_node("PileView")
 		var picked := pile.find_child("PileCard%d" % i,true,false) as Button
 		assert(picked.button_pressed and picked.size.y*float(root.size.x)/arena.size.x >= 47.5)

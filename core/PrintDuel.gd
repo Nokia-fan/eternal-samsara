@@ -307,6 +307,7 @@ static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,ind
 			if c.id in Angels.IDS: return Angels.choices(s,p,c)
 			if c.id == "M14-70": return ExtraRules.burrow_options(s,p,c)
 			if c.id == "M11-80" and c in s.extra_deck[p] and not s.destiny_sea_active[p] and s.has_priority(p):
+				if s.boards[p].formation_slot or s.boards[p].magic_count() > 0: return {}
 				return {"生命之泉 · 启用命运之海":activate_destiny_sea.bind(s,p)}
 			if c.id in ["SP-97","M11-52"]: return FantasyArchive.zone_options(s,p,c,zone)
 			if c.id == "SP-77": return FantasyBattle.extra_options(s,p,c)
@@ -322,7 +323,7 @@ static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,ind
 				if u.card_data.id != c.id: continue
 				var choices := activation_options(s,u)
 				for label:String in choices: out["%s%d · %s" % ["攻" if u.current_zone==ATK else "防",u.slot_index+1,label]] = choices[label]
-			for m_slot in 3:
+			for m_slot in s.boards[p].magic_slots.size():
 				var magic: CardData = s.boards[p].magic_slots[m_slot]
 				if magic and magic.id == c.id:
 					out.merge(EffectRuntime.magic_activation_options(s,p,m_slot,magic))
@@ -2073,7 +2074,7 @@ static func activate_destiny_sea(s: GameState, p: int) -> bool:
 	if fountain == null or s.destiny_sea_active[p]: return false
 	# 规则效果在额外卡组生效，生命之泉本身不占据魔法位。
 	var b := s.boards[p]
-	if b.formation_slot or b.magic_slots.count(null) != 3: return false
+	if b.formation_slot or b.magic_count() > 0: return false
 	b.sea_replaces_magic = true
 	s.destiny_sea_active[p] = true
 	return true

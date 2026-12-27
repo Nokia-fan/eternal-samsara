@@ -14,7 +14,7 @@ static func choices(s: GameState, p: int, serial: int, c: CardData) -> Dictionar
 	var options := {}
 	match c.id:
 		"M9-16":
-			if m.count(WATER) < 2 or not board.magic_slots.has(null) or board.has_sanctuary(): return {}
+			if m.count(WATER) < 2 or board.sea_replaces_magic or board.has_sanctuary(): return {}
 			for zone: String in ["hand","graveyard"]:
 				for heart: CardData in (s.hand_for_stone(p) if zone == "hand" else s.graveyard[p]):
 					if heart.card_name == "传承之心":
@@ -26,7 +26,7 @@ static func choices(s: GameState, p: int, serial: int, c: CardData) -> Dictionar
 				if not heart or heart.card_name != "传承之心": continue
 				options.merge(_heart_targets(s,p,heart,"magic",slot))
 		"S8-07":
-			if m.count(FIRE) < 2 or m.size() < 4 or not board.magic_slots.has(null) or board.has_magic_named(c.card_name): return {}
+			if m.count(FIRE) < 2 or m.size() < 4 or board.sea_replaces_magic or board.has_magic_named(c.card_name): return {}
 			if not board.has_unit_named("人王—伏羲") and (board.attack_slots.has(null) or board.defense_slots.has(null)):
 				options["检视卡组 · 放置人王—伏羲并结界万象"] = _search_king.bind(s,p,serial,c)
 		"S8-73","S8-73v1","AS-04":
@@ -60,7 +60,7 @@ static func _link_heart(s: GameState, p: int, heart: CardData, zone: String, slo
 		b.remove_magic(slot)
 	else:
 		var source := s.hand_for_stone(p) if zone == "hand" else s.graveyard[p]
-		slot = b.magic_slots.find(null)
+		slot = b.next_magic_slot()
 		if slot < 0 or b.has_sanctuary() or heart not in source: return
 		source.erase(heart)
 	b.place_magic(heart,slot)
@@ -84,7 +84,7 @@ static func _equip(s: GameState, p: int, serial: int, card: CardData, host: Unit
 static func _search_king(s: GameState, p: int, serial: int, spell: CardData) -> Dictionary:
 	var options := {}
 	var b := s.boards[p]
-	if not b.magic_slots.has(null) or b.has_magic_named(spell.card_name): return {}
+	if b.sea_replaces_magic or b.has_magic_named(spell.card_name): return {}
 	for king: CardData in s.deck[p]:
 		if king.id != "S8-09" or not b.allows_unit(king): continue
 		for z: Enums.ZoneType in [ATK,DEF]:
@@ -97,7 +97,7 @@ static func _search_king(s: GameState, p: int, serial: int, spell: CardData) -> 
 
 static func _place_king(s: GameState, p: int, serial: int, spell: CardData, king: CardData, z: Enums.ZoneType, i: int) -> void:
 	var b := s.boards[p]
-	var slot := b.magic_slots.find(null)
+	var slot := b.next_magic_slot()
 	if king not in s.deck[p] or slot < 0 or not b.is_slot_empty(z,i) or not b.allows_unit(king): return
 	PrintDuel._place_by_effect(s,p,king,s.deck[p],z,i,false,Callable())
 	s.deck[p].shuffle()

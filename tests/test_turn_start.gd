@@ -160,7 +160,19 @@ func _check_timed_rules() -> void:
 	s.start_turn()
 	BattleAI.resolve_turn_start_effect(s)
 	assert(s.extra_deck[0] == [_card("M10-99"),_card("M10-90")])
-	assert(s.boards[0].magic_slots.count(null) == 1 and s.has_priority(0))
+	assert(s.boards[0].magic_count() == 2 and s.has_priority(0))
+
+	for existing in 4:
+		s = _state()
+		for i in 3: assert(s.boards[0].add_magic(_card("S11-C07")))
+		s.extra_deck[0] = [_card("M10-99")]
+		for id: String in ["M10-90","M10-91","M11-76","M12-77"]:
+			if s.boards[0].magic_count() < 3+existing: assert(s.boards[0].add_magic(_card(id)))
+			else: s.extra_deck[0].append(_card(id))
+		s.start_turn()
+		BattleAI.resolve_turn_start_effect(s)
+		assert(s.boards[0].magic_count() == 6 and s.extra_deck[0].size() == 2)
+		assert(s.pending_turn_start.is_empty() and s.has_priority(0))
 
 	s = _state()
 	s.mana_zone[0] = [4,6]

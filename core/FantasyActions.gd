@@ -381,22 +381,18 @@ static func _boost(s: GameState, u: UnitInstance, ap: int, dp: int) -> void:
 static func _can_place_whip(s: GameState, p: int, c: CardData) -> bool:
 	if not c or c.id != "M10-74" or not s.has_priority(p) or c not in s.extra_deck[p]: return false
 	var b := s.boards[p]
-	if b.has_magic_named(c.card_name): return false
+	if b.sea_replaces_magic or b.has_magic_named(c.card_name): return false
 	for u: UnitInstance in b.face_up_units():
 		if u.card_data.card_type == SPIRIT and "薛西斯" in u.card_data.card_name: return true
 	return false
 
 static func extra_options(s: GameState, p: int, c: CardData) -> Dictionary:
-	var options := {}
-	if not _can_place_whip(s,p,c): return options
-	for slot in s.boards[p].magic_slots.size():
-		if not s.boards[p].magic_slots[slot]:
-			var command := Rules.Command.new(_place_whip.bind(s,p,c,slot))
-			options["规则 · 放置进魔法区%d" % (slot+1)] = command.as_callable()
-	return options
+	if not _can_place_whip(s,p,c): return {}
+	var command := Rules.Command.new(_place_whip.bind(s,p,c))
+	return {"规则 · 放置进魔法区":command.as_callable()}
 
-static func _place_whip(s: GameState, p: int, c: CardData, slot: int) -> void:
-	if _can_place_whip(s,p,c) and s.boards[p].place_magic(c,slot):
+static func _place_whip(s: GameState, p: int, c: CardData) -> void:
+	if _can_place_whip(s,p,c) and s.boards[p].add_magic(c):
 		s.extra_deck[p].erase(c)
 
 static func _whip_target(s: GameState, p: int, c: CardData, target: UnitInstance) -> bool:
@@ -412,7 +408,7 @@ static func _can_enchant(s: GameState, u: UnitInstance, source: CardData, c: Car
 static func _enchant_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var p := u.owner_id
 	var source := u.card_data
-	if not s.boards[p].magic_slots.has(null): return {}
+	if s.boards[p].sea_replaces_magic: return {}
 	if source.id == "M9-55":
 		if s.mana_zone[p].count(LIGHT) < 2 or int(s.used.get(_key(u,source.id)+":count",0)) >= 3: return {}
 	var options := {}
@@ -438,7 +434,7 @@ static func _enchant(s: GameState, u: UnitInstance, source: CardData, c: CardDat
 		if not s.effect_chain.is_resolving and (u.card_data != source or activation_options(s,u).is_empty()): return
 		s.used[key] = int(s.used.get(key,0))+1
 	if c not in s.extra_deck[p] or not _can_enchant(s,u,source,c,target): return
-	var slot := b.magic_slots.find(null)
+	var slot := b.next_magic_slot()
 	if not b.place_magic(c,slot): return
 	s.extra_deck[p].erase(c)
 	b.shield_targets[slot] = target

@@ -57,19 +57,16 @@ static func _draw_five(s: GameState, p: int, c: CardData) -> void:
 
 static func _can_place_burrow(s: GameState, p: int, c: CardData) -> bool:
 	if c.id != "M14-70" or c not in s.extra_deck[p] or not s.has_priority(p): return false
+	if s.boards[p].sea_replaces_magic: return false
 	return s.mana_zone[p].count(Enums.Element.EARTH) >= 2 and not s.boards[p].has_magic_named(c.card_name)
 
 static func burrow_options(s: GameState, p: int, c: CardData) -> Dictionary:
-	var opts := {}
-	if not _can_place_burrow(s,p,c): return opts
-	for slot in s.boards[p].magic_slots.size():
-		if s.boards[p].is_slot_empty(Enums.ZoneType.MAGIC_ZONE,slot):
-			var command := Rules.Command.new(_place_burrow.bind(s,p,c,slot))
-			opts["规则 · 放置潜穴吞食到魔法区%d" % (slot+1)] = command.as_callable()
-	return opts
+	if not _can_place_burrow(s,p,c): return {}
+	var command := Rules.Command.new(_place_burrow.bind(s,p,c))
+	return {"规则 · 放置潜穴吞食到魔法区":command.as_callable()}
 
-static func _place_burrow(s: GameState, p: int, c: CardData, slot: int) -> void:
-	if not _can_place_burrow(s,p,c) or not s.boards[p].place_magic(c,slot): return
+static func _place_burrow(s: GameState, p: int, c: CardData) -> void:
+	if not _can_place_burrow(s,p,c) or not s.boards[p].add_magic(c): return
 	s.extra_deck[p].erase(c)
 	s.rule_action_resolved(p)
 

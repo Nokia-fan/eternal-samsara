@@ -306,7 +306,7 @@ func _whip() -> void:
 		_unit(s,"M8-19",0,2)
 		_unit(s,"M8-57",0,0,DEF)
 		var place := PrintDuel.zone_activation_options(s,0,c,"extra_deck")
-		assert(place.size() == 3)
+		assert(place.size() == 1)
 		assert(EffectChain.is_immediate_rule(place.values()[0]))
 		PrintDuel.resolve(place.values()[0])
 		assert(s.extra_deck[0].is_empty() and s.boards[0].magic_slots[0] == c)

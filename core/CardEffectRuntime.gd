@@ -89,8 +89,7 @@ static func enchant_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 	if not s.has_spell_source(p,c):
 		return options
 	var board := s.boards[p]
-	var slot := board.magic_slots.find(null)
-	if slot < 0:
+	if board.sea_replaces_magic:
 		return options
 	if c.is_round_unique and s.used.has("ru_%d_%s" % [p, c.card_name]):
 		return options
@@ -124,7 +123,7 @@ static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInst
 	var board := s.boards[p]
 	if not s.has_spell_source(p,c) or target == null or target not in board.face_up_units(true):
 		return {}
-	var slot := board.magic_slots.find(null)
+	var slot := board.next_magic_slot()
 	if slot < 0 or not board.place_magic(c, slot):
 		return {}
 	s.consume_play_source(p,c)
@@ -166,13 +165,14 @@ static func magic_activation_options(s: GameState, p: int, slot: int, c: CardDat
 		var cost: Dictionary = rule.get("cost", {})
 		var ops: Array = rule.get("ops", [])
 		var limit := int(cost.get("max_per_turn", 1))
-		var use_key := "dsl_m_%d_%d_%d" % [p, slot, idx]
+		var generation := s.boards[p].magic_generation[slot]
+		var use_key := "dsl_m_%d_%d_%d_%d" % [p, slot, generation, idx]
 		if int(s.used.get(use_key, 0)) >= limit:
 			continue
 		if not _can_pay_cost(s, p, null, c, cost):
 			continue
-		var label := "魔法起动(槽%d) · %s" % [slot + 1, _describe_ops(ops)]
-		options[label] = _execute_magic_activate.bind(s, p, slot, c, cost, ops, use_key)
+		var label := "魔法起动 #%d · %s" % [slot + 1, _describe_ops(ops)]
+		options[label] = _execute_magic_activate.bind(s,p,slot,generation,c,cost,ops,use_key)
 	return options
 
 ## 交战时的起动与规则效果。手牌瞬间由 PrintResponse 按双方实际候选统一检查。
@@ -189,7 +189,7 @@ static func has_combat_activation(s: GameState) -> bool:
 ## 可以先响应使用瞬间持续魔法。在它进场、连锁结算完毕后才能另行起动。
 static func can_deploy_combat_magic(s: GameState,p: int,c: CardData) -> bool:
 	if c.id != "SP-119" or not s.has_instant(p,c) or not _combat_target(s,p,c): return false
-	if not s.boards[p].magic_slots.has(null) or s.boards[p].has_magic_named(c.card_name): return false
+	if s.boards[p].sea_replaces_magic or s.boards[p].has_magic_named(c.card_name): return false
 	return s.has_spell_source(p,c)
 
 static func _combat_use_key(s: GameState,p: int,slot: int) -> String:
@@ -237,8 +237,8 @@ static func _resolve_combat_magic(s: GameState,p: int,c: CardData,combat: Dictio
 		# 与埋伏的延迟破坏共用回合末处理，换到同一格的其他单位不会继承。
 		s.used["destroy_at_end_%d" % target.get_instance_id()] = true
 
-static func _execute_magic_activate(s: GameState, p: int, slot: int, c: CardData, cost: Dictionary, ops: Array, use_key: String) -> Dictionary:
-	if s.boards[p].magic_slots[slot] != c or not _can_pay_cost(s, p, null, c, cost):
+static func _execute_magic_activate(s: GameState, p: int, slot: int, generation: int, c: CardData, cost: Dictionary, ops: Array, use_key: String) -> Dictionary:
+	if not s.boards[p].matches_magic(slot,c,generation) or not _can_pay_cost(s, p, null, c, cost):
 		return {}
 	s.used[use_key] = int(s.used.get(use_key, 0)) + 1
 	if cost.get("destroy_self", false):
@@ -828,7 +828,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				var b_done := false
 				for side: int in [opp, p]:
 					if b_done: break
-					for slot in 3:
+					for slot in s.boards[side].magic_slots.size():
 						var magic: CardData = s.boards[side].magic_effect_target(slot)
 						if magic and not (side != p and magic.is_sanctuary):
 							var rem_m := s.boards[side].remove_magic(slot)

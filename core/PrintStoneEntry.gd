@@ -51,7 +51,7 @@ static func choices(s: GameState, p: int, c: CardData, played: bool, from_stone:
 		if (from_stone or c.card_type in MAGIC) and deck_immune_to_magic_and_stones(s,p): return {}
 		if c.id in ["SP-52","G2-81","P2-34"] and m.count(EARTH) < 2: return {}
 		if c.id == "P2-34" and m.size() < 3: return {}
-		if c.id in ["P2-34","G2-81"] and not s.boards[p].magic_slots.has(null): return {}
+		if c.id in ["P2-34","G2-81"] and s.boards[p].sea_replaces_magic: return {}
 		var top := int(SEARCH_TOP.get(c.id,10))
 		var label := "检视牌库顶 %d 张" % top if top else "检视牌库"
 		if c.id == "P1-103": label += " · 水属性「三国」「武将」战魂"
@@ -225,7 +225,7 @@ static func _return_and_search(s: GameState, p: int, source: CardData, cost: Car
 static func _magic_options(s: GameState, p: int, source: CardData, pool: Array) -> Dictionary:
 	var out := {}
 	var board := s.boards[p]
-	if not board.magic_slots.has(null): return out
+	if board.sea_replaces_magic: return out
 	for spell: CardData in pool:
 		if spell.card_type not in MAGIC: continue
 		if source.id == "G2-81":
@@ -240,7 +240,7 @@ static func _magic_options(s: GameState, p: int, source: CardData, pool: Array) 
 static func _place_magic(s: GameState, p: int, source: CardData, spell: CardData) -> void:
 	var pile := s.hand[p] if source.id == "P2-33" else s.deck[p]
 	var board := s.boards[p]
-	if spell not in pile or not board.place_magic(spell,board.magic_slots.find(null)): return
+	if spell not in pile or not board.add_magic(spell): return
 	pile.erase(spell)
 	if source.id == "G2-81": pile.shuffle()
 	if source.id == "P2-33": _draw(s,p,2)

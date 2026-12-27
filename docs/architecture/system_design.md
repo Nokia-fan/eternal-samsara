@@ -230,7 +230,9 @@ S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、
 ### 战场布局与图像
 
 - `DuelLayout` 依据安全区、横屏比例与可用空间安排四排战位。进入横屏对局时临时采用 `CONTENT_SCALE_ASPECT_EXPAND`，退出时恢复窗口设置。网页取画布的 CSS 宽度计算触控尺寸。手牌随容器排序，`HandStrip` 用 Curve2D 和补间排布、翻页。
-- 左翼的 `Leader`、`PileButton`、`ManaWell` 显示生命、牌库与法力。右翼的 `SideZones` 把墓地和移出并为一行，窄屏时将额外卡组和魔法区并排。`MagicZone` 保留三个魔法位与原下标，只接收命运之海的公开张数。详情列表沿用三个格号，空位不可起动。`DuelArena` 用实际格号查询 `magic_activation_options`，起动前复核 `magic_generation` 或灵石进区标识，再通过共用的效果选择和响应窗口处理。`Journal` 在战报与卡文间切换。点击、拖动和响应继续通过 `DuelArena` 调用规则层。
+- 左翼的 `Leader`、`PileButton`、`ManaWell` 显示生命、牌库与法力。右翼的 `SideZones` 把墓地和移出并为一行，窄屏时将额外卡组和魔法区并排。`MagicZone` 横向展示当前浏览的部分牌面，复用缩略图控件。点选打开 `MagicList`，列表按副本定位，沿用 `TouchChoices` 区分滚动与点击。`DuelArena` 查询 `magic_activation_options`，起动前复核副本或灵石进区标识，再通过共用的效果选择和响应窗口处理。`Journal` 在战报与卡文间切换。点击、拖动和响应继续通过 `DuelArena` 调用规则层。
+- `BoardState.next_magic_slot()` 只查询可复用的索引或下一个尾部索引，结算时才写入。为兼容旧版引用，初始预留三个索引，后续按需扩展。离场不搬移其余副本。`magic_generation` 记录本方递增的入场序号，配合稳定索引识别同名卡和重入场，起动次数不会沿用。单张卡的数量条件由对应规则处理。
+- `FieldMagic.overview()` 提供公开快照，按入场序号倒排，单列结界与基础卡。选择目标仍经 `entries()` 或 `magic_effect_target()` 过滤免疫。启用命运之海时清单为空，仅传张数。对局内的索引、浏览位置与快照无需写入玩家档案。
 - `DuelStyle` 复用原卡背和[实卡属性图集](../../assets/duel/attributes.webp)。[导入脚本](../../tools/import_duel_marks.gd)集中维护图源坐标。`CombatBadge` 以实卡白底斜分栏显示当前攻防。
 - `SettingsDialog` 在「对局与操作」下分组展示选项。`GameSettings` 的 `duel_tilt` 偏好默认关闭，使用现有偏好存储与 `settings_changed` 信号同步战场。关闭伤害预估只影响结果文字，目标合法性仍由规则层判断。
 - `ArtFraming.region` 可选传入公开卡号，以便异步返回的 ImageTexture 缺少资源路径时也能找到取景配置。BoardSlot 在异步回填前复核当前单位和盖放状态。手牌材质只处理缩小采样，透视着色器只移动战位纹理的顶点。

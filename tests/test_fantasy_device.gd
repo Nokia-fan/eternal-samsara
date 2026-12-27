@@ -50,7 +50,7 @@ func _play(s: GameState, c: CardData, as_stone: bool) -> Dictionary:
 		action = s.mana_placement(0,c)
 	else:
 		var slots := PrintDuel.player_choices(s,0,c,null)
-		assert(slots.size() == 3,c.id)
+		assert(slots.size() == 1,c.id)
 		label = slots.keys()[0]
 		action = slots[label]
 	assert(s.queue_chain_effect(0,c,"hand_stone" if as_stone else "hand",label,action,s.response_player >= 0))
@@ -115,10 +115,10 @@ func _test_spell(c: CardData) -> void:
 	s.hand[0] = [c]
 	assert(PrintDuel.has_menu(c) and PrintDuel.player_choices(s,0,c,null).is_empty(),c.id)
 	s.mana_zone[0] = [0,1,2,3,4,5]
-	assert(PrintDuel.player_choices(s,0,c,null).size() == 3,c.id)
+	assert(PrintDuel.player_choices(s,0,c,null).size() == 1,c.id)
 	s.active_player_id = 1
 	assert(s.begin_priority_window(0))
-	assert(Responses.options(s,0).get(c,{}).size() == 3,c.id)
+	assert(Responses.options(s,0).get(c,{}).size() == 1,c.id)
 	var before := s.deck[0].duplicate()
 	var menu := _play(s,c,false)
 	assert(menu.size() == 2,c.id)

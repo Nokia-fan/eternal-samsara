@@ -391,6 +391,8 @@ static func leave_trigger_options(s: GameState) -> Dictionary:
 	var trigger: Dictionary = s.pending_leave_triggers[0]
 	var p: int = trigger.owner_id
 	var card: CardData = trigger.card
+	if trigger.get("kind") == "prevent_destruction":
+		return _event_options(s,trigger,preload("res://core/PrintDestruction.gd").choices(s,trigger))
 	if trigger.get("kind") in ["axe_end","axe_hand"]:
 		return _event_options(s,trigger,preload("res://core/PrintArms.gd").choices(s,trigger))
 	if trigger.get("kind") == "magic_broken":

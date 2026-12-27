@@ -254,3 +254,7 @@ S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、
 2026-12-26　接入 [P3 魔法结算](../../core/PrintP3.gd)，修正无效选项回退和范围伤害的处理，增加 [实卡回归](../../tests/test_p3_spells.gd)。
 
 2026-12-27　[响应条](../../scenes/PriorityPanel.gd)和[布局](../../scenes/duel/DuelLayout.gd)接入局内开关，避免重复生成空窗口，附[回归测试](../../tests/test_auto_pass.gd)。
+
+### 破坏前的选择
+
+实卡的战斗与效果破坏在 GameState.leave_field 移除实例前调用 PrintDestruction。可选保护通过 pending_leave_triggers 队首交给控制者，沿用 PrintDuel 的单次事件回调。放弃保护时复用原去向和来源，跳过重复询问。

@@ -122,7 +122,28 @@ func test_destruction(p: int) -> void:
 				if not follow.is_empty(): PrintDuel.resolve(follow.values()[0])
 				break
 		var kept: bool = d in s.boards[p].face_up_units() and d.current_dp == d.max_dp
+		kept = kept and d.card_data not in s.graveyard[p] and s.pending_leave_triggers.is_empty()
+		if id == "P1-41": kept = kept and s.removed[p] == [c("P3-S17")]
+		if id == "M13-07":
+			TurnSteps.end_turn(s)
+			kept = kept and d.card_data in s.removed[p] and d.card_data not in s.graveyard[p]
 		check(p,"破坏无效 "+label,kept,[d.card_data in s.graveyard[p],choices.keys(),d.current_dp])
+	for mode: String in ["拒绝","缺地","零防","失效","回手"]:
+		var s := state(p)
+		var d := unit(s,p,"M14-40")
+		if mode == "缺地": s.mana_zone[p] = [Enums.Element.EARTH,Enums.Element.FIRE,Enums.Element.FIRE]
+		if mode == "零防":
+			d.max_dp = 0
+			d.current_dp = 0
+		if mode == "失效": d.effects_suppressed_this_turn = true
+		var dest: Array = s.hand[p] if mode == "回手" else s.graveyard[p]
+		s.leave_field(d,dest,null,false,mode != "回手")
+		if mode == "拒绝":
+			var options := PrintDuel.leave_trigger_options(s)
+			assert(options.size() == 2)
+			PrintDuel.resolve(options["不发动 · 结算破坏"])
+			PrintDuel.resolve(options.values()[0])
+		assert(dest == [d.card_data] and s.pending_leave_triggers.is_empty() and s.boards[p].face_up_units().is_empty())
 	for pair: Array in [["M1-98","G1-55"],["M1-04","S8-108"],["M1-04","G1-54"]]:
 		var s := state(p)
 		s.hand[p] = [c(pair[0])]

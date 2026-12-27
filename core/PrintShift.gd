@@ -111,6 +111,26 @@ static func _cost_text_met(prefix: String, mana: Array) -> bool:
 		if mana.count(enum_map[key]) < required[key]: return false
 	return true
 
+# 804.6 预留仍可结界的魔法位。失去条件的卡仍由 leave_field 清理并触发送墓。
+static func _keep_enchantments(board: BoardState,old: UnitInstance,next: UnitInstance) -> Array[int]:
+	var kept: Array[int] = []
+	for slot: int in board.shield_targets.keys():
+		if board.shield_targets[slot] != old: continue
+		var card: CardData = board.magic_slots[slot]
+		if not card or not next.allows_enchant(old.owner_id,card): continue
+		if card.id == "MR-65":
+			if "炎空" not in next.card_data.card_name: continue
+		elif card.card_name == "传承之心":
+			if "遗迹兽" not in next.card_data.subtypes: continue
+		elif card.id in ["M2-93","M2-94","G2-213","G2-211"]:
+			if "神眷" not in next.card_data.subtypes: continue
+		else:
+			var traits := CardEffectRuntime._parse_enchant_traits(card.effect_text)
+			if traits.is_empty() or not traits.any(func(tr: String) -> bool: return tr in next.card_data.subtypes): continue
+		kept.append(slot)
+		board.shield_targets.erase(slot)
+	return kept
+
 static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: Dictionary, source: String, turn: int) -> Dictionary:
 	if s.current_turn != turn or not _available(s,p,c,source): return {}
 	if entry not in entries(s,p,c) or not _cost_text_met(entry.cost,s.mana_zone[p]) or not _legal_pair(s,p,c,old,entry.marker): return {}
@@ -128,30 +148,29 @@ static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: 
 	old.mounted_spirits = []
 	var arms := old.attached_arms
 	old.attached_arms = []
+	var replacement := UnitInstance.new(c,p,slot,zone)
+	replacement.inherit_shift_effects(old)
+	var board := s.boards[p]
+	var kept := _keep_enchantments(board,old,replacement)
 	# 924.3 改为移出时，leave_field 返回 false 仅表示未到原目的地。
 	s.leave_field(old,origin)
 	if old in s.boards[p].face_up_units():
+		for i: int in kept: board.shield_targets[i] = old
 		old.mounted_spirits = riders
 		old.attached_arms = arms
 		old.attached_enchantments.append_array(runes)
 		return {}
-	var replacement := UnitInstance.new(c,p,slot,zone)
 	replacement.entered_turn = old.entered_turn
 	replacement.last_move_turn = old.last_move_turn
 	replacement.attacks_performed_this_turn = old.attacks_performed_this_turn
 	replacement.has_attacked_this_turn = old.has_attacked_this_turn
 	replacement.has_defended_this_turn = old.has_defended_this_turn
-	replacement.temporary_max_attacks_per_turn = old.temporary_max_attacks_per_turn
 	replacement.current_ap += old.current_ap-old.card_data.attack_power
 	replacement.current_dp += old.current_dp-old.card_data.defense_power
 	replacement.max_dp += old.max_dp-old.card_data.defense_power
-	replacement.is_frozen = old.is_frozen
-	replacement.temporary_first_strike = old.temporary_first_strike
-	replacement.temporary_ap_bonus = old.temporary_ap_bonus
-	replacement.temporary_dp_bonus = old.temporary_dp_bonus
-	replacement.temporary_piercing = old.temporary_piercing
 	if not s.boards[p].place_unit(replacement,zone,slot):
 		# 旧形态已经离场。若战位也失效，新卡留在来源，附属卡按离场处理。
+		for i: int in kept: s.send_magic_to_grave(p,board.remove_magic(i))
 		s.graveyard[p].append_array(riders)
 		for attachment: Dictionary in runes: s.send_magic_to_grave(attachment.owner_id,attachment.card)
 		for arm: Dictionary in arms: preload("res://core/PrintArms.gd").leave(s,old,arm.card,null)
@@ -169,7 +188,12 @@ static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: 
 		if old.rider_bonuses.has(i):
 			replacement.rider_bonuses[replacement.mounted_spirits.size()] = old.rider_bonuses[i]
 		replacement.mounted_spirits.append(rider)
-	replacement.temporary_enemy_spirit_immunity = old.temporary_enemy_spirit_immunity
+	for i: int in kept: board.shield_targets[i] = replacement
+	for prefix: String in ["banish_at_end_","destroy_at_end_"]:
+		var key := prefix+str(old.get_instance_id())
+		if s.used.has(key):
+			s.used[prefix+str(replacement.get_instance_id())] = s.used[key]
+			s.used.erase(key)
 	for rune: Dictionary in runes:
 		if Duel.Runes.can_attach(s,rune.owner_id,rune.card,replacement):
 			replacement.attached_enchantments.append(rune)

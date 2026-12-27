@@ -94,4 +94,4 @@ godot --headless -s tools/audit_priority_rules.gd
 
 ## 后续专项
 
-[变幻实卡诊断及待修问题](shift.md)单独统计，不计入上面的 226 项回归或 170 条回合限制。
+[变幻实卡诊断及修复复测](shift.md)单独统计，不计入上面的 226 项回归或 170 条回合限制。

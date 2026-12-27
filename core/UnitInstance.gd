@@ -275,3 +275,26 @@ func immune_to_opponent_battle_spirit_effects() -> bool:
 func immune_to_opponent_magic_effects() -> bool:
 	if face_down or immune_to_opponent_effects() or temporary_enemy_magic_immunity or is_fantasy_reader(): return true
 	return not effects_suppressed_this_turn and card_data != null and (card_data.id == "S12-C09" or "S12-C09" in s12_copied_effects)
+
+## 804.4 只复制已结算的状态。海渊等依赖战区或当前卡面的效果继续动态判断。
+func inherit_shift_effects(old: UnitInstance) -> void:
+	_suppressed = old._suppressed
+	is_frozen = old.is_frozen
+	temporary_first_strike = old.temporary_first_strike
+	temporary_ap_bonus = old.temporary_ap_bonus
+	temporary_dp_bonus = old.temporary_dp_bonus
+	temporary_piercing = old.temporary_piercing
+	temporary_max_attacks_per_turn = old.temporary_max_attacks_per_turn
+	temporary_element = old.temporary_element
+	temporary_defense = old.temporary_defense
+	temporary_attack_from_defense = old.temporary_attack_from_defense
+	temporary_stone_immunity = old.temporary_stone_immunity
+	temporary_opponent_immunity = old.temporary_opponent_immunity
+	temporary_enemy_magic_immunity = old.temporary_enemy_magic_immunity
+	temporary_enemy_spirit_immunity = old.temporary_enemy_spirit_immunity
+	temporary_own_immunity = old.temporary_own_immunity
+	temporary_immunity_cost = old.temporary_immunity_cost
+	temporary_magic_resist = old.temporary_magic_resist
+	temporary_unpreventable = old.temporary_unpreventable
+	temporary_heal_on_hit = old.temporary_heal_on_hit
+	temporary_flying = old.temporary_flying

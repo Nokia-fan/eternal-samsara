@@ -137,10 +137,14 @@ func check_turn_and_legacy() -> void:
 	assert(not arena._hero_target_btn.disabled)
 	var hp := s.player_hp[1]
 	await capture("direct")
+	arena.ai_opponent_toggle.button_pressed = false
 	await click(arena._hero_target_btn,true)
+	# 手牌里有可用的瞬间战魂。关闭自动让过时，双方都让过才结算直击。
+	for p in 2:
+		assert(s.current_phase == Enums.Phase.COMBAT_SUB and s.has_priority(p) and s.player_hp[1] == hp)
+		await click(arena.get_node("InstantResponse").find_child("PassPriority",true,false),true)
 	assert(s.player_hp[1] < hp and not unit.ready_to_attack)
 	assert(unit.art.modulate == Color.WHITE)
-	arena.ai_opponent_toggle.button_pressed = false
 	s.active_player_id = 1
 	s.hand[0] = [CardDatabase.get_card("M1-04"),CardDatabase.get_card("M1-01")]
 	s.mana_zone[0] = [0,0,2,2]

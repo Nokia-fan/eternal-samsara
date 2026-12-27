@@ -175,7 +175,7 @@ static func magic_activation_options(s: GameState, p: int, slot: int, c: CardDat
 		options[label] = _execute_magic_activate.bind(s, p, slot, c, cost, ops, use_key)
 	return options
 
-## 只在本次交战确有专属响应时暂停自动战斗，普通行动和抽牌前不提供这些效果。
+## 交战时的起动与规则效果。手牌瞬间由 PrintResponse 按双方实际候选统一检查。
 static func has_combat_activation(s: GameState) -> bool:
 	if preload("res://core/FantasyBattleActions.gd").has_combat_activation(s): return true
 	for player in 2:
@@ -184,9 +184,6 @@ static func has_combat_activation(s: GameState) -> bool:
 			var card: CardData = s.boards[player].magic_slots[slot]
 			if card and card.id in COMBAT_MAGIC and _combat_magic_target(s,player,slot,card):
 				return true
-	var p := 1 - s.active_player_id
-	for card: CardData in s.hand[p]:
-		if can_deploy_combat_magic(s,p,card): return true
 	return false
 
 ## 可以先响应使用瞬间持续魔法。在它进场、连锁结算完毕后才能另行起动。

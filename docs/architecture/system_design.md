@@ -166,6 +166,8 @@ M8-07、08、69、72 的昼夜行者规则由 PrintDuel 和 PrintSpells 分步�
 
 战斗预估由 `CombatResolver.preview_attack` 只读调用攻击合法性判定并计算交锋伤害。正式攻击重新调用同一方法，成功后才记录攻击、扣除防御及执行离场。
 
+正式交战在登记攻击者和目标后，沿用战斗专属效果和灵石检查，同时由 `PrintResponse.has_combat_instant` 复用响应菜单的 `options`，检查双方的瞬间手牌。同步查询只临时指定响应方，返回前恢复，不移交优先权、不入链、不累计让过。存在合法响应时由 `begin_priority_window` 交给回合玩家，再按人机或自动让过设置处理。连锁结束后由 `resume_combat` 复核目标。
+
 阵型背景由 DuelArena 在两翼刷新时读取 formation_slot，实际阵型优先于本地试看。ArenaBackground 按双方独立补间显示横版卡图，重开清空。试看不写入 GameState。
 
 ### 启动与 Web 分发

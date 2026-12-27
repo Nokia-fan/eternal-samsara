@@ -27,6 +27,8 @@ func _initialize() -> void:
 	_deck()
 	_runes()
 	_magic_actions()
+	_omni_single_choice()
+	_shift_forbidden_name()
 	_extra_demons()
 	_extra_spells()
 	_battle()
@@ -176,6 +178,58 @@ func _magic_actions() -> void:
 	cast(s,"S11-C07")
 	step(PrintDuel.activation_options(s,cruel),"对方玩家")
 	assert(s.player_hp == [30,26] and cruel.card_data in s.graveyard[0])
+
+func _omni_single_choice() -> void:
+	var omni := card("M8-100")
+	var absorb := card("S11-C03")
+	var aegis := card("S11-C06")
+	var d1 := card("G1-52")
+	var d2 := card("G1-78")
+	for pair: Array in [[absorb, absorb, "手牌1", absorb], [absorb, aegis, "手牌2", aegis]]:
+		var s := state()
+		cast(s, "M8-100")
+		s.deck[0] = [d1, d2]
+		s.hand[0] = [pair[0], pair[1]]
+		var opts := CardEffectRuntime.magic_activation_options(s, 0, 0, omni)
+		assert(s.queue_chain_effect(0, omni, "magic", "全能单选", pick(opts, "回卡组底")))
+		var choices := resolve_link(s)
+		assert(choices.size() == 2)
+		var first_key := str(pair[2])
+		var chosen := pick(choices, first_key)
+		var sibling := pick(choices, "手牌2" if first_key == "手牌1" else "手牌1")
+		PrintDuel.resolve(chosen)
+		PrintDuel.resolve(chosen)
+		PrintDuel.resolve(sibling)
+		s.finish_chain_resolution()
+		assert(s.hand[0] == [absorb, d1] and s.deck[0] == [d2, pair[3]])
+
+func _shift_forbidden_name() -> void:
+	var c4 := card("S12-C04")
+	var axe := card("QX-47")
+	var absorb := card("S11-C03")
+	var s := state()
+	var host := unit(s, 0, "S12-C03", 0, ATK)
+	PrintDuel.attach_arm(host, axe)
+	s.active_player_id = 1
+	step(hand(s, "S11-C03", 1), "对方攻1")
+	s.active_player_id = 0
+	s.hand[0] = [c4]
+	# 禁名在选项产生后生效，取消变幻并保留双方所有牌。
+	var cached := Shift.choices(s, 0, c4)
+	assert(cached.size() == 1)
+	s.boards[0].forbidden_names[c4.card_name] = true
+	assert(step(cached).is_empty())
+	assert(s.boards[0].attack_slots[0] == host and s.hand[0] == [c4] and not s.shift_used(0))
+	assert(host.attached_arms.size() == 1 and host.attached_arms[0].card == axe)
+	assert(host.attached_enchantments.size() == 1 and host.attached_enchantments[0].card == absorb)
+	assert(s.graveyard[0].is_empty() and s.graveyard[1].is_empty())
+	# 封锁期间无选项，解除后正常继承武装与结界。
+	assert(Shift.choices(s, 0, c4).is_empty())
+	s.boards[0].forbidden_names.erase(c4.card_name)
+	step(Shift.choices(s, 0, c4))
+	var changed: UnitInstance = s.boards[0].attack_slots[0]
+	assert(changed != host and changed.card_data == c4 and s.hand[0] == [card("S12-C03")])
+	assert(changed.attached_arms.size() == 1 and changed.attached_enchantments.size() == 1)
 
 func _extra_demons() -> void:
 	var s := state([D,D,L,N])

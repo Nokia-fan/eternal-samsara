@@ -14,6 +14,7 @@ func _run() -> void:
 	CardDatabase.initialize()
 	_check_without_attack()
 	_check_hand_magic()
+	_check_lone_instant()
 	_check_attacker_only()
 	_check_removal()
 	_check_survival()
@@ -141,6 +142,52 @@ func _check_hand_magic() -> void:
 		_resolve(s)
 		assert(CombatResolver.resume_combat(s).battle_cancelled and s.graveyard[0] == [attacker.card_data])
 		assert(s.player_hp[1] == 30 and s.hand[1] == [bottle])
+
+## 503.7.a。只留一种可用瞬间，不能依赖其他战斗专属卡替它打开窗口。
+func _check_lone_instant() -> void:
+	const L := Enums.Element.LIGHT
+	const D := Enums.Element.DARK
+	for id: String in ["M6-92","M3-96","S11-C00","S9-111","FH-104","S12-C04","S11-C03","S11-C07"]:
+		for p in 2:
+			for enough: bool in [false,true]:
+				var s := _state()
+				var attacker := _unit(s,0,"M1-04")
+				var c := _card(id)
+				if enough: s.mana_zone[p] = [D,D,D,L,L,L]
+				s.hand[p] = [c]
+				if id == "S9-111": s.hand[p].append_array([_card("S11-C07"),_card("M8-100")])
+				if id == "FH-104":
+					var angel := _unit(s,p,"M2-54",1)
+					s.used["cruel:%d" % angel.get_instance_id()] = true
+				var original := s.hand[p].duplicate()
+				var report := CombatResolver.resolve_combat(s,attacker,PLAYER,0,null,false,true)
+				var should_open := enough and id != "S11-C07"
+				assert(report.success and report.get("awaiting_response",false) == should_open,"%s P%d mana=%s" % [id,p,enough])
+				assert(s.hand[p] == original and s.effect_chain.items.is_empty())
+				if should_open:
+					assert(s.has_priority(0) and s.effect_chain.consecutive_passes == 0 and s.player_hp[1] == 30)
+					if p == 1: s.pass_response_priority(0)
+					assert(Responses.options(s,p).has(c),id)
+					if p == 0: s.pass_response_priority(0)
+					s.pass_response_priority(1)
+					assert(CombatResolver.resume_combat(s).success)
+				assert(s.pending_combat.is_empty() and not s.effect_chain.is_open and s.response_player == -1)
+				assert(attacker.attacks_performed_this_turn == 1 and s.current_phase == Enums.Phase.ACTION)
+
+	# 足额也可能没有合法选择。保留已有攻击、法力、对方手牌及交战后的正常优先权。
+	for id: String in ["S9-111","FH-104","M6-92","M3-96","S12-C04"]:
+		var s := _state()
+		var attacker := _unit(s,0,"M1-04")
+		s.mana_zone[1] = [L,L,L,D,D,D]
+		s.hand[1] = [_card(id)]
+		if id == "M6-92":
+			for i in 3: assert(s.boards[1].place_magic(_card("S11-C07"),i))
+		if id == "M3-96": s.used["silence1"] = true
+		if id == "S12-C04": s.used["spirit1"] = true
+		var report := CombatResolver.resolve_combat(s,attacker,PLAYER,0,null,false,true)
+		assert(report.success and not report.has("awaiting_response"),id)
+		assert(s.hand[1] == [_card(id)] and s.mana_zone[1].size() == 6 and s.has_priority(0))
+		assert(s.response_player == -1 and not s.effect_chain.is_open and s.pending_combat.is_empty())
 
 func _check_attacker_only() -> void:
 	var s := _state()

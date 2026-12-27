@@ -2,7 +2,9 @@
 
 本机运行 `bash 启动游戏.sh`，从主菜单进入单机练习、人机对战、开包、鉴赏或卡组构筑。详见[玩法与效果范围](docs/cards/print_play.md)。
 
-「设置 → 对局与操作」可选双方起手 5 张或 7 张。点有埋伏的手牌再点空位可盖放，点己方法力区可选择实体石起动。详见[规则与卡号](docs/rules/ambush_and_stones.md)。
+「设置 → 对局与操作」可分别选择旧规则和新规则。旧规则起手 7 张，先手首回合不抽牌，手牌上限 7 张，仅用手牌充能。新规则起手 5 张，先手首回合抽 1 张，手牌上限 8 张，可用手牌或额外卡组携带的法力石充能。更改在下一局生效。
+
+点有埋伏的手牌再点空位可盖放，点己方法力区可选择实体石起动。详见[规则与卡号](docs/rules/ambush_and_stones.md)。
 开局时双方各可选择一次「保留手牌」或「整手重抽」。重抽会将整手洗回自己的主卡组，再抽相同张数。参见[起手换牌测试](tests/test_opening_hand.gd)。
 
 己方行动阶段，点选战魂或载具，再点另一战区标有「可移动」的空位，也可直接拖过去。每张卡每回合可主动移动一次，进场回合和攻击宣言后不能主动移动。
@@ -153,4 +155,5 @@ godot scenes/DeckBuilder.tscn
 - [三国演义、关索与潜穴吞食](core/PrintExtraRules.gd) · [翻开时点与黄月英放置机械回归](tests/test_extra_flip.gd)
 - [战区主动移动与效果移动](core/GameState.gd) · [双向移动与搭载回归](tests/test_zone_movement.gd)
 - [生命之泉的发动与选位](core/DoubleDestiny.gd) · [命运之海操作说明](docs/cards/print_play.md#重新开局与二重命运) · [双方受伤与选位回归](tests/test_destiny_sea.gd)
+- [新旧对局规则](core/DuelRules.gd) · [起手与充能对照表](docs/rules/ambush_and_stones.md#起手与充能) · [设置与开局回归](tests/test_duel_rules.gd)
 - [埋伏回归](tests/test_ambush.gd) · [起手与灵石回归](tests/test_opening_stones.gd) · [点选、触屏与响应走查](tests/test_feedback_ui.gd)

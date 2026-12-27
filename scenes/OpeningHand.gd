@@ -4,6 +4,7 @@ extends ColorRect
 signal decided(player: int, redraw: bool)
 signal player_ready(player: int)
 
+var rule_title := ""
 var _column := VBoxContainer.new()
 var _row: HBoxContainer
 var _buttons: HBoxContainer
@@ -66,6 +67,7 @@ func show_hand(player: int, cards: Array, redrawn: bool = false) -> void:
 	var side := "先手" if player == 0 else "后手"
 	var title := "换牌完成" if redrawn else "起手换牌"
 	var hint := "点按卡牌可放大查看" if redrawn else "将全部 %d 张手牌洗回卡组，再抽 %d 张。每人每局限一次。" % [cards.size(), cards.size()]
+	if not rule_title.is_empty(): title = rule_title + "  ·  " + title
 	_reset("%s  ·  %s" % [side, title], hint)
 	for card: CardData in cards:
 		_add_card(card, minf(282.0, 1620.0 / cards.size()))

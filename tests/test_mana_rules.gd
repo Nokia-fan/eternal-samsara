@@ -20,7 +20,7 @@ func run() -> void:
 	# 2. FREE_MANA mode: pick element directly without consuming hand
 	var s_free := GameState.new()
 	s_free.print_mode = true
-	s_free.allow_free_mana = true
+	s_free.rules = DuelRules.new(DuelRules.PRACTICE)
 	s_free.current_phase = Enums.Phase.ACTION
 	assert(s_free.can_use_free_mana(0))
 	var c2 := CardDatabase.get_card("G1-07")
@@ -49,7 +49,7 @@ func run() -> void:
 	# 4. AI in FREE_MANA mode picks direct element and preserves hand cards
 	var s_ai := GameState.new()
 	s_ai.print_mode = true
-	s_ai.allow_free_mana = true
+	s_ai.rules = DuelRules.new(DuelRules.PRACTICE)
 	s_ai.current_phase = Enums.Phase.ACTION
 	s_ai.hand[0] = [CardDatabase.get_card("M1-01"), CardDatabase.get_card("M1-02")]
 	var logs: Array[String] = []

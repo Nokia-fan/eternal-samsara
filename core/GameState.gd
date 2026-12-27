@@ -6,18 +6,21 @@ const CardData = preload("res://core/CardData.gd")
 const BoardState = preload("res://core/BoardState.gd")
 const UnitInstance = preload("res://core/UnitInstance.gd")
 const EffectChainModel = preload("res://core/EffectChain.gd")
-const HAND_LIMIT := 8
 const StartEffects = preload("res://core/TurnStartEffects.gd")
 
-## 玩家生命值 (标准为各 30 点生命值)
 var print_mode := false
-## 双通道自由法力规则：true 时每回合可二选一（直接挑选属性 +1 或手牌倒置作法力石），共享 1 次上限
-var allow_free_mana := false
-## 额外法力石规则（白皮书 206.6）：true 时每回合可从额外卡组置入纯法力石或用手牌当灵石（必须用卡当灵石）
-var allow_extra_stone := false
-var free_mana_count: Array[int] = [0, 0]
-## 0 跟随法力规则。发牌后锁定本局张数，整手洗回后等量重抽。
+## 实卡对局发牌时锁定规则。换牌、回合交接和设置变化均不改动本局。
 var opening_hand_size := 0
+var rules := DuelRules.new():
+	set(value):
+		if opening_hand_size == 0 and value != null: rules = value
+var hand_limit: int:
+	get: return rules.hand_limit
+var allow_extra_stone: bool:
+	get: return rules.mode == DuelRules.MODERN
+var allow_free_mana: bool:
+	get: return rules.mode == DuelRules.PRACTICE
+var free_mana_count: Array[int] = [0, 0]
 ## 白皮书 840：命运之海（非公开区域，不视为魔法区）
 var destiny_sea_active: Array[bool] = [false, false]
 var destiny_sea: Array[Array] = [[], []]
@@ -306,7 +309,7 @@ func get_opponent_id(player_id: int) -> int:
 
 ## 两种对局沿用各自的起手张数。先手与后手依次确认，不移交回合或优先权。
 func deal_opening_hands(count: int = 0) -> void:
-	if count == 0: count = 5 if allow_extra_stone or allow_free_mana else 7
+	if print_mode or count == 0: count = rules.opening_count
 	if is_game_over or current_turn != 1 or current_phase != Enums.Phase.DRAW: return
 	if count <= 0 or not hand[0].is_empty() or not hand[1].is_empty(): return
 	opening_hand_size = count
@@ -517,7 +520,7 @@ func _resolve_mana_placement(p: int, card: CardData, from_extra: bool, turn: int
 func _place_physical_stone(p: int, card: CardData, from_extra: bool) -> bool:
 	if not card: return false
 	if from_extra:
-		if card not in extra_deck[p] or card.card_type != Enums.CardType.MANA_STONE: return false
+		if not allow_extra_stone or card not in extra_deck[p] or card.card_type != Enums.CardType.MANA_STONE: return false
 		extra_deck[p].erase(card)
 	else:
 		if not has_play_source(p,card,true): return false
@@ -587,7 +590,7 @@ func normal_actions_blocked() -> bool:
 	return is_turn_window() or current_phase in [Enums.Phase.OPENING,Enums.Phase.END_EFFECTS,Enums.Phase.HAND_ADJUST]
 
 func skips_turn_draw() -> bool:
-	return print_mode and current_turn == 1
+	return print_mode and current_turn == 1 and not rules.first_draw
 
 ## 501.3 回合开始触发只处理一次。连锁结算完毕时只重新分配优先权。
 func start_turn() -> void:
@@ -716,7 +719,7 @@ func complete_end_effects() -> void:
 					if unit.owner_id == active_player_id:
 						unit.is_frozen = false
 		refresh_colonies()
-		if hand[active_player_id].size() > HAND_LIMIT:
+		if hand[active_player_id].size() > hand_limit:
 			current_phase = Enums.Phase.HAND_ADJUST
 			return
 	_advance_turn()
@@ -724,9 +727,9 @@ func complete_end_effects() -> void:
 ## 504.3.e 手动调整只把选中的那一张移至墓地，不触发通常舍弃效果。
 func adjust_hand(player: int,index: int) -> bool:
 	if is_game_over or current_phase != Enums.Phase.HAND_ADJUST or player != active_player_id: return false
-	if index < 0 or index >= hand[player].size() or hand[player].size() <= HAND_LIMIT: return false
+	if index < 0 or index >= hand[player].size() or hand[player].size() <= hand_limit: return false
 	graveyard[player].append(hand[player].pop_at(index))
-	if hand[player].size() == HAND_LIMIT:
+	if hand[player].size() == hand_limit:
 		_advance_turn()
 	return true
 

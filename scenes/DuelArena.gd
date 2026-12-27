@@ -713,9 +713,7 @@ func _init_new_game() -> void:
 	field_samples.fill(-1)
 	arena_mat.spotlight(null)
 	game_state = GameState.new()
-	var m_mode := str(GameSettingsRef.get_val("mana_rule_mode", "standard"))
-	game_state.allow_free_mana = (m_mode == "free_mana")
-	game_state.allow_extra_stone = (m_mode == "extra_stone")
+	game_state.rules = GameSettingsRef.duel_rules()
 	details.hide()
 	ai_opponent_toggle.button_pressed = get_tree().get_meta("auto_rival",true) if is_inside_tree() else true
 	
@@ -724,7 +722,7 @@ func _init_new_game() -> void:
 	var saved: bool = active_deck_info.success and DeckManager.validate_deck(active_deck_info.main,active_deck_info.extra).is_legal
 	if not is_running_story and (not saved or CardData.is_print_id(str(active_deck_info.main[0]))):
 		var ids: Array = active_deck_info.main if saved else DeckManager.get_preset_decks()["M1 · 赤炎"].main
-		var rival := PrintDuel.start(game_state,ids,GameSettingsRef.opening_hand_preference())
+		var rival := PrintDuel.start(game_state,ids)
 		for id: String in (active_deck_info.extra if saved else DeckManager.get_preset_decks()["M1 · 赤炎"].extra):
 			game_state.extra_deck[0].append(CardDatabase.get_card(id))
 		PrintDuel.activate_destiny_sea(game_state,0)
@@ -735,7 +733,7 @@ func _init_new_game() -> void:
 		if game_state.destiny_sea_active[0]: _add_log("生命之泉 · 命运之海已启用。点选二重命运手牌查看放置条件。")
 		if not ai_opponent_toggle.button_pressed:
 			_add_log("单机练习 · 对手回合按 AI 代打，或按结束回合让对手跳过行动。")
-		_add_log("双方各抽 %d 张起手牌。" % game_state.opening_hand_size)
+		_add_log(game_state.rules.title + " · " + game_state.rules.summary())
 		_show_opening_panel()
 		return
 	btn_story_demo.text = "剧情演示"
@@ -807,6 +805,7 @@ func _show_opening_panel() -> void:
 	phase_label.text = "起手换牌"
 	focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED
 	opening_panel = OpeningHand.new()
+	if game_state.print_mode: opening_panel.rule_title = game_state.rules.title
 	add_child(opening_panel)
 	opening_panel.decided.connect(_on_opening_decision)
 	opening_panel.player_ready.connect(_on_opening_ready)
@@ -1050,7 +1049,7 @@ func _refresh_wing_panels() -> void:
 	elif game_state.current_phase == Enums.Phase.OPENING:
 		guide = "可保留起手牌，或整手洗回后等量重抽一次。"
 	elif game_state.current_phase == Enums.Phase.HAND_ADJUST:
-		guide = "请将手牌调整至八张。"
+		guide = "请将手牌调整至 %d 张。" % game_state.hand_limit
 	elif game_state.is_turn_window():
 		guide = "点选可用的卡牌或让过优先权。"
 	elif game_state.active_player_id != 0:
@@ -1059,6 +1058,8 @@ func _refresh_wing_panels() -> void:
 		guide = "法力区有可起动的灵石。点开法力区，选中灵石查看效果。"
 	elif not game_state.has_placed_mana_this_turn:
 		guide = "拖动手牌到左侧法力区，或点选手牌后选择「手牌充能」。"
+		if game_state.can_use_extra_stone(0):
+			guide = "可用「手牌充能」或「额外下石」，本回合合计一次。"
 	$SidePanel.guide(guide)
 	$SidePanel.show_usage(game_state.active_player_id==0 and not game_state.is_game_over,game_state.has_placed_mana_this_turn,game_state.has_summoned_spirit_this_turn)
 	if _free_mana_btn != null:
@@ -2889,8 +2890,7 @@ func _setup_arena_polish() -> void:
 	_free_mana_btn.custom_minimum_size.y = 76
 	_free_mana_btn.pressed.connect(_open_free_mana_picker)
 	var bus := get_node_or_null("/root/EventBus")
-	if bus and bus.has_signal("settings_changed") and not bus.settings_changed.is_connected(_sync_mana_rule_mode):
-		bus.settings_changed.connect(_sync_mana_rule_mode)
+	if bus and bus.has_signal("settings_changed") and not bus.settings_changed.is_connected(_sync_view_preference):
 		bus.settings_changed.connect(_sync_view_preference)
 	hand_hint.add_theme_font_size_override("font_size",21)
 	hand_hint.add_theme_color_override("font_color",Color("d0dfeb"))
@@ -2914,19 +2914,6 @@ func _apply_arena_details_style() -> void:
 	details.add_theme_color_override("default_color",pal.text)
 	details.add_theme_font_size_override("normal_font_size",21)
 	details.add_theme_constant_override("line_separation",4)
-
-func _sync_mana_rule_mode() -> void:
-	if game_state == null:
-		return
-	var m_mode := str(GameSettingsRef.get_val("mana_rule_mode", "standard"))
-	var next_free := (m_mode == "free_mana")
-	var next_extra := (m_mode == "extra_stone")
-	if game_state.allow_free_mana != next_free or game_state.allow_extra_stone != next_extra:
-		game_state.allow_free_mana = next_free
-		game_state.allow_extra_stone = next_extra
-		var label := "双通道自由法力" if next_free else ("额外法力石 + 手牌（必须用卡当灵石）" if next_extra else "标准实卡（仅手牌作灵石）")
-		_add_log("已切换法力规则：%s" % label)
-		_refresh_wing_panels()
 
 func _open_free_mana_picker() -> void:
 	if game_state == null:

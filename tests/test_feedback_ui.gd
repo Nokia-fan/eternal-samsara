@@ -75,7 +75,6 @@ func set_state() -> GameState:
 func run() -> void:
 	seed(1026)
 	GameSettings.set_val("mana_rule_mode","free_mana",false)
-	GameSettings.set_val("opening_hand_size",0,false)
 	GameSettings.set_val("auto_pass_empty",false,false)
 	arena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)
@@ -108,7 +107,7 @@ func opening() -> void:
 	await press(button(arena.get_node("FreeManaPickerOverlay"),"水 (蓝)"))
 	assert(s.hand[0].size() == 5 and s.mana_zone[0] == [Enums.Element.WATER] and s.stones[0].is_empty())
 	assert(not s.can_place_mana(0))
-	GameSettings.set_val("opening_hand_size",7,false)
+	GameSettings.set_val("mana_rule_mode",DuelRules.CLASSIC,false)
 	arena._init_new_game()
 	await frame()
 	assert(arena.game_state.hand[0].size() == 7 and arena.game_state.hand[1].size() == 7 and arena.opening_panel.visible)
@@ -121,8 +120,8 @@ func opening() -> void:
 	var tabs := settings.find_children("*","TabContainer",true,false)[0] as TabContainer
 	tabs.current_tab = 1
 	await frame()
-	var count := settings.find_child("OpeningHandSize",true,false) as OptionButton
-	assert(count.get_selected_id() == 7)
+	var classic := settings.find_child(DuelRules.CLASSIC,true,false) as Button
+	assert(classic.button_pressed and "手牌上限 7 张" in settings.find_child("RuleSummary",true,false).text)
 	await capture("settings")
 	settings.queue_free()
 	await frame()
@@ -133,7 +132,7 @@ func mana_area() -> void:
 	var boat := card("P1-31")
 	var sun := card("P1-26")
 	var jump := card("M1-41")
-	s.allow_free_mana = true
+	s.rules = DuelRules.new(DuelRules.PRACTICE)
 	s.place_mana(0,Enums.Element.WIND)
 	s.add_stone(0,card("MS-LIGHT"))
 	s.add_stone(0,sun)
@@ -358,7 +357,7 @@ func hidden_deployment() -> void:
 
 func extra() -> void:
 	var s := set_state()
-	s.allow_extra_stone = true
+	s.rules = DuelRules.new(DuelRules.MODERN)
 	s.extra_deck[0] = [card("MS-FIRE"),card("MS-WATER"),card("MS-WATER"),card("MS-LIGHT")]
 	arena._refresh_ui()
 	await frame()

@@ -56,28 +56,28 @@ func run() -> void:
 
 func test_opening() -> void:
 	var ids: Array = DeckManager.get_preset_decks()["M1 · 赤炎"].main
-	for mode: String in ["standard","extra_stone","free_mana"]:
-		for choice: int in [0,5,7]:
-			var s := state()
-			s.allow_free_mana = mode == "free_mana"
-			s.allow_extra_stone = mode == "extra_stone"
-			PrintDuel.start(s,ids,choice)
-			var size := choice if choice > 0 else (7 if mode == "standard" else 5)
-			assert(s.opening_hand_size == size and s.hand[0].size() == size and s.hand[1].size() == size)
-			assert(s.can_mulligan(0) and not s.can_mulligan(1))
-			var rival := s.hand[1].duplicate()
-			assert(s.mulligan(0) and not s.mulligan(0))
-			assert(s.hand[0].size() == size and s.deck[0].size() == ids.size()-size and rival == s.hand[1])
-			for id: String in ids:
-				assert(s.deck[0].count(card(id)) + s.hand[0].count(card(id)) == ids.count(id))
-			assert(s.can_mulligan(1) and s.mulligan(1) and not s.can_mulligan(1))
-			assert(s.hand[1].size() == size)
-			s.deal_opening_hands(7)
-			assert(s.hand[0].size() == size and not s.can_mulligan(0))
-			TurnSteps.pass_start(s)
-			TurnSteps.end_turn(s)
-			TurnSteps.pass_start(s)
-			assert(s.hand[1].size() == size+1 and not s.can_mulligan(1))
+	for mode: String in DuelRules.MODES:
+		var s := state()
+		s.rules = DuelRules.new(mode)
+		PrintDuel.start(s,ids)
+		var size := 7 if mode == DuelRules.CLASSIC else 5
+		assert(s.opening_hand_size == size and s.hand[0].size() == size and s.hand[1].size() == size)
+		assert(s.can_mulligan(0) and not s.can_mulligan(1))
+		var rival := s.hand[1].duplicate()
+		assert(s.mulligan(0) and not s.mulligan(0))
+		assert(s.hand[0].size() == size and s.deck[0].size() == ids.size()-size and rival == s.hand[1])
+		for id: String in ids:
+			assert(s.deck[0].count(card(id)) + s.hand[0].count(card(id)) == ids.count(id))
+		assert(s.can_mulligan(1) and s.mulligan(1) and not s.can_mulligan(1))
+		assert(s.hand[1].size() == size)
+		s.deal_opening_hands(7)
+		assert(s.hand[0].size() == size and not s.can_mulligan(0))
+		assert(s.hand[0].size() == size and s.has_priority(0))
+		TurnSteps.pass_start(s)
+		assert(s.hand[0].size() == size + int(mode == DuelRules.MODERN))
+		TurnSteps.end_turn(s)
+		TurnSteps.pass_start(s)
+		assert(s.hand[1].size() == size+1 and not s.can_mulligan(1))
 	var kept := state()
 	PrintDuel.start(kept,ids)
 	kept.keep_opening_hand(0)
@@ -101,7 +101,7 @@ func test_opening() -> void:
 	assert(not pending.can_mulligan())
 	resolve_chain(pending)
 	assert(not pending.can_mulligan())
-	print("PASS all 9 opening preferences and once-only fresh hands")
+	print("PASS classic, modern and practice opening rules and once-only redraw")
 
 func test_extra() -> void:
 	var ids: Array = DeckManager.get_preset_decks()["M1 · 赤炎"].main
@@ -116,7 +116,7 @@ func test_extra() -> void:
 	s.hand[0] = [card("M1-07")]
 	s.extra_deck[0] = [stone,fire]
 	assert(not s.place_extra_mana_stone(0,stone) and not s.place_mana(0,Enums.Element.FIRE))
-	s.allow_extra_stone = true
+	s.rules = DuelRules.new(DuelRules.MODERN)
 	assert(s.begin_priority_window(0))
 	assert(not s.can_use_extra_stone(0) and not s.place_card_as_mana(0,s.hand[0][0]))
 	s.finish_chain_resolution()
@@ -128,7 +128,7 @@ func test_extra() -> void:
 	assert(not s.place_card_as_mana(0,s.hand[0][0]) and not s.place_extra_mana_stone(0,fire))
 	var ai := state()
 	ai.active_player_id = 1
-	ai.allow_extra_stone = true
+	ai.rules = DuelRules.new(DuelRules.MODERN)
 	ai.extra_deck[1] = [stone,fire]
 	ai.hand[1] = [card("M1-01")]
 	var logs: Array[String] = []
@@ -178,7 +178,7 @@ func test_zhu_ran() -> void:
 
 func test_physical() -> void:
 	var s := state()
-	s.allow_free_mana = true
+	s.rules = DuelRules.new(DuelRules.PRACTICE)
 	assert(s.place_mana(0,Enums.Element.WATER))
 	s.has_placed_mana_this_turn = false
 	var jump := card("M1-41")
@@ -418,7 +418,7 @@ func test_stone_movement() -> void:
 	TurnSteps.pass_start(s)
 	assert(s.stones[0].size() == 3 and s.stones[0].back().id == "M4-41" and s.graveyard[0] == [card("M4-41")])
 	var monkey := state()
-	monkey.allow_free_mana = true
+	monkey.rules = DuelRules.new(DuelRules.PRACTICE)
 	monkey.place_mana(0,Enums.Element.LIGHT)
 	monkey.add_stone(0,card("P2-03"))
 	monkey.add_stone(0,card("MS-EARTH"))

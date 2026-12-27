@@ -24,7 +24,7 @@ const FIRE := "M1-98"
 const SPELLS := [FIRE,"M1-99","M1-105","M1-112","M1-113","M1-118"]
 const PILOTS := ["M1-80","M1-81","M1-82","M1-149"]
 
-static func start(s: GameState, ids: Array, opening_preference: int = 0) -> String:
+static func start(s: GameState, ids: Array) -> String:
 	s.print_mode = true
 	var presets := DeckManager.get_preset_decks()
 	var rival := "M1 · 赤炎" if str(ids[0]).begins_with("M8") else "M8 · 星武装机"
@@ -36,7 +36,7 @@ static func start(s: GameState, ids: Array, opening_preference: int = 0) -> Stri
 			s.deck[p].append(CardDatabase.get_card(id))
 		s.deck[p].shuffle()
 	s.current_phase = Enums.Phase.DRAW
-	s.deal_opening_hands(opening_preference if opening_preference in [5,7] else 0)
+	s.deal_opening_hands()
 	return rival
 
 static func support(c: CardData) -> String:

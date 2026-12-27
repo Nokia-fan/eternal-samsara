@@ -18,7 +18,8 @@ func _run() -> void:
 
 func _check_deal(count: int, first_redraw: bool, second_redraw: bool) -> void:
 	var s := GameState.new()
-	s.print_mode = count == 7
+	s.print_mode = true
+	s.rules = DuelRules.new(DuelRules.CLASSIC if count == 7 else DuelRules.MODERN)
 	for p in 2:
 		# Include duplicate references and an on-discard trigger.
 		for i in 18:
@@ -62,8 +63,7 @@ func _check_deal(count: int, first_redraw: bool, second_redraw: bool) -> void:
 	assert(s.current_turn == 1 and s.active_player_id == 0)
 	assert(s.hand[0].size() == count and s.hand[1].size() == count)
 	TurnSteps.pass_start(s)
-	# Only the legacy demo has a separate first-turn draw.
-	assert(s.hand[0].size() == (count if s.print_mode else count + 1))
+	assert(s.hand[0].size() == (7 if count == 7 else 6))
 	assert(s.hand[1].size() == count)
 	s.deal_opening_hands(count)
 	assert(not s.choose_opening_hand(0, true))
@@ -76,11 +76,11 @@ func _check_empty_deck() -> void:
 	var s := GameState.new()
 	s.print_mode = true
 	for p in 2:
-		s.deck[p] = [CardDatabase.get_card("M1-84")]
-	s.deal_opening_hands(1)
+		for i in 7: s.deck[p].append(CardDatabase.get_card("M1-84"))
+	s.deal_opening_hands()
 	for p in 2:
 		assert(s.choose_opening_hand(p, true))
-		assert(s.hand[p] == [CardDatabase.get_card("M1-84")] and s.deck[p].is_empty())
+		assert(s.hand[p].count(CardDatabase.get_card("M1-84")) == 7 and s.deck[p].is_empty())
 	assert(not s.is_game_over and s.pending_leave_triggers.is_empty())
 	TurnSteps.pass_start(s)
 	TurnSteps.end_turn(s)
@@ -176,7 +176,7 @@ func _check_auto() -> void:
 	await process_frame
 	var s := arena.game_state
 	var ai_count := s.hand[1].size()
-	var player_count := s.hand[0].size() + (0 if s.print_mode else 1)
+	var player_count := s.hand[0].size() + (0 if s.skips_turn_draw() else 1)
 	var mana_count := s.mana_zone[0].size()
 	await _click(arena.opening_panel.find_child("Redraw", true, false))
 	assert(not arena.opening_panel and s.current_turn == 1 and s.has_priority(0))

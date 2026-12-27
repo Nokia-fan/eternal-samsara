@@ -43,8 +43,7 @@ func _check_priority() -> void:
 		var normal := _card("M1-07")
 		var flash := _card("M1-04")
 		s.hand[p] = [normal,flash]
-		s.allow_free_mana = true
-		s.allow_extra_stone = true
+		s.rules = DuelRules.new(DuelRules.MODERN if p == 0 else DuelRules.PRACTICE)
 		s.extra_deck[p] = [_card("MS-FIRE")]
 		var attacker := _unit(s,p,"M1-01")
 		s.start_turn()
@@ -67,7 +66,7 @@ func _check_priority() -> void:
 		s.pass_response_priority(1-p)
 		s.pass_response_priority(1-p)
 		assert(s.hand[p].size() == 3 and s.deck[p].size() == 3 and s.current_phase == Enums.Phase.ACTION)
-		assert(s.can_use_free_mana(p) and s.can_use_extra_stone(p) and s.has_priority(p))
+		assert(s.can_use_free_mana(p) == (p == 1) and s.can_use_extra_stone(p) == (p == 0) and s.has_priority(p))
 
 func _queue(s: GameState,p: int,card: CardData,options: Dictionary,zone: String = "hand") -> void:
 	assert(not options.is_empty())

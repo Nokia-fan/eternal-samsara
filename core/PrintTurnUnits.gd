@@ -1,0 +1,141 @@
+extends RefCounted
+## 以实例和效果编号分开登记次数。战魂在本次对局中的控制者和回合玩家可能不同。
+const Runes := preload("res://core/PrintRunes.gd")
+const ATK := Enums.ZoneType.ATTACK_ZONE
+const DEF := Enums.ZoneType.DEFENSE_ZONE
+const SPIRIT := Enums.CardType.BATTLE_SPIRIT
+const IDS := ["AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
+
+static func _valid(s: GameState,u: UnitInstance,own: bool) -> bool:
+	var p := u.owner_id
+	return (s.active_player_id == p) == own and u in s.boards[p].face_up_units() and not u.effects_suppressed_this_turn
+
+static func commands(s: GameState,u: UnitInstance,raw: Dictionary,own: bool = true,effect: String = "1") -> Dictionary:
+	var key := "turn_unit:%d:%s" % [u.get_instance_id(),effect]
+	if not s.has_priority(u.owner_id) or not _valid(s,u,own) or s.used.has(key): return {}
+	for label: String in raw:
+		raw[label] = Runes.Activation.new(s,u.owner_id,u.card_data,key,_valid.bind(s,u,own),raw[label],u).command()
+	return raw
+
+static func name_at(u: UnitInstance) -> String:
+	return "%s%d · %s" % ["攻" if u.current_zone == ATK else "防",u.slot_index+1,u.card_data.card_name]
+
+static func spirit(s: GameState,p: int,u: UnitInstance,c: CardData) -> bool:
+	return u in s.boards[u.owner_id].face_up_units() and u.card_data.card_type == SPIRIT and u.allows_effect(p,c) and (u.owner_id == p or not u.immune_to_opponent_battle_spirit_effects())
+
+static func options(s: GameState,u: UnitInstance) -> Dictionary:
+	var p := u.owner_id
+	var q := 1-p
+	var c := u.card_data
+	var out := {}
+	var own := (p == s.active_player_id) if c.id == "MR-32" else c.id not in ["M13-44","ST2-14","MR-31"]
+	if c.id == "AS-107":
+		# 第一条起动不限回合，第二条起动才要求我方回合。
+		for ally: UnitInstance in s.boards[p].face_up_units():
+			if ally.card_data.card_name.replace("—","-") == "天使之剑-Durandal" and spirit(s,p,ally,c) and not ally.blocks_effect_move():
+				out["回手 · "+name_at(ally)] = s.leave_field.bind(ally,s.hand[p])
+		out = commands(s,u,out,p == s.active_player_id)
+		out.merge(commands(s,u,{"双方本回合不能使用魔法":_silence.bind(s)},true,"2"))
+		return out
+	if (s.active_player_id == p) != own: return {}
+	match c.id:
+		"AS-66":
+			if not s.player_immune_to(q,p): out["铠战士 · 对方受到最多2点神圣伤害"] = _armor.bind(s,p)
+		"SP-151":
+			if s.mana_zone[p].count(Enums.Element.DARK) >= 2:
+				for count in range(1,mini(2,s.hand[q].size())+1):
+					out["随机舍弃对方%d张手牌 · 不触发其他效果" % count] = _silent_discard.bind(s,q,count)
+		"M13-44":
+			if s.mana_zone[p].count(Enums.Element.DARK) >= 2 and not s.hand[q].is_empty() and (null in s.boards[p].attack_slots or null in s.boards[p].defense_slots):
+				out["检视对方手牌，选择一张战魂放置"] = _inspect.bind(s,u,true)
+		"PN-04":
+			if not s.hand[q].is_empty(): out["破坏自身 · 检视对方手牌并弃一张"] = _inspect.bind(s,u,false)
+		"P3-X20":
+			for victim: UnitInstance in s.boards[q].face_up_units():
+				if spirit(s,p,victim,c): out["自然伤害 · "+name_at(victim)] = _amount.bind(s,u,victim)
+		"WD-59":
+			if not s.deck[p].is_empty(): out["展示卡组顶一张"] = _merlin.bind(s,p)
+		"KS-32":
+			for zone: String in ["hand","graveyard"]:
+				if zone == "graveyard" and not s.can_exile_grave(p): continue
+				var src := s.hand[p] if zone == "hand" else s.graveyard[p]
+				for cost: CardData in src:
+					if "咏恩" in cost.card_name:
+						out["移出%s的%s · 抽卡组底一张" % ["手牌" if zone == "hand" else "墓地",cost.card_name]] = _bottom.bind(s,p,cost,zone)
+		"MR-31": out["得到两个诅咒指示物并抽一张"] = _greed.bind(s,p)
+		"MR-32":
+			if s.curse_counters[p] >= 2: out["移除两个诅咒指示物，对方得到一个"] = _curse.bind(s,p)
+		"ST2-14":
+			for link: Dictionary in s.effect_chain.items:
+				if link.controller == p and link.source_zone == "hand" and not link.face_down and link.card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] and "计" in link.card.subtypes:
+					out["无效并回手 · 连锁%d · %s" % [link.chain_index,link.card.card_name]] = _cancel.bind(s,p,link)
+	return commands(s,u,out,own)
+
+static func _silence(s: GameState) -> void:
+	for p in 2: s.used["silence%d" % p] = true
+
+static func _armor(s: GameState,p: int) -> void:
+	var n := 0
+	for u: UnitInstance in s.boards[p].face_up_units():
+		if u.card_data.card_type == SPIRIT and "铠战士" in u.card_data.subtypes: n += 1
+	s.apply_damage_to_player(1-p,mini(n,2),false,p)
+
+static func _silent_discard(s: GameState,q: int,count: int) -> void:
+	# SP-151 明文排除舍弃触发。
+	for i in mini(count,s.hand[q].size()):
+		s.graveyard[q].append(s.hand[q].pop_at(randi_range(0,s.hand[q].size()-1)))
+
+static func _inspect(s: GameState,u: UnitInstance,place: bool) -> Dictionary:
+	var p := u.owner_id
+	var hand := s.hand[1-p]
+	if not place and u in s.boards[p].face_up_units(): s.leave_field(u,s.graveyard[p],null,false,true)
+	var shown: PackedStringArray = []
+	var options := {}
+	for card: CardData in hand: shown.append(card.card_name)
+	for card: CardData in hand:
+		if place and card.card_type != SPIRIT: continue
+		var label := "检视 · %s · %s%s" % ["、".join(shown),"放置" if place else "舍弃",card.card_name]
+		if not place: options[label] = s.discard_card.bind(1-p,card)
+		elif not PrintDuel.placement_options(s,p,card,hand).is_empty():
+			options[label] = PrintDuel.placement_options.bind(s,p,card,hand)
+	if place and options.is_empty() and not shown.is_empty():
+		options["检视 · %s · 无可放置的战魂" % "、".join(shown)] = func() -> void: pass
+	return options
+
+static func _amount(s: GameState,u: UnitInstance,victim: UnitInstance) -> Dictionary:
+	var out := {}
+	for n in range(11,0,-1): out["%d点自然伤害" % n] = _natural.bind(s,u,victim,n)
+	return out
+
+static func _natural(s: GameState,u: UnitInstance,victim: UnitInstance,n: int) -> void:
+	if spirit(s,u.owner_id,victim,u.card_data) and DamageResolver.deal_natural(s,victim,n,u):
+		s.leave_field(victim,s.graveyard[victim.owner_id],u,false,true)
+
+static func _merlin(s: GameState,p: int) -> Dictionary:
+	if s.deck[p].is_empty(): return {}
+	var top: CardData = s.deck[p].pop_front()
+	var knight := top.card_type == SPIRIT and "圆桌骑士" in top.subtypes
+	if knight: s.hand[p].append(top)
+	else: s.deck[p].append(top)
+	return {"展示%s · %s" % [top.card_name,"加入手牌" if knight else "放至卡组底"]:func() -> void: pass}
+
+static func _bottom(s: GameState,p: int,cost: CardData,zone: String) -> void:
+	if not s.move_card_to_removed(p,cost,zone): return
+	if not s.deck[p].is_empty(): s.deck[p].push_front(s.deck[p].pop_back())
+	s.draw_card(p)
+
+static func _greed(s: GameState,p: int) -> void:
+	s.curse_counters[p] += 2
+	s.draw_card(p)
+
+static func _curse(s: GameState,p: int) -> void:
+	if s.curse_counters[p] < 2: return
+	s.curse_counters[p] -= 2
+	s.curse_counters[1-p] += 1
+
+static func _cancel(s: GameState,p: int,target: Dictionary) -> void:
+	for i in s.effect_chain.items.size():
+		if is_same(target,s.effect_chain.items[i]):
+			s.effect_chain.items.remove_at(i)
+			s.hand[p].append(target.card)
+			return

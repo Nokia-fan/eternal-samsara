@@ -9,6 +9,7 @@ func run() -> void:
 	seed(8629)
 	for p in 2:
 		magic_actions(p)
+		unit_actions(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -49,3 +50,46 @@ func magic_actions(p: int) -> void:
 			assert(s.deck[p][p] == c("M1-04"))
 		finish(s)
 		assert(Runtime.magic_activation_options(s,p,0,c(id)).is_empty())
+
+func unit_actions(p: int) -> void:
+	for id: String in ["AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","ST2-14"]:
+		var q := 1-p
+		var enemy := id in ["M13-44","MR-31","ST2-14"]
+		var s := state(q if enemy else p)
+		var actor := unit(s,p,id)
+		var target := unit(s,q,"M1-08")
+		s.hand[q] = [c("M1-84"),c("M1-98")]
+		if id == "WD-59": s.deck[p].push_front(c("AS-01"))
+		if id == "KS-32":
+			s.graveyard[p] = [c(id)]
+			s.deck[p].append(c("M1-84"))
+		if id == "AS-66": unit(s,p,"QX-37",1)
+		if enemy: assert(s.begin_priority_window(p))
+		if id == "ST2-14":
+			s.hand[p].append(c("QX-69"))
+			assert(PrintDuel.activation_options(s,actor).is_empty())
+			assert(queue(s,p,"QX-69",play(s,p,"QX-69")))
+			assert(not s.pass_response_priority(q))
+		var opts := PrintDuel.activation_options(s,actor)
+		var follow := fire(s,p,actor.card_data,"field",opts,actor,"2张" if id == "SP-151" else "")
+		for step in 4:
+			if follow.is_empty(): break
+			follow = PrintDuel.resolve(follow.values()[0])
+		assert(follow.is_empty())
+		finish(s)
+		match id:
+			"AS-107": assert(s.used.has("silence0") and s.used.has("silence1"))
+			"AS-66": assert(s.player_hp[q] == 28)
+			"SP-151": assert(s.hand[q].is_empty() and s.graveyard[q].size() == 2 and s.pending_leave_triggers.is_empty())
+			"P3-X20": assert(target.card_data in s.graveyard[q])
+			"M13-44":
+				var summoned: UnitInstance = s.boards[p].defense_slots[0]
+				assert(summoned and summoned.card_data == c("M1-84") and s.hand[q].size() == 1)
+				s.leave_field(summoned,s.graveyard[p])
+				assert(c("M1-84") in s.graveyard[q])
+			"PN-04": assert(c(id) in s.graveyard[p] and c("M1-84") in s.graveyard[q])
+			"WD-59": assert(c("AS-01") in s.hand[p])
+			"KS-32": assert(c(id) in s.removed[p] and c("M1-84") in s.hand[p])
+			"MR-31": assert(s.curse_counters[p] == 2 and s.hand[p].size() == 1)
+			"ST2-14": assert(c("QX-69") in s.hand[p] and s.player_hp[q] == 30)
+		assert(PrintDuel.activation_options(s,actor).is_empty(),id)

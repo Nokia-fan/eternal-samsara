@@ -290,6 +290,7 @@ var current_turn: int = 1:
 var active_player_id: int = 0
 var current_phase: Enums.Phase = Enums.Phase.DRAW
 var opening_player_id: int = -1
+var curse_counters: Array[int] = [0,0]
 var pending_turn_start: Array[Dictionary] = []
 var turn_start_sides_ordered := false
 
@@ -825,6 +826,8 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 			if arm_card:
 				preload("res://core/PrintArms.gd").leave(self,unit,arm_card,source)
 		unit.attached_arms.clear()
+	if print_mode and unit.card_data.id in ["MR-31","MR-32","MR-33"] and not unit.effects_suppressed_this_turn:
+		for side in 2: curse_counters[side] += 1
 	if print_mode and unit.card_data.id.begins_with("TOKEN-"):
 		preload("res://core/FantasyEvents.gd").on_leave(self,unit,source,false,unit.is_destroyed() or effect_destroyed)
 	if unit.card_data.id.begins_with("TOKEN-"): return true # 828.2 指示物离场即消失。

@@ -235,6 +235,7 @@ static func _place_by_effect(s: GameState, p: int, c: CardData, source: Array, z
 	var b := s.boards[p]
 	if s.is_game_over or c not in source or not b.is_slot_empty(zone,slot) or (not hidden and not b.allows_unit(c)): return {}
 	var u := UnitInstance.new(c,p,slot,zone)
+	if is_same(source,s.hand[1-p]): u.original_owner_id = 1-p
 	u.entered_turn = s.current_turn
 	u.face_down = hidden
 	if not b.place_unit(u,zone,slot): return {}
@@ -1446,6 +1447,9 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 					if s.boards[p].is_slot_empty(z, sl):
 						options["解放武装 · %s → %s区%d" % [arm_c.card_name, "攻" if z == ATK else "防", sl + 1]] = _liberate_soul_arm.bind(s, u, a_idx, z, sl)
 						break
+	if u.card_data.id in preload("res://core/PrintTurnUnits.gd").IDS:
+		options.merge(preload("res://core/PrintTurnUnits.gd").options(s,u))
+		return options
 	if u.card_data.id == "P1-41":
 		if int(s.used.get("zhao:%d" % u.get_instance_id(),0)) >= 7: return options
 		for c: CardData in s.graveyard[p]:

@@ -67,7 +67,7 @@ static func activated_effect_options(s:GameState,p:int) -> Array[Dictionary]:
 		result.append({"card":stone,"source":"mana","label":source_label+kind,"options":choices,"source_label":source_label})
 	var offered := {}
 	for card: CardData in s.extra_deck[p]:
-		if offered.has(card) or (card.id not in ["SP-97","M11-52","SP-77","M10-74","M14-70"] and not Duel.DoubleDestiny.handles(card)): continue
+		if offered.has(card) or (card.id not in Duel.Angels.IDS and card.id not in ["SP-97","M11-52","SP-77","M10-74","M14-70"] and not Duel.DoubleDestiny.handles(card)): continue
 		var choices := Duel.zone_activation_options(s,p,card,"extra")
 		if choices.is_empty(): continue
 		offered[card] = true
@@ -120,6 +120,8 @@ static func unavailable_reason(s: GameState,p: int,card: CardData) -> String:
 			Enums.ActionResult.FAIL_ZONE_FULL: return "没有空战区"
 	else:
 		if s.used.has("silence%d" % p): return "本回合不能使用魔法"
+		var reason := Duel.Spells.hint(s,p,card)
+		if not reason.is_empty(): return reason
 		if card.id == Duel.Spells.P3.KNIFE: return "需我方战区有盖放牌或策士，并选择对方翻开的战魂和另一张翻开的战魂"
 		if card.id == Duel.Spells.P3.HAVOC: return "需我方场上有翻开的合计法力费用 6 以上的逆行者战魂"
 		if card.id not in Duel.SPELLS and not Duel.has_menu(card): return "此卡的施放效果暂未接入"

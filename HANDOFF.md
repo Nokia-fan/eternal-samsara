@@ -2,6 +2,10 @@
 
 更新日期：2026-12-27
 
+## 2026-12-27 · 符文与堕天使
+
+[牌表和核对依据](docs/rules/runes_and_angels.md) · [操作](docs/cards/print_play.md#符文与额外放置) · [结算测试](tests/test_rune_deck.gd) · [触屏测试](tests/test_rune_ui.gd)。复测以 50 主卡、12 额外为准。SP-47 和 SP-48 依箭头左侧门槛放置，选战位才执行，自动让过保留所有合法响应。M6-92 按官网勘误，物理效果伤害分类依据白皮书 1.22。SP-47 印刷名待高清图复核，毕业演出不足四种时的处理见规则页。存档格式与大厅资源不变。
+
 ## 2026-12-27 · 孙尚香与左慈
 
 已接入 P3-S09 孙尚香与 SP-113 左慈的替换。可用左慈换入朱然，检索孙尚香后选石并抽牌。卡号、时点和去向见[三国战魂进场与替换](docs/rules/ambush_and_stones.md#三国战魂进场与替换)。运行 `godot --headless -s tests/test_three_kingdoms_exchange.gd` 可复测两个座位、同名副本、额外法力石、手动选择与自动让过。

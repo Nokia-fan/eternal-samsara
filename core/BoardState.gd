@@ -76,6 +76,10 @@ func has_unit_named(card_name: String) -> bool:
 	for unit in defense_slots:
 		if unit != null and not unit.face_down and not unit.is_destroyed() and unit.card_data.card_name == card_name:
 			return true
+	# 907.2。场上唯一的灵魂武装结界后仍在战区。
+	for host: UnitInstance in face_up_units():
+		for arm: Dictionary in host.attached_arms:
+			if arm.card.is_unique_on_field and arm.card.card_name == card_name: return true
 	return false
 
 ## 白皮书 907.3：检查魔法区是否已存在同名持续魔法
@@ -197,6 +201,8 @@ func remove_unit(zone: Enums.ZoneType, slot: int) -> UnitInstance:
 func prevents_special_damage(unit: UnitInstance) -> bool:
 	if unit == null or unit.face_down or unit.card_data == null or unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 		return false
+	for entry: Dictionary in unit.attached_enchantments:
+		if entry.card.id == "S11-C06" and unit.allows_effect(entry.owner_id,entry.card): return true
 	if unit.card_data.id == "M1-45" and not unit.effects_suppressed_this_turn:
 		return true
 	if "黄道卫士" not in unit.card_data.card_name:
@@ -209,6 +215,8 @@ func shield_value_for(unit: UnitInstance) -> int:
 	if unit == null or unit.face_down or unit.card_data == null or unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 		return 0
 	var value := unit.card_data.shield_value if not unit.effects_suppressed_this_turn else 0
+	for magic: CardData in magic_slots:
+		if magic and magic.id == "S11-C07" and unit.allows_effect(unit.owner_id,magic): value += 1
 	for source: UnitInstance in face_up_units():
 		if source.effects_suppressed_this_turn: continue
 		if source.card_data.id == "M1-70": value += 1

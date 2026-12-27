@@ -393,7 +393,7 @@ func can_exile_grave(p: int, controller: int = -1) -> bool:
 
 ## Move a card from a supported non-field zone to the removed-from-game zone.
 ## S12 leave triggers are queued here and resolved after the current effect.
-func move_card_to_removed(player_id:int,card:CardData,source_zone:String="hand") -> bool:
+func move_card_to_removed(player_id:int,card:CardData,source_zone:String="hand",index:int = -1) -> bool:
 	if current_phase == Enums.Phase.OPENING: return false
 	if card == null or player_id < 0 or player_id > 1: return false
 	var source:Array
@@ -405,8 +405,9 @@ func move_card_to_removed(player_id:int,card:CardData,source_zone:String="hand")
 			if not can_exile_grave(player_id): return false
 			source = graveyard[player_id]
 		_: return false
-	if card not in source: return false
-	source.erase(card)
+	if index < 0: index = source.find(card)
+	if index < 0 or index >= source.size() or source[index] != card: return false
+	source.remove_at(index)
 	removed[player_id].append(card)
 	queue_banish_trigger(player_id,card,source_zone)
 	return true
@@ -670,6 +671,7 @@ func _finish_turn_end() -> void:
 		if is_game_over: return
 		# 待机效果跟随发动者，非回合玩家在自由时机登记的抽牌也在本回合兑现。
 		for p: int in [active_player_id,1-active_player_id]:
+			preload("res://core/PrintArms.gd").end_turn(self,p)
 			for i in int(used.get("pending_end_draw_%d" % p, 0)):
 				if not draw_card(p): return
 		for board in boards:
@@ -797,7 +799,7 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 		for arm_info: Dictionary in unit.attached_arms:
 			var arm_card: CardData = arm_info.get("card")
 			if arm_card:
-				graveyard[p].append(arm_card)
+				preload("res://core/PrintArms.gd").leave(self,unit,arm_card,source)
 		unit.attached_arms.clear()
 	if print_mode and unit.card_data.id.begins_with("TOKEN-"):
 		preload("res://core/FantasyEvents.gd").on_leave(self,unit,source,false,unit.is_destroyed() or effect_destroyed)
@@ -846,9 +848,11 @@ func clear_attached_enchantments(unit: UnitInstance) -> void:
 		send_magic_to_grave(entry.owner_id,entry.card)
 	unit.attached_enchantments.clear()
 
-func send_magic_to_grave(owner_id: int,card: CardData) -> void:
+func send_magic_to_grave(owner_id: int,card: CardData,by_activation: bool = false) -> void:
 	if not card: return
 	graveyard[owner_id].append(card)
+	if print_mode and by_activation and card.id == "M6-92" and not boards[owner_id].face_up_units().is_empty():
+		pending_leave_triggers.append({"kind":"magic_broken","owner_id":owner_id,"card":card})
 	if not print_mode or card.card_type not in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] or "木灵" not in card.subtypes: return
 	for unit: UnitInstance in boards[owner_id].face_up_units():
 		if unit.card_data.id == "M1-44" and not unit.effects_suppressed_this_turn:

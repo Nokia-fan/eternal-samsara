@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Magic := preload("res://core/FieldMagic.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const Damage = preload("res://core/DamageResolver.gd")
@@ -168,22 +169,16 @@ static func _destroy_magic_options(s:GameState,u:UnitInstance,key_id:String) -> 
 	var out := {}
 	for cost:CardData in s.hand[u.owner_id]:
 		if cost.card_type != Enums.CardType.BATTLE_SPIRIT or "恶魔" not in cost.subtypes: continue
-		for owner in [1-u.owner_id]:
-			for slot in s.boards[owner].magic_slots.size():
-				var card:CardData = s.boards[owner].magic_effect_target(slot)
-				if card and card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
-					out["移出恶魔「%s」· 破坏对方魔法 · %s" % [cost.card_name,card.card_name]] = _exile_destroy_magic.bind(s,u,key_id,cost,owner,slot)
+		var owner := 1-u.owner_id
+		for item: Dictionary in Magic.entries(s,owner):
+			out["移出恶魔「%s」· 破坏对方魔法 · %s" % [cost.card_name,item.label]] = _exile_destroy_magic.bind(s,u,key_id,cost,owner,item)
 	return out
 
-static func _exile_destroy_magic(s:GameState,u:UnitInstance,key_id:String,cost:CardData,owner:int,slot:int) -> Dictionary:
-	if not u or _used(s,u,key_id) or cost not in s.hand[u.owner_id]: return {}
-	if slot < 0 or slot >= s.boards[owner].magic_slots.size(): return {}
-	var magic:CardData = s.boards[owner].magic_effect_target(slot)
-	if not magic or magic.card_type not in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]: return {}
+static func _exile_destroy_magic(s:GameState,u:UnitInstance,key_id:String,cost:CardData,owner:int,item:Dictionary) -> Dictionary:
+	if not u or _used(s,u,key_id) or cost not in s.hand[u.owner_id] or not Magic.present(s,owner,item): return {}
 	if not s.move_card_to_removed(u.owner_id,cost,"hand"): return {}
 	_mark(s,u,key_id)
-	magic = s.boards[owner].remove_magic(slot)
-	if magic: s.send_magic_to_grave(owner,magic)
+	Magic.destroy(s,owner,item,true)
 	return {}
 
 static func _aoe_options(s:GameState,u:UnitInstance,key_id:String) -> Dictionary:
@@ -251,6 +246,7 @@ static func _target_was_chosen(chosen:Array[Dictionary],target_data:Dictionary) 
 	for previous:Dictionary in chosen:
 		if str(previous.kind) != str(target_data.kind) or int(previous.owner) != int(target_data.owner) or int(previous.slot) != int(target_data.slot): continue
 		if previous.get("zone") != target_data.get("zone"): continue
+		if target_data.kind == "magic" and target_data.item.zone == "enchant" and not is_same(previous.item.attachment,target_data.item.attachment): continue
 		return true
 	return false
 
@@ -300,9 +296,8 @@ static func _field_targets(s:GameState,source_owner:int,include_units:bool,inclu
 					if owner != source_owner and unit.immune_to_opponent_battle_spirit_effects(): continue
 					out.append({"kind":"unit","owner":owner,"zone":zone,"slot":slot,"unit":unit,"card":unit.card_data})
 		if include_magic:
-			for slot in board.magic_slots.size():
-				var card:CardData = board.magic_effect_target(slot)
-				if card and card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]: out.append({"kind":"magic","owner":owner,"slot":slot,"card":card})
+			for item: Dictionary in Magic.entries(s,owner):
+				out.append({"kind":"magic","owner":owner,"slot":item.get("index",-1),"item":item,"card":item.card})
 		if include_formation and board.formation_slot: out.append({"kind":"formation","owner":owner,"slot":0,"card":board.formation_slot})
 		if include_stones:
 			for slot in s.stones[owner].size():
@@ -319,7 +314,7 @@ static func _target_label(target:Dictionary,source_owner:int) -> String:
 		"unit":
 			var zone_text := "攻" if target.zone == ATK else "防"
 			return "%s%s%d · %s" % [owner_text,zone_text,int(target.slot)+1,card.card_name]
-		"magic": return "%s魔法 · %s" % [owner_text,card.card_name]
+		"magic": return "%s魔法 · %s" % [owner_text,target.item.label]
 		"formation": return "%s阵型 · %s" % [owner_text,card.card_name]
 		"stone": return "%s法力石%d · %s" % [owner_text,int(target.slot)+1,card.card_name]
 	return "%s · %s" % [owner_text,card.card_name]
@@ -329,9 +324,7 @@ static func _target_is_on_field(s:GameState,target:Dictionary) -> bool:
 	var board := s.boards[owner]
 	match str(target.kind):
 		"unit": return _unit_is_on_field(s,target.unit)
-		"magic":
-			var slot:int = int(target.slot)
-			return slot >= 0 and slot < board.magic_slots.size() and board.magic_effect_target(slot) == target.card
+		"magic": return Magic.present(s,owner,target.item)
 		"formation": return board.formation_slot == target.card
 		"stone":
 			if not s.can_target_stone(owner,target.serial,target.controller): return false
@@ -349,14 +342,7 @@ static func _remove_field_card(s:GameState,target:Dictionary,banish:bool) -> boo
 	var destination:Array = s.removed[owner] if banish else s.graveyard[owner]
 	match str(target.kind):
 		"unit": return s.leave_field(target.unit,destination,null,false,not banish)
-		"magic":
-			var magic:CardData = board.remove_magic(int(target.slot))
-			if not magic: return false
-			if banish:
-				s.removed[owner].append(magic)
-				s.queue_banish_trigger(owner,magic,"field")
-			else: s.send_magic_to_grave(owner,magic)
-			return true
+		"magic": return Magic.banish(s,owner,target.item) if banish else Magic.destroy(s,owner,target.item,true)
 		"formation":
 			var formation:CardData = board.remove_formation()
 			if not formation: return false

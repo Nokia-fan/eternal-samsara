@@ -3,6 +3,7 @@ extends RefCounted
 ## - Signature custom effects for iconic G1/G2 cards
 ## - Data-driven resolution for common damage, draw, heal, destroy, bounce, and buff texts
 
+const Magic := preload("res://core/FieldMagic.gd")
 const Damage := preload("res://core/DamageResolver.gd")
 const Runtime := preload("res://core/CardEffectRuntime.gd")
 # 同文异版按编号识别。其他版本的「贝壳精灵」有不同的送墓触发。
@@ -17,6 +18,7 @@ static func is_g1g2(c: CardData) -> bool:
 	return c != null and c.art_source == "archive" and CardData.is_print_id(c.id)
 
 static func has_spell_menu(c: CardData) -> bool:
+	if c and c.id in PrintDuel.Spells.Draw.IDS: return true
 	if not is_g1g2(c):
 		return false
 	if c.id in COUNTER_SPELLS: return true
@@ -45,6 +47,7 @@ static func _pending_magic(s: GameState, p: int, link: Dictionary) -> bool:
 	var card: CardData = link.card
 	if not card or card.card_type not in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]: return false
 	if link.controller != p:
+		if card.id == "S11-C00": return false
 		for magic: CardData in s.boards[link.controller].magic_slots:
 			if magic and magic.id in RAINBOW: return false
 	return true
@@ -75,6 +78,7 @@ static func _counter(s: GameState, p: int, c: CardData, target: Dictionary) -> v
 		return
 
 static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
+	if c and c.id in PrintDuel.Spells.Draw.IDS: return PrintDuel.Spells.Draw.choices(s,p,c)
 	var options := {}
 	if not is_g1g2(c):
 		return options
@@ -104,15 +108,9 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 			return options
 		"G1-09":
 			# 结界崩坏：破坏对方场上一张合计法力费用 2 的魔法。然后，抽一张牌。
-			for slot in 3:
-				var magic: CardData = s.boards[1 - p].magic_effect_target(slot)
-				if magic and not magic.variable_cost and magic.total_cost == 2:
-					options["破坏魔法 · %s (槽%d) 并抽1牌" % [magic.card_name, slot + 1]] = _play_spell.bind(s, p, c, _destroy_magic_and_draw.bind(s, 1 - p, slot, p, 1))
-			if options.is_empty():
-				for slot in 3:
-					var magic: CardData = s.boards[1 - p].magic_effect_target(slot)
-					if magic:
-						options["破坏魔法 · %s (槽%d) 并抽1牌" % [magic.card_name, slot + 1]] = _play_spell.bind(s, p, c, _destroy_magic_and_draw.bind(s, 1 - p, slot, p, 1))
+			for item: Dictionary in Magic.entries(s,1-p):
+				if item.card.variable_cost or item.card.total_cost != 2 or item.card.is_sanctuary: continue
+				options["破坏魔法 · %s 并抽1牌" % item.label] = _play_spell.bind(s,p,c,_destroy_magic_and_draw.bind(s,1-p,item,p,1))
 			return options
 		"G1-10", "G1-10-SP37":
 			# 火种：对场上的一张战魂或者对方玩家造成1点火焰伤害，抽一张牌。
@@ -175,10 +173,9 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 
 	if options.is_empty() and text.contains("破坏"):
 		if text.contains("魔法"):
-			for slot in 3:
-				var magic: CardData = s.boards[1 - p].magic_effect_target(slot)
-				if magic:
-					options["破坏魔法 · %s (槽%d)" % [magic.card_name, slot + 1]] = _play_spell.bind(s, p, c, _destroy_magic_and_draw.bind(s, 1 - p, slot, p, draw_n))
+			for item: Dictionary in Magic.entries(s,1-p):
+				if not item.card.is_sanctuary:
+					options["破坏魔法 · "+item.label] = _play_spell.bind(s,p,c,_destroy_magic_and_draw.bind(s,1-p,item,p,draw_n))
 		if text.contains("战魂"):
 			for u: UnitInstance in s.boards[1 - p].face_up_units(true):
 				if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
@@ -399,11 +396,8 @@ static func _g1_08_summon(s: GameState, p: int, cand: CardData, zone: Enums.Zone
 		s.used["banish_at_end_%d" % u.get_instance_id()] = true
 		if PrintDuel.Exchange.is_spirit(cand): PrintDuel.queue_placement_entry(s,u)
 
-static func _destroy_magic_and_draw(s: GameState, owner: int, slot: int, drawer: int, draw_n: int) -> void:
-	var magic: CardData = s.boards[owner].magic_effect_target(slot)
-	if magic and not (owner != drawer and magic.is_sanctuary):
-		s.boards[owner].magic_slots[slot] = null
-		s.graveyard[owner].append(magic)
+static func _destroy_magic_and_draw(s: GameState, owner: int, item: Dictionary, drawer: int, draw_n: int) -> void:
+	if not Magic.destroy(s,owner,item): return
 	for i in draw_n:
 		s.draw_card(drawer)
 

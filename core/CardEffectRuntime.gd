@@ -9,6 +9,8 @@ const P3 := preload("res://core/PrintP3.gd")
 const Damage := preload("res://core/DamageResolver.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
+const FieldMagic := preload("res://core/FieldMagic.gd")
+const Runes := preload("res://core/PrintRunes.gd")
 const COMBAT_MAGIC := ["SP-119","M10-91"]
 
 static var _loaded: bool = false
@@ -80,6 +82,7 @@ static func _enchant_stat_bonus(card: CardData) -> Vector2i:
 	return Vector2i.ZERO
 
 static func enchant_choices(s: GameState, p: int, c: CardData) -> Dictionary:
+	if c and c.id in Runes.ATTACHED: return Runes.enchant_choices(s,p,c)
 	var options := {}
 	if not has_enchant_rule(c):
 		return options
@@ -146,6 +149,7 @@ static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInst
 	return {}
 
 static func magic_activation_options(s: GameState, p: int, slot: int, c: CardData) -> Dictionary:
+	if c and c.id in Runes.ACTIVATED: return Runes.magic_options(s,p,slot,c)
 	if c and c.id in ["M8-80","M10-74"]: return preload("res://core/FantasyActions.gd").magic_options(s,p,slot,c)
 	var options := {}
 	if c == null or not s.has_priority(p) or slot < 0 or slot >= s.boards[p].magic_slots.size() or s.boards[p].magic_slots[slot] != c:
@@ -175,6 +179,7 @@ static func magic_activation_options(s: GameState, p: int, slot: int, c: CardDat
 static func has_combat_activation(s: GameState) -> bool:
 	if preload("res://core/FantasyBattleActions.gd").has_combat_activation(s): return true
 	for player in 2:
+		if Runes.has_combat_action(s,player): return true
 		for slot in s.boards[player].magic_slots.size():
 			var card: CardData = s.boards[player].magic_slots[slot]
 			if card and card.id in COMBAT_MAGIC and _combat_magic_target(s,player,slot,card):
@@ -245,7 +250,7 @@ static func _execute_magic_activate(s: GameState, p: int, slot: int, c: CardData
 			s.graveyard[p].append(removed_m)
 	_pay_cost(s, p, null, c, cost)
 	var host: UnitInstance = s.boards[p].shield_targets.get(slot)
-	return _apply_ops(s, p, host, c, ops)
+	return _apply_ops(s, p, host, c, _activation_ops(ops))
 
 static func stone_enter_options(s: GameState, p: int, c: CardData) -> Dictionary:
 	if not s or s.pending_leave_triggers.is_empty(): return {}
@@ -528,6 +533,14 @@ static func _execute_spell(s: GameState, p: int, c: CardData, cost: Dictionary, 
 	_pay_cost(s, p, null, c, cost)
 	return _apply_ops(s, p, null, c, ops)
 
+## 多步选择会切片传递剩余操作。把起动来源只标在本次破坏上，不改共享卡牌数据。
+static func _activation_ops(ops: Array) -> Array:
+	var result := ops.duplicate()
+	for i in result.size():
+		if result[i].get("op") == "DESTROY_MAGIC":
+			result[i] = result[i].merged({"by_activation":true})
+	return result
+
 static func _execute_unit_rule(s: GameState, p: int, u: UnitInstance, c: CardData, cost: Dictionary, ops: Array, use_key: String) -> Dictionary:
 	if u and u.face_down: return {}
 	if not _can_pay_cost(s, p, u, c, cost):
@@ -535,7 +548,7 @@ static func _execute_unit_rule(s: GameState, p: int, u: UnitInstance, c: CardDat
 	if not use_key.is_empty():
 		s.used[use_key] = int(s.used.get(use_key, 0)) + 1
 	_pay_cost(s, p, u, c, cost)
-	return _apply_ops(s, p, u, c, ops)
+	return _apply_ops(s, p, u, c, ops if use_key.is_empty() else _activation_ops(ops))
 
 static func _execute_leave_rule(s: GameState, p: int, card: CardData, ops: Array) -> Dictionary:
 	if not s.pending_leave_triggers.is_empty() and s.pending_leave_triggers[0].card == card:
@@ -870,16 +883,12 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				var done := false
 				for side: int in sides:
 					if done: break
-					for slot in 3:
-						var magic: CardData = s.boards[side].magic_effect_target(slot)
-						if magic and not (side != p and magic.is_sanctuary) and (exact_cost < 0 or (not magic.variable_cost and magic.total_cost == exact_cost)):
-							var removed_magic := s.boards[side].remove_magic(slot)
-							if removed_magic:
-								s.graveyard[side].append(removed_magic)
-								if s.print_mode and removed_magic.art_source == "archive" and has_trigger(removed_magic, "ON_LEAVE"):
-									s.pending_leave_triggers.append({"kind": "magic_leave", "owner_id": side, "card": removed_magic})
-							done = true
-							break
+					for item: Dictionary in FieldMagic.entries(s,side):
+						var magic: CardData = item.card
+						if side != p and magic.is_sanctuary: continue
+						if exact_cost >= 0 and (magic.variable_cost or magic.total_cost != exact_cost): continue
+						done = FieldMagic.destroy(s,side,item,op.get("by_activation",false))
+						if done: break
 			"BANISH_UNIT":
 				var cands := _all_units_by_scope(s, p, str(op.get("scope", "ENEMY")), source_card)
 				var ask := _offer_or_apply_unit(s, p, self_unit, source_card, "BANISH_UNIT", op, "移出", cands, rest_ops)

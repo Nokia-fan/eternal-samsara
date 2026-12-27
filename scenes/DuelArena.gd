@@ -200,9 +200,21 @@ func _preview(c: CardData, owner_id: int = 0) -> void:
 		$SidePanel/PanelTitle.text = "%s  ·  %s" % [c.id,c.card_name]
 		$SidePanel/PanelTitle.tooltip_text = c.id+" "+c.card_name+"   "+_zone_label(inspected_zone)
 		details.clear()
+		if inspected_zone == "hand" and owner_id == 0:
+			var reason := PrintDuel.Spells.hint(game_state,0,c)
+			if not reason.is_empty():
+				details.push_color(Color("ffd287"))
+				details.add_text(reason+"\n")
+				details.pop()
 		details.push_color(Style.CYAN)
 		details.add_text(_card_header(c)+"\n")
 		details.pop()
+		if inspected_zone == "field" and _inspected_unit and _inspected_unit.card_data == c:
+			var host := _inspected_unit
+			var shield := game_state.boards[owner_id].shield_value_for(host)
+			if shield > 0: details.add_text("当前护盾  %d\n" % shield)
+			for entry: Dictionary in host.attached_enchantments:
+				details.add_text("结界 · %s%s\n" % [("己方" if entry.owner_id == 0 else "对方"),entry.card.card_name])
 		if not c.effect_text.is_empty():
 			details.add_text(c.effect_text+"\n")
 		if not c.flavor_text.is_empty():
@@ -236,6 +248,8 @@ func _card_header(card: CardData) -> String:
 			stats += " (武装 +%d/+%d)" % [card.arm_ap_bonus, card.arm_dp_bonus]
 	var traits := " / ".join(card.subtypes)
 	var threshold := _format_card_threshold_requirement(card,true)
+	if card.id in PrintDuel.Angels.IDS:
+		return "%s%s · %s\n额外放置  %s\n卡面费用  %s" % [kind,stats,traits,PrintDuel.Angels.requirement(card),threshold]
 	return "%s%s%s\n门槛  %s" % [kind,stats,"\n"+traits if not traits.is_empty() else "",threshold]
 
 func _zone_label(zone: String) -> String:
@@ -265,8 +279,14 @@ func _hide_inspector() -> void:
 	$SidePanel/PanelTitle.text = "对战记录"
 	$SidePanel/PanelTitle.tooltip_text = ""
 
+func _may_use_extra(p: int) -> bool:
+	if p != 0 or not game_state.has_priority(p): return false
+	return not game_state.normal_actions_blocked() or (response_window_running and has_node("InstantResponse"))
+
 func _zone_activation_options(card: CardData, zone: String, owner_id: int = 0, index: int = -1) -> Dictionary:
-	if not game_state or not game_state.print_mode or owner_id != 0 or game_state.normal_actions_blocked() or card == null:
+	if not game_state or not game_state.print_mode or owner_id != 0 or card == null:
+		return {}
+	if game_state.normal_actions_blocked() and not (zone == "extra" and card.id in PrintDuel.Angels.IDS and _may_use_extra(owner_id)):
 		return {}
 	if zone == "magic":
 		if game_state.effect_chain.has_pending(card,"",owner_id,zone): return {}
@@ -407,9 +427,9 @@ func _resolve_zone_action_followup(card:CardData,follow:Dictionary,preserve_insp
 			_choose_effect(card,damage_options,false,Callable(),false,null,preserve_inspector)
 			return
 	if not game_state.pending_leave_triggers.is_empty():
-		await _resolve_leave_trigger_window()
-	else:
-		_refresh_ui()
+		_finish_effect_choice.call_deferred(Callable())
+		return
+	_refresh_ui()
 	if preserve_inspector:
 		_restore_inspector(card,restore_owner,restore_zone)
 
@@ -615,6 +635,10 @@ func _update_mode() -> void:
 func _show_actions(inspecting: bool) -> void:
 	var legacy := game_state and not game_state.print_mode
 	var own := inspecting and inspected_owner_id == 0
+	# 手牌充能恒居左侧，施放、变幻或备用起动按钮居右。演示局保留原顺序。
+	var charge_index := 1 if legacy else 0
+	if btn_hand_to_mana.get_index() != charge_index:
+		$ActionControls/TopActions.move_child(btn_hand_to_mana,charge_index)
 	$ActionControls/TopActions.visible = own or legacy
 	$ActionControls/BottomActions.visible = not own or legacy
 	btn_hand_to_mana.visible = legacy or inspected_zone == "hand"
@@ -1003,7 +1027,7 @@ func _on_deck_builder_pressed() -> void:
 		get_tree().change_scene_to_file("res://scenes/DeckBuilder.tscn")
 	)
 
-func _refresh_ui(keep_attacker: UnitInstance = null) -> void:
+func _refresh_ui(keep_attacker: UnitInstance = null, schedule_triggers: bool = true) -> void:
 	_opponent_move_slot = null
 	selected_hand_card = null
 	selected_attacker_slot = null
@@ -1051,7 +1075,7 @@ func _refresh_ui(keep_attacker: UnitInstance = null) -> void:
 		p1_def_slots[i].set_unit(game_state.boards[1].defense_slots[i],game_state)
 	
 	# 刷新两翼专属区域（法力区/阵型区/魔法区/墓地额外）
-	_refresh_wing_panels()
+	_refresh_wing_panels(schedule_triggers)
 	
 	_update_guard_highlights()
 	_sync_player_attack_target()
@@ -1063,7 +1087,7 @@ func _refresh_ui(keep_attacker: UnitInstance = null) -> void:
 	if selected_attacker_slot and selected_attacker_slot.occupying_unit:
 		_highlight_valid_attack_targets()
 
-func _refresh_wing_panels() -> void:
+func _refresh_wing_panels(schedule_triggers: bool = true) -> void:
 	var available := false
 	for si in game_state.stones[0].size():
 		if not PrintDuel.stone_options(game_state,0,si).is_empty():
@@ -1113,7 +1137,13 @@ func _refresh_wing_panels() -> void:
 		magic_zones[p].display(game_state.boards[p].magic_slots,sea_count,p==0)
 		for k in 3:
 			var pile: Array = [game_state.graveyard[p],game_state.removed[p],game_state.extra_deck[p]][k]
-			pile_buttons[p*3+k].display(pile.size())
+			var caption := ""
+			if k == PileButton.Kind.EXTRA and _may_use_extra(p):
+				for card: CardData in pile:
+					if card.id in PrintDuel.Angels.IDS and PrintDuel.Angels.available(game_state,p,card):
+						caption = "可放置"
+						break
+			pile_buttons[p*3+k].display(pile.size(),caption)
 		var form := game_state.boards[p].formation_slot
 		if form:
 			field_samples[p] = -1
@@ -1130,7 +1160,7 @@ func _refresh_wing_panels() -> void:
 		var button := foundations[p].get_node("FieldPreview") as PileButton
 		button.display(game_state.deck[p].size(),caption)
 		button.tooltip_text = "查看场上阵型" if form else "循环试看三张阵型背景，再点恢复。只改变画面。"
-	if game_state.print_mode and not game_state.is_game_over and not game_state.normal_actions_blocked() and not game_state.pending_leave_triggers.is_empty() and not game_state.effect_chain.is_resolving and not effect_choice_open and not leave_trigger_window_open:
+	if schedule_triggers and game_state.print_mode and not game_state.is_game_over and not game_state.normal_actions_blocked() and not game_state.pending_leave_triggers.is_empty() and not game_state.effect_chain.is_resolving and not effect_choice_open and not leave_trigger_window_open:
 		call_deferred("_resolve_leave_trigger_window")
 
 func _get_element_name(elem: Enums.Element) -> String:
@@ -1373,7 +1403,7 @@ func _on_hand_card_selected(card_view: CardView) -> void:
 		_add_log("[color=red]属性法力门槛不足！(%s)[/color]" % missing_info)
 
 func _on_hand_card_dropped(card_view: CardView, drop_pos: Vector2) -> void:
-	if game_state.normal_actions_blocked() or game_state.is_game_over or game_state.active_player_id != 0:
+	if game_state.normal_actions_blocked() or response_window_running or effect_choice_open or game_state.is_game_over or game_state.active_player_id != 0:
 		card_view.return_home()
 		return
 	# 核心机制 1: 拖拽到己方法力区转化为法力石
@@ -1384,6 +1414,19 @@ func _on_hand_card_dropped(card_view: CardView, drop_pos: Vector2) -> void:
 			card_view.return_home()
 			_place_stone(card_view.card_data)
 			return
+
+	if game_state.print_mode and card_view.card_data.id in PrintDuel.Runes.ATTACHED:
+		for slot: BoardSlot in p0_atk_slots + p0_def_slots + p1_atk_slots + p1_def_slots:
+			if slot.occupying_unit and slot.get_global_rect().has_point(drop_pos):
+				card_view.return_home()
+				if selected_hand_card != card_view: _on_hand_card_selected(card_view)
+				if selected_hand_card == card_view: _cast_selected(slot.occupying_unit)
+				return
+	if game_state.print_mode and card_view.card_data.id in PrintDuel.Runes.PLACED and magic_zones[0].get_global_rect().has_point(drop_pos):
+		card_view.return_home()
+		if selected_hand_card != card_view: _on_hand_card_selected(card_view)
+		if selected_hand_card == card_view: _cast_selected(null)
+		return
 
 	# 核心机制 2: 拖拽到战场单位槽位
 	var target_slot: BoardSlot = null
@@ -1459,6 +1502,9 @@ func _move_to_slot(source: BoardSlot, target: BoardSlot) -> void:
 
 func _on_slot_clicked(slot: BoardSlot) -> void:
 	if game_state.print_mode:
+		if selected_hand_card and selected_hand_card.card_data.id in PrintDuel.Runes.ATTACHED and slot.occupying_unit:
+			if not game_state.normal_actions_blocked() and not response_window_running: _cast_selected(slot.occupying_unit)
+			return
 		btn_charge_mana.text = "起动技能"
 		btn_charge_mana.tooltip_text = "选中己方场上单位后起动其技能"
 		if slot.occupying_unit and slot.occupying_unit.face_down and slot.slot_owner_id == 1:
@@ -1739,7 +1785,10 @@ func _cast_selected(u: UnitInstance) -> void:
 		_choose_effect(c,choices,true,Callable(),false,null,false,true,0,"hand")
 		return
 	if not u or c.id not in PrintDuel.SPELLS:
-		var reason := Responses.unavailable_reason(game_state,0,c) if c.id in PrintDuel.Spells.P3.IDS else "请检查法力门槛、战区空位及可选目标"
+		var reason := PrintDuel.Spells.hint(game_state,0,c)
+		if reason.is_empty() and c.id in PrintDuel.Runes.ATTACHED: reason = "该战魂不能成为结界对象"
+		if reason.is_empty():
+			reason = Responses.unavailable_reason(game_state,0,c) if c.id in PrintDuel.Spells.P3.IDS else "请检查法力门槛、战区空位及可选目标"
 		_add_log("无法施放，"+reason)
 		return
 	_queue_chain_callable(c,"施放并指定目标 · "+u.card_name,PrintDuel.cast.bind(game_state,0,c,u),0,"hand")
@@ -2383,7 +2432,10 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 	column.add_child(heading)
 	var hint := Label.new()
 	hint.text = "选择效果目标" if optional else "继续选择目标完成结算"
-	var sea_placement := false
+	var grid_placement := false
+	if source.id in PrintDuel.Angels.IDS and chain_source_zone == "extra":
+		grid_placement = PrintDuel.Angels.choosing_slot(options.values()[0])
+		hint.text = "选择战位确认放置，放弃可保留全部材料" if grid_placement else "选择三张材料，再选战位。确认前可放弃。"
 	if leave_trigger_window_open and not game_state.pending_leave_triggers.is_empty():
 		var trigger: Dictionary = game_state.pending_leave_triggers[0]
 		if trigger.card == source:
@@ -2391,7 +2443,7 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 				"sun_exchange": hint.text = "P%d · %s进场，是否发动孙尚香？" % [trigger.owner_id,trigger.entered.card_name]
 				"sea": hint.text = "P%d · 是否发动生命之泉？" % trigger.owner_id
 				"sea_place":
-					sea_placement = true
+					grid_placement = true
 					hint.text = "P%d · 请选择战区和空位" % trigger.owner_id
 	var start_event: bool = not game_state.pending_turn_start.is_empty() and game_state.pending_turn_start[0].card == source
 	var private_choice: bool = start_event and (game_state.pending_turn_start[0].get("private",false) or game_state.pending_turn_start[0].get("zone","") == "hand")
@@ -2408,8 +2460,8 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	column.add_child(scroll)
-	var list: Container = GridContainer.new() if sea_placement else VBoxContainer.new()
-	if sea_placement:
+	var list: Container = GridContainer.new() if grid_placement else VBoxContainer.new()
+	if grid_placement:
 		(list as GridContainer).columns = 3
 		list.add_theme_constant_override("h_separation",8)
 		list.add_theme_constant_override("v_separation",8)
@@ -2421,18 +2473,18 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 	var has_decline_choice := false
 	for option_label: String in options.keys():
 		if option_label.begins_with("不发动 · "): has_decline_choice = true
-	if optional and not has_decline_choice:
-		labels.append("放弃")
 	var target_count := options.size()-int(has_decline_choice)
-	if sea_placement:
+	if grid_placement:
 		# 两行各对应一个战区。已占用的格子留空，其余按钮不挪位。
 		target_count = 2
 		labels.clear()
 		for zone: Enums.ZoneType in [Enums.ZoneType.ATTACK_ZONE,Enums.ZoneType.DEFENSE_ZONE]:
 			for slot in 3: labels.append(PrintDuel.placement_label(source,zone,slot))
+	if optional and not has_decline_choice:
+		labels.append("放弃")
 	scroll.custom_minimum_size = Vector2(740, minf(498, maxf(target+20,target_count*(target+14))))
 	for label: String in labels:
-		if sea_placement and not options.has(label):
+		if grid_placement and label != "放弃" and not options.has(label):
 			var gap := Control.new()
 			gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			gap.custom_minimum_size = Vector2(220,target)
@@ -2443,36 +2495,38 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 			list.add_child(button)
 		else:
 			column.add_child(button)
-		button.text = str(label).rsplit(" · ",true,1)[-1] if sea_placement else label
+		button.text = str(label).rsplit(" · ",true,1)[-1] if grid_placement else label
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.custom_minimum_size = Vector2(220 if sea_placement else 600,target)
+		button.custom_minimum_size = Vector2(220 if grid_placement else 600,target)
 		Style.command(button,font_size,options.has(label) and not label.begins_with("不发动 · "))
 		button.pressed.connect(func() -> void:
 			if overlay.is_queued_for_deletion(): return
-			if chain_action and options.has(label):
+			if options.has(label) and (chain_action or EffectChain.is_immediate_rule(options[label])):
 				var more := EffectChain.additional_choices(options[label])
 				if not more.is_empty():
 					overlay.queue_free()
-					_choose_effect(source,more,optional,done,entering,keep_attacker,preserve_inspector,true,action_player,chain_source_zone,source_unit)
+					_choose_effect(source,more,optional,done,entering,keep_attacker,preserve_inspector,chain_action,action_player,chain_source_zone,source_unit)
 					return
-				if not EffectChain.is_immediate_rule(options[label]):
+				if chain_action and not EffectChain.is_immediate_rule(options[label]):
 					var player := action_player if action_player >= 0 else (game_state.response_player if game_state.response_player >= 0 else game_state.active_player_id)
 					if not _queue_chain_callable(source,str(label),options[label],player,chain_source_zone,preserve_inspector,done,source_unit) and done.is_valid():
 						done.call_deferred()
 					effect_choice_open = false
 					overlay.queue_free()
 					return
-			if options.has(label) and action_player >= 0 and game_state.has_priority(action_player):
+			if options.has(label) and action_player >= 0 and game_state.has_priority(action_player) and not EffectChain.is_immediate_rule(options[label]):
 				game_state.rule_action_resolved(action_player)
 			var follow := PrintDuel.resolve(options[label]) if options.has(label) else {}
 			effect_choice_open = false
 			var placing_sea: bool = not game_state.pending_leave_triggers.is_empty() and game_state.pending_leave_triggers[0].get("kind") == "sea_place"
 			if follow.is_empty() and not placing_sea and not game_state.pending_unit_damage_triggers.is_empty():
 				follow = PrintDuel.damage_trigger_options(game_state,0)
-			if options.has(label) and not private_choice: _add_log(EffectChain.public_name(source,label) + " · " + EffectChain.public_label(label))
+			if options.has(label) and not private_choice:
+				_add_log(EffectChain.public_label(label) if grid_placement else EffectChain.public_name(source,label) + " · " + EffectChain.public_label(label))
 			overlay.queue_free()
-			_refresh_ui(keep_attacker)
+			# 下方的 _finish_effect_choice 负责排空触发后再交还优先权，刷新时不重复调度。
+			_refresh_ui(keep_attacker,false)
 			if card_to_restore:
 				_restore_inspector(card_to_restore,owner_to_restore,zone_to_restore)
 			if not follow.is_empty():
@@ -2507,7 +2561,7 @@ func _resolve_leave_trigger_window() -> void:
 		var owner: int = trigger.owner_id
 		var sea_entry: bool = trigger.get("kind") == "unit_enter" and game_state.used.has("sea_entry:%d" % trigger.unit.get_instance_id())
 		var kingdom_entry: bool = trigger.get("kind") == "unit_enter" and PrintDuel.Exchange.is_spirit(trigger.card)
-		var manual_window: bool = game_state.is_turn_window() or game_state.current_phase == Enums.Phase.END_EFFECTS or sea_entry or kingdom_entry or trigger.get("kind") in ["flip","extra_rule","burrow_attack","zone","sea","sea_place","sun_exchange"]
+		var manual_window: bool = game_state.is_turn_window() or game_state.current_phase == Enums.Phase.END_EFFECTS or sea_entry or kingdom_entry or trigger.get("kind") in ["flip","extra_rule","burrow_attack","zone","sea","sea_place","sun_exchange","fantasy_hit","magic_broken","axe_hand"]
 		if owner != 0 and (not manual_window or _is_ai_priority_player(owner)):
 			PrintDuel.resolve_ai_leave_trigger(game_state)
 			if game_state.is_game_over or (not game_state.pending_leave_triggers.is_empty() and is_same(game_state.pending_leave_triggers[0],trigger)): break
@@ -2541,11 +2595,11 @@ func _activate_from_pile(layer: Control, card: CardData, p: int, zone: String, i
 	var slot := index
 	if zone == "mana":
 		slot = game_state.stone_index(p,serial)
-	elif game_state.boards[p].magic_generation[index] != serial:
+	elif zone == "magic" and game_state.boards[p].magic_generation[index] != serial:
 		slot = -1
 	var choices := _zone_activation_options(card,zone,p,slot) if slot >= 0 else {}
 	if choices.is_empty():
-		_add_log(("灵石" if zone == "mana" else "魔法") + "或可选目标已变化，请重新选择。")
+		_add_log(card.card_name + "或可选目标已变化，请重新选择。")
 		return
 	if response_window_running:
 		var panel := get_node_or_null("InstantResponse") as PriorityPanel
@@ -2553,6 +2607,16 @@ func _activate_from_pile(layer: Control, card: CardData, p: int, zone: String, i
 			panel.select_action({"card":card,"source":zone,"options":choices})
 		return
 	_choose_effect(card,choices,true,Callable(),false,null,false,true,p,zone)
+
+func _pile_hint(list: VBoxContainer, message: String, font_size: int) -> void:
+	var hint := Label.new()
+	hint.name = "ActionReason"
+	hint.text = message
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint.add_theme_font_size_override("font_size",font_size)
+	hint.modulate = Color("#ffd287")
+	list.add_child(hint)
 
 func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> void:
 	if get_node_or_null("PileView") or effect_choice_open: return
@@ -2665,7 +2729,26 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 			action_list.remove_child(child)
 			child.queue_free()
 		var options := _zone_activation_options(card,source_zone,p,index)
-		if magic: action_area.visible = not options.is_empty()
+		if source_zone == "extra" and card.id in PrintDuel.Angels.IDS and p == 0:
+			if options.is_empty():
+				var why := PrintDuel.Angels.hint(game_state,p,card)
+				if game_state.normal_actions_blocked() and not _may_use_extra(p): why = "请在优先权窗口或行动阶段操作"
+				_pile_hint(action_list,why,font_size)
+			else:
+				var deploy := Button.new()
+				deploy.name = "PlaceExtraUnit"
+				deploy.text = "额外放置  ·  "+PrintDuel.Angels.requirement(card).get_slice(" · ",0)
+				deploy.custom_minimum_size.y = maxf(target,88)
+				deploy.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				deploy.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				Style.command(deploy,font_size,true)
+				action_list.add_child(deploy)
+				deploy.pressed.connect(_activate_from_pile.bind(layer,card,p,source_zone,index,-1))
+			return
+		if magic:
+			var why := PrintDuel.Runes.activation_hint(game_state,p,card,index) if options.is_empty() and p == 0 else ""
+			action_area.visible = not options.is_empty() or not why.is_empty()
+			if not why.is_empty(): _pile_hint(action_list,why,font_size)
 		if mana:
 			if p != 0 or game_state.normal_actions_blocked() or options.is_empty():
 				var reason := Label.new()
@@ -2740,6 +2823,7 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation",10)
 		scroll.add_child(row)
+		var shortcuts := {}
 		for idx in piles[title].size():
 			var card: CardData = piles[title][idx]
 			var button := Button.new()
@@ -2773,6 +2857,21 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 			if card_texture == null: DuelArtRef.render(button,card.id,true)
 			var display := show_detail.bind(card,_pile_zone_key(title),idx)
 			button.pressed.connect(display)
+			if title == "额外卡组" and p == 0 and card.id in PrintDuel.Angels.IDS and not shortcuts.has(card.id):
+				shortcuts[card.id] = true
+				var ready := _may_use_extra(p) and PrintDuel.Angels.available(game_state,p,card)
+				var shortcut := Button.new()
+				shortcut.name = "Extra"+card.id
+				shortcut.custom_minimum_size.y = maxf(target,80)
+				shortcut.text = "%s   %s · %s" % ["可放置" if ready else "查看条件",card.id,card.card_name]
+				shortcut.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				Style.command(shortcut,font_size,ready)
+				left.add_child(shortcut)
+				shortcut.pressed.connect(func() -> void:
+					button.button_pressed = true
+					scroll.ensure_control_visible(button)
+					display.call()
+				)
 			if not group.get_pressed_button():
 				button.button_pressed = true
 				display.call()

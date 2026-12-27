@@ -53,7 +53,7 @@ static func hit(s: GameState, target: Variant, amount: int, source: UnitInstance
 	if target is UnitInstance and Fantasy.forbids_friendly_damage(s,source,target): return result
 	if source and source.card_data and not source.effects_suppressed_this_turn:
 		var innate := source.card_data.damage_unpreventable and (source.card_data.id != "M10-01" or s.mana_zone[source.owner_id].has(Enums.Element.FIRE))
-		unpreventable = unpreventable or source.temporary_unpreventable or innate
+		unpreventable = unpreventable or source.temporary_unpreventable or innate or preload("res://core/PrintArms.gd").axe(source) != null
 	result.unpreventable = unpreventable
 	if allow_transfer: result.target = _receiver(s,target,consume,spent)
 	if result.target is int:

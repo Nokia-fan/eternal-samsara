@@ -2,17 +2,17 @@
 
 由 `tools/compile_card_effects.py` 自动生成。专用规则表示相关效果已从通用编译器分流，不代表整张牌已通过全部裁定。
 
-- 生成文件：`data/cards/compiled_effects.json`（含 **3292** 张有结构化规则的卡牌，原始 `459,634` B，gzip -9 `37,826` B）
+- 生成文件：`data/cards/compiled_effects.json`（含 **3277** 张有结构化规则的卡牌，原始 `457,951` B，gzip -9 `37,696` B）
 
 ## 按数据来源汇总
 
 | 来源 | 总卡数 | 复刻复用 | 已编译原子规则 | 专用规则 | 纯关键词/白板 | 持续/结界光环 | 待人工精修特殊效果 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `prints_m8` | 100 | 0 | 68 | 19 | 9 | 4 | 0 |
-| `g1g2` | 339 | 72 | 222 | 9 | 20 | 16 | 0 |
-| `m_series` | 1172 | 137 | 733 | 72 | 101 | 124 | 5 |
-| `precons` | 621 | 115 | 357 | 6 | 96 | 42 | 5 |
-| `classic` | 1405 | 179 | 934 | 18 | 119 | 153 | 2 |
+| `prints_m8` | 100 | 0 | 67 | 20 | 9 | 4 | 0 |
+| `g1g2` | 339 | 72 | 219 | 12 | 20 | 16 | 0 |
+| `m_series` | 1172 | 135 | 733 | 75 | 100 | 124 | 5 |
+| `precons` | 621 | 115 | 352 | 12 | 96 | 41 | 5 |
+| `classic` | 1405 | 179 | 931 | 22 | 118 | 153 | 2 |
 | `s4_s7_gt` | 143 | 134 | 8 | 0 | 0 | 0 | 1 |
 | `catalog` | 169 | 0 | 49 | 2 | 94 | 8 | 16 |
 
@@ -20,22 +20,22 @@
 
 | 操作 | 次数 |
 |---|---:|
-| `DRAW` | 427 |
+| `DRAW` | 423 |
 | `BUFF_SELF` | 386 |
-| `SEARCH_DECK` | 325 |
-| `DESTROY_UNIT` | 270 |
+| `SEARCH_DECK` | 322 |
+| `DESTROY_UNIT` | 267 |
 | `SUMMON_FROM_HAND` | 231 |
-| `REVIVE_GRAVE` | 222 |
-| `BUFF_UNIT` | 204 |
+| `REVIVE_GRAVE` | 221 |
+| `BUFF_UNIT` | 203 |
 | `DAMAGE_UNIT` | 196 |
-| `DAMAGE_PLAYER` | 189 |
+| `DAMAGE_PLAYER` | 188 |
 | `BANISH_UNIT` | 168 |
-| `BANISH_GRAVE` | 159 |
-| `DESTROY_MAGIC` | 141 |
+| `BANISH_GRAVE` | 158 |
+| `DESTROY_MAGIC` | 140 |
 | `RECOVER_GRAVE` | 135 |
-| `PREVENT_UNIT_DMG` | 122 |
+| `PREVENT_UNIT_DMG` | 121 |
 | `BOUNCE_TO_DECK_BOTTOM` | 99 |
-| `HEAL_PLAYER` | 94 |
+| `HEAL_PLAYER` | 93 |
 | `MOVE_ZONE` | 89 |
 | `BUFF_ALL_ALLIES` | 88 |
 | `BOUNCE_UNIT` | 87 |
@@ -44,7 +44,7 @@
 | `BANISH_SELF` | 67 |
 | `MANA_TO_BOARD` | 61 |
 | `GRANT_KEYWORD` | 60 |
-| `BOUNCE_SELF` | 49 |
+| `BOUNCE_SELF` | 48 |
 | `PREVENT_PLAYER_DMG` | 44 |
 | `MILL_TOP` | 37 |
 | `SPAWN_TOKEN` | 37 |
@@ -73,16 +73,16 @@
 
 | 时机 | 规则条数 |
 |---|---:|
-| `CONTINUOUS` | 3016 |
-| `ACTIVATE` | 766 |
-| `TRIGGER` | 748 |
-| `SPELL` | 430 |
+| `CONTINUOUS` | 3009 |
+| `ACTIVATE` | 763 |
+| `TRIGGER` | 746 |
 | `ON_ENTER` | 424 |
-| `ON_LEAVE` | 342 |
-| `ENCHANT` | 191 |
-| `ON_COMBAT_DMG` | 95 |
+| `SPELL` | 424 |
+| `ON_LEAVE` | 341 |
+| `ENCHANT` | 189 |
+| `ON_COMBAT_DMG` | 93 |
 | `STONE_RULE` | 45 |
-| `ON_BATTLE_KILL` | 41 |
+| `ON_BATTLE_KILL` | 40 |
 | `STONE_ACTIVATE` | 38 |
 | `STONE_ENTER` | 32 |
 | `HAND_DISCARD` | 28 |
@@ -95,16 +95,16 @@
 
 | 系列 | 总数 | 复刻 | 已编译 | 专用规则 | 关键词/白板 | 持续/光环 | 待精修 |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `G1` | 84 | 1 | 74 | 2 | 3 | 4 | 0 |
+| `G1` | 84 | 1 | 71 | 5 | 3 | 4 | 0 |
 | `G2` | 255 | 71 | 148 | 7 | 17 | 12 | 0 |
 | `M1` | 3 | 2 | 0 | 0 | 0 | 1 | 0 |
-| `M2` | 116 | 69 | 37 | 1 | 6 | 3 | 0 |
-| `M3` | 120 | 59 | 41 | 0 | 17 | 3 | 0 |
+| `M2` | 116 | 68 | 37 | 2 | 6 | 3 | 0 |
+| `M3` | 120 | 58 | 41 | 1 | 17 | 3 | 0 |
 | `M4` | 103 | 1 | 74 | 0 | 14 | 13 | 1 |
 | `M5` | 116 | 1 | 85 | 0 | 15 | 15 | 0 |
-| `M6` | 102 | 0 | 75 | 0 | 16 | 11 | 0 |
+| `M6` | 102 | 0 | 75 | 1 | 15 | 11 | 0 |
 | `M7` | 90 | 2 | 73 | 0 | 4 | 11 | 0 |
-| `M8` | 100 | 0 | 68 | 19 | 9 | 4 | 0 |
+| `M8` | 100 | 0 | 67 | 20 | 9 | 4 | 0 |
 | `M9` | 99 | 2 | 63 | 22 | 4 | 7 | 1 |
 | `M10` | 101 | 1 | 58 | 12 | 5 | 24 | 1 |
 | `M11` | 83 | 0 | 50 | 14 | 8 | 11 | 0 |

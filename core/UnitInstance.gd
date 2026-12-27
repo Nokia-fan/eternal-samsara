@@ -5,6 +5,14 @@ const Enums = preload("res://core/Enums.gd")
 const CardData = preload("res://core/CardData.gd")
 const FantasyReader = preload("res://core/FantasyReader.gd")
 
+## 804.5。只有规则替换才继承未结算的对象，普通离场后再占同格不继承。
+var replaced_by: UnitInstance
+
+func current_target() -> UnitInstance:
+	var u := self
+	while u.replaced_by: u = u.replaced_by
+	return u
+
 var card_data: CardData
 var owner_id: int = 0
 var slot_index: int = -1

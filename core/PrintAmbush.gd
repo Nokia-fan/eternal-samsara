@@ -178,11 +178,7 @@ static func _can_enchant_enemy(s: GameState, p: int, c: CardData, spell: CardDat
 	if target not in enemy.face_up_units() or target.card_data.card_type != SPIRIT: return false
 	if target.immune_to_opponent_battle_spirit_effects() or not target.allows_effect(p,c): return false
 	if not target.allows_enchant(p,spell) or enemy.immune_to_opponent_magic_effects(target,spell): return false
-	if spell.is_unique_on_field:
-		if s.boards[p].has_magic_named(spell.card_name): return false
-		for host: UnitInstance in enemy.face_up_units():
-			for entry: Dictionary in host.attached_enchantments:
-				if entry.owner_id == p and entry.card.card_name == spell.card_name: return false
+	if spell.is_unique_on_field and preload("res://core/FieldMagic.gd").has_named(s,p,spell.card_name): return false
 	for line: String in spell.effect_text.split("\n"):
 		if "结界于" not in line: continue
 		var clause := line.get_slice("结界于",1).get_slice("。",0)
@@ -197,6 +193,7 @@ static func _enchant_enemy(s: GameState, p: int, c: CardData, source: Array, spe
 	target.attached_enchantments.append({"owner_id":p,"card":spell})
 	if target.can_receive_stat_modifiers():
 		var bonus := CardEffectRuntime._enchant_stat_bonus(spell)
+		target.attached_enchantments.back()["applied_bonus"] = bonus
 		target.current_ap += bonus.x
 		target.current_dp += bonus.y
 		target.max_dp += bonus.y

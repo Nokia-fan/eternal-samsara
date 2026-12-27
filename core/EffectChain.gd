@@ -2,6 +2,7 @@ class_name EffectChain
 extends RefCounted
 
 const MAX_ITEMS := 32
+const Runes := preload("res://core/PrintRunes.gd")
 const StoneAction = preload("res://core/StoneAction.gd")
 const StoneRules = preload("res://core/StoneRules.gd")
 const FantasyActions = preload("res://core/FantasyActions.gd")
@@ -43,6 +44,7 @@ static func public_name(card: CardData, label: String) -> String:
 
 ## 荀彧等效果在选择时要让操作者看见手牌名称，公开记录只显示目的格。
 static func public_label(label: String) -> String:
+	if label.begins_with("检视 · "): return "已完成卡组检视"
 	if label.begins_with("盖放") and not label.begins_with("盖放后翻开") and " · " in label:
 		return "埋伏盖放 · " + label.get_slice(" · ",1)
 	# M9-18 放回的手牌无需展示。M8-40 的费用则须公开卡名。
@@ -68,6 +70,8 @@ func queue(controller: int, card: Variant, source_zone: String, label: String, e
 		if source_zone != "mana" or not command.declare(controller,card): return false
 	elif source_zone != "hand" and has_pending(card,label,controller,source_zone,source_unit):
 		return false
+	var activation := effect.get_object() as Runes.Activation
+	if activation and not activation.declare(controller,card,source_zone,source_unit): return false
 	var cost := effect.get_object() as FantasyActions.ChangjinCost
 	if cost and (source_zone != "field" or not cost.declare(controller,card,source_unit)): return false
 	items.push_back({

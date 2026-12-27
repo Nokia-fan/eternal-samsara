@@ -91,10 +91,13 @@ func run() -> void:
 
 	# 7. Verify G1-09 结界崩坏 destroys enemy magic + draws 1
 	var g1_09 := CardDatabase.get_card("G1-09")
-	var enemy_magic := CardDatabase.get_card("M2-93")
-	s.boards[1].magic_slots[0] = enemy_magic
+	var enemy_magic := CardDatabase.get_card("FH-85")
+	assert(enemy_magic.total_cost == 2)
 	s.deck[0] = [deck_filler]
 	s.hand[0] = [g1_09]
+	s.boards[1].magic_slots[0] = CardDatabase.get_card("S11-C07")
+	assert(PrintDuel.player_choices(s,0,g1_09,null).is_empty())
+	s.boards[1].magic_slots[0] = enemy_magic
 	var opts_09 := PrintDuel.player_choices(s, 0, g1_09, null)
 	assert(opts_09.size() >= 1)
 	PrintDuel.resolve(opts_09.values()[0])

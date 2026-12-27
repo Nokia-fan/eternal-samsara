@@ -278,7 +278,7 @@ static func _tank(s: GameState, u: UnitInstance, target: UnitInstance) -> void:
 	var discarded: CardData = s.hand[opponent].pick_random()
 	if not s.discard_card(opponent,discarded): return
 	if _spirit_target(s,u.owner_id,CardDatabase.get_card("M8-57"),target,opponent):
-		PrintDuel._hit(s,target,discarded.total_cost,false,true,u)
+		PrintDuel._hit(s,target,discarded.total_cost,false,u)
 
 static func _can_promote(s: GameState, u: UnitInstance, card: CardData) -> bool:
 	var p := u.owner_id
@@ -313,7 +313,7 @@ static func _discard_own(s: GameState, u: UnitInstance, c: CardData) -> Dictiona
 		if odd:
 			options["我方战魂本回合+6/+6 · "+_position(target)] = PrintDuel._m1_apply_temp_stats.bind(s,target,6,6)
 		else:
-			options["对敌方战魂造成6点物理伤害 · "+_position(target)] = PrintDuel._hit.bind(s,target,6,false,false,u)
+			options["对敌方战魂造成6点物理伤害 · "+_position(target)] = PrintDuel._hit.bind(s,target,6,false,u)
 	return options
 
 static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
@@ -476,7 +476,7 @@ static func _apartment(s: GameState, p: int, c: CardData, slot: int, key: String
 	var top: CardData = s.deck[1-p][0]
 	if not s.discard_card(1-p,top,"deck") or top.card_type != SPIRIT: return
 	if not _spirit_target(s,p,c,target,1-p) or s.boards[1-p].immune_to_opponent_magic_effects(target,c): return
-	PrintDuel._hit(s,target,7,false,false)
+	PrintDuel._hit(s,target,7,false)
 
 static func magic_options(s: GameState, p: int, slot: int, c: CardData) -> Dictionary:
 	if not c or not s.has_priority(p): return {}

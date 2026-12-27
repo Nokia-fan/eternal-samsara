@@ -95,7 +95,17 @@ static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: 
 	var slot := old.slot_index
 	# 804.1。旧形态进入新形态所在区域，不能按同名牌是否在手决定来源。
 	var origin: Array = s.removed[p] if source == "removed" else s.hand[p]
-	if not s.leave_field(old,origin): return {}
+	# 804.6 先分离按战魂附着的符文，进场后按新身份重检结界条件。
+	var runes: Array[Dictionary] = []
+	for i in range(old.attached_enchantments.size()-1,-1,-1):
+		if old.attached_enchantments[i].card.id in Duel.Runes.ATTACHED:
+			runes.push_front(old.attached_enchantments.pop_at(i))
+	# 武装的修正已经包含在原战斗力差值内，继承记录时不再加一次。
+	var arms := old.attached_arms
+	old.attached_arms = []
+	if not s.leave_field(old,origin):
+		for attachment: Dictionary in runes: s.send_magic_to_grave(attachment.owner_id,attachment.card)
+		return {}
 	origin.erase(c)
 	if c.is_round_unique: s.used["ru_%d_%s" % [p,c.card_name]] = true
 	var replacement := UnitInstance.new(c,p,slot,zone)
@@ -115,6 +125,14 @@ static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: 
 	replacement.temporary_piercing = old.temporary_piercing
 	if not s.boards[p].place_unit(replacement,zone,slot):
 		return {}
+	old.replaced_by = replacement
+	replacement.attached_arms = arms
+	replacement.temporary_enemy_spirit_immunity = old.temporary_enemy_spirit_immunity
+	for rune: Dictionary in runes:
+		if Duel.Runes.can_attach(s,rune.owner_id,rune.card,replacement):
+			replacement.attached_enchantments.append(rune)
+		else:
+			s.send_magic_to_grave(rune.owner_id,rune.card)
 	# 804.2。战斗自由时机中的替换沿用原攻击者和防守者的身份。
 	for role: String in ["attacker","defender","redirect"]:
 		if s.pending_combat.get(role) == old: s.pending_combat[role] = replacement

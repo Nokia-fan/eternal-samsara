@@ -5,9 +5,15 @@ const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 
 ## 仅在实伤落地后记录。攻击与突袭共用一次战伤，不额外起动第二次死亡。
 static func dealt(s: GameState, source: UnitInstance, recipient: Variant, combat: bool, spent: Dictionary) -> void:
-	if not s.print_mode or s.is_game_over or not source or Rules.non_keyword_suppressed(s,source): return
+	if not s.print_mode or s.is_game_over or not source: return
+	if combat: preload("res://core/PrintRunes.gd").combat_damage(s,source,spent)
+	if Rules.non_keyword_suppressed(s,source): return
+	if combat and recipient is UnitInstance and recipient.is_destroyed() and recipient.card_data.card_type == SPIRIT:
+		preload("res://core/PrintArms.gd").battle_destroyed(s,source)
 	var p := source.owner_id
 	match source.card_data.id:
+		"SP-47":
+			if combat and recipient is UnitInstance and recipient.owner_id != p: _queue(s,source)
 		"M9-26":
 			if is_same(recipient,1-p) and Enums.Element.EARTH in s.mana_zone[p]:
 				s.draw_card(p)
@@ -51,6 +57,11 @@ static func choices(s: GameState, event: Dictionary) -> Dictionary:
 	var source: UnitInstance = event.source
 	var result := {}
 	match event.card.id:
+		"SP-47":
+			for target: UnitInstance in s.boards[1-source.owner_id].face_up_units():
+				if target.card_data.card_type != SPIRIT or not _affected(s,source,target): continue
+				var label := "破坏对方%s%d · %s" % ["攻" if target.current_zone == Enums.ZoneType.ATTACK_ZONE else "防",target.slot_index+1,target.card_data.card_name]
+				result[label] = _angel_destroy.bind(s,source,target)
 		"G2-135": return _death_choices(s,source,[],5)
 		"SP-97":
 			if _affected(s,source,event.target):
@@ -76,6 +87,10 @@ static func _death_choices(s: GameState, source: UnitInstance, selected: Array, 
 		result["确认破坏%d张战魂 · 无属性费用合计%d" % [selected.size(),5-budget]] = _destroy.bind(s,source,selected)
 	result["不发动 · 天启四骑士—死亡"] = func() -> void: pass
 	return result
+
+static func _angel_destroy(s: GameState, source: UnitInstance, target: UnitInstance) -> void:
+	if _affected(s,source,target) and target.card_data.card_type == SPIRIT:
+		s.leave_field(target,s.graveyard[target.owner_id],source,false,true)
 
 static func _destroy(s: GameState, source: UnitInstance, selected: Array) -> void:
 	for target: UnitInstance in selected:

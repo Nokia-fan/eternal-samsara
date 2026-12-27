@@ -1,7 +1,9 @@
 extends RefCounted
 
 const P3 := preload("res://core/PrintP3.gd")
-const MENU := P3.IDS + ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M1-140","M8-69","M8-72","SP-119"]
+const Runes := preload("res://core/PrintRunes.gd")
+const Draw := preload("res://core/PrintDraw.gd")
+const MENU := P3.IDS + Draw.IDS + Runes.PLACED + Runes.ATTACHED + ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M1-140","M8-69","M8-72","SP-119"]
 const Damage = preload("res://core/DamageResolver.gd")
 const G1G2 = preload("res://core/PrintG1G2.gd")
 const StoneEntry = preload("res://core/PrintStoneEntry.gd")
@@ -12,11 +14,13 @@ static func legal(s: GameState,p: int,c: CardData) -> bool:
 	return s.permits_card(p,c) and s.has_spell_source(p,c)
 
 static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,preferred: UnitInstance = null) -> Dictionary:
+	if c.id in Draw.IDS: return Draw.choices(s,p,c)
 	if c.id in P3.IDS: return P3.choices(s,p,c,preferred)
 	var options := {}
 	if not legal(s,p,c): return options
 	var cid := CardDatabase.canonical_id(c)
-	if cid in ["M1-140","SP-119"] or c.id in G1G2.RAINBOW or StoneEntry.is_device(c):
+	if c.id in Runes.ATTACHED: return Runes.enchant_choices(s,p,c,preferred)
+	if c.id in Runes.PLACED or cid in ["M1-140","SP-119"] or c.id in G1G2.RAINBOW or StoneEntry.is_device(c):
 		for slot in s.boards[p].magic_slots.size():
 			if ActionValidator.can_play_card(s,p,c,Enums.ZoneType.MAGIC_ZONE,slot) == Enums.ActionResult.SUCCESS:
 				options["部署%s · 魔法区 %d" % [c.card_name,slot+1]] = _place_continuous.bind(s,p,c,slot)
@@ -248,3 +252,18 @@ static func _shield(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictiona
 		u.current_dp += 1
 		u.max_dp += 1
 	return {}
+
+## 只读的手牌操作提示，优先报告实际阻止使用的条件。
+static func hint(s: GameState, p: int, c: CardData) -> String:
+	if c.id not in Runes.PLACED and c.id not in Runes.ATTACHED and c.id not in Draw.IDS: return ""
+	if s.used.has("silence%d" % p): return "本回合不能使用魔法"
+	if not ActionValidator.check_mana_threshold(c,s.mana_zone[p]): return "法力总数或属性未满足门槛"
+	if c.id in Draw.IDS: return Draw.blocked(s,p,c)
+	if s.boards[p].sea_replaces_magic: return "命运之海限制使用持续魔法"
+	if c.card_name in s.boards[p].forbidden_names: return "此卡受到进场限制"
+	if c.is_unique_on_field and Runes.Magic.has_named(s,p,c.card_name): return "场上唯一 · 已有同名魔法"
+	if c.id in Runes.ATTACHED:
+		if Runes.enchant_choices(s,p,c).is_empty(): return "需要一张可结界的战魂（双方均可）"
+		return ""
+	if null not in s.boards[p].magic_slots: return "魔法区已满"
+	return ""

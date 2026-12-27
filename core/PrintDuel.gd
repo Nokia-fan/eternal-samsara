@@ -5,6 +5,8 @@ const Stones = preload("res://core/PrintStones.gd")
 const Exchange := preload("res://core/ThreeKingdomsExchange.gd")
 const StoneEntry = preload("res://core/PrintStoneEntry.gd")
 const Ambush = preload("res://core/PrintAmbush.gd")
+const Runes := preload("res://core/PrintRunes.gd")
+const Angels := preload("res://core/PrintAngels.gd")
 const ExtraRules := preload("res://core/PrintExtraRules.gd")
 const Spells = preload("res://core/PrintSpells.gd")
 const S12 = preload("res://core/PrintS12.gd")
@@ -54,6 +56,9 @@ static func _card_support(c: CardData) -> String:
 	if c.id == Exchange.SUN: return "三国战魂进场 · 水1替换法力石，抽1张 · 灵石同视为风"
 	if c.id == Exchange.ZUO: return "光2无2 · 与手牌三国战魂替换，埋伏可盖放 · 本回合不能再进场"
 	var cid := CardDatabase.canonical_id(c)
+	if c.id in Spells.Draw.IDS: return Spells.Draw.LABELS[c.id]
+	if c.id in Runes.SUPPORT: return Runes.SUPPORT[c.id]
+	if c.id in Angels.IDS: return Angels.requirement(c)
 	if FantasyReader.handles(c): return "F·R 唯一 · 不受卡牌效果影响 · 玩家代受伤害 · 起动放置幻典战灵"
 	if FantasyActions.handles(c): return FantasyActions.support(c)
 	if c.id in FantasyEvents.SUPPORT: return FantasyEvents.SUPPORT[c.id]
@@ -304,6 +309,7 @@ static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,ind
 				h_out.merge(_soul_arm_hand_options(s,p,c))
 			return h_out
 		"extra","extra_deck":
+			if c.id in Angels.IDS: return Angels.choices(s,p,c)
 			if c.id == "M14-70": return ExtraRules.burrow_options(s,p,c)
 			if c.id == "M11-80" and c in s.extra_deck[p] and not s.destiny_sea_active[p] and s.has_priority(p):
 				return {"生命之泉 · 启用命运之海":activate_destiny_sea.bind(s,p)}
@@ -335,8 +341,8 @@ static func _stone(s: GameState,p: int,c: CardData) -> void:
 	s.add_stone(p,c)
 	s.deck[p].shuffle()
 
-static func _hit(s: GameState,u: UnitInstance,damage: int,drain_triggers: bool = true,special_damage: bool = true,source: UnitInstance = null) -> Dictionary:
-	if not u or u.face_down or u.immune_to_card_effects() or (special_damage and s.boards[u.owner_id].prevents_special_damage(u)): return {}
+static func _hit(s: GameState,u: UnitInstance,damage: int,drain_triggers: bool = true,source: UnitInstance = null) -> Dictionary:
+	if not u or u.face_down or u.immune_to_card_effects(): return {}
 	if Damage.deal(s,u,damage,source):
 		s.leave_field(u,s.graveyard[u.owner_id],null,false,true)
 	return Damage.choices(s,0) if drain_triggers else {}
@@ -389,6 +395,10 @@ static func leave_trigger_options(s: GameState) -> Dictionary:
 	var trigger: Dictionary = s.pending_leave_triggers[0]
 	var p: int = trigger.owner_id
 	var card: CardData = trigger.card
+	if trigger.get("kind") in ["axe_end","axe_hand"]:
+		return _event_options(s,trigger,preload("res://core/PrintArms.gd").choices(s,trigger))
+	if trigger.get("kind") == "magic_broken":
+		return _event_options(s,trigger,Runes.broken_choices(s,p,card))
 	if trigger.get("kind") == "sun_exchange":
 		return _event_options(s,trigger,Exchange.sun_choices(s,trigger))
 	if trigger.get("kind") == "stone_enter":
@@ -579,7 +589,7 @@ static func _m1_61_damage(s: GameState,trigger: Dictionary,target: UnitInstance)
 	if s.pending_leave_triggers.is_empty() or s.pending_leave_triggers[0] != trigger: return {}
 	s.pending_leave_triggers.pop_front()
 	if not target or target not in s.boards[target.owner_id].face_up_units(true) or (target.owner_id != trigger.owner_id and target.immune_to_opponent_battle_spirit_effects()): return {}
-	return _hit(s,target,3,true,false)
+	return _hit(s,target,3)
 
 static func _m1_62_return_enemy(s: GameState,trigger: Dictionary,target: UnitInstance) -> Dictionary:
 	if s.pending_leave_triggers.is_empty() or s.pending_leave_triggers[0] != trigger: return {}
@@ -692,7 +702,7 @@ static func resolve_ai_leave_trigger(s: GameState) -> void:
 		while not follow.is_empty() and not s.is_game_over:
 			follow = resolve(follow.values()[0])
 
-static func damage_options(s: GameState,p: int,amount: int,players: bool,units: bool,own: bool,attack_only: bool = false,special_damage: bool = true) -> Dictionary:
+static func damage_options(s: GameState,p: int,amount: int,players: bool,units: bool,own: bool,attack_only: bool = false,skip_prevented: bool = true) -> Dictionary:
 	var result := {}
 	if players:
 		if not s.player_immune_to(1-p,p): result["对手 · %d 点伤害" % amount] = s.apply_damage_to_player.bind(1-p,amount,false,p)
@@ -706,9 +716,9 @@ static func damage_options(s: GameState,p: int,amount: int,players: bool,units: 
 				if attack_only and u.current_zone != Enums.ZoneType.ATTACK_ZONE: continue
 				if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: continue
 				if owner != p and u.immune_to_opponent_battle_spirit_effects(): continue
-				if special_damage and board.prevents_special_damage(u): continue
+				if skip_prevented and board.prevents_special_damage(u): continue
 				var title := "%s%s%d · %s" % ["己方" if owner == p else "敌方","攻" if u.current_zone == Enums.ZoneType.ATTACK_ZONE else "防",u.slot_index+1,u.card_data.card_name]
-				result[title] = _hit.bind(s,u,amount,true,special_damage)
+				result[title] = _hit.bind(s,u,amount)
 	return result
 
 static func _discard_fire(s: GameState,p: int,c: CardData) -> void:
@@ -937,7 +947,7 @@ static func _m1_26_damage(s: GameState,u: UnitInstance,sacrifice: UnitInstance,t
 	if target.owner_id != u.owner_id and target.immune_to_opponent_battle_spirit_effects(): return {}
 	s.used[_m1_26_key(u)] = true
 	s.leave_field(sacrifice,s.graveyard[u.owner_id])
-	return _hit(s,target,2,true,false)
+	return _hit(s,target,2)
 
 static func _m1_26_options(s: GameState,u: UnitInstance) -> Dictionary:
 	var options := {}
@@ -1159,7 +1169,7 @@ static func _m1_72_pick_grave(s: GameState,u: UnitInstance,count: int,picked: Ar
 static func _m1_72_damage(s: GameState,u: UnitInstance,target: UnitInstance,count: int) -> Dictionary:
 	if not target or target.owner_id == u.owner_id or target not in s.boards[target.owner_id].face_up_units(true): return {}
 	if target.immune_to_opponent_battle_spirit_effects() or s.boards[target.owner_id].prevents_special_damage(target): return {}
-	return _hit(s,target,count,true,true,u)
+	return _hit(s,target,count,true,u)
 
 static func _m1_72_search(s: GameState,u: UnitInstance,zone: Enums.ZoneType,slot: int) -> void:
 	if not u or not s.can_resolve_effect_for(u.owner_id) or s.used.has(_m1_72_search_key(u)): return
@@ -1425,8 +1435,8 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 						options["解放乘员 · %s → %s区%d" % [rider.card_name, "攻" if z == ATK else "防", sl + 1]] = _unmount_spirit.bind(s, u, idx, z, sl)
 						break
 	# 白皮书 830.2：灵魂武装（每回合共享 1 次：结界变武装 / 解放）
-	if s.active_player_id == p and s.current_phase == Enums.Phase.ACTION and not s.used.has("soul_arm_%d" % p):
-		if u.card_data.has_soul_arm and u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT:
+	if s.active_player_id == p and s.current_phase == Enums.Phase.ACTION and s.effect_chain.items.is_empty() and not s.used.has("soul_arm_%d" % p):
+		if u.card_data.has_soul_arm and u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and u.attached_arms.is_empty():
 			for host: UnitInstance in s.boards[p].face_up_units(true):
 				if host == u or host.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or host.attached_arms.size() >= 2: continue
 				options["灵魂武装结界 → %s (+%d/+%d)" % [host.card_data.card_name, u.card_data.arm_ap_bonus, u.card_data.arm_dp_bonus]] = _equip_soul_arm_field.bind(s, u, host)
@@ -1438,6 +1448,9 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 					if s.boards[p].is_slot_empty(z, sl):
 						options["解放武装 · %s → %s区%d" % [arm_c.card_name, "攻" if z == ATK else "防", sl + 1]] = _liberate_soul_arm.bind(s, u, a_idx, z, sl)
 						break
+	if u.card_data.id == "M2-54":
+		options.merge(Runes.cruel_choices(s,u))
+		return options
 	if FantasyReader.handles(u.card_data):
 		options.merge(FantasyReader.activation_options(s,u))
 		return options
@@ -2025,6 +2038,7 @@ static func _equip_soul_arm_field(s: GameState, arm_unit: UnitInstance, host: Un
 	if arm_unit not in s.boards[p].face_up_units(true): return
 	if host not in s.boards[p].face_up_units(true): return
 	var c := arm_unit.card_data
+	s.clear_attached_enchantments(arm_unit)
 	s.boards[p].remove_unit(arm_unit.current_zone, arm_unit.slot_index)
 	attach_arm(host,c)
 	s.used["soul_arm_%d" % p] = true
@@ -2045,7 +2059,8 @@ static func _liberate_soul_arm(s: GameState, host: UnitInstance, a_idx: int, zon
 static func _soul_arm_hand_options(s: GameState, p: int, c: CardData) -> Dictionary:
 	var opts := {}
 	if s.active_player_id != p or s.current_phase != Enums.Phase.ACTION: return opts
-	if s.used.has("soul_arm_%d" % p) or not s.hand[p].has(c): return opts
+	if s.used.has("soul_arm_%d" % p) or not s.hand[p].has(c) or not s.effect_chain.items.is_empty(): return opts
+	if not s.boards[p].allows_unit(c): return opts
 	if not s.meets_mana(p,c): return opts
 	for host: UnitInstance in s.boards[p].face_up_units(true):
 		if host.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or host.attached_arms.size() >= 2: continue
@@ -2055,6 +2070,7 @@ static func _soul_arm_hand_options(s: GameState, p: int, c: CardData) -> Diction
 
 static func _equip_soul_arm_hand(s: GameState, p: int, c: CardData, host: UnitInstance) -> void:
 	if s.used.has("soul_arm_%d" % p) or not s.hand[p].has(c) or host.attached_arms.size() >= 2: return
+	if host not in s.boards[p].face_up_units() or not s.boards[p].allows_unit(c): return
 	if not s.meets_mana(p,c): return
 	s.hand[p].erase(c)
 	attach_arm(host,c)

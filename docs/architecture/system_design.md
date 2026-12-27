@@ -259,3 +259,7 @@ S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、
 
 实卡的战斗与效果破坏在 GameState.leave_field 移除实例前调用 PrintDestruction。可选保护通过 pending_leave_triggers 队首交给控制者，沿用 PrintDuel 的单次事件回调。放弃保护时复用原去向和来源，跳过重复询问。
 PrintSaveCosts 为破坏前窗口列出手牌、墓地和场上可支付的费用，复用舍弃和移出 API，支付成功后再清伤。
+
+### 限定回合的卡牌
+
+PrintTimedMagic 复用 PrintRunes.Activation 和魔法位进区序号。起动时复核优先权、回合归属与原实例，宣言时占用次数。后续选择复用原连锁结算窗口。

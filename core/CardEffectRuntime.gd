@@ -178,6 +178,8 @@ static func permits_timing(s: GameState,p: int,c: CardData,kind: String,idx: int
 	return idx >= lines.size() or allows_turn_text(lines[idx],s.active_player_id == p)
 
 static func magic_activation_options(s: GameState, p: int, slot: int, c: CardData) -> Dictionary:
+	if c and c.id in preload("res://core/PrintTimedMagic.gd").PLACED:
+		return preload("res://core/PrintTimedMagic.gd").choices(s,p,slot,c)
 	if c and c.id in Runes.ACTIVATED: return Runes.magic_options(s,p,slot,c)
 	if c and c.id in ["M8-80","M10-74"]: return preload("res://core/FantasyActions.gd").magic_options(s,p,slot,c)
 	var options := {}

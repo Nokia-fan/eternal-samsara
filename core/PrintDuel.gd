@@ -258,7 +258,7 @@ static func player_choices(s: GameState,p: int,c: CardData,u: UnitInstance) -> D
 	var cid := CardDatabase.canonical_id(c)
 	if cid == "S12-C01": return S12.hand_choices(s,p,c)
 	# 使用菜单只产生会入链的施放选项。昼夜变幻与其他变幻走独立入口。
-	if cid in Spells.MENU or c.id in G1G2.RAINBOW or StoneEntry.is_device(c): return Spells.choices(s,p,c,false,u)
+	if c.id in Spells.TimedMagic.PLACED or cid in Spells.MENU or c.id in G1G2.RAINBOW or StoneEntry.is_device(c): return Spells.choices(s,p,c,false,u)
 	if cid == "M11-81": return _m11_81_choices(s,p,c)
 	if not Spells.legal(s,p,c): return {}
 	if (cid == FIRE and not u) or (cid == "M1-118" and u and u.owner_id != p and u.allows_effect(p,c) and u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT):
@@ -273,7 +273,7 @@ static func player_choices(s: GameState,p: int,c: CardData,u: UnitInstance) -> D
 
 static func has_menu(c: CardData) -> bool:
 	var cid := CardDatabase.canonical_id(c)
-	if StoneEntry.is_device(c) or c.id in G1G2.RAINBOW: return true
+	if c.id in Spells.TimedMagic.PLACED or StoneEntry.is_device(c) or c.id in G1G2.RAINBOW: return true
 	if cid in Spells.MENU or cid == FIRE or cid == "M11-81" or G1G2.has_spell_menu(c) or EffectRuntime.has_enchant_rule(c):
 		return true
 	return cid.begins_with("M8-") and EffectRuntime.has_spell_rule(c)

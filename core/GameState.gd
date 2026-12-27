@@ -49,6 +49,7 @@ func permits_card(p: int,c: CardData,face_down: bool = false) -> bool:
 		if p != effect_chain.current_controller: return false
 		return has_play_source(p,c) and _resolving_play.face_down == face_down
 	if print_mode and not face_down and c.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
+		if used.has("ru_%d_%s" % [p,c.card_name]): return false
 		if not CardEffectRuntime.permits_timing(self,p,c,"PLAY"): return false
 	if print_mode and response_player >= 0:
 		if _conflicts_with_pending_play(p,c,face_down): return false
@@ -60,7 +61,7 @@ func _conflicts_with_pending_play(p: int,c: CardData,face_down: bool) -> bool:
 	for link: Dictionary in effect_chain.items:
 		if link.controller != p or link.source_zone != "hand": continue
 		var other: CardData = link.card
-		if c.is_round_unique and other.card_name == c.card_name: return true
+		if (c.is_round_unique or other.is_round_unique) and other.card_name == c.card_name: return true
 		if not face_down and not link.face_down:
 			if c.is_unique_on_field and other.card_name == c.card_name: return true
 			if c.is_sanctuary and other.is_sanctuary: return true
@@ -162,6 +163,7 @@ func has_play_source(player: int, card: CardData, as_stone: bool = false) -> boo
 ## 304.1.f 入链前校验门槛。当前结算的魔法已在使用时支付，不重复校验。
 func has_spell_source(player: int, card: CardData) -> bool:
 	if not has_play_source(player,card): return false
+	if print_mode and not effect_chain.is_resolving and used.has("ru_%d_%s" % [player,card.card_name]): return false
 	return effect_chain.is_resolving or (not used.has("silence%d" % player) and ActionValidator.check_mana_threshold(card,mana_zone[player]))
 
 func consume_play_source(player: int, card: CardData, as_stone: bool = false) -> void:
@@ -170,6 +172,8 @@ func consume_play_source(player: int, card: CardData, as_stone: bool = false) ->
 		_hand_play_succeeded = true
 	else:
 		hand[player].erase(card)
+	if print_mode and not as_stone and card.is_round_unique:
+		used["ru_%d_%s" % [player,card.card_name]] = true
 
 ## 305.7 结算失败时将本次使用的副本送墓。成功事件只能领取一次。
 func complete_chain_card() -> CardData:

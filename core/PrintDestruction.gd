@@ -1,7 +1,8 @@
 extends RefCounted
 ## 白皮书 838。保留原实例和结界，待玩家表态后才决定是否执行离场。
 # 这些卡的保护发生在破坏前，不应再由通用离场解析器复制一次。
-const PREVENT_ONLY := ["M13-07","M14-40","P3-S17","SP-143","SP-96","M12-18","M12-27","M11-32"]
+const Costs := preload("res://core/PrintSaveCosts.gd")
+const PREVENT_ONLY := Costs.SELF + ["SP-128","M13-07","M14-40","P3-S17","SP-143","SP-96","M12-18","M12-27","M11-32"]
 const EVENT := "prevent_destruction"
 
 static func _protectors(s: GameState, u: UnitInstance) -> Array[UnitInstance]:
@@ -122,7 +123,7 @@ static func offer(s: GameState,u: UnitInstance,dest: Array,source: UnitInstance,
 	if u.card_data.card_name == "太阳" and not s.used.has(first):
 		event.sun_first = true
 		s.used[first] = true
-	if _protectors(s,u).is_empty() and _rescuers(s,event).is_empty() and _field_protection(s,event).is_empty(): return false
+	if Costs.options(s,event).is_empty() and _protectors(s,u).is_empty() and _rescuers(s,event).is_empty() and _field_protection(s,event).is_empty(): return false
 	s.pending_leave_triggers.push_front(event)
 	return true
 
@@ -131,6 +132,7 @@ static func choices(s: GameState,event: Dictionary) -> Dictionary:
 	var options := {}
 	var p: int = event.owner_id
 	options.merge(_field_protection(s,event))
+	if u: options.merge(Costs.options(s,event))
 	for card: CardData in _rescuers(s,event):
 		for label: String in PrintDuel.placement_options(s,p,card,s.hand[p]):
 			options[label] = _rescue.bind(s,event,card,label)

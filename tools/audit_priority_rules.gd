@@ -25,6 +25,7 @@ func run() -> void:
 		test_han(p)
 		test_sunce(p)
 		test_field_saves(p)
+		test_save_costs(p)
 	for p in 2:
 		test_turns(p)
 	for p in 2:
@@ -34,7 +35,7 @@ func run() -> void:
 	for p in 2:
 		test_locks(p)
 	print("核对 %d 项，通过 %d 项，差异 %d 项" % [checked,checked-failed,failed])
-	quit(1 if failed > 0 or checked != 176 else 0)
+	quit(1 if failed > 0 or checked != 196 else 0)
 
 func c(id: String) -> CardData:
 	var card := CardDatabase.get_card(id)
@@ -475,3 +476,34 @@ func test_field_saves(p: int) -> void:
 			s.leave_field(d,s.graveyard[p],a)
 			ok = ok and d.card_data in s.graveyard[p] and s.pending_leave_triggers.is_empty()
 		check(p,"场上保护 "+id+" "+row[1],ok,opts.keys())
+
+func test_save_costs(p: int) -> void:
+	for row: Array in [["P3-X23","P2-100","hand",0],["M12-81","M12-69","hand",2],["M12-33","M1-98","grave",0],["M13-15","M13-59","hand",1],["M13-15","M13-59","grave",1],["M14-12","M1-98","grave",0],["M10-52","SP-128","hand",2],["M10-52","SP-128","grave",2],["M10-52","SP-128","field",2],["M12-08","M1-04","hand",0]]:
+		var s := state(p)
+		var d := unit(s,p,row[0])
+		var a := unit(s,1-p,"M1-04")
+		var cost := c(row[1])
+		if row[0] == "M12-08": assert(s.boards[p].add_magic(c("M12-55")))
+		if row[0] == "M10-52": s.hand[1-p] = [c("M1-04")]
+		match row[2]:
+			"hand": s.hand[p] = [cost]
+			"grave": s.graveyard[p] = [cost]
+			"field": unit(s,p,row[1],1)
+		d.take_damage(24)
+		s.leave_field(d,s.graveyard[p],a)
+		var opts := PrintDuel.leave_trigger_options(s)
+		var ok := opts.size() == 2
+		if ok:
+			var next := PrintDuel.resolve(opts.values()[0])
+			if not next.is_empty(): PrintDuel.resolve(next.values()[-1])
+		ok = ok and d.current_dp == d.max_dp and d in s.boards[p].face_up_units() and s.hand[p].size() == row[3]
+		var discarded: bool = row[0] in ["P3-X23","M12-81","M12-08"]
+		ok = ok and cost in (s.graveyard[p] if discarded else s.removed[p])
+		if row[0] == "M10-52": ok = ok and s.hand[1-p].is_empty()
+		if row[0] == "M13-15": ok = ok and s.player_hp[1-p] == 27
+		if row[0] == "M14-12": ok = ok and a.card_data in s.graveyard[1-p]
+		if row[0] == "P3-X23":
+			s.hand[p] = [cost]
+			s.leave_field(d,s.graveyard[p],a,false,true)
+			ok = ok and d.card_data in s.graveyard[p] and s.pending_leave_triggers.is_empty()
+		check(p,"支付保护 "+row[0]+" "+row[2],ok,opts.keys())

@@ -10,6 +10,7 @@ func run() -> void:
 	for p in 2:
 		magic_actions(p)
 		unit_actions(p)
+		dragon(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -93,3 +94,22 @@ func unit_actions(p: int) -> void:
 			"MR-31": assert(s.curse_counters[p] == 2 and s.hand[p].size() == 1)
 			"ST2-14": assert(c("QX-69") in s.hand[p] and s.player_hp[q] == 30)
 		assert(PrintDuel.activation_options(s,actor).is_empty(),id)
+
+func dragon(p: int) -> void:
+	for mode: String in ["self","decline","blocked","owner","enemy_turn"]:
+		var s := state(1-p if mode == "enemy_turn" else p)
+		var actor := unit(s,p,"ST3-13")
+		var other := unit(s,1-p,"M1-08")
+		if mode == "owner": other.original_owner_id = p
+		unit(s,1-p,"M1-04",1).face_down = true
+		var opts := PrintDuel.entry_options(s,actor,false)
+		if mode == "enemy_turn":
+			assert(opts.is_empty())
+			continue
+		assert(opts.size() == 3)
+		if mode == "blocked": other.cannot_be_moved_by_card_effect_this_turn = true
+		var choice: String = "不发动" if mode == "decline" else opts.keys()[1 if mode == "self" else 0]
+		PrintDuel.resolve(opts[choice])
+		if mode == "self": assert(s.deck[p].front() == actor.card_data)
+		elif mode == "owner": assert(s.deck[p].front() == other.card_data and s.boards[1-p].attack_slots[0] == null)
+		else: assert(s.boards[1-p].attack_slots[0] == other and s.boards[p].attack_slots[0] == actor)

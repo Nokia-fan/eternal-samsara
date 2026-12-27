@@ -1,6 +1,7 @@
 class_name PrintDuel
 extends RefCounted
 
+const TurnUnits := preload("res://core/PrintTurnUnits.gd")
 const Stones = preload("res://core/PrintStones.gd")
 const StoneEntry = preload("res://core/PrintStoneEntry.gd")
 const Ambush = preload("res://core/PrintAmbush.gd")
@@ -1203,9 +1204,25 @@ static func _m1_25_move(s: GameState,u: UnitInstance,target: UnitInstance,destin
 	s.used[key] = true
 	s.move_unit(target,destination,slot)
 
+static func _return_dragon_target(s: GameState,p: int,source: CardData,target: UnitInstance) -> void:
+	var current := target.current_target()
+	if s.active_player_id != p or current.blocks_effect_move() or not TurnUnits.spirit(s,p,current,source): return
+	s.leave_field(current,s.deck[current.owner_id],null,true)
+
 static func entry_options(s: GameState,u: UnitInstance,played: bool = true) -> Dictionary:
 	if not u or u.face_down: return {}
 	if FantasyEvents.triggers_blocked(s,u): return {}
+	if u.card_data.id == "ST3-13":
+		var side := u.owner_id
+		if side != s.active_player_id: return {}
+		var targets := {}
+		for owner: int in [1-side,side]:
+			for candidate: UnitInstance in s.boards[owner].face_up_units(true):
+				if candidate.blocks_effect_move() or not TurnUnits.spirit(s,side,candidate,u.card_data): continue
+				var label := "移回卡组顶 · %s%s" % ["我方" if owner == side else "对方",TurnUnits.name_at(candidate)]
+				targets[label] = _return_dragon_target.bind(s,side,u.card_data,candidate)
+		if not targets.is_empty(): targets["不发动"] = func() -> void: pass
+		return targets
 	if u.card_data.id in ["M5-29","GT-22"]:
 		var choices := {}
 		for target: UnitInstance in s.boards[u.owner_id].face_up_units(true):
@@ -1447,8 +1464,8 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 					if s.boards[p].is_slot_empty(z, sl):
 						options["解放武装 · %s → %s区%d" % [arm_c.card_name, "攻" if z == ATK else "防", sl + 1]] = _liberate_soul_arm.bind(s, u, a_idx, z, sl)
 						break
-	if u.card_data.id in preload("res://core/PrintTurnUnits.gd").IDS:
-		options.merge(preload("res://core/PrintTurnUnits.gd").options(s,u))
+	if u.card_data.id in TurnUnits.IDS:
+		options.merge(TurnUnits.options(s,u))
 		return options
 	if u.card_data.id == "P1-41":
 		if int(s.used.get("zhao:%d" % u.get_instance_id(),0)) >= 7: return options

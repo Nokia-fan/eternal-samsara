@@ -32,7 +32,7 @@ func run() -> void:
 	for p in 2:
 		test_locks(p)
 	print("核对 %d 项，通过 %d 项，差异 %d 项" % [checked,checked-failed,failed])
-	quit(1 if failed > 0 or checked != 126 else 0)
+	quit(1 if failed > 0 or checked != 132 else 0)
 
 func c(id: String) -> CardData:
 	var card := CardDatabase.get_card(id)
@@ -145,12 +145,23 @@ func test_destruction(p: int) -> void:
 			PrintDuel.resolve(options["不发动 · 结算破坏"])
 			PrintDuel.resolve(options.values()[0])
 		assert(dest == [d.card_data] and s.pending_leave_triggers.is_empty() and s.boards[p].face_up_units().is_empty())
-	for pair: Array in [["M1-98","G1-55"],["M1-04","S8-108"],["M1-04","G1-54"]]:
+	for pair: Array in [["M1-98","G1-55"],["M1-04","S8-108"],["M1-04","G1-54"],["M1-04","WD-69"],["M1-04","S9-104"],["M1-04","GT-147"]]:
 		var s := state(p)
 		s.hand[p] = [c(pair[0])]
 		s.hand[q] = [c(pair[1])]
 		if pair[0] == "M1-04": assert(s.begin_priority_window(p))
 		assert(queue(s,p,pair[0],play(s,p,pair[0])))
+		if pair[1] != "G1-55":
+			var link: Dictionary = s.effect_chain.items[0].duplicate()
+			for invalid: String in ["M1-98","M13-18"]:
+				link.card = c(invalid)
+				assert(not PrintDuel.G1G2._counter_target(s,q,c(pair[1]),link))
+			link.card = c(pair[0])
+			link.face_down = true
+			assert(not PrintDuel.G1G2._counter_target(s,q,c(pair[1]),link))
+			link.face_down = false
+			link.source_zone = "field"
+			assert(not PrintDuel.G1G2._counter_target(s,q,c(pair[1]),link))
 		var answer := play(s,q,pair[1])
 		var answered := queue(s,q,pair[1],answer)
 		settle(s)

@@ -17,7 +17,7 @@ static var _data: Dictionary = {
 	"duel_tilt": false,
 	"reduce_motion": false,
 	"default_difficulty": 1,
-	"mana_rule_mode": DuelRules.CLASSIC,
+	"mana_rule_mode": DuelRules.DEFAULT_MODE,
 	"active_deck_name": "",
 }
 
@@ -37,7 +37,8 @@ static func load_settings() -> void:
 		for key: String in _data.keys():
 			if cfg.has_section_key("prefs", key):
 				_data[key] = cfg.get_value("prefs", key, _data[key])
-		_data.mana_rule_mode = DuelRules.from_settings(str(_data.mana_rule_mode),cfg.get_value("prefs","opening_hand_size",0))
+		var old_count: Variant = cfg.get_value("prefs","opening_hand_size") if cfg.has_section_key("prefs","opening_hand_size") else null
+		_data.mana_rule_mode = DuelRules.from_settings(str(_data.mana_rule_mode),old_count)
 	apply_audio()
 
 static func save_settings() -> bool:
@@ -69,7 +70,7 @@ static func get_theme_id() -> String:
 	return str(get_val("theme_id", "samsara"))
 
 static func duel_rules() -> DuelRules:
-	return DuelRules.new(str(get_val("mana_rule_mode",DuelRules.CLASSIC)))
+	return DuelRules.new(str(get_val("mana_rule_mode",DuelRules.DEFAULT_MODE)))
 
 static func get_anim_scale() -> float:
 	var speed := float(get_val("anim_speed", 1.0))
@@ -103,7 +104,7 @@ static func reset_defaults() -> void:
 		"duel_tilt": false,
 		"reduce_motion": false,
 		"default_difficulty": 1,
-		"mana_rule_mode": DuelRules.CLASSIC,
+		"mana_rule_mode": DuelRules.DEFAULT_MODE,
 		"active_deck_name": "",
 	}
 	apply_audio()

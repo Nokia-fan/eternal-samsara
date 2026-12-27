@@ -151,9 +151,9 @@ func run() -> void:
 	assert(legality.errors.is_empty(), str(legality.errors))
 	var print_game := GameState.new()
 	PrintDuel.start(print_game, s12.main)
-	assert(print_game.print_mode and print_game.deck[0].size() == 43)
-	assert(print_game.deck[1].size() == 44)
-	assert(print_game.hand[0].size() == 7 and print_game.hand[1].size() == 7)
+	assert(print_game.print_mode and print_game.deck[0].size() == 45)
+	assert(print_game.deck[1].size() == 46)
+	assert(print_game.hand[0].size() == 5 and print_game.hand[1].size() == 5)
 	print("PASS S12 library, art, legal 50-card preset, print duel startup")
 	var s12_state := state()
 	s12_state.mana_zone[0] = [Enums.Element.DARK,Enums.Element.DARK,Enums.Element.NEUTRAL]

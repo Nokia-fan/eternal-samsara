@@ -74,6 +74,7 @@ func _check_deal(count: int, first_redraw: bool, second_redraw: bool) -> void:
 
 func _check_empty_deck() -> void:
 	var s := GameState.new()
+	s.rules = DuelRules.new(DuelRules.CLASSIC)
 	s.print_mode = true
 	for p in 2:
 		for i in 7: s.deck[p].append(CardDatabase.get_card("M1-84"))

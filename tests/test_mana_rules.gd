@@ -6,8 +6,9 @@ func _init() -> void:
 func run() -> void:
 	CardDatabase.initialize()
 
-	# 1. STANDARD mode: free mana disabled by default
+	# 1. CLASSIC mode: hand only
 	var s_std := GameState.new()
+	s_std.rules = DuelRules.new(DuelRules.CLASSIC)
 	s_std.print_mode = true
 	s_std.current_phase = Enums.Phase.ACTION
 	assert(not s_std.allow_free_mana and not s_std.can_use_free_mana(0))

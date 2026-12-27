@@ -7,18 +7,21 @@ func run() -> void:
 		for first in 2:
 			_check_match(mode,first)
 		_check_empty_deck(mode)
-	GameSettings.set_val("mana_rule_mode",DuelRules.CLASSIC,false)
+	if not FileAccess.file_exists(GameSettings.CONFIG_PATH):
+		assert(GameSettings.duel_rules().mode == DuelRules.MODERN)
+	else:
+		GameSettings.set_val("mana_rule_mode",DuelRules.MODERN,false)
 	GameSettings.set_val("auto_pass_empty",false,false)
 	set_meta("auto_rival",true)
 	arena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)
 	await frame()
-	for mode: String in [DuelRules.CLASSIC,DuelRules.MODERN]:
+	for mode: String in [DuelRules.MODERN,DuelRules.CLASSIC]:
 		await _play_opening(mode)
 		await _switch_mode(DuelRules.MODERN if mode == DuelRules.CLASSIC else DuelRules.CLASSIC)
 		arena._init_new_game()
 		await frame()
-	assert(arena.game_state.hand[0].size() == 7 and not arena.game_state.allow_extra_stone)
+	assert(arena.game_state.hand[0].size() == 5 and arena.game_state.allow_extra_stone)
 	arena.queue_free()
 	await frame()
 	print("PASS classic and modern opening, priority, mana sources, end limits and settings")
@@ -29,7 +32,11 @@ func _legacy_preferences() -> void:
 	assert(DuelRules.from_settings("extra_stone",7) == DuelRules.CLASSIC)
 	assert(DuelRules.from_settings("extra_stone",0) == DuelRules.MODERN)
 	assert(DuelRules.from_settings("free_mana",5) == DuelRules.PRACTICE)
-	assert(DuelRules.from_settings("unknown") == DuelRules.CLASSIC)
+	assert(DuelRules.new().mode == DuelRules.MODERN and GameState.new().rules.mode == DuelRules.MODERN)
+	assert(DuelRules.new("unknown").mode == DuelRules.MODERN)
+	assert(DuelRules.from_settings("unknown") == DuelRules.MODERN)
+	assert(DuelRules.from_settings("standard",0) == DuelRules.MODERN)
+	assert(DuelRules.from_settings("standard") == DuelRules.CLASSIC)
 
 func _deal(mode: String, first: int, deck_size: int) -> GameState:
 	var s := GameState.new()
@@ -113,6 +120,12 @@ func _switch_mode(mode: String) -> void:
 	# 只有专用测试存档进行写盘，普通运行保留玩家的设置文件。
 	if OS.get_environment("EW_DUEL_PREF_TEST") == "1":
 		await press(choice,mode == DuelRules.MODERN)
+		assert(choice.button_pressed and GameSettings.duel_rules().mode == mode)
+		if mode == DuelRules.MODERN:
+			await press(settings.find_child(DuelRules.CLASSIC,true,false),true)
+			assert(GameSettings.duel_rules().mode == DuelRules.CLASSIC)
+			await press(settings.find_child("ResetSettings",true,false),true)
+			assert(GameSettings.duel_rules().mode == DuelRules.MODERN)
 		var saved := ConfigFile.new()
 		assert(saved.load(GameSettings.CONFIG_PATH) == OK)
 		assert(saved.get_value("prefs","mana_rule_mode") == mode and not saved.has_section_key("prefs","opening_hand_size"))

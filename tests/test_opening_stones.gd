@@ -111,6 +111,7 @@ func test_extra() -> void:
 	extra.append("MS-FIRE")
 	assert(not DeckManager.validate_deck(ids,extra).is_legal)
 	var s := state()
+	s.rules = DuelRules.new(DuelRules.CLASSIC)
 	var stone := card("MS-WATER")
 	var fire := card("MS-FIRE")
 	s.hand[0] = [card("M1-07")]

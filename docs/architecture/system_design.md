@@ -126,7 +126,7 @@ docs/cards/lookup/ 与 tools/build_card_lookup.py 生成独立静态查卡页，
 
 ## Godot 实卡练习局
 
-[DuelRules](../../core/DuelRules.gd) 统一定义每套规则的起手数、先手首抽、上限和法力来源。设置沿用 `mana_rule_mode` 标识。旧存档曾单独指定 5 张或 7 张时，分别迁移到新规则或旧规则，原自由练习保留。每次开局由 `DuelArena` 读取设置，`GameState` 在发牌后锁定本局选择。对局中更改设置只影响下一局。[切换回归](../../tests/test_duel_rules.gd) 检查两个版本的结算和操作。
+[DuelRules](../../core/DuelRules.gd) 统一定义每套规则的起手数、先手首抽、上限和法力来源。设置沿用 `mana_rule_mode` 标识。默认值由 `DuelRules.DEFAULT_MODE` 统一指定。首次开局、恢复默认、无效设置和旧版的跟随规则（起手为 0）均使用新规则。旧存档曾单独指定 5 张或 7 张时，分别迁移到新规则或旧规则，原自由练习保留。新版保存的明确选择在重启后继续生效。每次开局由 `DuelArena` 读取设置，`GameState` 在发牌后锁定本局选择。对局中更改设置只影响下一局。[切换回归](../../tests/test_duel_rules.gd) 检查两个版本的结算和操作。
 
 发牌后，`GameState.deal_opening_hands` 进入 `OPENING` 阶段。`opening_player_id` 记录待确认玩家，`choose_opening_hand` 校验顺序并执行整手洗回和等量抽牌。回合与响应优先权在双方确认前保持关闭。`scenes/OpeningHand.gd` 负责预览、选择和同设备交接，`DuelArena` 将决定传给规则引擎。人机对战中，`BattleAI.wants_opening_redraw` 只读取自己的起手牌，在缺少三费以内可部署的战魂或载具时重抽。回归命令为 `godot --headless -s tests/test_opening_hand.gd`。
 

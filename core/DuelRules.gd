@@ -5,7 +5,8 @@ extends RefCounted
 const CLASSIC := "standard"
 const MODERN := "extra_stone"
 const PRACTICE := "free_mana"
-const MODES: Array[String] = [CLASSIC,MODERN,PRACTICE]
+const DEFAULT_MODE := MODERN
+const MODES: Array[String] = [MODERN,CLASSIC,PRACTICE]
 
 var mode: String
 var title: String
@@ -14,8 +15,8 @@ var first_draw: bool
 var hand_limit: int
 var mana_source: String
 
-func _init(id: String = CLASSIC) -> void:
-	mode = id if id in MODES else CLASSIC
+func _init(id: String = DEFAULT_MODE) -> void:
+	mode = id if id in MODES else DEFAULT_MODE
 	first_draw = mode == MODERN
 	opening_count = 7 if mode == CLASSIC else 5
 	hand_limit = 7 if mode == CLASSIC else 8
@@ -35,7 +36,9 @@ func summary() -> String:
 	return "起手 %d 张 · 先手首回合%s · 手牌上限 %d 张" % [opening_count,draw,hand_limit]
 
 ## 旧设置中的明确起手偏好决定整套实卡规则，保留独立的自由练习。
-static func from_settings(saved_mode: String, old_count: Variant = 0) -> String:
+static func from_settings(saved_mode: String, old_count: Variant = null) -> String:
 	if saved_mode == PRACTICE: return PRACTICE
 	if old_count is int and old_count in [5,7]: return MODERN if old_count == 5 else CLASSIC
-	return MODERN if saved_mode == MODERN else CLASSIC
+	# 旧版跟随规则为 0。新版不再保存这个字段，保留玩家已选的规则。
+	if old_count is int and old_count == 0: return DEFAULT_MODE
+	return saved_mode if saved_mode in MODES else DEFAULT_MODE

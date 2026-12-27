@@ -830,7 +830,7 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 		preload("res://core/FantasyEvents.gd").on_leave(self,unit,source,not banished and is_same(destination,graveyard[p]),unit.is_destroyed() or effect_destroyed)
 	if print_mode and unit.card_data.id in ["M1-34","M1-35","M1-36","M1-37","G1-06","G1-24"]:
 		pending_leave_triggers.append({"kind":"unit","owner_id":p,"card":unit.card_data})
-	elif print_mode and unit.card_data.id not in ["M13-07","M14-40","P3-S17"] and unit.card_data.art_source == "archive" and preload("res://core/CardEffectRuntime.gd").has_trigger(unit.card_data,"ON_LEAVE"):
+	elif print_mode and unit.card_data.id not in ["M13-07","M14-40","P3-S17","SP-143"] and unit.card_data.art_source == "archive" and preload("res://core/CardEffectRuntime.gd").has_trigger(unit.card_data,"ON_LEAVE"):
 		pending_leave_triggers.append({"kind":"unit","owner_id":p,"card":unit.card_data})
 	return not banished
 

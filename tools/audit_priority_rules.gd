@@ -22,6 +22,7 @@ func run() -> void:
 		test_combat(p)
 	for p in 2:
 		test_destruction(p)
+		test_han(p)
 	for p in 2:
 		test_turns(p)
 	for p in 2:
@@ -31,7 +32,7 @@ func run() -> void:
 	for p in 2:
 		test_locks(p)
 	print("核对 %d 项，通过 %d 项，差异 %d 项" % [checked,checked-failed,failed])
-	quit(1 if failed > 0 or checked != 112 else 0)
+	quit(1 if failed > 0 or checked != 126 else 0)
 
 func c(id: String) -> CardData:
 	var card := CardDatabase.get_card(id)
@@ -360,3 +361,37 @@ func test_locks(p: int) -> void:
 		var suppressed: bool = not ability and hit.piercing_damage_dealt == 0 and hit.counter_damage_to_attacker == 3
 		var normal: bool = ability and hit.piercing_damage_dealt == 3 and hit.counter_damage_to_attacker == 0
 		check(p,"M12-02 海渊%d水" % water,back and (suppressed if water == 2 else normal),[ability,back,hit.counter_damage_to_attacker,hit.piercing_damage_dealt])
+
+func test_han(p: int) -> void:
+	for mode: String in ["战斗","自身","拒绝","一光","非植物","敌方植物","效果破坏"]:
+		var s := state(1-p)
+		var han := unit(s,p,"SP-143")
+		var side := 1-p if mode == "敌方植物" else p
+		var d := han if mode == "自身" else unit(s,side,"M1-04" if mode == "非植物" else "M1-45",0,DEF)
+		s.mana_zone[p] = [Enums.Element.LIGHT,Enums.Element.WATER if mode == "一光" else Enums.Element.LIGHT]
+		var can_save := mode in ["战斗","自身","拒绝","效果破坏"]
+		if mode == "战斗":
+			assert(CombatResolver.resolve_combat(s,unit(s,1-p,"M13-18"),GUARD,0,null,false).success)
+		else:
+			d.current_dp -= 2
+			s.leave_field(d,s.graveyard[side],null,false,true)
+		var opts := PrintDuel.leave_trigger_options(s)
+		var ok := (opts.size() == 2 if can_save else opts.is_empty())
+		if not opts.is_empty():
+			var action: Callable = opts.values()[-1 if mode == "拒绝" else 0]
+			PrintDuel.resolve(action)
+			PrintDuel.resolve(action)
+		if can_save and mode != "拒绝":
+			ok = ok and d in s.boards[p].face_up_units() and d.current_dp == d.max_dp and s.hand[p].size() == 1 and s.graveyard[p].is_empty()
+			var another := unit(s,p,"M1-46",2)
+			s.leave_field(another,s.graveyard[p],null,false,true)
+			ok = ok and another.card_data in s.graveyard[p] and s.pending_leave_triggers.is_empty()
+			TurnSteps.end_turn(s)
+			s.leave_field(d,s.graveyard[p],null,false,true)
+			ok = ok and PrintDuel.leave_trigger_options(s).size() == 2
+		else:
+			ok = ok and d.card_data in s.graveyard[side] and s.hand[p].is_empty()
+			if mode == "拒绝":
+				s.leave_field(han,s.graveyard[p],null,false,true)
+				ok = ok and PrintDuel.leave_trigger_options(s).size() == 2
+		check(p,"韩梅梅 "+mode,ok,opts.keys())

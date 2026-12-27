@@ -37,7 +37,7 @@ func run() -> void:
 	for p in 2:
 		test_locks(p)
 	print("核对 %d 项，通过 %d 项，差异 %d 项" % [checked,checked-failed,failed])
-	quit(1 if failed > 0 or checked != 222 else 0)
+	quit(1 if failed > 0 or checked != 226 else 0)
 
 func c(id: String) -> CardData:
 	var card := CardDatabase.get_card(id)
@@ -180,11 +180,11 @@ func activate(s: GameState,u: UnitInstance,opts: Dictionary) -> bool:
 
 func test_turns(p: int) -> void:
 	var q := 1-p
-	for id: String in ["M1-15","P1-83","S8-90","QX-74","M8-38","M8-57","SA-05","M12-54"]:
-		var own_only := id in ["M1-15","P1-83","S8-90","QX-74"]
+	for id: String in ["M1-15","P1-83","S8-90","QX-74","SP-40","M8-38","M8-57","SA-05","M12-54"]:
+		var own_only := id in ["M1-15","P1-83","S8-90","QX-74","SP-40"]
 		for own: bool in [true,false]:
 			var s := state(p if own else q)
-			var spell := id in ["P1-83","S8-90","QX-74","M12-54"]
+			var spell := id in ["P1-83","S8-90","QX-74","SP-40","M12-54"]
 			var u := unit(s,p,"M1-04" if spell else id)
 			var target := unit(s,q,"M1-08")
 			s.graveyard[p] = [c("M1-98")]

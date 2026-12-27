@@ -3,7 +3,7 @@ extends RefCounted
 const P3 := preload("res://core/PrintP3.gd")
 const Runes := preload("res://core/PrintRunes.gd")
 const Draw := preload("res://core/PrintDraw.gd")
-const RIVALS := ["P1-83","S8-90","QX-74"]
+const RIVALS := ["P1-83","S8-90","QX-74","SP-40"]
 const MENU := ["M12-54","M4-69"] + RIVALS + P3.IDS + Draw.IDS + Runes.PLACED + Runes.ATTACHED + ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","G2-187","WD-77","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M1-140","M8-69","M8-72","SP-119","P3-X30","M13-71","M12-55"]
 const Damage = preload("res://core/DamageResolver.gd")
 const G1G2 = preload("res://core/PrintG1G2.gd")

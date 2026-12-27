@@ -285,7 +285,7 @@ static func _move(s: GameState, p: int, serial: int, c: CardData, zone: Enums.Zo
 		"M5-68":
 			return {"检视牌库 · 舍弃一张战魂":_discard_options.bind(s,p,1), "不检视":_skip}
 		"KS-59":
-			s.apply_damage_to_player(p,4)
+			s.apply_damage_to_player(p,4,false,p)
 			if not s.is_game_over: return _discard_options(s,p,2)
 	return {}
 
@@ -567,7 +567,7 @@ static func _rebuild(s: GameState, p: int) -> void:
 static func _last_stand(s: GameState, p: int, slot: int, magic: CardData) -> Dictionary:
 	if s.boards[p].magic_slots[slot] != magic: return {}
 	_destroy_magic(s,p,slot,magic)
-	s.apply_damage_to_player(1-p,6)
+	s.apply_damage_to_player(1-p,6,false,p)
 	if s.is_game_over: return {}
 	var options := {}
 	for u: UnitInstance in s.boards[1-p].face_up_units():

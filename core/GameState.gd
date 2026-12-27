@@ -6,18 +6,21 @@ const CardData = preload("res://core/CardData.gd")
 const BoardState = preload("res://core/BoardState.gd")
 const UnitInstance = preload("res://core/UnitInstance.gd")
 const EffectChainModel = preload("res://core/EffectChain.gd")
-const HAND_LIMIT := 8
 const StartEffects = preload("res://core/TurnStartEffects.gd")
 
-## 玩家生命值 (标准为各 30 点生命值)
 var print_mode := false
-## 双通道自由法力规则：true 时每回合可二选一（直接挑选属性 +1 或手牌倒置作法力石），共享 1 次上限
-var allow_free_mana := false
-## 额外法力石规则（白皮书 206.6）：true 时每回合可从额外卡组置入纯法力石或用手牌当灵石（必须用卡当灵石）
-var allow_extra_stone := false
-var free_mana_count: Array[int] = [0, 0]
-## 0 跟随法力规则。发牌后锁定本局张数，整手洗回后等量重抽。
+## 实卡对局发牌时锁定规则。换牌、回合交接和设置变化均不改动本局。
 var opening_hand_size := 0
+var rules := DuelRules.new():
+	set(value):
+		if opening_hand_size == 0 and value != null: rules = value
+var hand_limit: int:
+	get: return rules.hand_limit
+var allow_extra_stone: bool:
+	get: return rules.mode == DuelRules.MODERN
+var allow_free_mana: bool:
+	get: return rules.mode == DuelRules.PRACTICE
+var free_mana_count: Array[int] = [0, 0]
 ## 白皮书 840：命运之海（非公开区域，不视为魔法区）
 var destiny_sea_active: Array[bool] = [false, false]
 var destiny_sea: Array[Array] = [[], []]
@@ -256,7 +259,10 @@ var graveyard: Array[Array] = [[], []]
 var boards: Array[BoardState] = []
 
 ## 对局流转
-var current_turn: int = 1
+var current_turn: int = 1:
+	set(value):
+		current_turn = value
+		for board: BoardState in boards: board.current_turn = value
 var active_player_id: int = 0
 var current_phase: Enums.Phase = Enums.Phase.DRAW
 var opening_player_id: int = -1
@@ -303,7 +309,7 @@ func get_opponent_id(player_id: int) -> int:
 
 ## 两种对局沿用各自的起手张数。先手与后手依次确认，不移交回合或优先权。
 func deal_opening_hands(count: int = 0) -> void:
-	if count == 0: count = 5 if allow_extra_stone or allow_free_mana else 7
+	if print_mode or count == 0: count = rules.opening_count
 	if is_game_over or current_turn != 1 or current_phase != Enums.Phase.DRAW: return
 	if count <= 0 or not hand[0].is_empty() or not hand[1].is_empty(): return
 	opening_hand_size = count
@@ -514,7 +520,7 @@ func _resolve_mana_placement(p: int, card: CardData, from_extra: bool, turn: int
 func _place_physical_stone(p: int, card: CardData, from_extra: bool) -> bool:
 	if not card: return false
 	if from_extra:
-		if card not in extra_deck[p] or card.card_type != Enums.CardType.MANA_STONE: return false
+		if not allow_extra_stone or card not in extra_deck[p] or card.card_type != Enums.CardType.MANA_STONE: return false
 		extra_deck[p].erase(card)
 	else:
 		if not has_play_source(p,card,true): return false
@@ -566,41 +572,10 @@ func apply_damage_to_player(player_id: int, amount: int, unpreventable: bool = f
 	if player_hp[player_id] <= 0:
 		trigger_loss(player_id, "生命值归零")
 		return
-	# 白皮书 840 & M11-80 生命之泉：玩家受伤害后从命运之海随机翻开 1 张尝试入场
+	# 生命之泉只响应对方卡牌造成的实际伤害。此时不查看、抽取或移动盖牌。
 	if source_owner < 0 and effect_chain.is_resolving: source_owner = effect_chain.current_controller
-	if destiny_sea_active[player_id] and not destiny_sea[player_id].is_empty() and source_owner != player_id:
-		if source_owner < 0:
-			flip_destiny_sea(player_id)
-		else:
-			pending_leave_triggers.append({"kind":"sea","owner_id":player_id,"card":CardDatabase.get_card("M11-80")})
-
-## 白皮书 840.3：从命运之海随机翻开 1 张；若因场上唯一/满场无法入场则还原盖放且不触发效果
-func flip_destiny_sea(player_id: int) -> CardData:
-	if destiny_sea[player_id].is_empty():
-		return null
-	var idx := randi() % destiny_sea[player_id].size()
-	var card: CardData = destiny_sea[player_id][idx]
-	var board := boards[player_id]
-	var can_enter := card.card_type in [Enums.CardType.BATTLE_SPIRIT, Enums.CardType.VEHICLE]
-	if can_enter and card.is_unique_on_field and board.has_unit_named(card.card_name):
-		can_enter = false
-	if can_enter and not card.unique_group.is_empty() and board.has_card_name_containing(card.unique_group):
-		can_enter = false
-	if can_enter and card.is_sanctuary and board.has_sanctuary():
-		can_enter = false
-	if can_enter and board.allows_unit(card):
-		for zone: Enums.ZoneType in [Enums.ZoneType.DEFENSE_ZONE, Enums.ZoneType.ATTACK_ZONE]:
-			for slot in 3:
-				if board.is_slot_empty(zone, slot):
-					var unit := UnitInstance.new(card, player_id, slot, zone)
-					if board.place_unit(unit, zone, slot):
-						destiny_sea[player_id].remove_at(idx)
-						unit.entered_turn = current_turn
-						used["sea_entry:%d" % unit.get_instance_id()] = true
-						PrintDuel.queue_placement_entry(self,unit)
-						return card
-	# 无法进场：原位还原盖放，不触发任何其他效果
-	return null
+	if source_owner == 1-player_id and destiny_sea_active[player_id] and not destiny_sea[player_id].is_empty():
+		pending_leave_triggers.append({"kind":"sea","owner_id":player_id,"card":CardDatabase.get_card("M11-80")})
 
 ## 宣告失败
 func trigger_loss(loser_id: int, reason: String) -> void:
@@ -615,7 +590,7 @@ func normal_actions_blocked() -> bool:
 	return is_turn_window() or current_phase in [Enums.Phase.OPENING,Enums.Phase.END_EFFECTS,Enums.Phase.HAND_ADJUST]
 
 func skips_turn_draw() -> bool:
-	return print_mode and current_turn == 1
+	return print_mode and current_turn == 1 and not rules.first_draw
 
 ## 501.3 回合开始触发只处理一次。连锁结算完毕时只重新分配优先权。
 func start_turn() -> void:
@@ -744,7 +719,7 @@ func complete_end_effects() -> void:
 					if unit.owner_id == active_player_id:
 						unit.is_frozen = false
 		refresh_colonies()
-		if hand[active_player_id].size() > HAND_LIMIT:
+		if hand[active_player_id].size() > hand_limit:
 			current_phase = Enums.Phase.HAND_ADJUST
 			return
 	_advance_turn()
@@ -752,9 +727,9 @@ func complete_end_effects() -> void:
 ## 504.3.e 手动调整只把选中的那一张移至墓地，不触发通常舍弃效果。
 func adjust_hand(player: int,index: int) -> bool:
 	if is_game_over or current_phase != Enums.Phase.HAND_ADJUST or player != active_player_id: return false
-	if index < 0 or index >= hand[player].size() or hand[player].size() <= HAND_LIMIT: return false
+	if index < 0 or index >= hand[player].size() or hand[player].size() <= hand_limit: return false
 	graveyard[player].append(hand[player].pop_at(index))
-	if hand[player].size() == HAND_LIMIT:
+	if hand[player].size() == hand_limit:
 		_advance_turn()
 	return true
 
@@ -868,12 +843,52 @@ func send_magic_to_grave(owner_id: int,card: CardData) -> void:
 			pending_leave_triggers.append({"kind":"magic","owner_id":owner_id,"card":card,"source":unit})
 			return
 
-## Move a field unit between attack and defense rows and record M1 zone-change triggers.
+## 白皮书 502.2、603。检查与实际操作共用，不能把主动移动的限制套到卡牌效果上。
+func voluntary_move_error(player: int, unit: UnitInstance, destination: Enums.ZoneType, slot: int) -> String:
+	if is_game_over or current_phase != Enums.Phase.ACTION or player != active_player_id or not has_priority(player):
+		return "仅能在己方行动阶段持有优先权时移动"
+	if response_player >= 0 or effect_chain.is_open or effect_chain.is_resolving or not pending_combat.is_empty():
+		return "请等连锁和战斗结束"
+	if not pending_leave_triggers.is_empty() or not pending_turn_start.is_empty() or not pending_unit_damage_triggers.is_empty() or not pending_damage_prevention_triggers.is_empty():
+		return "请先结算待处理效果"
+	if not unit or unit.owner_id != player or unit.face_down or unit.is_destroyed() or not unit.card_data:
+		return "请选择己方明置战魂或载具"
+	var board := boards[player]
+	if unit.card_data.card_type not in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.VEHICLE] or unit not in board.face_up_units():
+		return "只能移动战区中的战魂或载具"
+	if destination not in [Enums.ZoneType.ATTACK_ZONE,Enums.ZoneType.DEFENSE_ZONE] or destination == unit.current_zone:
+		return "请选择另一战区"
+	if not board.is_slot_empty(destination,slot): return "请选择空位"
+	if unit.entered_turn >= current_turn: return "进场回合不能主动移动"
+	if unit.last_move_turn == current_turn: return "本回合已主动移动"
+	if unit.has_attacked_this_turn or unit.attacks_performed_this_turn > 0: return "攻击宣言后不能主动移动"
+	if unit.pi_seals > 0 or (not unit.effects_suppressed_this_turn and unit.card_data.id in ["M11-14","M12-16"]):
+		return "该单位不能移动"
+	for side: BoardState in boards:
+		for i: int in side.shield_targets:
+			if side.shield_targets[i] == unit and _prevents_voluntary_move(side.magic_slots[i]): return "结界禁止主动移动"
+	for entry: Dictionary in unit.attached_enchantments:
+		if _prevents_voluntary_move(entry.card): return "结界禁止主动移动"
+	return ""
+
+static func _prevents_voluntary_move(c: CardData) -> bool:
+	return c != null and c.id in ["SA-95","SA-96","S8-113","S9-40","ST-39","ST-51","M7-67"]
+
+func move_voluntarily(player: int, unit: UnitInstance, destination: Enums.ZoneType, slot: int) -> bool:
+	if not voluntary_move_error(player,unit,destination,slot).is_empty(): return false
+	if not move_unit(unit,destination,slot): return false
+	unit.last_move_turn = current_turn
+	return true
+
+## 主动移动与效果移动共用换区及移动触发。
 func move_unit(unit: UnitInstance,destination: Enums.ZoneType,slot: int) -> bool:
 	if unit == null or unit.face_down or destination not in [Enums.ZoneType.ATTACK_ZONE,Enums.ZoneType.DEFENSE_ZONE]: return false
 	var owner := unit.owner_id
 	var board := boards[owner]
-	if unit not in board.attack_slots+board.defense_slots or destination == unit.current_zone or not board.is_slot_empty(destination,slot): return false
+	if destination == unit.current_zone or not board.is_slot_empty(destination,slot): return false
+	var row := board.attack_slots if unit.current_zone == Enums.ZoneType.ATTACK_ZONE else board.defense_slots
+	if unit.slot_index < 0 or unit.slot_index >= row.size() or row[unit.slot_index] != unit: return false
+	if unit.card_data.card_name in board.forbidden_names: return false
 	var from_zone := unit.current_zone
 	board.remove_unit(from_zone,unit.slot_index)
 	if not board.place_unit(unit,destination,slot):

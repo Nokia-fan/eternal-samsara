@@ -35,9 +35,9 @@ func show_priority(s: GameState,player: int,title: String,summary: String) -> vo
 
 func show_adjustment(s: GameState) -> void:
 	var player := s.active_player_id
-	var excess := s.hand[player].size() - GameState.HAND_LIMIT
+	var excess := s.hand[player].size() - s.hand_limit
 	_setup("P%d 回合结束    请选择要舍弃的手牌（还需 %d 张）" % [player,excess],
-		"手牌上限 %d 张 · 手牌调整不会触发舍弃效果" % GameState.HAND_LIMIT,false)
+		"手牌上限 %d 张 · 手牌调整不会触发舍弃效果" % s.hand_limit,false)
 	for i in s.hand[player].size():
 		var card: CardData = s.hand[player][i]
 		_add_card(card,card.card_name+" · 舍弃",{"index":i})

@@ -11,6 +11,8 @@ var _frame := DialogFrame.new()
 var _panel: PanelContainer
 var _theme_cards: Dictionary = {}
 var _status_label: Label
+var _rule_buttons: Dictionary[String,Button] = {}
+var _rule_summary := Label.new()
 
 static func open(parent: Node) -> ColorRect:
 	var existing := parent.get_node_or_null("SettingsDialogOverlay") as ColorRect
@@ -108,8 +110,7 @@ func _ready() -> void:
 		GameSettingsRef.reset_defaults()
 		_status_label.text = "已恢复默认设置 · %s" % UIThemeRef.get_palette().name
 		_refresh_theme_cards()
-		(find_child("ManaRuleMode", true, false) as OptionButton).select(0)
-		(find_child("OpeningHandSize", true, false) as OptionButton).select(0)
+		_refresh_duel_rules()
 		(find_child("Speed", true, false) as OptionButton).select(0)
 		(find_child("Difficulty", true, false) as OptionButton).select(int(GameSettingsRef.get_val("default_difficulty")))
 		for toggle: CheckButton in _panel.find_children("*", "CheckButton", true, false):
@@ -272,6 +273,42 @@ func _section(parent: VBoxContainer, caption: String) -> void:
 	label.add_theme_color_override("font_color", UIThemeRef.get_palette().accent_bright)
 	parent.add_child(label)
 
+func _add_duel_rules(box: VBoxContainer) -> void:
+	var row := HBoxContainer.new()
+	row.name = "DuelRules"
+	row.add_theme_constant_override("separation",10)
+	box.add_child(row)
+	var group := ButtonGroup.new()
+	for mode: String in DuelRules.MODES:
+		var button := Button.new()
+		button.name = mode
+		button.text = DuelRules.new(mode).title
+		button.size_flags_horizontal = SIZE_EXPAND_FILL
+		button.custom_minimum_size.y = _frame.row_height
+		button.toggle_mode = true
+		button.button_group = group
+		button.pressed.connect(_select_duel_rules.bind(mode))
+		row.add_child(button)
+		_rule_buttons[mode] = button
+	_rule_summary.name = "RuleSummary"
+	_rule_summary.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_rule_summary.add_theme_font_size_override("font_size",22)
+	box.add_child(_rule_summary)
+	_refresh_duel_rules()
+
+func _select_duel_rules(mode: String) -> void:
+	GameSettingsRef.set_val("mana_rule_mode",mode)
+	_refresh_duel_rules()
+	_status_label.text = "下一局使用" + GameSettingsRef.duel_rules().title
+
+func _refresh_duel_rules() -> void:
+	var rules := GameSettingsRef.duel_rules()
+	for mode: String in _rule_buttons:
+		var selected := mode == rules.mode
+		_rule_buttons[mode].set_pressed_no_signal(selected)
+		_rule_buttons[mode].theme_type_variation = "Primary" if selected else "Ghost"
+	_rule_summary.text = rules.summary() + "\n法力来源 · " + rules.mana_source + "（每回合一次）"
+
 func _build_gameplay_tab() -> Control:
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -291,7 +328,8 @@ func _build_gameplay_tab() -> Control:
 	toggles.size_flags_horizontal = SIZE_EXPAND_FILL
 	toggles.add_theme_constant_override("separation", 16)
 	columns.add_child(toggles)
-	_section(box, "对局规则")
+	_section(box, "对局规则（下局生效）")
+	_add_duel_rules(box)
 	_section(toggles, "战场显示")
 	_add_toggle(toggles, "duel_tilt", "45° 视角", "开启后倾斜显示战场，关闭后恢复平铺。切换会立即生效。")
 	_add_toggle(toggles, "show_combat_preview", "战斗伤害预估", "选择攻击目标时，显示双方伤害和预计击破结果。")
@@ -340,49 +378,7 @@ func _build_gameplay_tab() -> Control:
 	)
 	diff_row.add_child(diff_opt)
 
-	# 法力规则与起手偏好分开存储，已发出的起手牌不随设置重发。
-	var mana_row := HBoxContainer.new()
-	mana_row.add_theme_constant_override("separation", 12)
-	box.add_child(mana_row)
-	var mana_lbl := Label.new()
-	mana_lbl.text = "法力充能规则"
-	mana_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
-	mana_row.add_child(mana_lbl)
-	var mana_opt := OptionButton.new()
-	mana_opt.name = "ManaRuleMode"
-	mana_opt.custom_minimum_size = Vector2(530, _frame.row_height)
-	mana_opt.add_item("标准实卡（仅手牌作灵石）")
-	mana_opt.add_item("额外法力石（额外卡组 / 手牌）")
-	mana_opt.add_item("双通道自由法力（任选属性 / 手牌）")
-	var cur_mana_mode := str(GameSettingsRef.get_val("mana_rule_mode", "standard"))
-	mana_opt.select(2 if cur_mana_mode == "free_mana" else (1 if cur_mana_mode == "extra_stone" else 0))
-	mana_opt.item_selected.connect(func(idx: int) -> void:
-		var mode := "free_mana" if idx == 2 else ("extra_stone" if idx == 1 else "standard")
-		GameSettingsRef.set_val("mana_rule_mode", mode)
-		_status_label.text = "法力规则 · %s" % mana_opt.get_item_text(idx)
-	)
-	mana_row.add_child(mana_opt)
-
-	var opening_row := HBoxContainer.new()
-	box.add_child(opening_row)
-	var opening_lbl := Label.new()
-	opening_lbl.text = "双方起手张数（下局生效）"
-	opening_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
-	opening_row.add_child(opening_lbl)
-	var opening := OptionButton.new()
-	opening.name = "OpeningHandSize"
-	opening.custom_minimum_size = mana_opt.custom_minimum_size
-	opening.add_item("跟随规则（标准 7，额外 / 自由 5）", 0)
-	opening.add_item("5 张", 5)
-	opening.add_item("7 张", 7)
-	opening.select(opening.get_item_index(GameSettingsRef.opening_hand_preference()))
-	opening.item_selected.connect(func(idx: int) -> void:
-		GameSettingsRef.set_val("opening_hand_size", opening.get_item_id(idx))
-		_status_label.text = "下局起手 · %s。开局可将整手洗回，重抽相同张数。" % opening.get_item_text(idx)
-	)
-	opening_row.add_child(opening)
-
-	for label: Label in [speed_lbl, diff_lbl, mana_lbl, opening_lbl]:
+	for label: Label in [speed_lbl,diff_lbl]:
 		label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 
 	_section(box, "操作偏好")
@@ -390,11 +386,10 @@ func _build_gameplay_tab() -> Control:
 	_add_toggle(box, "confirm_play", "高费关键卡出牌二次提示", "打出 5 费及以上核心卡牌时再次确认。")
 	_add_toggle(toggles, "reduce_motion", "减弱动效", "减少背景动画并直接切换视角，适合长时间对局。")
 
-	var titles := {"Speed": speed_lbl.text, "Difficulty": diff_lbl.text,
-		"ManaRuleMode": mana_lbl.text, "OpeningHandSize": opening_lbl.text}
-	for option: OptionButton in [speed_opt, diff_opt, mana_opt, opening]:
-		preload("res://scenes/TouchChoices.gd").bind(_frame, option, titles[str(option.name)], 1 if option == mana_opt else 2)
-		option.custom_minimum_size = mana_opt.custom_minimum_size
+	var titles := {"Speed":speed_lbl.text,"Difficulty":diff_lbl.text}
+	for option: OptionButton in [speed_opt,diff_opt]:
+		preload("res://scenes/TouchChoices.gd").bind(_frame,option,titles[str(option.name)],2)
+		option.custom_minimum_size = Vector2(530,_frame.row_height)
 		option.add_theme_font_size_override("font_size", 24)
 		var popup := option.get_popup()
 		popup.add_theme_font_size_override("font_size", 24)

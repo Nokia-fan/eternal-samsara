@@ -30,6 +30,8 @@ var temporary_max_attacks_per_turn: int = 0
 ## 白皮书 925。盖放仍占战区，记录的是本次进场回合，重新盖放不刷新。
 var face_down := false
 var entered_turn := 0
+## 603.2 仅主动移动成功时记录，效果换区、重盖和翻开不刷新。
+var last_move_turn := -1
 var last_flip_turn := -1
 var last_cover_turn := -1
 

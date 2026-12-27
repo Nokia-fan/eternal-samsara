@@ -34,7 +34,7 @@ func run() -> void:
 		for game in 10:
 			var state := GameState.new()
 			PrintDuel.start(state,presets[title].main)
-			assert(state.hand[0].size()==7 and state.hand[1].size()==7 and state.deck[0].size()==44)
+			assert(state.hand[0].size()==5 and state.hand[1].size()==5 and state.deck[0].size()==46)
 			for player in 2:
 				state.choose_opening_hand(player,BattleAI.wants_opening_redraw(state.hand[player]))
 			TurnSteps.pass_start(state)

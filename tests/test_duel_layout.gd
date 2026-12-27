@@ -370,7 +370,6 @@ func run() -> void:
 	GameSettings.set_val("duel_tilt",false,false)
 	GameSettings.set_val("show_combat_preview",true,false)
 	GameSettings.set_val("mana_rule_mode","free_mana",false)
-	GameSettings.set_val("opening_hand_size",5,false)
 	arena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)
 	await wait_layout()

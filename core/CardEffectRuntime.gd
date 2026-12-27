@@ -626,7 +626,7 @@ static func _finish_pick_unit(s: GameState, p: int, self_unit: UnitInstance, sou
 	return _apply_ops(s, p, self_unit, source_card, rest_ops) if not rest_ops.is_empty() else {}
 
 static func _finish_damage_player(s: GameState, p: int, self_unit: UnitInstance, source_card: CardData, victim: int, amt: int, rest_ops: Array) -> Dictionary:
-	s.apply_damage_to_player(victim, amt)
+	s.apply_damage_to_player(victim, amt, false, p)
 	return _apply_ops(s, p, self_unit, source_card, rest_ops) if not rest_ops.is_empty() else {}
 
 static func _offer_or_apply_unit(s: GameState, p: int, self_unit: UnitInstance, source_card: CardData, kind: String, op: Dictionary, prefix: String, targets: Array[UnitInstance], rest_ops: Array) -> Dictionary:
@@ -764,7 +764,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 						s.leave_field(dmg_tgt, s.graveyard[dmg_tgt.owner_id], attacker, false, true)
 			"DAMAGE_PLAYER":
 				var victim := p if str(op.get("target", "OPPONENT")) == "SELF" else opp
-				s.apply_damage_to_player(victim, int(op.get("amount", 1)))
+				s.apply_damage_to_player(victim, int(op.get("amount", 1)), false, p)
 			"DAMAGE_UNIT_OR_PLAYER":
 				var amt_dup := int(op.get("amount", 1))
 				var cands := _all_units_by_scope(s, p, "ENEMY", source_card)
@@ -777,7 +777,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				if not cands.is_empty():
 					_apply_unit_target_op(s, p, self_unit, source_card, "DAMAGE_UNIT_OR_PLAYER", op, cands[0])
 				else:
-					s.apply_damage_to_player(opp, amt_dup)
+					s.apply_damage_to_player(opp, amt_dup, false, p)
 			"DAMAGE_UNIT":
 				var cands := _all_units_by_scope(s, p, str(op.get("scope", "ENEMY")), source_card)
 				var ask := _offer_or_apply_unit(s, p, self_unit, source_card, "DAMAGE_UNIT", op, "造成%d伤" % int(op.get("amount", 1)), cands, rest_ops)

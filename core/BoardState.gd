@@ -149,11 +149,15 @@ func remove_formation() -> CardData:
 	formation_slot = null
 	return old_formation
 
+## 由对局同步。所有新进场路径共用，场内移动和预设的进场时间保持不变。
+var current_turn := 0
+
 ## 放置单位进槽位
 func place_unit(unit: UnitInstance, zone: Enums.ZoneType, slot: int) -> bool:
 	if unit and not unit.face_down and unit.card_data and unit.card_data.card_name in forbidden_names: return false
 	if not is_slot_empty(zone, slot):
 		return false
+	if unit.entered_turn == 0: unit.entered_turn = current_turn
 	unit.current_zone = zone
 	unit.slot_index = slot
 	if zone == Enums.ZoneType.ATTACK_ZONE:

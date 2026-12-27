@@ -408,7 +408,7 @@ static func _destroy_magic_and_draw(s: GameState, owner: int, slot: int, drawer:
 
 static func _damage_player_and_draw(s: GameState, victim: int, amount: int, drawer: int, draw_n: int) -> void:
 	if not s.used.has("prevent_player_dmg%d" % victim):
-		s.apply_damage_to_player(victim, amount)
+		s.apply_damage_to_player(victim, amount, false, drawer)
 	for i in draw_n:
 		s.draw_card(drawer)
 
@@ -509,7 +509,7 @@ static func _g2_01_activate(s: GameState, u: UnitInstance, target: UnitInstance)
 		if Damage.deal(s, target, 13):
 			s.leave_field(target, s.graveyard[target.owner_id], u, false, true)
 	else:
-		s.apply_damage_to_player(p, 2)
+		s.apply_damage_to_player(p, 2, false, p)
 
 static func _g2_02_activate(s: GameState, u: UnitInstance, count_key: String) -> void:
 	s.used[count_key] = int(s.used.get(count_key, 0)) + 1

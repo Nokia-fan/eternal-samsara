@@ -19,7 +19,8 @@ func run() -> void:
 	await _field_activation()
 	await _rule_responses()
 	await _trigger_before_cleanup()
-	await _adjust_hand()
+	for mode: String in [DuelRules.CLASSIC,DuelRules.MODERN]:
+		await _adjust_hand(mode)
 	await _ai_end()
 	arena.queue_free()
 	await frame()
@@ -245,6 +246,7 @@ func _rule_responses() -> void:
 
 func _trigger_before_cleanup() -> void:
 	var s := _state(1)
+	s.rules = DuelRules.new(DuelRules.MODERN)
 	var unit := UnitInstance.new(card("M1-36"),1,0,ATK)
 	assert(s.boards[1].place_unit(unit,ATK,0))
 	s.used["destroy_at_end_%d" % unit.get_instance_id()] = true
@@ -263,8 +265,10 @@ func _trigger_before_cleanup() -> void:
 	await pass_priority(1)
 	print("PASS resolve leave trigger before hand adjustment and handoff")
 
-func _adjust_hand() -> void:
+func _adjust_hand(mode: String) -> void:
 	var s := _state()
+	s.rules = DuelRules.new(mode)
+	var limit := 7 if mode == DuelRules.CLASSIC else 8
 	s.mana_zone[0] = [4,4]
 	for i in 9:
 		s.hand[0].append(card("M1-07"))
@@ -278,6 +282,7 @@ func _adjust_hand() -> void:
 	assert(not s.adjust_hand(1,0) and not s.adjust_hand(0,10))
 	var panel := arena.get_node("HandAdjustment")
 	assert(not panel.find_child("PassPriority",true,false))
+	assert("手牌上限 %d 张" % limit in panel.find_child("PriorityStatus",true,false).text)
 	var scroll := panel.find_child("ResponseScroll",true,false) as ScrollContainer
 	await press(panel.find_child("NextCards",true,false),true)
 	await press(panel.find_child("NextCards",true,false),true)
@@ -285,10 +290,11 @@ func _adjust_hand() -> void:
 	await press(button(panel,"原型工程机兵"),true)
 	assert(s.graveyard[0] == [card("M1-84")] and s.pending_leave_triggers.is_empty())
 	assert(s.active_player_id == 0 and s.boards[0].face_up_units().is_empty())
-	await press(button(arena.get_node("HandAdjustment"),"爆锤力士"))
-	assert(s.hand[0].size() == 8 and s.hand[1].size() == 9 and s.has_priority(1))
+	for i in 9-limit:
+		await press(button(arena.get_node("HandAdjustment"),"爆锤力士"))
+	assert(s.hand[0].size() == limit and s.hand[1].size() == 9 and s.has_priority(1))
 	await both_pass()
-	print("PASS active player trims to eight without discard triggers")
+	print("PASS active player trims to %d without discard triggers" % limit)
 
 func _ai_end() -> void:
 	var s := _state(1)

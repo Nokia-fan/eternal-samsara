@@ -117,4 +117,4 @@ static func _destroy_magic(s: GameState, selected: Array) -> void:
 
 static func _balor(s: GameState, p: int) -> Dictionary:
 	if not s.draw_card(p) or s.is_game_over: return {}
-	return {"对方玩家 · 4点黑暗伤害":s.apply_damage_to_player.bind(1-p,4),"不造成伤害":func() -> void: pass}
+	return {"对方玩家 · 4点黑暗伤害":s.apply_damage_to_player.bind(1-p,4,false,p),"不造成伤害":func() -> void: pass}

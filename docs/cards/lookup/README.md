@@ -29,6 +29,11 @@
 python3 tools/build_card_lookup.py
 ~~~
 
+## 异画补充（Git 跟踪）
+
+- `overrides/alt_arts.json` 与 `overrides/alt_arts/<编号>.webp` 用于收录与已有卡号同号、但卡图不同的异画版本；构建时会保留原版条目并在原版 `note` 中追加互参编号。
+- 当前已收录：`SP-155-ALT1`（《火力偏移》异画，画师：海凪コウ，图源提供：群友「王小刚教了一个神」，© 2025 永轮玩家交流群 设计者:歇德，仅供玩家内部娱乐，严禁投入商业用途；原版 `SP-155` 保留不动）。
+
 构建需要 ffmpeg/ffprobe，用于将扩展卡 JPEG 压成 WebP。安装 RapidOCR 时，构建器用它识别卡面上的文字区；未安装时回退到带 `chi_sim` 和 `eng` 语言包的 Tesseract。结构化卡牌的识别结果缓存在 `ocr_cache.json`，扫描图识别结果缓存在 `scan_ocr_cache.json`。默认构建复用缓存；要重识别未完整转录的结构化卡和全部 PDF 扫描图，运行 `CARD_LOOKUP_REOCR=1 CARD_LOOKUP_REOCR_SCANS=1 python3 tools/build_card_lookup.py`。历史索引词单独保存在扫描记录的 `index_terms` 字段，不再显示成 OCR。
 
 扫描档案源图片取自根目录 `archive/`，公开发布时让独立 Nginx 入口将 `/archive/` 映射到服务器已存在的 PDF WebP 目录，避免复制第二份扫描图。

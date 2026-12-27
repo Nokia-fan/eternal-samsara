@@ -1,0 +1,35 @@
+[
+  {
+    "id": "SP-155-ALT1",
+    "printed_id": "SP-155",
+    "name": "火力偏移",
+    "series": "SP",
+    "type": "魔法",
+    "element": "水",
+    "cost": {
+      "水": 2,
+      "无": 2
+    },
+    "rarity": "SP",
+    "ap": null,
+    "dp": null,
+    "traits": [
+      "超能力"
+    ],
+    "keywords": [
+      "瞬间"
+    ],
+    "skills": [
+      {
+        "kind": "效果",
+        "text": "把我方场上一张战魂将受到的下一次对方的效果（非『防守』、非自动式效果）作用转移给场上的另一张战魂。"
+      }
+    ],
+    "flavor": "星星扳机必杀技，将区域内的子弹整合后，进行弹幕攻击。",
+    "note": "异画（同号原版见 SP-155）；画师：海凪コウ；图源提供：群友「王小刚教了一个神」；© 2025 永轮玩家交流群 设计者:歇德；仅供玩家内部娱乐，严禁投入商业用途。",
+    "image": "/archive/SP-155-ALT1.webp",
+    "source": "docs/cards/lookup/overrides/alt_arts/SP-155-ALT1.webp",
+    "has_card_text": true,
+    "data_status": "reviewed"
+  }
+]

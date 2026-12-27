@@ -1242,6 +1242,79 @@ def build_unified_catalog(cards: list[dict], scans: list[dict]) -> list[dict]:
                     ),
                 }
             )
+
+    alt_arts_path = SOURCE / "overrides" / "alt_arts.json"
+    if alt_arts_path.is_file():
+        alt_rows = read_json(alt_arts_path)
+        by_id = {row["id"]: row for row in unified}
+        for alt in alt_rows:
+            cid = str(alt.get("id") or "").strip()
+            if not cid or cid in seen_ids:
+                continue
+            seen_ids.add(cid)
+            printed_id = str(alt.get("printed_id") or cid).strip()
+            img_url = str(alt.get("image") or "")
+            if img_url.startswith("/archive/") and not (ROOT / "archive" / f"{cid}.webp").is_file():
+                tracked_alt = SOURCE / "overrides" / "alt_arts" / f"{cid}.webp"
+                if tracked_alt.is_file():
+                    (ROOT / "archive").mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(tracked_alt, ROOT / "archive" / f"{cid}.webp")
+            if printed_id in by_id and printed_id != cid:
+                ref_note = f"同号异画另列于 {cid}，可按该编号查看。"
+                prev_note = str(by_id[printed_id].get("note") or "")
+                if cid not in prev_note:
+                    by_id[printed_id]["note"] = (prev_note + "\n" + ref_note).strip()
+            alt_skills = alt.get("skills") or []
+            alt_keywords = alt.get("keywords") or []
+            alt_traits = alt.get("traits") or []
+            alt_flavor = alt.get("flavor") or ""
+            alt_entry = {
+                "id": cid,
+                "printed_id": printed_id,
+                "name": alt.get("name") or cid,
+                "series": alt.get("series") or series_for(cid),
+                "type": alt.get("type") or "",
+                "element": alt.get("element") or "",
+                "cost": alt.get("cost") or {},
+                "rarity": alt.get("rarity") or "",
+                "ap": alt.get("ap"),
+                "dp": alt.get("dp"),
+                "printed_stats": alt.get("printed_stats") or "",
+                "traits": alt_traits,
+                "keywords": alt_keywords,
+                "skills": alt_skills,
+                "flavor": alt_flavor,
+                "note": alt.get("note") or "",
+                "review": alt.get("review") or "",
+                "deck_restriction": alt.get("deck_restriction") or "",
+                "side_limit": alt.get("side_limit") or "",
+                "image": img_url,
+                "original_image": img_url,
+                "ocr_text": alt.get("ocr_text") or "",
+                "source": alt.get("source") or "",
+                "has_card_text": bool(alt.get("has_card_text", True)),
+                "data_status": alt.get("data_status") or "reviewed",
+                "search_text": normalize_text(
+                    " ".join(
+                        [
+                            cid,
+                            printed_id,
+                            alt.get("name") or "",
+                            alt.get("series") or "",
+                            alt.get("type") or "",
+                            alt.get("element") or "",
+                            alt.get("rarity") or "",
+                            " ".join(alt_traits),
+                            " ".join(alt_keywords),
+                            " ".join(sk.get("text", "") for sk in alt_skills),
+                            alt_flavor,
+                            alt.get("note") or "",
+                        ]
+                    )
+                ),
+            }
+            unified.append(alt_entry)
+            by_id[cid] = alt_entry
     return unified
 
 

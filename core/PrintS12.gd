@@ -161,7 +161,7 @@ static func _take_search(s:GameState,p:int,c:CardData) -> void:
 
 static func _damage_player_options(s:GameState,u:UnitInstance,key_id:String) -> Dictionary:
 	if _used(s,u,key_id): return {}
-	return {"起动 · 对方受到2点暗伤":_use.bind(s,u,key_id,s.apply_damage_to_player.bind(1-u.owner_id,2))}
+	return {"起动 · 对方受到2点暗伤":_use.bind(s,u,key_id,s.apply_damage_to_player.bind(1-u.owner_id,2,false,u.owner_id))}
 
 static func _destroy_magic_options(s:GameState,u:UnitInstance,key_id:String) -> Dictionary:
 	if _used(s,u,key_id): return {}

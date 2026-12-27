@@ -205,7 +205,7 @@ static func _enchant_enemy(s: GameState, p: int, c: CardData, source: Array, spe
 		if not s.draw_card(p): break
 
 static func _burn_draw(s: GameState, p: int) -> void:
-	s.apply_damage_to_player(1-p,3)
+	s.apply_damage_to_player(1-p,3,false,p)
 	s.draw_card(p)
 
 static func _return_draw(s: GameState, p: int, c: CardData) -> void:

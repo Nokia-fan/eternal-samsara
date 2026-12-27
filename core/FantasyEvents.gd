@@ -48,7 +48,7 @@ static func end_turn(s: GameState) -> void:
 			if s.is_game_over: return
 			if u.card_data.id not in ["G2-132","M11-51"] or triggers_blocked(s,u): continue
 			if u.card_data.id == "G2-132":
-				if s.mana_zone[p].count(LIGHT) >= 2: s.apply_damage_to_player(1-p,2)
+				if s.mana_zone[p].count(LIGHT) >= 2: s.apply_damage_to_player(1-p,2,false,p)
 			elif p == s.active_player_id and s.mana_zone[p].count(DARK) >= 2:
 				var hand := s.hand[1-p]
 				while hand.size() > 6:
@@ -184,7 +184,7 @@ static func choices(s: GameState, event: Dictionary) -> Dictionary:
 
 static func _cost_damage(s: GameState, unit: UnitInstance, amount: int) -> void:
 	if protects_player_and_deck(s,1-unit.owner_id,unit.card_data): return
-	s.apply_damage_to_player(1-unit.owner_id,amount,true)
+	s.apply_damage_to_player(1-unit.owner_id,amount,true,unit.owner_id)
 
 static func _replace(s: GameState, p: int, unit: UnitInstance, incoming: CardData) -> Dictionary:
 	if incoming not in s.extra_deck[p] or unit not in s.boards[p].face_up_units(): return {}

@@ -205,7 +205,7 @@ static func _drain(s: GameState,event: Dictionary,target: int) -> void:
 	if not _current(s,event): return
 	var p: int = event.owner_id
 	var before := s.player_hp[target]
-	s.apply_damage_to_player(target,2)
+	s.apply_damage_to_player(target,2,false,p)
 	if not s.is_game_over:
 		s.heal_by_magic(p,before-s.player_hp[target])
 	s.complete_start_effect(event)

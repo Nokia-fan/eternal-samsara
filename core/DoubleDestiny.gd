@@ -11,6 +11,27 @@ static func handles(c: CardData) -> bool:
 static func support(c: CardData) -> String:
 	return "规则 · 展示并盖放二重命运，将自身放置进战区。进入战区触发抽2张" if handles(c) else ""
 
+## M11-80。发动后才随机翻开，固定这一张的下标，重新打开选位菜单不会重抽。
+static func sea_options(s: GameState, event: Dictionary) -> Dictionary:
+	var p: int = event.owner_id
+	if not s.destiny_sea_active[p] or s.destiny_sea[p].is_empty(): return {}
+	if event.kind == "sea":
+		return {"是 · 随机翻开一张战魂":_reveal.bind(s,p),"否 · 保留盖放":func() -> void: pass}
+	var index: int = event.index
+	if index >= s.destiny_sea[p].size() or s.destiny_sea[p][index] != event.card: return {}
+	return PrintDuel.placement_options(s,p,event.card,s.destiny_sea[p],false,Callable(),index)
+
+static func _reveal(s: GameState, p: int) -> void:
+	if not s.destiny_sea_active[p]: return
+	var candidates: Array[int] = []
+	for i in s.destiny_sea[p].size():
+		var c: CardData = s.destiny_sea[p][i]
+		if c.card_type == Enums.CardType.BATTLE_SPIRIT: candidates.append(i)
+	if candidates.is_empty(): return
+	# 840.3 先随机再检查能否进场。无合法位置时牌仍盖在原位，不重抽、不触发。
+	var index: int = candidates.pick_random()
+	s.pending_leave_triggers.push_front({"kind":"sea_place","owner_id":p,"card":s.destiny_sea[p][index],"index":index})
+
 static func hand_options(s: GameState, p: int, c: CardData) -> Dictionary:
 	return _pick(s,p,c,[])
 

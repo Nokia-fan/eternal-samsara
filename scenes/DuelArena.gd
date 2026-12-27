@@ -2346,6 +2346,15 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 	column.add_child(heading)
 	var hint := Label.new()
 	hint.text = "选择效果目标" if optional else "继续选择目标完成结算"
+	var sea_placement := false
+	if leave_trigger_window_open and not game_state.pending_leave_triggers.is_empty():
+		var trigger: Dictionary = game_state.pending_leave_triggers[0]
+		if trigger.card == source:
+			match trigger.get("kind"):
+				"sea": hint.text = "P%d · 是否发动生命之泉？" % trigger.owner_id
+				"sea_place":
+					sea_placement = true
+					hint.text = "P%d · 请选择战区和空位" % trigger.owner_id
 	var start_event: bool = not game_state.pending_turn_start.is_empty() and game_state.pending_turn_start[0].card == source
 	var private_choice: bool = start_event and (game_state.pending_turn_start[0].get("private",false) or game_state.pending_turn_start[0].get("zone","") == "hand")
 	if start_event:
@@ -2361,9 +2370,14 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 	scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	scroll.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	column.add_child(scroll)
-	var list := VBoxContainer.new()
+	var list: Container = GridContainer.new() if sea_placement else VBoxContainer.new()
+	if sea_placement:
+		(list as GridContainer).columns = 3
+		list.add_theme_constant_override("h_separation",8)
+		list.add_theme_constant_override("v_separation",8)
+	else:
+		list.add_theme_constant_override("separation",8)
 	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	list.add_theme_constant_override("separation", 8)
 	scroll.add_child(list)
 	var labels := options.keys()
 	var has_decline_choice := false
@@ -2372,17 +2386,29 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 	if optional and not has_decline_choice:
 		labels.append("放弃")
 	var target_count := options.size()-int(has_decline_choice)
+	if sea_placement:
+		# 两行各对应一个战区。已占用的格子留空，其余按钮不挪位。
+		target_count = 2
+		labels.clear()
+		for zone: Enums.ZoneType in [Enums.ZoneType.ATTACK_ZONE,Enums.ZoneType.DEFENSE_ZONE]:
+			for slot in 3: labels.append(PrintDuel.placement_label(source,zone,slot))
 	scroll.custom_minimum_size = Vector2(740, minf(498, maxf(target+20,target_count*(target+14))))
 	for label: String in labels:
+		if sea_placement and not options.has(label):
+			var gap := Control.new()
+			gap.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			gap.custom_minimum_size = Vector2(220,target)
+			list.add_child(gap)
+			continue
 		var button := Button.new()
 		if options.has(label) and not str(label).begins_with("不发动 · "):
 			list.add_child(button)
 		else:
 			column.add_child(button)
-		button.text = label
+		button.text = str(label).rsplit(" · ",true,1)[-1] if sea_placement else label
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		button.custom_minimum_size = Vector2(600,target)
+		button.custom_minimum_size = Vector2(220 if sea_placement else 600,target)
 		Style.command(button,font_size,options.has(label) and not label.begins_with("不发动 · "))
 		button.pressed.connect(func() -> void:
 			if overlay.is_queued_for_deletion(): return
@@ -2403,7 +2429,8 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 				game_state.rule_action_resolved(action_player)
 			var follow := PrintDuel.resolve(options[label]) if options.has(label) else {}
 			effect_choice_open = false
-			if follow.is_empty() and not game_state.pending_unit_damage_triggers.is_empty():
+			var placing_sea: bool = not game_state.pending_leave_triggers.is_empty() and game_state.pending_leave_triggers[0].get("kind") == "sea_place"
+			if follow.is_empty() and not placing_sea and not game_state.pending_unit_damage_triggers.is_empty():
 				follow = PrintDuel.damage_trigger_options(game_state,0)
 			if options.has(label) and not private_choice: _add_log(EffectChain.public_name(source,label) + " · " + EffectChain.public_label(label))
 			overlay.queue_free()
@@ -2440,13 +2467,16 @@ func _resolve_leave_trigger_window() -> void:
 	while not game_state.is_game_over and not game_state.pending_leave_triggers.is_empty():
 		var trigger: Dictionary = game_state.pending_leave_triggers[0]
 		var owner: int = trigger.owner_id
-		var manual_window: bool = game_state.is_turn_window() or game_state.current_phase == Enums.Phase.END_EFFECTS or trigger.get("kind") in ["flip","extra_rule","burrow_attack","zone"]
+		var sea_entry: bool = trigger.get("kind") == "unit_enter" and game_state.used.has("sea_entry:%d" % trigger.unit.get_instance_id())
+		var manual_window: bool = game_state.is_turn_window() or game_state.current_phase == Enums.Phase.END_EFFECTS or sea_entry or trigger.get("kind") in ["flip","extra_rule","burrow_attack","zone","sea","sea_place"]
 		if owner != 0 and (not manual_window or _is_ai_priority_player(owner)):
-			PrintDuel.resolve_ai_leave_triggers(game_state,0)
+			PrintDuel.resolve_ai_leave_trigger(game_state)
 			if game_state.is_game_over or (not game_state.pending_leave_triggers.is_empty() and is_same(game_state.pending_leave_triggers[0],trigger)): break
 			continue
 		var options := PrintDuel.leave_trigger_options(game_state)
 		if options.is_empty():
+			if trigger.get("kind") == "sea_place":
+				_add_log("生命之泉 · 翻开的战魂无法进入战区，已还原盖放。")
 			game_state.pending_leave_triggers.pop_front()
 			continue
 		_choose_effect(trigger.card,options,false,response_done.emit)

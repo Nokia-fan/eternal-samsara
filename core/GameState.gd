@@ -569,41 +569,10 @@ func apply_damage_to_player(player_id: int, amount: int, unpreventable: bool = f
 	if player_hp[player_id] <= 0:
 		trigger_loss(player_id, "生命值归零")
 		return
-	# 白皮书 840 & M11-80 生命之泉：玩家受伤害后从命运之海随机翻开 1 张尝试入场
+	# 生命之泉只响应对方卡牌造成的实际伤害。此时不查看、抽取或移动盖牌。
 	if source_owner < 0 and effect_chain.is_resolving: source_owner = effect_chain.current_controller
-	if destiny_sea_active[player_id] and not destiny_sea[player_id].is_empty() and source_owner != player_id:
-		if source_owner < 0:
-			flip_destiny_sea(player_id)
-		else:
-			pending_leave_triggers.append({"kind":"sea","owner_id":player_id,"card":CardDatabase.get_card("M11-80")})
-
-## 白皮书 840.3：从命运之海随机翻开 1 张；若因场上唯一/满场无法入场则还原盖放且不触发效果
-func flip_destiny_sea(player_id: int) -> CardData:
-	if destiny_sea[player_id].is_empty():
-		return null
-	var idx := randi() % destiny_sea[player_id].size()
-	var card: CardData = destiny_sea[player_id][idx]
-	var board := boards[player_id]
-	var can_enter := card.card_type in [Enums.CardType.BATTLE_SPIRIT, Enums.CardType.VEHICLE]
-	if can_enter and card.is_unique_on_field and board.has_unit_named(card.card_name):
-		can_enter = false
-	if can_enter and not card.unique_group.is_empty() and board.has_card_name_containing(card.unique_group):
-		can_enter = false
-	if can_enter and card.is_sanctuary and board.has_sanctuary():
-		can_enter = false
-	if can_enter and board.allows_unit(card):
-		for zone: Enums.ZoneType in [Enums.ZoneType.DEFENSE_ZONE, Enums.ZoneType.ATTACK_ZONE]:
-			for slot in 3:
-				if board.is_slot_empty(zone, slot):
-					var unit := UnitInstance.new(card, player_id, slot, zone)
-					if board.place_unit(unit, zone, slot):
-						destiny_sea[player_id].remove_at(idx)
-						unit.entered_turn = current_turn
-						used["sea_entry:%d" % unit.get_instance_id()] = true
-						PrintDuel.queue_placement_entry(self,unit)
-						return card
-	# 无法进场：原位还原盖放，不触发任何其他效果
-	return null
+	if source_owner == 1-player_id and destiny_sea_active[player_id] and not destiny_sea[player_id].is_empty():
+		pending_leave_triggers.append({"kind":"sea","owner_id":player_id,"card":CardDatabase.get_card("M11-80")})
 
 ## 宣告失败
 func trigger_loss(loser_id: int, reason: String) -> void:

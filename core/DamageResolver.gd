@@ -153,7 +153,7 @@ static func choices(s: GameState,human_player_id: int) -> Dictionary:
 		var owner := int(trigger.owner_id)
 		if owner != human_player_id:
 			s.pending_unit_damage_triggers.pop_front()
-			s.apply_damage_to_player(1-owner,1)
+			s.apply_damage_to_player(1-owner,1,false,owner)
 			if s.is_game_over:
 				s.pending_unit_damage_triggers.clear()
 				return {}
@@ -212,7 +212,7 @@ static func _skip_prevention(s: GameState,trigger: Dictionary) -> void:
 
 static func _m1_67_damage_player(s: GameState,trigger: Dictionary,target: int,amount: int) -> void:
 	if not _pop_prevention(s,trigger): return
-	s.apply_damage_to_player(target,amount)
+	s.apply_damage_to_player(target,amount,false,trigger.owner_id)
 
 static func _m1_67_damage_unit(s: GameState,trigger: Dictionary,target: UnitInstance,amount: int) -> Dictionary:
 	if not _pop_prevention(s,trigger): return {}
@@ -258,6 +258,6 @@ static func _resolve_ai_prevention(s: GameState,trigger: Dictionary) -> void:
 
 static func _resolve(s: GameState,human_player_id: int,target_player: int) -> Dictionary:
 	if s.pending_unit_damage_triggers.is_empty(): return {}
-	s.pending_unit_damage_triggers.pop_front()
-	if target_player >= 0: s.apply_damage_to_player(target_player,1)
+	var trigger: Dictionary = s.pending_unit_damage_triggers.pop_front()
+	if target_player >= 0: s.apply_damage_to_player(target_player,1,false,trigger.owner_id)
 	return choices(s,human_player_id)

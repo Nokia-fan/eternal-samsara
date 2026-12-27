@@ -159,7 +159,7 @@ static func _burn(s: GameState,source_owner: int,owner: int,row: Array) -> Dicti
 	return Damage.choices(s,0)
 
 static func _silence(s: GameState,p: int) -> Dictionary:
-	s.apply_damage_to_player(1-p,2)
+	s.apply_damage_to_player(1-p,2,false,p)
 	s.used["silence%d" % (1-p)] = true
 	return {}
 

@@ -80,15 +80,22 @@ func run() -> void:
 	s_ds.print_mode = true
 	s_ds.extra_deck[0] = [CardDatabase.get_card("M11-80")]
 	assert(PrintDuel.activate_destiny_sea(s_ds, 0) and s_ds.destiny_sea_active[0])
-	var unique_sp := CardDatabase.get_card("M1-01")
+	var unique_sp := CardDatabase.get_card("M13-20")
 	s_ds.destiny_sea[0] = [unique_sp]
 	# Already have same unique card on field -> 840.3 must restore face-down!
 	s_ds.boards[0].place_unit(UnitInstance.new(unique_sp, 0, 0, Enums.ZoneType.ATTACK_ZONE), Enums.ZoneType.ATTACK_ZONE, 0)
-	s_ds.apply_damage_to_player(0, 1)
+	s_ds.apply_damage_to_player(0,1,false,1)
+	PrintDuel.resolve(PrintDuel.leave_trigger_options(s_ds).values()[0])
+	assert(PrintDuel.leave_trigger_options(s_ds).is_empty())
+	PrintDuel.resolve_ai_leave_triggers(s_ds,1)
+	assert(s_ds.pending_leave_triggers.is_empty())
 	assert(s_ds.destiny_sea[0].size() == 1, "840.3 must keep card face-down when blocked by unique")
-	# Remove conflict -> taking damage flips it onto board!
+	# Confirm the reveal, then choose a slot.
 	s_ds.boards[0].remove_unit(Enums.ZoneType.ATTACK_ZONE, 0)
-	s_ds.apply_damage_to_player(0, 1)
+	s_ds.apply_damage_to_player(0,1,false,1)
+	PrintDuel.resolve(PrintDuel.leave_trigger_options(s_ds).values()[0])
+	assert(PrintDuel.leave_trigger_options(s_ds).size() == 6 and s_ds.destiny_sea[0] == [unique_sp])
+	PrintDuel.resolve(PrintDuel.leave_trigger_options(s_ds).values()[-1])
 	assert(s_ds.destiny_sea[0].is_empty() and s_ds.boards[0].has_unit_named(unique_sp.card_name))
 	print("  OK Destiny Sea (840) M11-80 + damage flip + 840.3 restore")
 
@@ -120,6 +127,9 @@ func run() -> void:
 	assert(sea.destiny_sea[0].size() == 1)
 	sea.apply_damage_to_player(0,1,false,1)
 	PrintDuel.resolve(PrintDuel.leave_trigger_options(sea).values()[0])
+	picks = PrintDuel.leave_trigger_options(sea)
+	assert(picks.size() == 5 and sea.hand[0].is_empty())
+	PrintDuel.resolve(picks.values()[0])
 	assert(sea.destiny_sea[0].is_empty())
 	PrintDuel.resolve(PrintDuel.leave_trigger_options(sea).values()[0])
 	assert(sea.hand[0].size() == 2)

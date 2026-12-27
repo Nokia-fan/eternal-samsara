@@ -89,7 +89,7 @@ static func _execute_atomic_effect(
 		"DAMAGE_PLAYER":
 			# 直接对玩家造成伤害
 			var target_player: int = opp_id if target_spec == "OPPONENT_PLAYER" else owner_id
-			game_state.apply_damage_to_player(target_player, value)
+			game_state.apply_damage_to_player(target_player, value, false, owner_id)
 			return "【%s】对玩家 %d 造成 %d 点直击伤害！(剩余: %d/30)" % [
 				source_card.card_name, target_player, value, game_state.player_hp[target_player]
 			]

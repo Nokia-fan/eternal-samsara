@@ -305,11 +305,12 @@ func _refresh_status_chips() -> void:
 	if _theme_chip_btn:
 		_theme_chip_btn.text = "主题：%s" % p.name
 	if _deck_chip:
-		_home_deck_name = str(GameSettingsRef.get_val("active_deck_name",""))
-		var saved := DeckManager.list_saved_decks()
-		if _home_deck_name.is_empty() or DeckManager._safe_deck_name(_home_deck_name) not in saved:
-			_home_deck_name = saved[0] if not saved.is_empty() else ""
-		_deck_chip.text = "当前卡组：%s" % (_home_deck_name if not _home_deck_name.is_empty() else "默认实卡预组")
+		var preferred := str(GameSettingsRef.get_val("active_deck_name", "")).strip_edges()
+		_home_deck_name = DeckManager.resolve_saved_deck_name(preferred)
+		var shown := _home_deck_name if not _home_deck_name.is_empty() else "默认实卡预组"
+		if not _home_deck_name.is_empty() and not DeckManager.is_playable_save(DeckManager.load_deck_from_file(_home_deck_name)):
+			shown = "默认实卡预组（所选卡组不可用）"
+		_deck_chip.text = "当前卡组：%s" % shown
 
 func _on_theme_changed(theme_id: String) -> void:
 	UIThemeRef.apply_to(self, theme_id)
@@ -322,7 +323,10 @@ func _play(auto: bool) -> void:
 	get_tree().set_meta("game_mode", "free")
 	get_tree().set_meta("difficulty", difficulty.selected)
 	get_tree().set_meta("auto_rival", auto)
-	get_tree().change_scene_to_file("res://scenes/DuelArena.tscn")
+	var tree := get_tree()
+	if tree.change_scene_to_file("res://scenes/DuelArena.tscn") != OK:
+		tree.remove_meta("home_duel_deck")
+		push_warning("无法打开战场")
 
 func _label(parent: Control, title: String, points: int, tint: Color) -> Label:
 	var label := Label.new()

@@ -3,17 +3,28 @@ extends "res://tests/test_feedback_ui.gd"
 const STONES := ["MS-FIRE","MS-WATER","MS-WIND","MS-EARTH","MS-LIGHT","MS-DARK"]
 
 func run() -> void:
+	if not OS.is_debug_build():
+		push_error("此测试需要启用断言的 Godot 调试版本")
+		quit(1)
+		return
 	CardDatabase.initialize()
 	_check_inventory()
 	_check_stale_choice()
 	GameSettings.set_val("mana_rule_mode",DuelRules.MODERN,false)
 	GameSettings.set_val("auto_pass_empty",false,false)
 	if OS.get_environment("EW_DUEL_PREF_TEST") == "1":
+		if not DeckManager.list_saved_decks().is_empty() or DeckManager.load_deck_from_file("__active_duel_deck__").success:
+			push_error("请使用空白的独立测试用户目录")
+			quit(1)
+			return
 		await _from_builder()
 	else:
+		print("SKIP save and restart checks (use EW_DUEL_PREF_TEST=1 with an empty user directory)")
 		arena = load("res://scenes/DuelArena.tscn").instantiate()
 		root.add_child(arena)
 		await frame()
+		# 直接构造行动阶段时也要移除初始换牌面板，否则触控会被它截走。
+		arena._close_opening_panel()
 		var s := set_state()
 		s.rules = DuelRules.new(DuelRules.MODERN)
 		s.extra_deck[0] = [card("MS-WATER"),card("MS-WATER"),card("MS-FIRE")]
@@ -80,11 +91,13 @@ func _from_builder() -> void:
 	var b := load("res://scenes/DeckBuilder.tscn").instantiate() as DeckBuilder
 	root.add_child(b)
 	await frame()
+	var selected := false
 	for i in b.preset_options.item_count:
 		if b.preset_options.get_item_text(i) == "M1 · 赤炎":
 			b._on_preset_selected(i)
+			selected = true
 			break
-	assert(b.indexed[b.series.selected] == "M1")
+	assert(selected and b.indexed[b.series.selected] == "M1")
 	await frame()
 	await press(b.find_child("BtnTypeMana",true,false),true)
 	assert(b._active_cards.size() == 6)
@@ -161,6 +174,22 @@ func _play_stones() -> void:
 	assert(arena._free_mana_btn.disabled and s.extra_deck[0].is_empty())
 	assert(s.place_card_as_mana(0,s.hand[0][0]))
 	if OS.get_environment("EW_DUEL_PREF_TEST") == "1":
-		arena._init_new_game()
+		# 「重新开局」会卸载整个战场。只调用 _init_new_game 无法覆盖跨场景的卡组来源。
+		await press(arena.btn_story_demo, true)
+		await press(arena.find_child("ConfirmLeave", true, false), true)
 		await frame()
+		arena = current_scene as DuelArena
+		assert(arena and arena.game_state != s and not has_meta("home_duel_deck"))
 		assert(arena.game_state.extra_deck[0] == [water,water,fire] and arena.game_state.stones[0].is_empty())
+		assert(arena.game_state.hand[0].size() == 5)
+		TurnSteps.keep_opening(arena)
+		arena.ai_opponent_toggle.button_pressed = false
+		await frame()
+		assert(arena.game_state.hand[0].size() == 6 and arena._free_mana_btn.text == "额外下石 (3)")
+		await press(arena._free_mana_btn, true)
+		var restored := arena.get_node("ExtraStonePickerOverlay")
+		assert(button(restored, "水属性法力石 (余 2)"))
+		await press(button(restored, "火属性法力石 (余 1)"), true)
+		await both_pass()
+		assert(arena.game_state.extra_deck[0] == [water, water] and arena.game_state.stones[0] == [fire])
+		print("PASS restart button restores the saved deck, first draw and selectable copies")

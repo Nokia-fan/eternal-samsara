@@ -723,7 +723,7 @@ func _init_new_game() -> void:
 	
 	# 重开沿用同一副卡组，每次从原始清单恢复额外法力石的实际数量。
 	var active_deck_info := DeckManager.load_deck_from_file(_duel_deck_name) if not _duel_deck_name.is_empty() else {"success":false}
-	var saved: bool = active_deck_info.success and DeckManager.validate_deck(active_deck_info.main,active_deck_info.extra).is_legal
+	var saved := DeckManager.is_playable_save(active_deck_info)
 	if not is_running_story and (not saved or CardData.is_print_id(str(active_deck_info.main[0]))):
 		var ids: Array = active_deck_info.main if saved else DeckManager.get_preset_decks()["M1 · 赤炎"].main
 		var rival := PrintDuel.start(game_state,ids)
@@ -2150,7 +2150,13 @@ func _add_log(msg: String) -> void:
 func _on_story_demo_pressed() -> void:
 	if game_state.print_mode:
 		_confirm_leave_duel("重新开局", "当前对局尚未结束，确定要放弃本局并重新开始吗？", func() -> void:
-			get_tree().reload_current_scene()
+			# 新场景会重新读取卡组名。空串表示默认预组，取消重开时不传递。
+			var tree := get_tree()
+			tree.set_meta("home_duel_deck", _duel_deck_name)
+			var result := tree.reload_current_scene()
+			if result != OK:
+				tree.remove_meta("home_duel_deck")
+				_add_log("未能重新开局，请重试。")
 		)
 		return
 	if is_running_story:

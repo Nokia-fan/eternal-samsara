@@ -27,6 +27,7 @@ func run() -> void:
 		test_field_saves(p)
 		test_save_costs(p)
 		test_support(p)
+		test_groups(p)
 	for p in 2:
 		test_turns(p)
 	for p in 2:
@@ -36,7 +37,7 @@ func run() -> void:
 	for p in 2:
 		test_locks(p)
 	print("核对 %d 项，通过 %d 项，差异 %d 项" % [checked,checked-failed,failed])
-	quit(1 if failed > 0 or checked != 210 else 0)
+	quit(1 if failed > 0 or checked != 222 else 0)
 
 func c(id: String) -> CardData:
 	var card := CardDatabase.get_card(id)
@@ -531,3 +532,29 @@ func test_support(p: int) -> void:
 				TurnSteps.end_turn(s)
 				ok = ok and d.card_data in s.removed[p]
 		check(p,"手牌救援 "+row[0]+" "+row[1],ok,opts.size())
+
+func test_groups(p: int) -> void:
+	for id: String in ["M12-31","SP-144","M12-69"]:
+		for ready: bool in [false,true]:
+			var s := state(p)
+			var d := unit(s,p,{"M12-31":"AS-59","SP-144":"SP-144","M12-69":"M12-81"}[id],0,DEF)
+			if ready:
+				match id:
+					"M12-31": s.add_stone(p,c(id))
+					"SP-144": d.mounted_spirits.append(c("M4-40"))
+					"M12-69":
+						s.hand[p] = [c(id)]
+						assert(queue(s,p,id,play(s,p,id)))
+						settle(s)
+			d.take_damage(30)
+			s.leave_field(d,s.graveyard[p],unit(s,1-p,"M1-08"))
+			var options := PrintDuel.leave_trigger_options(s)
+			if not options.is_empty(): PrintDuel.resolve(options.values()[0])
+			var ok := options.is_empty() and d.card_data in s.graveyard[p]
+			if ready:
+				var a: UnitInstance = s.boards[p].attack_slots[0]
+				ok = a != null and d.current_dp == d.max_dp and d.card_data not in s.graveyard[p]
+				if id == "M12-31": ok = ok and a.card_data == c(id) and d.card_data in a.mounted_spirits and s.deck[p].size() == 9 and c(id) not in s.stones[p]
+				if id == "M12-69": ok = ok and a == d and d.attached_enchantments.size() == 1
+				if id == "SP-144": ok = ok and d.mounted_spirits.is_empty() and a.card_data == c("M4-40")
+			check(p,"组群保护 "+id,ok,options.size())

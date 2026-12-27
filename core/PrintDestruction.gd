@@ -2,7 +2,7 @@ extends RefCounted
 ## 白皮书 838。保留原实例和结界，待玩家表态后才决定是否执行离场。
 # 这些卡的保护发生在破坏前，不应再由通用离场解析器复制一次。
 const Costs := preload("res://core/PrintSaveCosts.gd")
-const PREVENT_ONLY := Costs.SELF + ["P3-X33","M12-25","M14-29","SP-106","M13-29","M13-40","M14-43","M12-03","SP-128","M13-07","M14-40","P3-S17","SP-143","SP-96","M12-18","M12-27","M11-32"]
+const PREVENT_ONLY := Costs.SELF + ["SP-144","M12-31","P3-X33","M12-25","M14-29","SP-106","M13-29","M13-40","M14-43","M12-03","SP-128","M13-07","M14-40","P3-S17","SP-143","SP-96","M12-18","M12-27","M11-32"]
 const EVENT := "prevent_destruction"
 
 static func _protectors(s: GameState, u: UnitInstance) -> Array[UnitInstance]:

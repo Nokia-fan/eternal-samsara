@@ -32,7 +32,60 @@ static func options(s: GameState,event: Dictionary) -> Dictionary:
 		for other: UnitInstance in s.boards[p].face_up_units():
 			if other.card_data.id == "SP-128" and not other.effects_suppressed_this_turn and not other.blocks_effect_move():
 				out["移出场上阎沙华 · 无效破坏"] = _pay.bind(s,event,"SP-128",other.card_data,"field",other)
+	_group_options(s,u,out)
 	return out
+
+static func _group_options(s: GameState,u: UnitInstance,out: Dictionary) -> void:
+	var p := u.owner_id
+	var b := s.boards[p]
+	var attack := Enums.ZoneType.ATTACK_ZONE
+	if u.card_data.id == "SP-144" and not u.effects_suppressed_this_turn:
+		for i in u.mounted_spirits.size():
+			var rider: CardData = u.mounted_spirits[i]
+			if not b.allows_unit(rider): continue
+			for zone: Enums.ZoneType in [attack,Enums.ZoneType.DEFENSE_ZONE]:
+				for slot in 3:
+					if not b.is_slot_empty(zone,slot): continue
+					out["解放%d · %s" % [i+1,PrintDuel.placement_label(rider,zone,slot)]] = _release.bind(s,u,i,zone,slot)
+	if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or u.blocks_effect_move(): return
+	var earth := s.mana_zone[p].count(Enums.Element.EARTH)
+	if earth > 0 and u.current_zone != attack:
+		for entry: Dictionary in u.attached_enchantments:
+			if entry.card.id != "M12-69" or entry.owner_id != p or not u.allows_effect(p,entry.card): continue
+			for slot in 3:
+				if b.is_slot_empty(attack,slot):
+					out["特勒骠 · 移到攻击区%d并无效破坏" % (slot+1)] = _move.bind(b,u,slot)
+	if earth < 2 or s.mana_zone[p].size() < 3 or "亡灵" not in u.card_data.subtypes: return
+	for i in s.stones[p].size():
+		var c: CardData = s.stones[p][i]
+		if not c or c.id != "M12-31" or not b.allows_unit(c) or not u.allows_effect(p,c,true): continue
+		for zone: Enums.ZoneType in [attack,Enums.ZoneType.DEFENSE_ZONE]:
+			for slot in 3:
+				if b.is_slot_empty(zone,slot):
+					out["法力石%d · %s" % [i+1,PrintDuel.placement_label(c,zone,slot)]] = _scorpion.bind(s,u,s.stone_id(p,i),zone,slot)
+
+static func _release(s: GameState,u: UnitInstance,i: int,zone: Enums.ZoneType,slot: int) -> void:
+	var count := u.mounted_spirits.size()
+	PrintDuel._unmount_spirit(s,u,i,zone,slot)
+	if u.mounted_spirits.size() < count: u.current_dp = u.max_dp
+
+static func _move(b: BoardState,u: UnitInstance,slot: int) -> void:
+	if b.move_between_zones(u,Enums.ZoneType.ATTACK_ZONE,slot): u.current_dp = u.max_dp
+
+static func _scorpion(s: GameState,u: UnitInstance,serial: int,zone: Enums.ZoneType,slot: int) -> void:
+	var p := u.owner_id
+	var b := s.boards[p]
+	var i := s.stone_index(p,serial)
+	if i < 0 or u not in b.attack_slots + b.defense_slots: return
+	var vehicle := UnitInstance.new(s.stones[p][i],p,slot,zone)
+	if not b.place_unit(vehicle,zone,slot): return
+	s.take_stone(p,i,vehicle)
+	u.current_dp = u.max_dp
+	s.clear_damage_transfer(u)
+	b.remove_unit(u.current_zone,u.slot_index)
+	vehicle.mounted_spirits.append(u.card_data)
+	PrintDuel.queue_placement_entry(s,vehicle)
+	if not s.deck[p].is_empty(): s.add_stone(p,s.deck[p].pop_front())
 
 static func _discard_options(s: GameState,event: Dictionary,id: String,tag: String,out: Dictionary) -> void:
 	for c: CardData in s.hand[event.owner_id]:

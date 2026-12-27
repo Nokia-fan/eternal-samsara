@@ -294,6 +294,7 @@ static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,ind
 					result["法力石 %d · %s" % [i+1,label]] = stone_choices[label]
 			return result
 		"hand":
+			if c.id in ["P1-104","IH01-01"]: return _cao_choices(s,p,c)
 			if c.id == "M12-32" and s.has_priority(p) and not s.destiny_sea[p].is_empty(): return placement_options(s,p,c,s.hand[p])
 			if DoubleDestiny.handles(c): return DoubleDestiny.hand_options(s,p,c)
 			if c.id == "S12-C01": return S12.hand_choices(s,p,c)
@@ -2195,3 +2196,23 @@ static func _more_attacks(s: GameState,u: UnitInstance,additional: bool) -> void
 	var n := u.get_max_attacks_per_turn()
 	u.temporary_max_attacks_per_turn = n+1 if additional else maxi(n,2)
 	u.has_attacked_this_turn = u.attacks_performed_this_turn >= u.get_max_attacks_per_turn()
+
+static func _cao_choices(s: GameState,p: int,c: CardData) -> Dictionary:
+	var out := {}
+	if not s.has_priority(p) or c not in s.hand[p] or s.mana_zone[p].count(Enums.Element.DARK) < 2: return out
+	for shown: CardData in s.hand[p]:
+		if shown == c or shown.variable_cost or shown.total_cost < 7 or "三国" not in shown.subtypes: continue
+		for victim: int in [1-p,p]:
+			if s.player_immune_to(victim,p): continue
+			var title := "舍弃曹性 · 展示%s · %s受到3点物理伤害" % [shown.card_name,"对方" if victim != p else "自己"]
+			out[title] = _cao.bind(s,p,c,shown,victim)
+	return out
+
+static func _cao(s: GameState,p: int,c: CardData,shown: CardData,victim: int) -> void:
+	if shown not in s.hand[p] or not s.has_priority(p) or s.mana_zone[p].count(Enums.Element.DARK) < 2: return
+	if not s.discard_card(p,c): return
+	var hp := s.player_hp[victim]
+	s.apply_damage_to_player(victim,3,false,p)
+	if s.player_hp[victim] < hp:
+		s.used["silence%d" % victim] = true
+		s.used["cao:%d" % victim] = true

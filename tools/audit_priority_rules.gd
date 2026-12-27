@@ -343,6 +343,7 @@ func test_locks(p: int) -> void:
 		check(p,id+" 禁魔",fired and hp == 28 and not slipped and not magic and spirit and restored,[opts.keys(),hp,slipped,magic,spirit,restored])
 	for id: String in ["P1-104","IH01-01"]:
 		var s := state(p)
+		assert(c(id).total_cost == 3 and c(id).attack_power == 2 and c(id).defense_power == 4)
 		s.hand[p] = [c(id),c("P1-02")]
 		assert(c("P1-02").total_cost == 7 and "三国" in c("P1-02").subtypes)
 		s.hand[q] = [c("M1-103"),c("M1-04"),c("M1-08")]
@@ -362,7 +363,7 @@ func test_locks(p: int) -> void:
 		s.pass_response_priority(p)
 		var answers := Responses.options(s,q)
 		var blocked := not answers.has(c("M1-103")) and not answers.has(c("M1-04")) and answers.has(c("M1-08"))
-		check(p,id+" 曹性",available and s.player_hp[q] == 27 and blocked,[normal.keys(),choices.keys(),available,s.player_hp[q],answers.has(c("M1-103")),answers.has(c("M1-04")),answers.has(c("M1-08"))])
+		check(p,id+" 曹性",not normal.is_empty() and available and s.player_hp[q] == 27 and blocked and s.hand[p] == [c("P1-02")] and c(id) in s.graveyard[p],[normal.keys(),choices.keys(),available,s.player_hp[q],answers.has(c("M1-103")),answers.has(c("M1-04")),answers.has(c("M1-08"))])
 	for who in [p,q]:
 		var s := state(who)
 		var seal := c("M4-69")

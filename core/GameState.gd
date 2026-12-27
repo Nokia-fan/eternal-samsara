@@ -48,6 +48,7 @@ func permits_card(p: int,c: CardData,face_down: bool = false) -> bool:
 	if effect_chain and effect_chain.is_resolving:
 		if p != effect_chain.current_controller: return false
 		return has_play_source(p,c) and _resolving_play.face_down == face_down
+	if print_mode and used.has("cao:%d" % p) and c.card_type == Enums.CardType.BATTLE_SPIRIT and not c.variable_cost and c.total_cost <= 3: return false
 	if print_mode and not face_down and c.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
 		if used.has("ru_%d_%s" % [p,c.card_name]): return false
 		if used.has("silence%d" % p): return false

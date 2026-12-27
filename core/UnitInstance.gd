@@ -15,6 +15,8 @@ func current_target() -> UnitInstance:
 
 var card_data: CardData
 var owner_id: int = 0
+## owner_id 表示当前控制者。控制权转移后，场外去向仍属于原拥有者。
+var original_owner_id := -1
 var slot_index: int = -1
 var current_zone: Enums.ZoneType = Enums.ZoneType.ATTACK_ZONE
 

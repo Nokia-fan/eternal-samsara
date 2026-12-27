@@ -4,7 +4,7 @@ const P3 := preload("res://core/PrintP3.gd")
 const Runes := preload("res://core/PrintRunes.gd")
 const Draw := preload("res://core/PrintDraw.gd")
 const RIVALS := ["P1-83","S8-90","QX-74"]
-const MENU := RIVALS + P3.IDS + Draw.IDS + Runes.PLACED + Runes.ATTACHED + ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M1-140","M8-69","M8-72","SP-119","P3-X30","M13-71","M12-55"]
+const MENU := ["M12-54"] + RIVALS + P3.IDS + Draw.IDS + Runes.PLACED + Runes.ATTACHED + ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M1-140","M8-69","M8-72","SP-119","P3-X30","M13-71","M12-55"]
 const Damage = preload("res://core/DamageResolver.gd")
 const G1G2 = preload("res://core/PrintG1G2.gd")
 const StoneEntry = preload("res://core/PrintStoneEntry.gd")
@@ -20,6 +20,16 @@ static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,p
 	var options := {}
 	if not legal(s,p,c): return options
 	var cid := CardDatabase.canonical_id(c)
+	if c.id == "M12-54":
+		for u: UnitInstance in s.boards[1-p].face_up_units(true):
+			if preferred and preferred != u: continue
+			if not _bowl_target(s,p,c,u): continue
+			for zone: Enums.ZoneType in [ATK,DEF]:
+				for i in 3:
+					if not s.boards[p].is_slot_empty(zone,i): continue
+					var label := "对方%s%d · %s移到我方%s区%d" % ["攻" if u.current_zone == ATK else "防",u.slot_index+1,u.card_data.card_name,"攻击" if zone == ATK else "防守",i+1]
+					options[label] = _bowl.bind(s,p,c,u,zone,i)
+		return options
 	if c.id in RIVALS:
 		for u: UnitInstance in s.boards[p].face_up_units(true):
 			if preferred and u != preferred: continue
@@ -289,7 +299,43 @@ static func _rivals(s: GameState,p: int,c: CardData,u: UnitInstance) -> void:
 	if not s.used.has("rival_returns"): s.used.rival_returns = []
 	s.used.rival_returns.append({"player":p,"serial":s.stone_id(p,n),"defense":c.id == "QX-74"})
 
+static func _bowl_target(s: GameState,p: int,c: CardData,u: UnitInstance) -> bool:
+	var b := s.boards[1-p]
+	return u in b.face_up_units() and u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not u.blocks_effect_move() and not b.immune_to_opponent_magic_effects(u,c) and s.boards[p].allows_unit(u.card_data)
+
+static func _transfer(s: GameState,u: UnitInstance,p: int,zone: Enums.ZoneType,slot: int) -> bool:
+	var dest := s.boards[p]
+	var origin := s.boards[u.owner_id]
+	if u not in origin.face_up_units() or not dest.allows_unit(u.card_data) or not dest.is_slot_empty(zone,slot): return false
+	var old_zone := u.current_zone
+	var old_slot := u.slot_index
+	if not dest.place_unit(u,zone,slot): return false
+	origin.remove_unit(old_zone,old_slot)
+	if u.original_owner_id < 0: u.original_owner_id = u.owner_id
+	u.owner_id = p
+	return true
+
+static func _bowl(s: GameState,p: int,c: CardData,u: UnitInstance,zone: Enums.ZoneType,slot: int) -> void:
+	if not legal(s,p,c) or not _bowl_target(s,p,c,u): return
+	var entry := {"unit":u,"zone":u.current_zone,"slot":u.slot_index,"owner":u.owner_id}
+	if not _transfer(s,u,p,zone,slot): return
+	s.consume_play_source(p,c)
+	s.graveyard[p].append(c)
+	u.temporary_own_immunity = true
+	if not s.used.has("bowl_returns"): s.used.bowl_returns = []
+	s.used.bowl_returns.append(entry)
+
 static func finish_turn(s: GameState) -> void:
+	for transfer: Dictionary in s.used.get("bowl_returns",[]):
+		var u: UnitInstance = transfer.unit
+		var q: int = transfer.owner
+		if u.owner_id == q or u not in s.boards[1-q].face_up_units(): continue
+		if _transfer(s,u,q,transfer.zone,transfer.slot): continue
+		for zone: Enums.ZoneType in [ATK,DEF]:
+			var slots := s.boards[q].attack_slots if zone == ATK else s.boards[q].defense_slots
+			var i := slots.find(null)
+			if i >= 0 and _transfer(s,u,q,zone,i): break
+	s.used.erase("bowl_returns")
 	for entry: Dictionary in s.used.get("rival_returns",[]):
 		var p: int = entry.player
 		var index := s.stone_index(p,entry.serial)
@@ -302,7 +348,6 @@ static func finish_turn(s: GameState) -> void:
 			var returned := UnitInstance.new(card,p,slot,DEF)
 			if not b.place_unit(returned,DEF,slot): continue
 			s.take_stone(p,index,returned)
-			PrintDuel.queue_placement_entry(s,returned)
 		elif card.is_extra_deck:
 			s.removed[p].append(s.take_stone(p,index))
 			s.queue_banish_trigger(p,card,"mana")

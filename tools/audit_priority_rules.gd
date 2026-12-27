@@ -206,7 +206,13 @@ func test_turns(p: int) -> void:
 				"M8-38": done = s.boards[p].face_up_units().size() == 2
 				"M8-57": done = s.hand[q].is_empty() and target.current_dp == 1
 				"SA-05": done = u in s.boards[p].defense_slots
-				"M12-54": done = s.boards[p].has_unit_named(target.card_data.card_name)
+				"M12-54":
+					done = target in s.boards[p].face_up_units() and target.owner_id == p and not target.allows_effect(p,c("M1-98"))
+					if done:
+						if p == 1: s.leave_field(target,s.graveyard[p],null,false,true)
+						TurnSteps.end_turn(s)
+						if p == 1: done = target.card_data in s.graveyard[q] and target not in s.boards[q].face_up_units()
+						else: done = target in s.boards[q].face_up_units() and target.owner_id == q and not target.temporary_own_immunity
 				_:
 					done = u.card_data in s.stones[p] and s.hand[p].is_empty() and s.deck[p].size() == 10
 					if done and own:

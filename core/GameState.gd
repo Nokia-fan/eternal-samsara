@@ -49,6 +49,7 @@ func permits_card(p: int,c: CardData,face_down: bool = false) -> bool:
 		if p != effect_chain.current_controller: return false
 		return has_play_source(p,c) and _resolving_play.face_down == face_down
 	if print_mode and not face_down and c.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
+		if p == active_player_id and "此卡只能在对方回合使用" in c.effect_text: return false
 		if p != active_player_id and "此卡只能在我方回合使用" in c.effect_text: return false
 	if print_mode and response_player >= 0:
 		if _conflicts_with_pending_play(p,c,face_down): return false
@@ -804,6 +805,14 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 	if print_mode and unit.card_data.id.begins_with("TOKEN-"):
 		preload("res://core/FantasyEvents.gd").on_leave(self,unit,source,false,unit.is_destroyed() or effect_destroyed)
 	if unit.card_data.id.begins_with("TOKEN-"): return true # 828.2 指示物离场即消失。
+	# 600.3 控制权转移后，离场的战魂回到其拥有者的场外区域。
+	if unit.original_owner_id >= 0 and unit.original_owner_id != p:
+		for piles: Array in [hand,deck,graveyard,removed]:
+			if is_same(destination,piles[p]):
+				p = unit.original_owner_id
+				unit.owner_id = p
+				destination = piles[p]
+				break
 	var banished := exile_on_leave.has(unit) or (effect_destroyed and unit.card_data.id == "M1-96" and is_same(destination,graveyard[p]))
 	# 白皮书 924.3：在卡组构筑时放入额外卡组的卡牌被移回卡组或手牌时，改为移出游戏
 	if unit.card_data.is_extra_deck and (is_same(destination, hand[p]) or is_same(destination, deck[p])):

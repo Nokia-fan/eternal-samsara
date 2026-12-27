@@ -375,7 +375,7 @@ func discard_card(player_id:int,card:CardData,source_zone:String="hand") -> bool
 	return true
 
 func blocks_effect_move(unit: UnitInstance, controller: int) -> bool:
-	if unit.blocks_effect_move(): return true
+	if unit.blocks_effect_move() or _wind_pressure_blocks(unit): return true
 	var p := unit.owner_id
 	if p == controller or unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
 	if mana_zone[p].count(Enums.Element.DARK) < 2: return false
@@ -843,6 +843,18 @@ func send_magic_to_grave(owner_id: int,card: CardData) -> void:
 			pending_leave_triggers.append({"kind":"magic","owner_id":owner_id,"card":card,"source":unit})
 			return
 
+## DF-85 只限制对方战魂，主动和效果移动均在操作时重新检查。
+func _wind_pressure_blocks(unit: UnitInstance) -> bool:
+	if not unit.card_data or unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	var opponent := boards[1-unit.owner_id]
+	for magic: CardData in opponent.magic_slots:
+		if not magic or magic.id != "DF-85": continue
+		if boards[unit.owner_id].immune_to_opponent_magic_effects(unit,magic): return false
+		for ally: UnitInstance in opponent.face_up_units():
+			if ally.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and "鸟" in ally.card_data.subtypes: return true
+		return false
+	return false
+
 ## 白皮书 502.2、603。检查与实际操作共用，不能把主动移动的限制套到卡牌效果上。
 func voluntary_move_error(player: int, unit: UnitInstance, destination: Enums.ZoneType, slot: int) -> String:
 	if is_game_over or current_phase != Enums.Phase.ACTION or player != active_player_id or not has_priority(player):
@@ -859,6 +871,7 @@ func voluntary_move_error(player: int, unit: UnitInstance, destination: Enums.Zo
 	if destination not in [Enums.ZoneType.ATTACK_ZONE,Enums.ZoneType.DEFENSE_ZONE] or destination == unit.current_zone:
 		return "请选择另一战区"
 	if not board.is_slot_empty(destination,slot): return "请选择空位"
+	if _wind_pressure_blocks(unit): return "风压禁止战魂移动战区"
 	if unit.entered_turn >= current_turn: return "进场回合不能主动移动"
 	if unit.last_move_turn == current_turn: return "本回合已主动移动"
 	if unit.has_attacked_this_turn or unit.attacks_performed_this_turn > 0: return "攻击宣言后不能主动移动"
@@ -882,18 +895,10 @@ func move_voluntarily(player: int, unit: UnitInstance, destination: Enums.ZoneTy
 
 ## 主动移动与效果移动共用换区及移动触发。
 func move_unit(unit: UnitInstance,destination: Enums.ZoneType,slot: int) -> bool:
-	if unit == null or unit.face_down or destination not in [Enums.ZoneType.ATTACK_ZONE,Enums.ZoneType.DEFENSE_ZONE]: return false
+	if not unit or unit.owner_id < 0 or unit.owner_id >= boards.size() or _wind_pressure_blocks(unit): return false
 	var owner := unit.owner_id
-	var board := boards[owner]
-	if destination == unit.current_zone or not board.is_slot_empty(destination,slot): return false
-	var row := board.attack_slots if unit.current_zone == Enums.ZoneType.ATTACK_ZONE else board.defense_slots
-	if unit.slot_index < 0 or unit.slot_index >= row.size() or row[unit.slot_index] != unit: return false
-	if unit.card_data.card_name in board.forbidden_names: return false
 	var from_zone := unit.current_zone
-	board.remove_unit(from_zone,unit.slot_index)
-	if not board.place_unit(unit,destination,slot):
-		board.place_unit(unit,from_zone,unit.slot_index)
-		return false
+	if not boards[owner].move_between_zones(unit,destination,slot): return false
 	if print_mode and unit.card_data.id in ["M1-59","M1-60","M1-61","M1-62"] and not unit.effects_suppressed_this_turn:
 		pending_leave_triggers.append({"kind":"zone","owner_id":owner,"card":unit.card_data,"unit":unit,"from_zone":from_zone,"to_zone":destination})
 	return true

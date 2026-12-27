@@ -195,7 +195,7 @@ S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、
 
 ### 2026-12-26 实卡练习局的开局与区域事件
 
-- **初始手牌**　`GameSettings.opening_hand_preference()` 取 0、5 或 7。0 表示跟随法力模式。`PrintDuel.start()` 填好牌库后调用 `GameState.deal_opening_hands()`。`can_mulligan()` 检查阶段与玩家顺序。`keep_opening_hand()` 和 `mulligan()` 共用 `choose_opening_hand()`，完成确认或整手等量重抽。修改设置不会改变已发出的牌。
+- **初始手牌**　`GameSettings.duel_rules()` 返回本局规则，初始张数由 `DuelRules.opening_count` 决定。`PrintDuel.start()` 填好牌库后调用 `GameState.deal_opening_hands()`。`can_mulligan()` 检查阶段与玩家顺序。`keep_opening_hand()` 和 `mulligan()` 共用 `choose_opening_hand()`，完成确认或整手等量重抽。修改设置不会改变已发出的牌。
 - **法力区**　`GameState.stones[p]` 和 `mana_zone[p]` 的前一段一一对应，自由属性追加在尾部。增删实卡统一用 `add_stone()` 和 `take_stone()`。每次进入分配新编号，`stone_id()` 和 `stone_index()` 负责映射。索引变化、同名副本、离场再回场都不能让旧回调命中新牌。通常置石由 `mana_placement()` 返回命令，玩家的手牌或额外置石在连锁结算时移牌。自由属性直接增加。AI 主行动仍沿用同步充能路径。
 - **起动**　`PrintDuel.stone_options()` 委托 [PrintStones](../../core/PrintStones.gd) 检查法力、优先权、次数和可选目标。[StoneAction](../../core/StoneAction.gd) 绑定进区编号、使用者、回合和效果。`EffectChain.queue()` 在入链时调用 `declare()` 计次，双方让过后逆序执行。取消目标选择不占次数。响应面板的 `mana` 项和玩家点选法力区共用此入口。[StoneAttachments](../../core/StoneAttachments.gd) 处理灵石与结界、武装的关联。
 - **旧版起动**　[LegacyStoneActions](../../core/LegacyStoneActions.gd) 按编号处理旧版法力石条件。战斗限定效果在攻守对象确定后通过 `begin_battle()` 记录战斗对象，有合法选项才打开响应。结束后 `end_battle()` 复核双方是否还在场。临时改色跟随进区编号，伤害转移由 `DamageResolver` 结算。
@@ -203,6 +203,7 @@ S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、
 - **触发**　沿用 `pending_leave_triggers` 事件队列，增加 `stone_enter`、`unit_enter`、`flip` 和 `stone_hit`。[PrintStoneEntry](../../core/PrintStoneEntry.gd) 区分普通进场与使用进场。场内换区通过 `from_field` 排除进场触发。当前效果的目标和后续选择全部完成后，`_resolve_leave_trigger_window()` 处理队首事件。玩家和 AI 通过 `PrintDuel.leave_trigger_options()` 共享选项，消费时比对事件实例，防止旧回调重复结算。多次检视只从首次截取的候选集合移除已选牌。
 - **命运之海**　伤害结算传递来源控制者。`GameState` 在对方卡牌实际造成非致命伤害时排入 `sea` 事件。玩家同意后，[DoubleDestiny](../../core/DoubleDestiny.gd) 随机一次，将选中卡和下标存入队首的 `sea_place` 事件。[PrintDuel](../../core/PrintDuel.gd) 复核该事件与空位，成功放置才从原下标移除、标记来源并处理进场效果。无合法空位时保留盖牌。对战场景逐项判断是否交给 AI，避免连续结算时跳过手动选择。
 - **战区移动**　对局场景用 `GameState.voluntary_move_error` 标记另一战区的可用空位。点选和拖放都在 `move_voluntarily` 复核规则并立即执行，成功后写入单位的 `last_move_turn`。战场在新单位放入时补记进场回合，变幻继承原单位的进场及移动记录。卡牌效果仍直接调用 `move_unit`。两条路径共用槽位迁移和移动触发，保留单位实例与搭载关系。
+- **移动检查**　`GameState` 在标记空位和执行移动时复核「风压」及魔法免疫。`BoardState.move_between_zones()` 先核对原单位和目标空位，再交换占位，保留进场回合。`place_unit()` 继续检查同名进场封锁。
 - **埋伏**　状态存在 `UnitInstance` 的 `face_down`、`entered_turn`、`last_flip_turn` 和 `last_cover_turn`。部署与瞬间响应均调用 `ActionValidator.can_play_card(..., face_down)`。战斗用完整战位，普通效果遍历 `BoardState.face_up_units()`。[PrintAmbush](../../core/PrintAmbush.gd) 负责翻开、重盖和翻开触发。`CombatResolver` 的预览隐藏盖牌，实际计算战斗伤害前才翻开最终受击者。`BoardSlot` 取消旧异步绘图，连锁摘要与战报用 `EffectChain.public_name()`、`public_label()` 过滤非公开信息。
 - **额外卡组**　[PrintExtraRules](../../core/PrintExtraRules.gd) 在公开身份后登记可选规则事件，先于战魂的翻开事件。共用事件队列按实例消费，抽牌完成后才生成战魂的选项。攻击宣言只登记一次魔法区的潜穴吞食。卡牌效果通过 `BoardState.magic_effect_target` 排除免疫魔法。庞统的跨玩家结界在基础卡上记录原持有者，离场或重盖时清理。
 

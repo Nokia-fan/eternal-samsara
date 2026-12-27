@@ -34,6 +34,7 @@ func run() -> void:
 	TurnSteps.keep_opening(arena)
 	await frame()
 	_rules()
+	_movement_restrictions()
 	await _trigger()
 	var n := 0
 	for p in 2:
@@ -143,6 +144,45 @@ func _rules() -> void:
 		u = actor(s,p,"M1-20",DEF)
 		assert(s.move_voluntarily(p,u,ATK,1)) # 免疫对方战魂效果不妨碍主动换区。
 	print("PASS movement timing, independent once per instance, effect movement and attack limits")
+
+func _movement_restrictions() -> void:
+	for p in 2:
+		var s := ready(p)
+		var baal := actor(s,1-p,"M12-44",ATK)
+		var survivor := actor(s,p,"M1-07",ATK)
+		var victim := actor(s,p,"M1-07",DEF)
+		s.mana_zone[1-p] = [Enums.Element.DARK,Enums.Element.DARK]
+		var choices := preload("res://core/FantasyEntry.gd").entry_options(s,baal)
+		assert(choices.size() == 3) # 两个同名目标和「不发动」。
+		for label: String in choices:
+			if "防1" in label: PrintDuel.resolve(choices[label])
+		var board := s.boards[p]
+		assert(victim.card_data in s.graveyard[p] and not board.allows_unit(victim.card_data))
+		assert(s.voluntary_move_error(p,survivor,DEF,0).is_empty())
+		assert(s.move_voluntarily(p,survivor,DEF,0))
+		assert(s.move_unit(survivor,ATK,1) and survivor.entered_turn == 1)
+		assert(not board.place_unit(UnitInstance.new(victim.card_data,p,0,DEF),DEF,0))
+		assert(board.attack_slots[1] == survivor and board.defense_slots[0] == null)
+
+		s = ready(p)
+		var bird := actor(s,1-p,"DF-12",ATK)
+		var target := actor(s,p,"M1-07",ATK)
+		var carrier := actor(s,p,"M1-23",DEF)
+		var foe := s.boards[1-p]
+		assert(foe.place_magic(card("DF-85"),0))
+		assert(not s.voluntary_move_error(p,target,DEF,1).is_empty())
+		assert(not s.move_voluntarily(p,target,DEF,1) and not s.move_unit(target,DEF,1))
+		assert(s.blocks_effect_move(target,p) and s.blocks_effect_move(target,1-p))
+		assert(s.move_voluntarily(p,carrier,ATK,1))
+		bird.face_down = true
+		assert(s.voluntary_move_error(p,target,DEF,1).is_empty())
+		bird.face_down = false
+		target.temporary_magic_resist = 1
+		assert(s.voluntary_move_error(p,target,DEF,1).is_empty())
+		target.temporary_magic_resist = 0
+		foe.remove_magic(0)
+		assert(s.move_voluntarily(p,target,DEF,1))
+	print("PASS in-play movement under Baal and Wind Pressure for both sides")
 
 func _trigger() -> void:
 	var s := ready(0)

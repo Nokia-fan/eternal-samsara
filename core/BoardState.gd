@@ -166,6 +166,21 @@ func place_unit(unit: UnitInstance, zone: Enums.ZoneType, slot: int) -> bool:
 		defense_slots[slot] = unit
 	return true
 
+## 601.1、603.1。场内换区不重新进场，同名进场封锁不影响场上已有单位。
+func move_between_zones(unit: UnitInstance, destination: Enums.ZoneType, slot: int) -> bool:
+	if not unit or unit.face_down or not unit.card_data: return false
+	if unit.current_zone not in [Enums.ZoneType.ATTACK_ZONE, Enums.ZoneType.DEFENSE_ZONE]: return false
+	if destination not in [Enums.ZoneType.ATTACK_ZONE, Enums.ZoneType.DEFENSE_ZONE] or destination == unit.current_zone: return false
+	var source := attack_slots if unit.current_zone == Enums.ZoneType.ATTACK_ZONE else defense_slots
+	if unit.slot_index < 0 or unit.slot_index >= source.size() or source[unit.slot_index] != unit: return false
+	if not is_slot_empty(destination,slot): return false
+	var target := attack_slots if destination == Enums.ZoneType.ATTACK_ZONE else defense_slots
+	source[unit.slot_index] = null
+	target[slot] = unit
+	unit.current_zone = destination
+	unit.slot_index = slot
+	return true
+
 ## 移除单位 (例如击破进墓或回手)
 func remove_unit(zone: Enums.ZoneType, slot: int) -> UnitInstance:
 	if slot < 0 or slot > 2:

@@ -368,7 +368,7 @@ func _refresh_inspector_actions(card: CardData, zone: String, owner_id: int = 0)
 				_queue_chain_callable(card,str(option),options[option],0,zone,preserve_details)
 				return
 			var follow: Dictionary = PrintDuel.resolve(options[option])
-			_add_log(card.card_name + " · " + str(option))
+			_add_log(card.card_name + " · " + EffectChain.public_label(str(option)))
 			_clear_attack_selection_for_effect()
 			_resolve_zone_action_followup(card,follow,preserve_details)
 		)
@@ -407,9 +407,9 @@ func _resolve_zone_action_followup(card:CardData,follow:Dictionary,preserve_insp
 			_choose_effect(card,damage_options,false,Callable(),false,null,preserve_inspector)
 			return
 	if not game_state.pending_leave_triggers.is_empty():
-		_finish_effect_choice.call_deferred(card,Callable(),false,null,preserve_inspector)
-		return
-	_refresh_ui()
+		await _resolve_leave_trigger_window()
+	else:
+		_refresh_ui()
 	if preserve_inspector:
 		_restore_inspector(card,restore_owner,restore_zone)
 
@@ -1361,7 +1361,7 @@ func _on_hand_card_selected(card_view: CardView) -> void:
 				slot.update_visuals("DROP_VALID")
 		return
 	_add_log("选中 %s  ·  %s" % [card_view.card_data.card_name,_format_card_threshold_requirement(card_view.card_data)])
-	if ActionValidator.check_mana_threshold(card_view.card_data, game_state.mana_zone[0]):
+	if game_state.meets_mana(0,card_view.card_data):
 		for slot in p0_atk_slots:
 			if slot.occupying_unit == null:
 				slot.update_visuals("DROP_VALID")
@@ -2388,6 +2388,7 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 		var trigger: Dictionary = game_state.pending_leave_triggers[0]
 		if trigger.card == source:
 			match trigger.get("kind"):
+				"sun_exchange": hint.text = "P%d · %s进场，是否发动孙尚香？" % [trigger.owner_id,trigger.entered.card_name]
 				"sea": hint.text = "P%d · 是否发动生命之泉？" % trigger.owner_id
 				"sea_place":
 					sea_placement = true
@@ -2505,7 +2506,8 @@ func _resolve_leave_trigger_window() -> void:
 		var trigger: Dictionary = game_state.pending_leave_triggers[0]
 		var owner: int = trigger.owner_id
 		var sea_entry: bool = trigger.get("kind") == "unit_enter" and game_state.used.has("sea_entry:%d" % trigger.unit.get_instance_id())
-		var manual_window: bool = game_state.is_turn_window() or game_state.current_phase == Enums.Phase.END_EFFECTS or sea_entry or trigger.get("kind") in ["flip","extra_rule","burrow_attack","zone","sea","sea_place"]
+		var kingdom_entry: bool = trigger.get("kind") == "unit_enter" and PrintDuel.Exchange.is_spirit(trigger.card)
+		var manual_window: bool = game_state.is_turn_window() or game_state.current_phase == Enums.Phase.END_EFFECTS or sea_entry or kingdom_entry or trigger.get("kind") in ["flip","extra_rule","burrow_attack","zone","sea","sea_place","sun_exchange"]
 		if owner != 0 and (not manual_window or _is_ai_priority_player(owner)):
 			PrintDuel.resolve_ai_leave_trigger(game_state)
 			if game_state.is_game_over or (not game_state.pending_leave_triggers.is_empty() and is_same(game_state.pending_leave_triggers[0],trigger)): break
@@ -2716,7 +2718,7 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 			action.pressed.connect(func() -> void:
 				layer.queue_free()
 				var follow: Dictionary = PrintDuel.resolve(options[option])
-				_add_log(card.card_name + " · " + str(option))
+				_add_log(card.card_name + " · " + EffectChain.public_label(str(option)))
 				_resolve_zone_action_followup(card,follow)
 			)
 	if magic:

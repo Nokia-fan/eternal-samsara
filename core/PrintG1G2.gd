@@ -397,6 +397,7 @@ static func _g1_08_summon(s: GameState, p: int, cand: CardData, zone: Enums.Zone
 	if s.boards[p].place_unit(u, zone, slot):
 		s.hand[p].erase(cand)
 		s.used["banish_at_end_%d" % u.get_instance_id()] = true
+		if PrintDuel.Exchange.is_spirit(cand): PrintDuel.queue_placement_entry(s,u)
 
 static func _destroy_magic_and_draw(s: GameState, owner: int, slot: int, drawer: int, draw_n: int) -> void:
 	var magic: CardData = s.boards[owner].magic_effect_target(slot)

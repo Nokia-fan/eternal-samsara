@@ -2,6 +2,7 @@ class_name PrintDuel
 extends RefCounted
 
 const Stones = preload("res://core/PrintStones.gd")
+const Exchange := preload("res://core/ThreeKingdomsExchange.gd")
 const StoneEntry = preload("res://core/PrintStoneEntry.gd")
 const Ambush = preload("res://core/PrintAmbush.gd")
 const ExtraRules := preload("res://core/PrintExtraRules.gd")
@@ -50,6 +51,8 @@ static func support(c: CardData) -> String:
 	return " · ".join(parts) if not parts.is_empty() else basic
 
 static func _card_support(c: CardData) -> String:
+	if c.id == Exchange.SUN: return "三国战魂进场 · 水1替换法力石，抽1张 · 灵石同视为风"
+	if c.id == Exchange.ZUO: return "光2无2 · 与手牌三国战魂替换，埋伏可盖放 · 本回合不能再进场"
 	var cid := CardDatabase.canonical_id(c)
 	if FantasyReader.handles(c): return "F·R 唯一 · 不受卡牌效果影响 · 玩家代受伤害 · 起动放置幻典战灵"
 	if FantasyActions.handles(c): return FantasyActions.support(c)
@@ -169,6 +172,7 @@ static func deploy(s: GameState, p: int, c: CardData, z: Enums.ZoneType, i: int,
 	if face_down: return true
 	FantasyEvents.on_entry(s,u)
 	ExtraRules.on_entry(s,u)
+	Exchange.on_entry(s,u)
 	if c.id in G1G2.DRAW_AT_END:
 		s.schedule_end_draw(p)
 		logs.append("↳ %s · 回合结束时抽一张牌" % c.card_name)
@@ -248,6 +252,7 @@ static func queue_placement_entry(s: GameState,u: UnitInstance) -> void:
 	var c := u.card_data
 	if "此卡进场时" in c.effect_text or "此卡进入战区时" in c.effect_text or "此卡进入战区，" in c.effect_text or DoubleDestiny.handles(c):
 		s.pending_leave_triggers.append({"kind":"unit_enter","owner_id":u.owner_id,"card":c,"unit":u})
+	Exchange.on_entry(s,u)
 
 static func player_choices(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictionary:
 	var cid := CardDatabase.canonical_id(c)
@@ -384,6 +389,8 @@ static func leave_trigger_options(s: GameState) -> Dictionary:
 	var trigger: Dictionary = s.pending_leave_triggers[0]
 	var p: int = trigger.owner_id
 	var card: CardData = trigger.card
+	if trigger.get("kind") == "sun_exchange":
+		return _event_options(s,trigger,Exchange.sun_choices(s,trigger))
 	if trigger.get("kind") == "stone_enter":
 		return _event_options(s,trigger,StoneEntry.choices(s,p,card,trigger.played,true))
 	if trigger.get("kind") in ["sea","sea_place"]:
@@ -667,6 +674,9 @@ static func resolve_ai_leave_trigger(s: GameState) -> void:
 		return
 	var selected := ""
 	var kind := str(s.pending_leave_triggers[0].get("kind","unit"))
+	if kind == "sun_exchange" and s.deck[owner].is_empty():
+		s.pending_leave_triggers.pop_front()
+		return
 	if kind == "extra_rule" and s.pending_leave_triggers[0].card.id == "SP-133" and s.deck[owner].size() < 5:
 		s.pending_leave_triggers.pop_front()
 		return
@@ -1379,8 +1389,10 @@ static func _cook_place(s: GameState,u: UnitInstance,shown: CardData,zone: Enums
 	var p := u.owner_id
 	if u not in s.boards[p].face_up_units(true) or not s.hand[p].has(shown): return
 	if not s.boards[p].is_slot_empty(zone,slot): return
-	if not s.boards[p].place_unit(UnitInstance.new(shown,p,slot,zone),zone,slot): return
+	var entrant := UnitInstance.new(shown,p,slot,zone)
+	if not s.boards[p].place_unit(entrant,zone,slot): return
 	s.hand[p].erase(shown)
+	if Exchange.is_spirit(shown): queue_placement_entry(s,entrant)
 	for i in 3:
 		if not s.draw_card(p): break
 
@@ -1395,6 +1407,7 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 	if u.face_down or u.card_data.id in ["P3-S28","M13-14"]: return Ambush.actions(s,u)
 	if u.effects_suppressed_this_turn or FantasyDamage.non_keyword_suppressed(s,u): return options
 	var p := u.owner_id
+	if u.card_data.id == Exchange.ZUO: return Exchange.zuo_choices(s,u)
 	# 白皮书 919.3 / 842：载具挂载与解放战魂
 	if u.card_data.card_type == Enums.CardType.VEHICLE and u.card_data.boarding_capacity > 0 and s.active_player_id == p and s.current_phase == Enums.Phase.ACTION:
 		var m_key := "mount_%d" % u.get_instance_id()
@@ -1734,7 +1747,7 @@ static func prepare(s: GameState,p: int,logs: Array[String],level: int = 1) -> v
 					targets.clear()
 			if cast(s,p,c,null if targets.is_empty() else targets[0]): logs.append("施放 " + c.card_name)
 			continue
-		if c.has_ambush and not ActionValidator.check_mana_threshold(c,s.mana_zone[p]):
+		if c.has_ambush and not s.meets_mana(p,c):
 			for index in 6:
 				var area := DEF if index < 3 else ATK
 				if deploy(s,p,c,area,index%3,false,logs,true):
@@ -2033,7 +2046,7 @@ static func _soul_arm_hand_options(s: GameState, p: int, c: CardData) -> Diction
 	var opts := {}
 	if s.active_player_id != p or s.current_phase != Enums.Phase.ACTION: return opts
 	if s.used.has("soul_arm_%d" % p) or not s.hand[p].has(c): return opts
-	if not ActionValidator.check_mana_threshold(c, s.mana_zone[p]): return opts
+	if not s.meets_mana(p,c): return opts
 	for host: UnitInstance in s.boards[p].face_up_units(true):
 		if host.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or host.attached_arms.size() >= 2: continue
 		if not host.card_data.card_name.contains(c.dedicated_target_name): continue
@@ -2042,7 +2055,7 @@ static func _soul_arm_hand_options(s: GameState, p: int, c: CardData) -> Diction
 
 static func _equip_soul_arm_hand(s: GameState, p: int, c: CardData, host: UnitInstance) -> void:
 	if s.used.has("soul_arm_%d" % p) or not s.hand[p].has(c) or host.attached_arms.size() >= 2: return
-	if not ActionValidator.check_mana_threshold(c, s.mana_zone[p]): return
+	if not s.meets_mana(p,c): return
 	s.hand[p].erase(c)
 	attach_arm(host,c)
 	s.used["soul_arm_%d" % p] = true
@@ -2070,7 +2083,7 @@ static func _sea_entry(s: GameState,u: UnitInstance) -> Dictionary:
 		var choices := FantasyEntry._magic_choices(s,p,false,true)
 		if not choices.is_empty(): choices["不发动"] = func() -> void: pass
 		return choices
-	if s.mana_zone[p].count(Enums.Element.WIND) < 2: return {}
+	if s.mana_count(p,Enums.Element.WIND) < 2: return {}
 	if u.card_data.id == "M11-22":
 		var count := s.destiny_sea[p].size()
 		for other: UnitInstance in s.boards[p].face_up_units():

@@ -128,7 +128,7 @@ static func on_leave(s: GameState, u: UnitInstance, source: UnitInstance, to_gra
 	var id := ""
 	if c.id == "M8-20": id = "M9-14"
 	elif "悟空" in c.card_name and c.total_cost >= 6 and s.mana_zone[p].count(FIRE) >= 2 and s.mana_zone[p].size() >= 4: id = "M10-02"
-	elif s.mana_zone[p].count(WIND) >= 2:
+	elif s.mana_count(p,WIND) >= 2:
 		if "赵云" in c.card_name and s.mana_zone[p].size() >= 4: id = "M10-18"
 		elif "黛玉" in c.card_name and s.mana_zone[p].size() >= 3: id = "M10-20"
 	if id.is_empty(): return

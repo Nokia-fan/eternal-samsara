@@ -62,7 +62,7 @@ static func choices(s: GameState, p: int, c: CardData, played: bool, from_stone:
 			if cost.card_type in MAGIC and "魔法剑" in cost.subtypes:
 				options["舍弃 %s · 抽一张牌" % cost.card_name] = _discard_draw.bind(s,p,cost)
 	elif c.id in ["M11-24","P2-96","GG2015-06"]:
-		if c.id == "GG2015-06" and (s.mana_zone[p].count(Enums.Element.WIND) < 2 or s.mana_zone[p].count(Enums.Element.DARK) < 2): return {}
+		if c.id == "GG2015-06" and (s.mana_count(p,Enums.Element.WIND) < 2 or s.mana_zone[p].count(Enums.Element.DARK) < 2): return {}
 		var count := 1 if c.id == "M11-24" else (2 if c.id == "P2-96" else 3)
 		options["灵石进场 · 抽 %d 张牌" % count] = _draw.bind(s,p,count)
 	elif c.id in ["P3-S04","P1-06"]:
@@ -100,7 +100,7 @@ static func choices(s: GameState, p: int, c: CardData, played: bool, from_stone:
 			if dead.card_type == SPIRIT and "红心" in dead.card_name and dead.defense_power >= 3: count += 1
 		options = _destroy_options(s,p,c,count)
 	elif c.id == "M9-20":
-		if m.count(WIND) < 2 or PrintDuel.Stones._count_trait(s.stones[p],"遗迹兽") < 2: return {}
+		if s.mana_count(p,WIND) < 2 or PrintDuel.Stones._count_trait(s.stones[p],"遗迹兽") < 2: return {}
 		options = _destroy_options(s,p,c,1)
 	elif c.id == "S12-A02":
 		for i in s.stones[p].size():

@@ -40,7 +40,7 @@ static func combat_stats(s: GameState, u: UnitInstance, preview: Dictionary = {}
 	stats -= old
 	if not u.can_receive_stat_modifiers(): return stats
 	var mana := s.mana_zone[u.owner_id]
-	if "工程师" in u.card_data.subtypes and mana.size() >= 5 and mana.count(Enums.Element.WIND) >= 2:
+	if "工程师" in u.card_data.subtypes and mana.size() >= 5 and s.mana_count(u.owner_id,Enums.Element.WIND) >= 2:
 		for ally: UnitInstance in s.boards[u.owner_id].face_up_units():
 			if ally.card_data.id == "M8-38" and not non_keyword_suppressed(s,ally,preview) and u.allows_effect(u.owner_id,ally.card_data):
 				return Vector2i(10,10-(u.max_dp-u.current_dp))

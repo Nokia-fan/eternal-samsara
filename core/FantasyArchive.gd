@@ -106,7 +106,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 				if "亚历山大" in target.card_name and b.allows_unit(target):
 					options["从额外放置"+_name(target)] = _alexander.bind(s,u,target)
 		"M11-13","M11-16":
-			if mana.count(Enums.Element.WIND) < 2 or mana.size() < 4: return {}
+			if s.mana_count(p,Enums.Element.WIND) < 2 or mana.size() < 4: return {}
 			var targets := {}
 			if c.id == "M11-13":
 				for card: CardData in s.hand[p]:

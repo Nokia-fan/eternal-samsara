@@ -9,7 +9,17 @@ const UnitInstance = preload("res://core/UnitInstance.gd")
 const Fantasy := preload("res://core/FantasyDamage.gd")
 
 ## 1. 检验法力门槛 (非消耗制)
-static func check_mana_threshold(card: CardData, mana_zone: Array) -> bool:
+## 206.6.f 孙尚香的一点水法力也可以充抵风，混合门槛必须先为水留足份数。
+static func mana_count(mana: Array, stones: Array, element: int, reserved_water: int = 0) -> int:
+	var result := mana.count(element)
+	if element != Enums.Element.WIND: return result
+	var convertible := 0
+	for i in mini(mana.size(),stones.size()):
+		if mana[i] == Enums.Element.WATER and stones[i] and stones[i].id == "P3-S09":
+			convertible += 1
+	return result + mini(convertible,maxi(0,mana.count(Enums.Element.WATER)-reserved_water))
+
+static func check_mana_threshold(card: CardData, mana_zone: Array, stones: Array = []) -> bool:
 	if card == null or card.variable_cost:
 		return false
 	
@@ -17,19 +27,10 @@ static func check_mana_threshold(card: CardData, mana_zone: Array) -> bool:
 	if mana_zone.size() < card.total_cost:
 		return false
 	
-	# 统计法力区中各属性法力石数量
-	var counts: Dictionary = {}
-	for elem in mana_zone:
-		var e: int = elem as int
-		counts[e] = counts.get(e, 0) + 1
-	
-	# 校验特定属性要求 (黑色无属性由总费用涵盖，其余特定颜色必须达标)
-	for req_key in card.element_cost:
-		var req_elem: int = req_key as int
-		var req_num: int = card.element_cost[req_key]
-		if counts.get(req_elem, 0) < req_num:
+	var water := int(card.element_cost.get(Enums.Element.WATER,0))
+	for element: int in card.element_cost:
+		if mana_count(mana_zone,stones,element,water) < card.element_cost[element]:
 			return false
-	
 	return true
 
 ## 925.2 盖放只核对合计费用，明置和翻开另查属性。
@@ -99,7 +100,7 @@ static func can_play_card(
 				if removed.card_type == Enums.CardType.BATTLE_SPIRIT and "恶魔" in removed.subtypes: discount += 1
 			var mana := game_state.mana_zone[player_id]
 			if mana.count(Enums.Element.DARK) < 2 or mana.size()+discount < card.total_cost: return Enums.ActionResult.FAIL_MANA_INSUFFICIENT
-		elif not m1_11_special_deploy and not check_mana_threshold(card, game_state.mana_zone[player_id]):
+		elif not m1_11_special_deploy and not game_state.meets_mana(player_id,card):
 			return Enums.ActionResult.FAIL_MANA_INSUFFICIENT
 
 	# 槽位空余核验 (战魂可进攻或防，载具进攻，持续魔法入魔法区)

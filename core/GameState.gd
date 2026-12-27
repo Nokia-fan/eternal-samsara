@@ -105,7 +105,7 @@ func queue_chain_effect(player: int, card: Variant, source_zone: String, label: 
 		if print_mode:
 			if covered:
 				if not ActionValidator.can_pay_ambush(card,mana_zone[player]): return false
-			elif not ActionValidator.check_mana_threshold(card,mana_zone[player]):
+			elif not meets_mana(player,card):
 				return false
 			if card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] and used.has("silence%d" % player): return false
 	if is_turn_window() or current_phase == Enums.Phase.COMBAT_SUB: response_action = true
@@ -160,7 +160,7 @@ func has_play_source(player: int, card: CardData, as_stone: bool = false) -> boo
 ## 304.1.f 入链前校验门槛。当前结算的魔法已在使用时支付，不重复校验。
 func has_spell_source(player: int, card: CardData) -> bool:
 	if not has_play_source(player,card): return false
-	return effect_chain.is_resolving or (not used.has("silence%d" % player) and ActionValidator.check_mana_threshold(card,mana_zone[player]))
+	return effect_chain.is_resolving or (not used.has("silence%d" % player) and meets_mana(player,card))
 
 func consume_play_source(player: int, card: CardData, as_stone: bool = false) -> void:
 	if effect_chain.is_resolving:
@@ -481,6 +481,12 @@ func take_stone(p: int, index: int, moving_to: UnitInstance = null) -> CardData:
 	_stone_ids[p].remove_at(index)
 	mana_zone[p].remove_at(index)
 	return stones[p].pop_at(index)
+
+func mana_count(p: int, element: int, reserved_water: int = 0) -> int:
+	return ActionValidator.mana_count(mana_zone[p],stones[p],element,reserved_water)
+
+func meets_mana(p: int, card: CardData) -> bool:
+	return ActionValidator.check_mana_threshold(card,mana_zone[p],stones[p])
 
 func can_place_mana(player_id: int) -> bool:
 	if is_game_over or normal_actions_blocked() or player_id != active_player_id or has_placed_mana_this_turn: return false

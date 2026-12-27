@@ -103,7 +103,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 				if _can_swap(s,u,card):
 					out["替换 · %s（%s）" % [card.card_name,card.id]] = _bianque.bind(s,u,card)
 		"M8-35","M8-36":
-			if mana.count(Enums.Element.WIND) < 2: return {}
+			if s.mana_count(p,Enums.Element.WIND) < 2: return {}
 			for target: UnitInstance in s.boards[p].face_up_units():
 				if not _field_target(s,u,target,c): continue
 				var action := "赋予命中治疗及可选破坏" if c.id == "M8-35" else "替换并免疫六费以下效果"

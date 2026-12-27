@@ -460,7 +460,7 @@ static func _can_pay_cost(s: GameState, p: int, u: UnitInstance, c: CardData, co
 		for k: String in req:
 			var n := int(req[k])
 			total_req += n
-			if k != "无" and elem_map.has(k) and s.mana_zone[p].count(elem_map[k]) < n:
+			if k != "无" and elem_map.has(k) and s.mana_count(p,elem_map[k],int(req.get("水",0))) < n:
 				return false
 		if s.mana_zone[p].size() < total_req:
 			return false
@@ -648,6 +648,13 @@ static func _has_both_zones_empty(s: GameState, p: int) -> bool:
 		if s.boards[p].is_slot_empty(DEF, sl): has_def = true
 	return has_atk and has_def
 
+static func _place_from_outside(s: GameState, p: int, c: CardData, zone: Enums.ZoneType, slot: int) -> bool:
+	var unit := UnitInstance.new(c,p,slot,zone)
+	unit.entered_turn = s.current_turn
+	if not s.boards[p].place_unit(unit,zone,slot): return false
+	if PrintDuel.Exchange.is_spirit(c): PrintDuel.queue_placement_entry(s,unit)
+	return true
+
 static func _place_picked_card_in_zone(s: GameState, p: int, self_unit: UnitInstance, source_card: CardData, kind: String, op: Dictionary, picked: CardData, zone_pref: String, rest_ops: Array) -> Dictionary:
 	var slot_info := _find_empty_slot(s, p, zone_pref)
 	match kind:
@@ -655,19 +662,19 @@ static func _place_picked_card_in_zone(s: GameState, p: int, self_unit: UnitInst
 			if not slot_info.is_empty() and s.graveyard[p].has(picked) and _can_enter_board(s, p, picked):
 				var z: Enums.ZoneType = slot_info.zone
 				var sl: int = slot_info.slot
-				if s.boards[p].place_unit(UnitInstance.new(picked, p, sl, z), z, sl):
+				if _place_from_outside(s,p,picked,z,sl):
 					s.graveyard[p].erase(picked)
 		"SUMMON_FROM_HAND":
 			if not slot_info.is_empty() and s.hand[p].has(picked) and _can_enter_board(s, p, picked):
 				var z: Enums.ZoneType = slot_info.zone
 				var sl: int = slot_info.slot
-				if s.boards[p].place_unit(UnitInstance.new(picked, p, sl, z), z, sl):
+				if _place_from_outside(s,p,picked,z,sl):
 					s.hand[p].erase(picked)
 		"SEARCH_DECK":
 			var top_n := int(op.get("top", 0))
 			if s.deck[p].has(picked):
 				s.deck[p].erase(picked)
-				if not slot_info.is_empty() and _can_enter_board(s, p, picked) and s.boards[p].place_unit(UnitInstance.new(picked, p, slot_info.slot, slot_info.zone), slot_info.zone, slot_info.slot):
+				if not slot_info.is_empty() and _can_enter_board(s, p, picked) and _place_from_outside(s,p,picked,slot_info.zone,slot_info.slot):
 					pass
 				else:
 					s.hand[p].append(picked)
@@ -994,7 +1001,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 							return _finish_pick_card(s, p, self_unit, source_card, "REVIVE_GRAVE", op, cands[0], rest_ops)
 						var z: Enums.ZoneType = slot_info.zone
 						var sl: int = slot_info.slot
-						if s.boards[p].place_unit(UnitInstance.new(cands[0], p, sl, z), z, sl):
+						if _place_from_outside(s,p,cands[0],z,sl):
 							s.graveyard[p].erase(cands[0])
 			"SUMMON_FROM_HAND":
 				var slot_info := _find_empty_slot(s, p, "")
@@ -1014,7 +1021,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 							return _finish_pick_card(s, p, self_unit, source_card, "SUMMON_FROM_HAND", op, cands[0], rest_ops)
 						var z: Enums.ZoneType = slot_info.zone
 						var sl: int = slot_info.slot
-						if s.boards[p].place_unit(UnitInstance.new(cands[0], p, sl, z), z, sl):
+						if _place_from_outside(s,p,cands[0],z,sl):
 							s.hand[p].erase(cands[0])
 			"SEARCH_DECK":
 				var top_n := int(op.get("top", 0))
@@ -1040,7 +1047,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 						s.graveyard[p].append(matched)
 					elif dest == "BOARD":
 						var slot_info := _find_empty_slot(s, p, "")
-						if not slot_info.is_empty() and _can_enter_board(s, p, matched) and s.boards[p].place_unit(UnitInstance.new(matched, p, slot_info.slot, slot_info.zone), slot_info.zone, slot_info.slot):
+						if not slot_info.is_empty() and _can_enter_board(s, p, matched) and _place_from_outside(s,p,matched,slot_info.zone,slot_info.slot):
 							pass
 						else:
 							s.hand[p].append(matched)
@@ -1092,7 +1099,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 # --- Selection & Formatting Helpers ---
 
 static func _can_enter_board(s: GameState, p: int, c: CardData) -> bool:
-	if c == null:
+	if c == null or c.card_name in s.boards[p].forbidden_names:
 		return false
 	var board := s.boards[p]
 	if c.is_unique_on_field and board.has_unit_named(c.card_name):

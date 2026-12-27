@@ -124,6 +124,12 @@ M1 与 M8 使用 docs/cards/m1/build.py 读取对应系列目录的 cards.json�
 
 docs/cards/lookup/ 与 tools/build_card_lookup.py 生成独立静态查卡页，不依赖 Godot 规则引擎、账号服务或玩家存档。公开入口为 https://homekey.top:8463/，Nginx 只允许 GET/HEAD。卡牌索引包含 270 条结构化牌文及 WebP 卡图；扫描档案索引包含 2,041 个 PDF 编号、机器 OCR 文本及单独的历史索引词。`data/cards/terms.json` 是检索提示，不作为 OCR 文本；RapidOCR 为 2,033 张识别到中文内容，8 张纯插画扫描仅检测到编号或插画小字，3 张扫描有少量人工修正，其他 OCR 仍未逐字校对。扫描图通过 Nginx /archive/ 映射到服务器已部署的 WebP 目录，不重复复制 144 MiB 扫描图。详情面板固定在结果旁边，完整卡图按比例显示并可在新标签页打开，搜索、筛选和结果列表可继续操作。M8 未完整转录卡面以单独的未校 OCR 文本辅助搜索和阅读，不作为正式裁定文本。
 
+## 三国战魂进场与替换
+
+[ThreeKingdomsExchange](../../core/ThreeKingdomsExchange.gd) 在明置进场时登记 `sun_exchange`，轮到该事件才查询手牌和墓地。朱然的检索、展示和洗牌先完成。每次选择仅消费当前事件，结算时复核来源、法力石序号与卡牌。符合条件的其他副本继续询问。替换沿用法力区位置和序号，`GameState.meets_mana` 校验时为水属性要求预留法力，其余可兼作风属性。
+
+左慈通过 `StoneRules.Command` 立即结算，使用 `PrintStones.replace_print` 保留单位实例。明置接入进场队列，盖放沿用埋伏清理。场上禁入名单由原有回合交接流程清除。[两座位与触屏测试](../../tests/test_three_kingdoms_exchange.gd)覆盖从左慈到朱然检索再到孙尚香替换的完整过程。
+
 ## Godot 实卡练习局
 
 [DuelRules](../../core/DuelRules.gd) 统一定义每套规则的起手数、先手首抽、上限和法力来源。设置沿用 `mana_rule_mode` 标识。默认值由 `DuelRules.DEFAULT_MODE` 统一指定。首次开局、恢复默认、无效设置和旧版的跟随规则（起手为 0）均使用新规则。旧存档曾单独指定 5 张或 7 张时，分别迁移到新规则或旧规则，原自由练习保留。新版保存的明确选择在重启后继续生效。每次开局由 `DuelArena` 读取设置，`GameState` 在发牌后锁定本局选择。对局中更改设置只影响下一局。[切换回归](../../tests/test_duel_rules.gd) 检查两个版本的结算和操作。

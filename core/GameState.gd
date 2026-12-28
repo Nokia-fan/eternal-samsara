@@ -652,18 +652,26 @@ func apply_damage_to_player(player_id: int, amount: int, unpreventable: bool = f
 	receive_player_damage(player_id,amount,unpreventable,source_owner)
 
 ## 承受对象和伤害已确定，不再重复转移或询问。
-func receive_player_damage(player_id: int, amount: int, unpreventable: bool, source_owner: int) -> void:
-	if is_game_over or amount <= 0: return
-	if print_mode and effect_chain.is_resolving and player_immune_to(player_id,effect_chain.current_controller): return
+func receive_player_damage(player_id: int, amount: int, unpreventable: bool, source_owner: int) -> int:
+	if is_game_over or amount <= 0: return 0
+	if print_mode and effect_chain.is_resolving and player_immune_to(player_id,effect_chain.current_controller): return 0
 	if not unpreventable and (prevents_player_damage(player_id) or used.erase("M13-27:next:%d" % player_id)):
-		return
-	player_hp[player_id] = max(0, player_hp[player_id] - amount)
+		return 0
+	var applied := mini(player_hp[player_id],amount)
+	player_hp[player_id] -= applied
 	if player_hp[player_id] <= 0:
 		trigger_loss(player_id, "生命值归零")
-		return
+		return applied
+	if print_mode and _wolf_blood(player_id): heal_by_magic(player_id,2)
 	# 生命之泉只响应对方卡牌造成的实际伤害。此时不查看、抽取或移动盖牌。
 	if source_owner == 1-player_id and destiny_sea_active[player_id] and not destiny_sea[player_id].is_empty():
 		pending_leave_triggers.append({"kind":"sea","owner_id":player_id,"card":CardDatabase.get_card("M11-80")})
+	return applied
+
+func _wolf_blood(p: int) -> bool:
+	for magic: CardData in boards[p].magic_slots:
+		if magic and magic.id == "M1-135": return true
+	return false
 
 ## 宣告失败
 func trigger_loss(loser_id: int, reason: String) -> void:
@@ -839,8 +847,16 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 	if unit not in board.attack_slots + board.defense_slots: return false
 	if print_mode and allow_save and (unit.is_destroyed() or effect_destroyed):
 		if preload("res://core/PrintDestruction.gd").offer(self,unit,destination,source,top,effect_destroyed,after_destroy): return false
+	# 通过破坏无效检查后才登记蛮牙击破。送墓、移回、载具破坏均不算。
+	var draw_for := -1
+	if print_mode and unit.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and (unit.is_destroyed() or effect_destroyed):
+		var destroyer := source.card_data if source else (effect_chain.current_card if effect_destroyed and effect_chain.is_resolving else null)
+		if destroyer and "蛮牙" in destroyer.subtypes:
+			var controller := source.owner_id if source else effect_chain.current_controller
+			if controller >= 0 and _wolf_blood(controller): draw_for = controller
 	clear_damage_transfer(unit)
 	board.remove_unit(unit.current_zone,unit.slot_index)
+	if draw_for >= 0: draw_card(draw_for)
 	if unit.card_data.id == "SP-95": refresh_colonies()
 	if unit.card_data.id == "SX-02":
 		for side in 2:

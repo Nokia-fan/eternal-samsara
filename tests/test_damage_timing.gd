@@ -75,6 +75,7 @@ func run() -> void:
 	for p in 2:
 		annwyn(p)
 		cheng(p)
+		wolf(p)
 	print("PASS 双座伤害时点")
 	quit()
 
@@ -103,3 +104,42 @@ func cheng(p: int) -> void:
 		assert(s.hand[p].size()==int(success) and s.graveyard[q].size()==int(mode!="pass")+int(mode=="combat"),mode)
 		assert(u.current_dp==(4 if mode in ["spirit","own","combat","backup"] else 2) and s.pending_leave_triggers.is_empty(),mode)
 		if mode=="combat": assert(report.counter_damage_to_attacker==4 and report.piercing_damage_dealt==0 and s.player_hp[p]==30)
+
+func wolf(p: int) -> void:
+	var q := 1-p
+	var s := state(p)
+	var magic := c("M1-135")
+	s.hand[p] = [magic]
+	assert(queue(s,p,magic.id,play(s,p,magic.id)))
+	settle(s)
+	assert(magic in s.boards[p].magic_slots and s.hand[p].is_empty())
+	s.active_player_id = q
+	var a := unit(s,q,"M1-04")
+	var report := CombatResolver.resolve_combat(s,a,FACE,0,null,false)
+	assert(report.damage_dealt==3 and report.opponent_remaining_hp==29 and s.player_hp[p]==29)
+	s.apply_damage_to_player(p,1,false,p)
+	assert(s.player_hp[p]==30)
+	s.player_hp[p] = 18
+	s.used["M13-27:next:%d" % p] = true
+	s.apply_damage_to_player(p,4,false,q)
+	assert(s.player_hp[p]==18)
+	var guard := unit(s,p,"M14-18",2)
+	guard.face_down = true
+	s.apply_damage_to_player(p,4,false,q)
+	pick(s,p,"翻开")
+	assert(s.player_hp[p]==18)
+	var plague := unit(s,q,"G2-132",1)
+	s.apply_damage_to_player(p,5,false,q)
+	assert(s.player_hp[p]==13)
+	plague.effects_suppressed_this_turn = true
+	s.apply_damage_to_player(p,5,false,q)
+	assert(s.player_hp[p]==10)
+	var wolf_unit := unit(s,p,"M1-89")
+	s.active_player_id = p
+	report = CombatResolver.resolve_combat(s,wolf_unit,ATTACK,0,null,false)
+	assert(report.defender_destroyed and s.hand[p].size()==1)
+	assert(s.leave_field(plague,s.hand[q],wolf_unit) and s.hand[p].size()==1)
+	var vehicle := unit(s,q,"M1-29")
+	assert(s.leave_field(vehicle,s.graveyard[q],wolf_unit,false,true) and s.hand[p].size()==1)
+	s.apply_damage_to_player(p,30,false,q)
+	assert(s.is_game_over and s.player_hp[p]==0)

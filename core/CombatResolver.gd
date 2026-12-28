@@ -334,12 +334,11 @@ static func _deal_combat_damage(game_state: GameState,attacker: UnitInstance,tar
 
 static func _finish_direct(s: GameState,attacker: UnitInstance,hit: Damage.Hit,report: Dictionary) -> void:
 	var q := 1-attacker.owner_id
-	var before := s.player_hp[q]
-	var own := s.player_hp[attacker.owner_id]
+	var shared := hit.assumed
 	Damage.apply_hit(s,q,hit,attacker)
-	report.damage_dealt = before-s.player_hp[q]
+	report.damage_dealt = hit.received_by(q)
 	report.damage_to_defending_player = report.damage_dealt
-	report.damage_to_attacking_player = own-s.player_hp[attacker.owner_id]
+	report.damage_to_attacking_player = shared + hit.received_by(attacker.owner_id)
 	report.opponent_remaining_hp = s.player_hp[q]
 
 static func _finish_exchange(game_state: GameState,attacker: UnitInstance,defender: UnitInstance,hits: CombatHits,report: Dictionary) -> void:

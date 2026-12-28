@@ -117,9 +117,9 @@ static func apply_hit(s: GameState, original: Variant, result: Hit, source: Unit
 		s.apply_damage_to_player(controller,share,result.unpreventable,controller)
 		if s.is_game_over: return false
 	if result.target is int:
-		var before := s.player_hp[result.target]
-		s.receive_player_damage(result.target,result.amount,result.unpreventable,controller)
-		if s.player_hp[result.target] < before:
+		# 治疗会改变最终生命差额，不能抹去实际造成的伤害。
+		result.amount = s.receive_player_damage(result.target,result.amount,result.unpreventable,controller)
+		if result.amount > 0:
 			FantasyHits.dealt(s,source,result.target,result.combat,result.spent)
 		return false
 	var u: UnitInstance = result.target

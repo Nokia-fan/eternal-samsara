@@ -66,7 +66,7 @@ static func _draw_five(s: GameState, p: int, c: CardData) -> void:
 static func _can_place_burrow(s: GameState, p: int, c: CardData) -> bool:
 	if c.id != "M14-70" or c not in s.extra_deck[p] or not s.has_priority(p): return false
 	if s.boards[p].sea_replaces_magic: return false
-	return s.mana_zone[p].count(Enums.Element.EARTH) >= 2 and not s.boards[p].has_magic_named(c.card_name)
+	return s.available_mana(p).count(Enums.Element.EARTH) >= 2 and not s.boards[p].has_magic_named(c.card_name)
 
 static func burrow_options(s: GameState, p: int, c: CardData) -> Dictionary:
 	if not _can_place_burrow(s,p,c): return {}
@@ -108,7 +108,7 @@ static func _pass() -> void:
 static func _can_summon(s: GameState,event: Dictionary) -> bool:
 	var p: int = event.owner_id
 	var u: UnitInstance = event.unit
-	return s.active_player_id != p and s.mana_zone[p].size() >= 4 and s.mana_count(p,Enums.Element.WATER) >= 2 \
+	return s.active_player_id != p and s.mana_count(p) >= 4 and s.mana_count(p,Enums.Element.WATER) >= 2 \
 		and event.card in s.extra_deck[p] and s.can_enter_from(p,event.card,"extra") and s.boards[p].allows_unit(event.card) and s.can_exile_grave(p) \
 		and u in s.boards[p].face_up_units() and not u.is_destroyed() and not s.blocks_effect_move(u,p)
 

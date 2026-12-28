@@ -96,7 +96,7 @@ static func rainbow(s: GameState, p: int) -> bool:
 	return false
 
 static func meets(s: GameState, p: int, cost: Dictionary) -> bool:
-	var mana := s.mana_zone[p]
+	var mana := s.available_mana(p)
 	var span := mini(mana.size(),s.stones[p].size()) if rainbow(s,p) else 0
 	var flexible := span-mana.slice(0,span).count(-1) if span else 0
 	var fixed := mana.slice(span) if span else mana

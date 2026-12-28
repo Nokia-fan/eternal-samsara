@@ -33,7 +33,7 @@ static func _ready(s: GameState,p: int,c: CardData,zone: String,selected: Array,
 	if c.id == GIANT:
 		if zone != "graveyard" or not s.can_place_mana(p): return false
 	else:
-		if not s.can_exile_grave(p,p) or s.mana_zone[p].count(Enums.Element.DARK) < 2: return false
+		if not s.can_exile_grave(p,p) or s.available_mana(p).count(Enums.Element.DARK) < 2: return false
 		if PrintDuel.placement_options(s,p,c,source).is_empty(): return false
 	var count := 2 if c.id == GIANT else 3
 	var pool := _costs(s,p,c,zone,[])
@@ -82,7 +82,7 @@ static func erika(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictionary
 
 static func _erika_ready(s: GameState,p: int,c: CardData,u: UnitInstance,turn: int) -> bool:
 	if not s.has_priority(p) or s.current_turn != turn or s.active_player_id != p: return false
-	if s.mana_zone[p].size() < 8 or s.mana_zone[p].count(Enums.Element.LIGHT) < 4: return false
+	if s.mana_count(p) < 8 or s.available_mana(p).count(Enums.Element.LIGHT) < 4: return false
 	if u: return u in s.boards[p].face_up_units() and not u.effects_suppressed_this_turn and not s.blocks_effect_move(u,p)
 	return c in s.graveyard[p] and s.can_exile_grave(p,p)
 

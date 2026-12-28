@@ -184,3 +184,5 @@
 - [手牌结界与目标](docs/rules/tcg_core_rules.md#手牌结界与目标) · [结界回归](tests/test_enchant_cast.gd) · [结界触屏](tests/test_enchant_touch.gd) · [西游及三国](tests/test_p3_enchant_limits.gd) · [榛树精灵](tests/test_hazel_spirit.gd)
 
 - [伤害前选择](core/PrintDamageWindow.gd) · [防伤与后续结算](docs/rules/priority_audit.md#防伤选择后的结算顺序) · [洛克·内斯](tests/test_loch_ness.gd) · [双席伤害时点](tests/test_damage_timing.gd)
+
+- [法力之印](docs/rules/tcg_core_rules.md#法力之印) · [构筑与双席投影](tests/test_mana_seal.gd) · [AI 实卡响应](tests/test_mana_seal_ai.gd)

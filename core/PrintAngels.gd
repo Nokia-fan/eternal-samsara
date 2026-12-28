@@ -50,7 +50,7 @@ static func _blocked(s: GameState, p: int, c: CardData, materials: Array, check_
 	if check_priority and not s.has_priority(p): return "获得优先权时可放置"
 	if s.boards[p].has_unit_named(c.card_name): return "场上唯一 · 已有同名战魂"
 	if not s.boards[p].allows_unit(c): return "当前不能进入战区"
-	var mana := s.mana_zone[p]
+	var mana := s.available_mana(p)
 	var dark := mana.count(Enums.Element.DARK)
 	var light := mana.count(Enums.Element.LIGHT)
 	if c.id == "SP-47" and (dark < 2 or light < 1 or s.mana_count(p) < 4): return "需要暗2 光1 任意1"

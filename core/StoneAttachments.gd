@@ -10,7 +10,7 @@ const FIRE := Enums.Element.FIRE
 
 static func choices(s: GameState, p: int, serial: int, c: CardData) -> Dictionary:
 	var board := s.boards[p]
-	var m := s.mana_zone[p]
+	var m := s.available_mana(p)
 	var options := {}
 	match c.id:
 		"M9-16":

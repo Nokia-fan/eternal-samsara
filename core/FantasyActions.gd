@@ -82,7 +82,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var c := u.card_data
 	if not s.has_priority(p) or u not in s.boards[p].face_up_units(): return {}
 	if s.used.has(_key(u,c.id)) or s.effect_chain.has_pending(c,"",p,"field",u): return {}
-	var mana := s.mana_zone[p]
+	var mana := s.available_mana(p)
 	var out := {}
 	match c.id:
 		"M8-19":
@@ -119,7 +119,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 					out["放置防护墙 · %s区%d" % [side,slot+1]] = _wall.bind(s,u,zone,slot)
 		"M8-57":
 			if p == s.active_player_id or s.hand[1-p].is_empty(): return {}
-			if mana.size() >= s.mana_zone[1-p].size() and (s.mana_count(p) < 4 or mana.count(Enums.Element.DARK) < 2): return {}
+			if s.mana_zone[p].size() >= s.mana_zone[1-p].size() and (s.mana_count(p) < 4 or mana.count(Enums.Element.DARK) < 2): return {}
 			for target: UnitInstance in s.boards[1-p].face_up_units():
 				if _spirit_target(s,p,c,target,1-p):
 					out["随机舍弃对方手牌1张 · 火焰伤害 → 敌方"+_position(target)] = _tank.bind(s,u,target)
@@ -282,7 +282,7 @@ static func _tank(s: GameState, u: UnitInstance, target: UnitInstance) -> void:
 static func _can_promote(s: GameState, u: UnitInstance, card: CardData) -> bool:
 	var p := u.owner_id
 	if not s.has_priority(p) or u.effects_suppressed_this_turn or u not in s.boards[p].face_up_units(): return false
-	if s.mana_zone[p].count(FIRE) < 2 or s.mana_count(p) < 4: return false
+	if s.available_mana(p).count(FIRE) < 2 or s.mana_count(p) < 4: return false
 	if card not in s.extra_deck[p] or card.card_type != SPIRIT or "徐长今" not in card.card_name: return false
 	# 破坏本体会腾出一个战位并解除原本的名称唯一限制。
 	for other: UnitInstance in s.boards[p].face_up_units():
@@ -318,7 +318,7 @@ static func _discard_own(s: GameState, u: UnitInstance, c: CardData) -> Dictiona
 static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
 	if not u or u.card_data.id != "M9-09" or u.effects_suppressed_this_turn: return {}
 	var p := u.owner_id
-	if FIRE not in s.mana_zone[p] or u not in s.boards[p].face_up_units(): return {}
+	if FIRE not in s.available_mana(p) or u not in s.boards[p].face_up_units(): return {}
 	return {"抽2张，再把1张手牌放回卡组顶或底":_mozart.bind(s,p),"不发动 · 莫扎特":func() -> void: pass}
 
 static func _mozart(s: GameState, p: int) -> Dictionary:
@@ -409,7 +409,7 @@ static func _enchant_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var source := u.card_data
 	if s.boards[p].sea_replaces_magic: return {}
 	if source.id == "M9-55":
-		if s.mana_zone[p].count(LIGHT) < 2 or int(s.used.get(_key(u,source.id)+":count",0)) >= 3: return {}
+		if s.available_mana(p).count(LIGHT) < 2 or int(s.used.get(_key(u,source.id)+":count",0)) >= 3: return {}
 	var options := {}
 	for c: CardData in s.extra_deck[p]:
 		if source.id == "M8-37":
@@ -479,7 +479,7 @@ static func magic_options(s: GameState, p: int, slot: int, c: CardData) -> Dicti
 	if slot < 0 or slot >= b.magic_slots.size() or b.magic_slots[slot] != c: return {}
 	if c.id == "M8-80": return _apartment_options(s,p,slot,c)
 	if c.id != "M10-74": return {}
-	if s.mana_zone[p].count(WATER) < 2 or s.mana_count(p) < 4: return {}
+	if s.available_mana(p).count(WATER) < 2 or s.mana_count(p) < 4: return {}
 	var key := "M10-74:%d:%d:%d" % [p,slot,b.magic_generation[slot]]
 	if s.used.has(key) or s.effect_chain.has_pending(c,"",p,"magic",null,slot): return {}
 	var options := {}

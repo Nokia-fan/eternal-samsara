@@ -122,7 +122,7 @@ static func hit(s: GameState, target: Variant, amount: int, source: UnitInstance
 	if not combat: amount += preload("res://core/M23Auras.gd").additional_damage(s,source)
 	if source and source.get_meta("m23_unpreventable",false): unpreventable = true
 	if source and source.card_data and not source.effects_suppressed_this_turn:
-		var innate := source.card_data.damage_unpreventable and (source.card_data.id != "M10-01" or s.mana_zone[source.owner_id].has(Enums.Element.FIRE))
+		var innate := source.card_data.damage_unpreventable and (source.card_data.id != "M10-01" or s.available_mana(source.owner_id).has(Enums.Element.FIRE))
 		unpreventable = unpreventable or source.temporary_unpreventable or innate or preload("res://core/PrintArms.gd").axe(source) != null
 		unpreventable = unpreventable or (combat and source.has_skill("G2-105"))
 	if source and source.temporary_untransferable: allow_transfer = false

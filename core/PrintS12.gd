@@ -275,7 +275,7 @@ static func entry_options(s:GameState,u:UnitInstance) -> Dictionary:
 	return _m9_64_options(s,u.owner_id,false)
 
 static func _m9_64_options(s:GameState,p:int,include_decline:bool) -> Dictionary:
-	if s.mana_zone[p].count(Enums.Element.DARK) < 2: return {}
+	if s.available_mana(p).count(Enums.Element.DARK) < 2: return {}
 	for card:CardData in s.graveyard[p]:
 		if card.id == "M9-64":
 			var out := {"规则触发 · 暗2 · 时空魔界穿梭叭从墓地回手":_recover.bind(s,p,card)}
@@ -285,7 +285,7 @@ static func _m9_64_options(s:GameState,p:int,include_decline:bool) -> Dictionary
 	return {}
 
 static func _recover(s:GameState,p:int,c:CardData) -> Dictionary:
-	if c in s.graveyard[p] and s.mana_zone[p].count(Enums.Element.DARK) >= 2:
+	if c in s.graveyard[p] and s.available_mana(p).count(Enums.Element.DARK) >= 2:
 		s.graveyard[p].erase(c)
 		s.hand[p].append(c)
 	return _m9_64_options(s,p,true)
@@ -409,7 +409,7 @@ static func _use(s:GameState,u:UnitInstance,id:String,effect:Callable) -> Dictio
 	return result if result is Dictionary else {}
 
 static func _threshold(s:GameState,p:int,dark:int,generic:int) -> bool:
-	return s.mana_zone[p].count(Enums.Element.DARK) >= dark and s.mana_count(p) >= dark+generic
+	return s.available_mana(p).count(Enums.Element.DARK) >= dark and s.mana_count(p) >= dark+generic
 
 static func _diabiel(card:CardData) -> bool:
 	return card.card_type == Enums.CardType.BATTLE_SPIRIT and ("迪亚比露" in card.card_name or "迪亚波罗" in card.card_name)

@@ -58,7 +58,7 @@ static func side(s: GameState, owner: int, viewer: int) -> Dictionary:
 		"hp": s.player_hp[owner], "deck": s.deck[owner].size(),
 		"handCount": s.hand[owner].size(), "extraCount": s.extra_deck[owner].size(),
 		"attack": _units(s, b.attack_slots, own), "defense": _units(s, b.defense_slots, own),
-		"mana": s.mana_zone[owner], "magic": cards(b.magic_slots),
+		"mana": s.available_mana(owner).filter(func(e: int) -> bool: return e >= 0), "magic": cards(b.magic_slots),
 		"formation": card(b.formation_slot), "graveyard": cards(s.graveyard[owner]),
 		"removed": cards(s.removed[owner]), "sea": s.destiny_sea[owner].size(),
 		"seaActive": s.destiny_sea_active[owner]

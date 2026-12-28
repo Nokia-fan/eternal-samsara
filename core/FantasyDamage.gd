@@ -24,7 +24,7 @@ static func napoleon_marks(s: GameState, attacker: UnitInstance, defender: UnitI
 		var target := defender if ally == attacker else attacker
 		if target.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or target.immune_to_opponent_battle_spirit_effects(): continue
 		if "幻典战灵" not in ally.card_data.subtypes and "英灵" not in ally.card_data.subtypes: continue
-		if s.mana_zone[ally.owner_id].count(Enums.Element.WATER) < 2: continue
+		if s.available_mana(ally.owner_id).count(Enums.Element.WATER) < 2: continue
 		for emperor: UnitInstance in s.boards[ally.owner_id].face_up_units():
 			if emperor.card_data.id != "M10-11" or non_keyword_suppressed(s,emperor): continue
 			if target.allows_effect(ally.owner_id,emperor.card_data): marks[_napoleon_key(target)] = true
@@ -41,7 +41,7 @@ static func combat_stats(s: GameState, u: UnitInstance, preview: Dictionary = {}
 	var old: Vector2i = s.used.get("continuous:%d" % u.get_instance_id(),Vector2i.ZERO)
 	stats -= old
 	if not u.can_receive_stat_modifiers(): return stats
-	var mana := s.mana_zone[u.owner_id]
+	var mana := s.available_mana(u.owner_id)
 	if "工程师" in u.card_data.subtypes and s.mana_count(u.owner_id) >= 5 and s.mana_count(u.owner_id,Enums.Element.WIND) >= 2:
 		for ally: UnitInstance in s.boards[u.owner_id].face_up_units():
 			if ally.card_data.id == "M8-38" and not non_keyword_suppressed(s,ally,preview) and u.allows_effect(u.owner_id,ally.card_data):
@@ -55,7 +55,7 @@ static func combat_stats(s: GameState, u: UnitInstance, preview: Dictionary = {}
 				if ally.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and "骑兵" in ally.card_data.subtypes: stats.x += 1
 		"M9-32":
 			if s.mana_count(u.owner_id) >= 4 and mana.count(Enums.Element.EARTH) >= 2:
-				var enemy := s.mana_zone[1-u.owner_id]
+				var enemy := s.available_mana(1-u.owner_id)
 				stats += Vector2i.ONE * 2 * (enemy.count(Enums.Element.EARTH)+enemy.count(Enums.Element.LIGHT))
 	return stats
 
@@ -94,7 +94,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 	if u.card_data.id == "6TH-02": return _silver_options(s,u)
 	var tesla := u.card_data.id == "M9-53"
 	var element := Enums.Element.LIGHT if tesla else Enums.Element.WIND
-	if element not in s.mana_zone[p]: return {}
+	if element not in s.available_mana(p): return {}
 	var choices := {}
 	for side: int in [1-p,p]:
 		for target: UnitInstance in s.boards[side].face_up_units():
@@ -217,7 +217,7 @@ static func david_blocks(s: GameState, u: UnitInstance, preview: Dictionary = {}
 static func hannibal_applies(s: GameState, u: UnitInstance, preview: Dictionary = {}) -> bool:
 	if not s.print_mode or u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
 	if u.card_data.id == "G2-133" and not non_keyword_suppressed(s,u,preview): return false # 战争免疫己方卡牌效果
-	if s.mana_zone[u.owner_id].count(Enums.Element.DARK) < 2: return false
+	if s.available_mana(u.owner_id).count(Enums.Element.DARK) < 2: return false
 	for ally: UnitInstance in s.boards[u.owner_id].face_up_units():
 		if ally.card_data.id == "M10-54" and not non_keyword_suppressed(s,ally,preview) and u.allows_effect(u.owner_id,ally.card_data):
 			return true
@@ -234,7 +234,7 @@ static func can_defend(s: GameState, u: UnitInstance) -> bool:
 static func wusong_bonus(s: GameState, u: UnitInstance, other: UnitInstance) -> int:
 	if not s.print_mode or u.card_data.id != "M10-03" or u.face_down or non_keyword_suppressed(s,u): return 0
 	if other.face_down or other.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return 0
-	if Enums.Element.FIRE not in s.mana_zone[u.owner_id] or not u.allows_effect(u.owner_id,u.card_data): return 0
+	if Enums.Element.FIRE not in s.available_mana(u.owner_id) or not u.allows_effect(u.owner_id,u.card_data): return 0
 	return 5 if "兽" in other.card_data.subtypes or other.card_data.total_cost >= 6 else 0
 
 # 斯罗两种魔装的交战触发只看实际交战对象。预估和结算使用同一条件，预估不登记次数。
@@ -264,7 +264,7 @@ static func battle_started(s: GameState, u: UnitInstance, other: UnitInstance) -
 
 static func alexander_protects(s: GameState, u: UnitInstance, preview: Dictionary = {}) -> bool:
 	if not s.print_mode or not s.boards[u.owner_id].in_attack_zone(u) or u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
-	var mana := s.mana_zone[u.owner_id]
+	var mana := s.available_mana(u.owner_id)
 	if s.mana_count(u.owner_id) < 3 or mana.count(Enums.Element.DARK) < 2: return false
 	for guard: UnitInstance in s.boards[u.owner_id].get_guard_units(false):
 		if guard.card_data.id == "M9-29" and not non_keyword_suppressed(s,guard,preview) and u.allows_effect(u.owner_id,guard.card_data): return true
@@ -291,7 +291,7 @@ static func prevents(s: GameState, u: UnitInstance, combat: bool, consume: bool,
 
 static func natural_hit(s: GameState, u: UnitInstance) -> void:
 	if u.card_data.id != "M9-52" or non_keyword_suppressed(s,u): return
-	var mana := s.mana_zone[u.owner_id]
+	var mana := s.available_mana(u.owner_id)
 	if s.mana_count(u.owner_id) >= 4 and mana.count(Enums.Element.LIGHT) >= 2:
 		s.used["M9-52:%d" % u.get_instance_id()] = true
 

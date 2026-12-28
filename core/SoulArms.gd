@@ -86,7 +86,7 @@ static func _can_board(s: GameState, vehicle: UnitInstance, rider: UnitInstance,
 	var p := vehicle.owner_id
 	if rider.owner_id != p: return false
 	var c := vehicle.card_data
-	if declaring and (vehicle.effects_suppressed_this_turn or (c.id == "SP-95" and (s.mana_count(p) < 4 or not s.mana_zone[p].has(Enums.Element.WATER)))): return false
+	if declaring and (vehicle.effects_suppressed_this_turn or (c.id == "SP-95" and (s.mana_count(p) < 4 or not s.available_mana(p).has(Enums.Element.WATER)))): return false
 	return Groups.can_attach(s,vehicle,rider.card_data,rider) and rider.allows_enchant(p,c)
 
 static func boarding_options(s: GameState, vehicle: UnitInstance) -> Dictionary:

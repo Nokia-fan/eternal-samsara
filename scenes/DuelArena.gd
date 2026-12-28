@@ -1280,7 +1280,7 @@ func _refresh_wing_panels(schedule_triggers: bool = true) -> void:
 	for p in 2:
 		var well := [p0_mana_panel,p1_mana_panel_label.get_parent()][p] as ManaWell
 		var source := game_state.free_mana_count[p] if game_state.allow_free_mana else 0
-		well.display(game_state.mana_zone[p],source,p==0 and available)
+		well.display(game_state.available_mana(p),source,p==0 and available)
 	var guide := "点按手牌查看详情，再点亮起的格子部署。"
 	if game_state.is_game_over:
 		guide = game_state.game_over_reason
@@ -1612,7 +1612,7 @@ func _on_hand_card_selected(card_view: CardView) -> void:
 			if slot.occupying_unit == null:
 				slot.update_visuals("DROP_VALID")
 	else:
-		var missing_info: String = _explain_missing_mana(card_view.card_data, game_state.mana_zone[0])
+		var missing_info: String = _explain_missing_mana(card_view.card_data, game_state.available_mana(0))
 		_add_log("[color=red]属性法力门槛不足！(%s)[/color]" % missing_info)
 
 func _on_hand_card_dropped(card_view: CardView, drop_pos: Vector2) -> void:

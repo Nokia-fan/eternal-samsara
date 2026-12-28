@@ -8,7 +8,7 @@ const PLACED := ORBS + HATCH + ["KS-99","MR-80","M12-78","P3-X29","M4-74","ST3-5
 static func _ready(s: GameState,p: int,i: int,c: CardData,serial: int) -> bool:
 	if not s.boards[p].matches_magic(i,c,serial) or not CardEffectRuntime.permits_timing(s,p,c,"ACTIVATE"): return false
 	if c.id == "M12-78":
-		return s.active_player_id != p and s.mana_zone[p].count(Enums.Element.DARK) >= 4 and s.hand[p].any(_ellen)
+		return s.active_player_id != p and s.available_mana(p).count(Enums.Element.DARK) >= 4 and s.hand[p].any(_ellen)
 	if c.id in HATCH: return p == s.active_player_id and not s.deck[p].is_empty()
 	if c.id in ORBS: return not s.deck[p].is_empty()
 	if c.id in ["M4-74","ST3-54"]: return not s.deck[p].is_empty()

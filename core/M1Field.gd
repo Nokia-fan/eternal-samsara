@@ -28,7 +28,7 @@ static func _item(s: GameState,p: int,i: int) -> Dictionary:
 static func _same(s: GameState,p: int,slot: int,c: CardData,generation: int) -> bool:
 	var b := s.boards[p]
 	if b.magic_slots[slot]!=c or b.magic_generation[slot]!=generation or not Rules.magic_active(s,c): return false
-	if Units.key(c)=="M1-127": return s.mana_zone[p].count(Enums.Element.EARTH)>=2
+	if Units.key(c)=="M1-127": return s.available_mana(p).count(Enums.Element.EARTH)>=2
 	return true
 
 static func abilities(s: GameState,p: int,slot: int,c: CardData) -> Dictionary:

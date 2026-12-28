@@ -94,7 +94,7 @@ static func _skip() -> void:
 static func _knights(s: GameState,p: int,arm: CardData) -> Array[Dictionary]:
 	var result: Array[Dictionary] = []
 	var b := s.boards[p]
-	if arm not in s.hand[p] or s.mana_zone[p].size() < 3 or s.mana_count(p,Enums.Element.WIND) < 2: return result
+	if arm not in s.hand[p] or s.mana_count(p) < 3 or s.mana_count(p,Enums.Element.WIND) < 2: return result
 	if not b.allows_unit(arm) or (null not in b.attack_slots and null not in b.defense_slots): return result
 	for pile: Array in [s.hand[p],s.graveyard[p]]:
 		for c: CardData in pile:

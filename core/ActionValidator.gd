@@ -93,7 +93,7 @@ static func can_play_card(
 	# 304.1.f 已入链的使用动作不重复支付。
 	if not (game_state.print_mode and game_state.effect_chain.is_resolving):
 		if face_down:
-			if not can_pay_ambush(card,game_state.mana_zone[player_id]):
+			if not can_pay_ambush(card,game_state.available_mana(player_id)):
 				return Enums.ActionResult.FAIL_MANA_INSUFFICIENT
 		elif not m1_11_special_deploy and not game_state.can_pay_hand(player_id,card):
 			return Enums.ActionResult.FAIL_MANA_INSUFFICIENT
@@ -131,7 +131,7 @@ static func has_advance(s: GameState, u: UnitInstance) -> bool:
 ## 余太君只在己方回合且水2无2成立时可攻击十次，法力改变后即时重算。
 static func refresh_attack_limit(s: GameState, u: UnitInstance) -> void:
 	if not u or not u.card_data or u.card_data.id != "SP-29": return
-	var mana := s.mana_zone[u.owner_id]
+	var mana := s.available_mana(u.owner_id)
 	var active := u.owner_id == s.active_player_id and not u.face_down and not Fantasy.non_keyword_suppressed(s,u)
 	if active and s.mana_count(u.owner_id) >= 4 and mana.count(Enums.Element.WATER) >= 2:
 		u.temporary_max_attacks_per_turn = 10

@@ -38,7 +38,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 	if u.card_data.id == "M11-29": return _queen_options(s,u)
 	var out := _fire_options(s,u)
 	if u.card_data.id != "SP-95" or s.used.has(_key(u,"colony")): return out
-	if s.mana_zone[p].count(WATER) < 2 or s.mana_count(p) < 3 or not _can_colonize(s,1-p): return out
+	if s.available_mana(p).count(WATER) < 2 or s.mana_count(p) < 3 or not _can_colonize(s,1-p): return out
 	for i in s.stones[1-p].size():
 		var serial := s.stone_id(1-p,i)
 		if not s.can_target_stone(1-p,serial,p): continue
@@ -50,12 +50,12 @@ static func _fire_options(s: GameState, u: UnitInstance) -> Dictionary:
 	if not s.battle_attacker or s.used.has(_key(u,"fire")): return {}
 	var p := u.owner_id
 	if u.card_data.id == "SP-77":
-		if s.mana_zone[p].count(WATER) < 2 or s.hand[p].is_empty() or not _attacker(s,u,s.battle_attacker): return {}
+		if s.available_mana(p).count(WATER) < 2 or s.hand[p].is_empty() or not _attacker(s,u,s.battle_attacker): return {}
 		return {"破坏亲卫队并弃一张手牌 · 5点火焰伤害 → "+s.battle_attacker.card_data.card_name+"，抽两张":_choose_discard.bind(s,u,s.battle_attacker)}
 	if u.card_data.id not in ["SP-95","M12-29"]: return {}
 	if u.card_data.id == "M12-29" and not s.can_exile_grave(p): return {}
 	var victoria := u.card_data.id == "SP-95"
-	if victoria and s.mana_zone[p].count(WATER) < 2: return {}
+	if victoria and s.available_mana(p).count(WATER) < 2: return {}
 	var out := {}
 	# 303.2.b、813.1。两个公开对象都在宣言时选定，己方参战单位也可选。
 	for target: UnitInstance in [s.battle_attacker,s.battle_defender]:
@@ -129,7 +129,7 @@ static func refresh_colonies(s: GameState) -> void:
 
 static func _can_place_guard(s: GameState, p: int, c: CardData) -> bool:
 	if not c or c.id != "SP-77" or not s.has_priority(p) or c not in s.extra_deck[p]: return false
-	if WATER not in s.mana_zone[p]: return false
+	if WATER not in s.available_mana(p): return false
 	for ally: UnitInstance in s.boards[p].face_up_units():
 		if ally.card_data.card_type == SPIRIT and "拿破仑" in ally.card_data.card_name: return true
 	return false
@@ -194,7 +194,7 @@ static func _duel(s: GameState, u: UnitInstance, target: UnitInstance) -> void:
 
 static func _xerxes_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var p := u.owner_id
-	if p == s.active_player_id or s.mana_zone[p].count(WATER) < 2: return {}
+	if p == s.active_player_id or s.available_mana(p).count(WATER) < 2: return {}
 	if int(s.used.get(_key(u,"shield"),0)) >= 2: return {}
 	var out := {}
 	for ally: UnitInstance in s.boards[p].face_up_units():

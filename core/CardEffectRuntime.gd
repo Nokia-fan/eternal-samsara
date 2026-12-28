@@ -295,7 +295,7 @@ static func _combat_use_key(s: GameState,p: int,slot: int) -> String:
 
 static func _combat_magic_target(s: GameState,p: int,slot: int,c: CardData) -> UnitInstance:
 	if s.boards[p].magic_slots[slot] != c or s.used.has(_combat_use_key(s,p,slot)): return null
-	if c.id == "M10-91" and (s.mana_count(p) < 3 or s.mana_zone[p].count(Enums.Element.EARTH) < 2): return null
+	if c.id == "M10-91" and (s.mana_count(p) < 3 or s.available_mana(p).count(Enums.Element.EARTH) < 2): return null
 	return _combat_target(s,p,c)
 
 static func _combat_target(s: GameState,p: int,c: CardData) -> UnitInstance:

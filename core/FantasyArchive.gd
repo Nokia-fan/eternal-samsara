@@ -42,7 +42,7 @@ static func _can_place(s: GameState, p: int, c: CardData, zone: String) -> bool:
 			if u.card_data.card_type == SPIRIT and "F·R" in u.card_data.card_name: return true
 		return false
 	if c.id == "SP-97" and s.active_player_id == p: return false
-	return c.id in ["M12-28","SP-97"] and s.mana_zone[p].count(Enums.Element.EARTH) >= 2 and s.mana_count(p) >= 3
+	return c.id in ["M12-28","SP-97"] and s.available_mana(p).count(Enums.Element.EARTH) >= 2 and s.mana_count(p) >= 3
 
 static func zone_options(s: GameState, p: int, c: CardData, zone: String) -> Dictionary:
 	if not c or not _can_place(s,p,c,zone): return {}
@@ -94,14 +94,14 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var b := s.boards[p]
 	if not s.has_priority(p) or u not in b.face_up_units(): return {}
 	if s.used.has(_key(u,c.id)) or s.effect_chain.has_pending(c,"",p,"field",u): return {}
-	var mana := s.mana_zone[p]
+	var mana := s.available_mana(p)
 	var options := {}
 	if c.id in ["M11-13","M11-16","M13-42"] and not s.can_exile_grave(p): return {}
 	if c.id == "M11-30" and not s.can_exile_grave(1-p,p): return {}
 	if c.id in ["M9-27","M11-13","M11-16","M13-02","M13-42"] and not b.attack_slots.has(null) and not b.defense_slots.has(null): return {}
 	match c.id:
 		"M9-27":
-			if mana.size() >= s.mana_zone[1-p].size() and (mana.count(Enums.Element.EARTH) < 2 or s.mana_count(p) < 4): return {}
+			if s.mana_zone[p].size() >= s.mana_zone[1-p].size() and (mana.count(Enums.Element.EARTH) < 2 or s.mana_count(p) < 4): return {}
 			for target: CardData in s.extra_deck[p]:
 				if "亚历山大" in target.card_name and b.allows_unit(target):
 					options["从额外放置"+_name(target)] = _alexander.bind(s,u,target)
@@ -165,7 +165,7 @@ static func _use(s: GameState, u: UnitInstance, id: String) -> bool:
 	return true
 
 static func _matches(s: GameState, p: int, card: CardData, tag: String) -> bool:
-	return card.card_type == SPIRIT and tag in card.subtypes and s.mana_zone[p].count(card.primary_element) >= 2 and s.boards[p].allows_unit(card)
+	return card.card_type == SPIRIT and tag in card.subtypes and s.available_mana(p).count(card.primary_element) >= 2 and s.boards[p].allows_unit(card)
 
 static func _spell_pairs(s: GameState, p: int) -> Array:
 	var spells: Array[CardData] = []

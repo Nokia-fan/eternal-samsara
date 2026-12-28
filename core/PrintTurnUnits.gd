@@ -75,11 +75,11 @@ static func options(s: GameState,u: UnitInstance) -> Dictionary:
 		"AS-66":
 			if not s.player_immune_to(q,p): out["铠战士 · 对方受到最多2点神圣伤害"] = _armor.bind(s,p)
 		"SP-151":
-			if s.mana_zone[p].count(Enums.Element.DARK) >= 2:
+			if s.available_mana(p).count(Enums.Element.DARK) >= 2:
 				for count in range(1,mini(2,s.hand[q].size())+1):
 					out["随机舍弃对方%d张手牌 · 不触发其他效果" % count] = _silent_discard.bind(s,q,count)
 		"M13-44":
-			if s.mana_zone[p].count(Enums.Element.DARK) >= 2 and not s.hand[q].is_empty() and (null in s.boards[p].attack_slots or null in s.boards[p].defense_slots):
+			if s.available_mana(p).count(Enums.Element.DARK) >= 2 and not s.hand[q].is_empty() and (null in s.boards[p].attack_slots or null in s.boards[p].defense_slots):
 				out["检视对方手牌，选择一张战魂放置"] = _inspect.bind(s,u,true)
 		"PN-04":
 			if not s.hand[q].is_empty(): out["破坏自身 · 检视对方手牌并弃一张"] = _inspect.bind(s,u,false)

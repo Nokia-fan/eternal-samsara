@@ -44,7 +44,7 @@ static func choices(s: GameState, p: int, c: CardData, source: String = "hand") 
 	if not _available(s,p,c,source): return {}
 	var options := {}
 	for entry: Dictionary in entries(s,p,c):
-		if not _cost_text_met(entry.cost,s.mana_zone[p],s,p): continue
+		if not _cost_text_met(entry.cost,s.available_mana(p),s,p): continue
 		for u: UnitInstance in s.boards[p].face_up_units(true):
 			if not _legal_pair(s,p,c,u,entry.marker): continue
 			var zone := "攻击" if u.current_zone == Enums.ZoneType.ATTACK_ZONE else "防守"
@@ -142,7 +142,7 @@ static func _keep_enchantments(board: BoardState,owner: int,old: UnitInstance,ne
 
 static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: Dictionary, source: String, turn: int) -> Dictionary:
 	if s.current_turn != turn or not _available(s,p,c,source): return {}
-	if entry not in entries(s,p,c) or not _cost_text_met(entry.cost,s.mana_zone[p],s,p) or not _legal_pair(s,p,c,old,entry.marker): return {}
+	if entry not in entries(s,p,c) or not _cost_text_met(entry.cost,s.available_mana(p),s,p) or not _legal_pair(s,p,c,old,entry.marker): return {}
 	return replace_unit(s,p,c,old,source,true)
 
 ## 601.5、804。流沙蝎王等卡牌效果共用替换流程，只有变幻本身占用变幻次数。
@@ -300,7 +300,7 @@ static func _magic_pair(s: GameState,p: int,c: CardData,old: CardData,slot: int,
 	var board := s.boards[p]
 	if not old or old.card_type != c.card_type or board.sea_replaces_magic or c.card_name in board.forbidden_names: return false
 	if entry.marker not in old.card_name or c.card_name.replace("·","—") == old.card_name.replace("·","—"): return false
-	if not _cost_text_met(entry.cost,s.mana_zone[p],s,p): return false
+	if not _cost_text_met(entry.cost,s.available_mana(p),s,p): return false
 	for i in board.magic_slots.size():
 		var other: CardData = board.magic_slots[i]
 		if slot == i or not other: continue
@@ -328,7 +328,7 @@ static func _swap_magic(s: GameState,p: int,c: CardData,old: CardData,slot: int,
 		board.shield_targets[slot] = host
 		var needed := 2 if c.id == "M4-95" else 3
 		var bonus := 3 if c.id == "M4-95" else (10 if c.id == "M3-116" else 5)
-		var active := s.mana_zone[p].count(Enums.Element.DARK) >= needed and host.can_receive_stat_modifiers()
+		var active := s.available_mana(p).count(Enums.Element.DARK) >= needed and host.can_receive_stat_modifiers()
 		board.shield_stat_applied[slot] = active
 		board.enchant_bonuses[slot] = Vector2i(bonus,bonus)
 		if active:

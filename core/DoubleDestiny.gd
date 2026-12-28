@@ -37,7 +37,7 @@ static func hand_options(s: GameState, p: int, c: CardData) -> Dictionary:
 
 static func _legal(s: GameState, p: int, c: CardData, selected: Array) -> bool:
 	if not handles(c) or not s.has_priority(p) or not s.destiny_sea_active[p]: return false
-	if s.mana_count(p) < 3 or s.mana_zone[p].count(COLORS[c.id]) < 2: return false
+	if s.mana_count(p) < 3 or s.available_mana(p).count(COLORS[c.id]) < 2: return false
 	if PrintDuel.placement_options(s,p,c,s.hand[p]).is_empty(): return false
 	for card: CardData in selected:
 		if s.hand[p].count(card) < selected.count(card)+int(card == c): return false
@@ -69,7 +69,7 @@ static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var p := u.owner_id
 	var c := u.card_data
 	if u not in s.boards[p].face_up_units(): return {}
-	if c.id != "M14-39" and s.mana_zone[p].count(COLORS[c.id]) < 2: return {}
+	if c.id != "M14-39" and s.available_mana(p).count(COLORS[c.id]) < 2: return {}
 	if c.id != "M13-27": return {"进入战区 · 抽2张":_draw.bind(s,p,c,null)}
 	var options := {"抽2张 · 防止我方玩家的下一次伤害":_draw.bind(s,p,c,null)}
 	for target: UnitInstance in s.boards[p].face_up_units():

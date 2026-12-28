@@ -28,7 +28,7 @@ static func sun_choices(s: GameState, event: Dictionary) -> Dictionary:
 	var p: int = event.owner_id
 	var sun: CardData = event.card
 	var opts := {}
-	if s.is_game_over or not s.mana_zone[p].has(Enums.Element.WATER): return opts
+	if s.is_game_over or not s.available_mana(p).has(Enums.Element.WATER): return opts
 	for from_hand: bool in [true,false]:
 		var source := s.hand[p] if from_hand else s.graveyard[p]
 		if sun not in source: continue
@@ -50,7 +50,7 @@ static func _swap_stone(s: GameState, event: Dictionary, from_hand: bool, serial
 	var sun: CardData = event.card
 	var source := s.hand[p] if from_hand else s.graveyard[p]
 	var i := s.stone_index(p,serial)
-	if s.is_game_over or sun not in source or not s.mana_zone[p].has(Enums.Element.WATER): return
+	if s.is_game_over or sun not in source or not s.available_mana(p).has(Enums.Element.WATER): return
 	if not _target(s,p,i,sun) or s.stones[p][i] != old: return
 	# 804.4–5 保留同一法力石位置、对象和已结算的临时改色。不占通常下石次数。
 	source.erase(sun)
@@ -74,7 +74,7 @@ static func _can_swap(s: GameState, u: UnitInstance) -> bool:
 	var p := u.owner_id
 	if not s.has_priority(p) or u.card_data.id != ZUO or u not in s.boards[p].face_up_units(): return false
 	if u.effects_suppressed_this_turn or PrintDuel.FantasyDamage.non_keyword_suppressed(s,u): return false
-	if u.blocks_effect_move() or s.mana_zone[p].size() < 4 or s.mana_zone[p].count(Enums.Element.LIGHT) < 2: return false
+	if u.blocks_effect_move() or s.mana_count(p) < 4 or s.available_mana(p).count(Enums.Element.LIGHT) < 2: return false
 	for slot: int in s.boards[p].shield_targets:
 		if s.boards[p].shield_targets[slot] == u and s.boards[p].magic_slots[slot].id == "M4-97": return false
 	return true

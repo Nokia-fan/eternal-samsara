@@ -16,7 +16,7 @@ const COLORS := ["火","水","风","地","光","暗"]
 
 static func choices(s: GameState, p: int, serial: int, c: CardData) -> Dictionary:
 	var board := s.boards[p]
-	var mana := s.mana_zone[p]
+	var mana := s.available_mana(p)
 	var out := {}
 	match c.id:
 		"AS-04": return PrintDuel.Stones.Attachments.choices(s,p,serial,c)
@@ -136,7 +136,7 @@ static func battle_choices(s: GameState, p: int, serial: int, c: CardData) -> Di
 	if not s.battle_attacker: return {}
 	var out := {}
 	if c.id == "FH-114":
-		if s.mana_zone[p].count(LIGHT) < 2 or FIRE not in s.mana_zone[p]: return {}
+		if s.available_mana(p).count(LIGHT) < 2 or FIRE not in s.available_mana(p): return {}
 		if not s.boards[p].has_card_name_containing("宙斯",true): return {}
 	for u: UnitInstance in [s.battle_attacker,s.battle_defender]:
 		if not _valid(s,p,u): continue

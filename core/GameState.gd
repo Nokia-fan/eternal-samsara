@@ -247,7 +247,7 @@ func queue_chain_effect(player: int, card: Variant, source_zone: String, label: 
 		if not permits_card(player,card,covered): return false
 		if print_mode:
 			if covered:
-				if not ActionValidator.can_pay_ambush(card,mana_zone[player]): return false
+				if not ActionValidator.can_pay_ambush(card,available_mana(player)): return false
 			elif (card.variable_cost and not variable) or not can_pay_hand(player,card,declared_x):
 				return false
 			if card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] and used.has("silence%d" % player): return false
@@ -693,7 +693,7 @@ func blocks_effect_move(unit: UnitInstance, controller: int, source: CardData = 
 	if preload("res://core/VehicleGroups.gd").movement_protected(unit,controller): return true
 	var p := unit.owner_id
 	if p == controller or unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
-	if mana_zone[p].count(Enums.Element.DARK) < 2: return false
+	if mana_count(p,Enums.Element.DARK) < 2: return false
 	for ally: UnitInstance in boards[p].face_up_units():
 		if ally.card_data.id == "M8-59" and not preload("res://core/FantasyDamage.gd").non_keyword_suppressed(self,ally) and unit.allows_effect(p,ally.card_data): return true
 	return false
@@ -742,7 +742,7 @@ func queue_banish_trigger(player_id:int,card:CardData,source_zone:String) -> voi
 	if not print_mode or card == null: return
 	if quiet_departure and source_zone in ["field","magic","arm"]: return
 	Packs.M23.on_banish(self,player_id,card,source_zone)
-	var dark := mana_zone[player_id].count(Enums.Element.DARK)
+	var dark := mana_count(player_id,Enums.Element.DARK)
 	var hand_draw := source_zone == "hand" and ((dark >= 2 and card.id in ["S12-C03","S12-C04","S12-C05","S12-C06"]) or (dark >= 1 and card.id == "S6-02"))
 	var any_banish := card.id in ["M9-64","S6-03","S7-58","S8-45","S9-46","S11-C09","S9-121","S7-41"]
 	if hand_draw or any_banish:
@@ -948,12 +948,32 @@ func take_stone(p: int, index: int, moving_to: UnitInstance = null, defer_arm_ch
 	return taken
 
 
+## 额外构筑的法力之印只改变产出。实体石下标及自由法力保留在 mana_zone。
+## 对局每次交接切换座位并递增回合，因此奇数回合的非行动方为后手。
+func available_mana(p: int) -> Array:
+	var pool := mana_zone[p]
+	if not print_mode or current_turn < 1 or current_turn >= 8: return pool
+	var opponent_turn := active_player_id != p
+	if opponent_turn != (current_turn % 2 == 1): return pool
+	for seal: CardData in extra_deck[p]:
+		if not seal or seal.id not in ["M12-68","SP-67","SP-99","SP-100","SP-132"]: continue
+		if seal.id == "SP-67":
+			pool = pool.duplicate()
+			for i in mini(stones[p].size(),pool.size()):
+				if pool[i] == Enums.Element.NEUTRAL: pool[i] = -1
+		elif not opponent_turn: return pool
+		else: pool = pool.duplicate()
+		if opponent_turn: pool.append(int(seal.primary_element))
+		break
+	return pool
+
 func mana_count(p: int, element: int = -1, reserved_water: int = 0) -> int:
-	if element < 0: return mana_zone[p].size()-mana_zone[p].count(-1)
-	return ActionValidator.mana_count(mana_zone[p],stones[p],element,reserved_water)
+	var pool := available_mana(p)
+	if element < 0: return pool.size()-pool.count(-1)
+	return ActionValidator.mana_count(pool,stones[p],element,reserved_water)
 
 func meets_mana(p: int, card: CardData) -> bool:
-	return ActionValidator.check_mana_threshold(card,mana_zone[p],stones[p])
+	return ActionValidator.check_mana_threshold(card,available_mana(p),stones[p])
 
 func can_place_mana(player_id: int) -> bool:
 	if is_game_over or normal_actions_blocked() or player_id != active_player_id or has_placed_mana_this_turn: return false

@@ -52,7 +52,7 @@ static func play(s: GameState,p: int,c: CardData) -> Dictionary:
 
 static func _ready(s: GameState,p: int,c: CardData,serial: int) -> bool:
 	var b := s.boards[p]
-	if c.id == "P1-99" and s.mana_zone[p].size() < 6: return false
+	if c.id == "P1-99" and s.mana_count(p) < 6: return false
 	return s.active_player_id == p and b.formation_slot == c and b.formation_generation == serial and qualified(s,p,c)
 
 static func actions(s: GameState,p: int,c: CardData) -> Dictionary:

@@ -27,7 +27,7 @@ static func collect(s: GameState) -> Array[Dictionary]:
 	for p: int in [active,1-active]:
 		if p == active: preload("res://core/M3Angels.gd").collect(s,p,events)
 		preload("res://core/G2Seals.gd").collect(s,p,events)
-		if s.mana_zone[p].count(Enums.Element.DARK) >= 2 and s.mana_count(p) >= 3:
+		if s.available_mana(p).count(Enums.Element.DARK) >= 2 and s.mana_count(p) >= 3:
 			for inventor: UnitInstance in s.boards[p].face_up_units():
 				if inventor.card_data.id != "M8-58" or preload("res://core/FantasyEvents.gd").triggers_blocked(s,inventor): continue
 				var event := {"owner_id":p,"card":inventor.card_data,"inventor":inventor,"origin":"战区"}
@@ -157,7 +157,7 @@ static func _choices_in_scope(s: GameState,event: Dictionary) -> Dictionary:
 					choices[("我方" if q==p else "对方")+"玩家 · 造成2点黑暗伤害并治疗我方"] = _drain.bind(s,event,q)
 			return choices
 		"M4-92":
-			if s.mana_zone[p].count(Enums.Element.DARK) < 3: return {}
+			if s.available_mana(p).count(Enums.Element.DARK) < 3: return {}
 			return {
 				"暗3 · 从墓地移回我方卡组顶": _return_to_top.bind(s,event),
 				"不发动 · 留在墓地": skip
@@ -196,7 +196,7 @@ static func _order_card(s: GameState,event: Dictionary,offset: int,index: int) -
 static func _return_to_top(s: GameState,event: Dictionary) -> void:
 	if not _current(s,event): return
 	var p: int = event.owner_id
-	if event.card in s.graveyard[p] and s.mana_zone[p].count(Enums.Element.DARK) >= 3:
+	if event.card in s.graveyard[p] and s.available_mana(p).count(Enums.Element.DARK) >= 3:
 		s.graveyard[p].erase(event.card)
 		s.deck[p].push_front(event.card)
 	s.complete_start_effect(event)
@@ -231,7 +231,7 @@ static func _can_place(b: BoardState,c: CardData) -> bool:
 static func _sword_options(s: GameState,event: Dictionary) -> Dictionary:
 	var p: int = event.owner_id
 	var b := s.boards[p]
-	if event.card.id == "M7-65" and s.mana_zone[p].count(Enums.Element.WATER) < 2: return {}
+	if event.card.id == "M7-65" and s.available_mana(p).count(Enums.Element.WATER) < 2: return {}
 	if b.sea_replaces_magic or not _can_place(b,event.card): return {}
 	var choices := {}
 	for u: UnitInstance in b.face_up_units(true):
@@ -287,7 +287,7 @@ static func _place_dream(s: GameState,event: Dictionary,c: CardData) -> Dictiona
 static func _summon_options(s: GameState,event: Dictionary) -> Dictionary:
 	var p: int = event.owner_id
 	var c: CardData = event.card
-	var mana := s.mana_zone[p]
+	var mana := s.available_mana(p)
 	var b := s.boards[p]
 	if not _can_place(b,c): return {}
 	var choices := {}

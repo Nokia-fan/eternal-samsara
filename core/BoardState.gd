@@ -194,7 +194,7 @@ func magic_effect_target(slot: int, source: CardData = null, opposing: bool = fa
 	if c and c.id == "M4-69" and duel_ref:
 		var state := duel_ref.get_ref() as GameState
 		var side := state.boards.find(self) if state else -1
-		if side >= 0 and state.mana_zone[1-side].size() - state.mana_zone[1-side].count(-1) < 5: return null
+		if side >= 0 and state.mana_count(1-side) < 5: return null
 	return null if c and c.id == "M14-70" else c
 
 ## 移除持续魔法

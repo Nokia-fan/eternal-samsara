@@ -46,7 +46,7 @@ static func _ready_for(s: GameState, p: int, serial: int, c: CardData, turn: int
 	if not s.print_mode or not s.has_priority(p) or s.current_turn != turn: return false
 	var index := s.stone_index(p,serial)
 	if index < 0 or index >= s.mana_zone[p].size() or s.stones[p][index] != c: return false
-	var m := s.mana_zone[p]
+	var m := s.available_mana(p)
 	if c.id in MAPS:
 		if s.stones[p].size() < 2 or s.mana_count(p) < 4: return false
 		return c.primary_element == Enums.Element.NEUTRAL or m.count(c.primary_element) >= 2

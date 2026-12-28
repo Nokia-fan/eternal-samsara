@@ -261,7 +261,7 @@ func _local_suppression() -> bool:
 func _plant_protected() -> bool:
 	if not card_data or face_down or "植物" not in card_data.subtypes: return false
 	var state := duel_state()
-	if not state or not state.print_mode or state.mana_zone[owner_id].count(Enums.Element.LIGHT) < 2: return false
+	if not state or not state.print_mode or state.available_mana(owner_id).count(Enums.Element.LIGHT) < 2: return false
 	var board := state.boards[owner_id]
 	for ally: UnitInstance in board.attack_slots + board.defense_slots:
 		if ally and not ally.face_down and ally.card_data.id == "SP-143" and not ally._local_suppression(): return true
@@ -273,7 +273,7 @@ func _sea_suppressed() -> bool:
 	if _printed_spirit_immunity() or _active_xuanwu(CardData.XUANWU_QIAN) > 0: return false
 	var state := duel_state()
 	var opponent := 1-owner_id
-	if not state or not state.print_mode or state.mana_zone[opponent].count(Enums.Element.WATER) < 2: return false
+	if not state or not state.print_mode or state.available_mana(opponent).count(Enums.Element.WATER) < 2: return false
 	if not state.boards[owner_id].in_attack_zone(self) or self not in state.boards[owner_id].attack_slots + state.boards[owner_id].defense_slots: return false
 	var board := state.boards[opponent]
 	for source: UnitInstance in board.attack_slots + board.defense_slots:
@@ -519,7 +519,7 @@ func _active_xuanwu(id: String = "") -> int:
 	if attached_arms.is_empty(): return 0
 	var state := duel_state()
 	if not state: return 0
-	var mana: Array = state.mana_zone[owner_id]
+	var mana: Array = state.available_mana(owner_id)
 	if mana.size() - mana.count(-1) < 4 or mana.count(Enums.Element.WATER) < 2: return 0
 	var count := 0
 	for arm: Dictionary in attached_arms:

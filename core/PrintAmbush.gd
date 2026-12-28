@@ -75,7 +75,7 @@ static func flip_options(s: GameState, event: Dictionary) -> Dictionary:
 	var p: int = event.owner_id
 	var c: CardData = event.card
 	var opts := {}
-	var mana := s.mana_zone[p]
+	var mana := s.available_mana(p)
 	var earth := mana.count(Enums.Element.EARTH)
 	var optional := true
 	match c.id:

@@ -170,10 +170,10 @@ static func _counter(s: GameState,p: int,c: CardData,target: Dictionary) -> void
 		return
 
 static func _ruin(s: GameState,p: int,c: CardData) -> void:
-	var x := s.mana_zone[p].count(Enums.Element.DARK)
+	var x := s.available_mana(p).count(Enums.Element.DARK)
 	if preload("res://core/M23Effects.gd").rainbow(s,p):
 		var end := mini(s.stones[p].size(),s.mana_zone[p].size())
-		x = end - s.mana_zone[p].slice(0,end).count(-1) + s.mana_zone[p].slice(end).count(Enums.Element.DARK)
+		x = end - s.available_mana(p).slice(0,end).count(-1) + s.available_mana(p).slice(end).count(Enums.Element.DARK)
 	var victims := []
 	for side: int in [p,1-p]:
 		for u: UnitInstance in R.Members.all_units(s.boards[side]):

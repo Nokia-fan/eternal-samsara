@@ -16,7 +16,7 @@ static func dealt(s: GameState, source: UnitInstance, recipient: Variant, combat
 		"SP-47":
 			if combat and recipient is UnitInstance and recipient.owner_id != p: _queue(s,source)
 		"M9-26":
-			if is_same(recipient,1-p) and Enums.Element.EARTH in s.mana_zone[p]:
+			if is_same(recipient,1-p) and Enums.Element.EARTH in s.available_mana(p):
 				s.draw_card(p)
 		"G2-135":
 			if not combat or not preload("res://core/M23Effects.gd").meets(s,p,{Enums.Element.LIGHT:2}): return
@@ -37,7 +37,7 @@ static func received(s: GameState, u: UnitInstance, source: UnitInstance, amount
 		"SP-97":
 			if source and source != u and _affected(s,u,source): _queue(s,u,source,amount)
 		"M11-52":
-			if combat and s.mana_zone[u.owner_id].count(Enums.Element.DARK) >= 2: _queue(s,u)
+			if combat and s.available_mana(u.owner_id).count(Enums.Element.DARK) >= 2: _queue(s,u)
 
 static func _queue(s: GameState, u: UnitInstance, target: UnitInstance = null, amount: int = 0) -> void:
 	s.pending_leave_triggers.append({"kind":"fantasy_hit","owner_id":u.owner_id,"card":u.card_data,

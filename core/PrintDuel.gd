@@ -621,7 +621,7 @@ static func _banish_trigger_options(s:GameState,trigger:Dictionary) -> Dictionar
 	}
 	if recover_req.has(card.id):
 		var req: Array = recover_req[card.id]
-		if s.mana_zone[p].count(req[0]) < int(req[1]) or card not in s.removed[p]: return {}
+		if s.available_mana(p).count(req[0]) < int(req[1]) or card not in s.removed[p]: return {}
 		return {
 			"不发动 · %s留在移出区" % card.card_name:_skip_banish_trigger.bind(s,trigger),
 			"触发 · %s · %s移回手牌" % [str(req[2]),card.card_name]:_return_banished.bind(s,trigger,int(req[0]),int(req[1]))
@@ -629,10 +629,10 @@ static func _banish_trigger_options(s:GameState,trigger:Dictionary) -> Dictionar
 	if card.id == "S6-03":
 		return {"规则触发 · %s被移出游戏 · 抽1张牌" % card.card_name:_draw_banish_trigger.bind(s,trigger,1)}
 	if card.id == "S6-02" and str(trigger.get("from_zone","")) == "hand":
-		if s.mana_zone[p].count(Enums.Element.DARK) < 1: return {}
+		if s.available_mana(p).count(Enums.Element.DARK) < 1: return {}
 		return {"规则触发 · %s从手牌移出 · 抽2张牌" % card.card_name:_draw_banish_trigger.bind(s,trigger,2)}
 	if card.id in ["S12-C03","S12-C04","S12-C05","S12-C06"] and str(trigger.get("from_zone","")) == "hand":
-		if s.mana_zone[p].count(Enums.Element.DARK) < 2: return {}
+		if s.available_mana(p).count(Enums.Element.DARK) < 2: return {}
 		var amount := 2 if card.id == "S12-C03" else 1
 		return {"规则触发 · %s从手牌移出 · 抽%d张牌" % [card.card_name,amount]:_draw_banish_trigger.bind(s,trigger,amount)}
 	return {}
@@ -645,7 +645,7 @@ static func _return_banished(s:GameState,trigger:Dictionary,elem:int = Enums.Ele
 	if s.pending_leave_triggers.is_empty() or not is_same(s.pending_leave_triggers[0],trigger): return
 	var p:int = trigger.owner_id
 	var card:CardData = trigger.card
-	if card in s.removed[p] and s.mana_zone[p].count(elem) >= need:
+	if card in s.removed[p] and s.available_mana(p).count(elem) >= need:
 		s.removed[p].erase(card)
 		s.hand[p].append(card)
 	s.pending_leave_triggers.pop_front()
@@ -662,7 +662,7 @@ static func _skip_leave_trigger(s: GameState,card: CardData) -> void:
 static func _m1_84_discard_options(s:GameState,trigger:Dictionary) -> Dictionary:
 	var card:CardData = trigger.card
 	var p:int = trigger.owner_id
-	if card.id != "M1-84" or card not in s.graveyard[p] or s.mana_zone[p].count(Enums.Element.LIGHT) < 1 or s.mana_count(p) < 2: return {}
+	if card.id != "M1-84" or card not in s.graveyard[p] or s.available_mana(p).count(Enums.Element.LIGHT) < 1 or s.mana_count(p) < 2: return {}
 	if not s.boards[p].allows_unit(card): return {}
 	var out := {}
 	for zone:Enums.ZoneType in [ATK,DEF]:
@@ -928,7 +928,7 @@ static func _build_entry_options(s: GameState,u: UnitInstance,played: bool = tru
 			return {} if played else {"歌姬进场 · 抽一张牌":s.draw_card.bind(p)}
 		"M11-01":
 			var options := {}
-			if s.mana_zone[p].count(Enums.Element.FIRE) < 2: return options
+			if s.available_mana(p).count(Enums.Element.FIRE) < 2: return options
 			for target: UnitInstance in s.boards[1-p].get_guard_units(false):
 				if target.card_data.card_type not in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.VEHICLE]: continue
 				if not target.allows_effect(p,u.card_data): continue
@@ -1222,7 +1222,7 @@ static func prepare(s: GameState,p: int,logs: Array[String],level: int = 1,windo
 			for stone: CardData in available:
 				var score := 0
 				for held: CardData in chargeable:
-					score += maxi(0,int(held.element_cost.get(stone.produced_mana(),0))-s.mana_zone[p].count(stone.produced_mana()))
+					score += maxi(0,int(held.element_cost.get(stone.produced_mana(),0))-s.available_mana(p).count(stone.produced_mana()))
 				if score > best_score:
 					best_score = score
 					choice = stone
@@ -1237,7 +1237,7 @@ static func prepare(s: GameState,p: int,logs: Array[String],level: int = 1,windo
 			var best_el: Enums.Element = chargeable[0].primary_element
 			var best_w := -1
 			for ek in weights:
-				var need := int(weights[ek]) - s.mana_zone[p].count(ek)
+				var need := int(weights[ek]) - s.available_mana(p).count(ek)
 				if need > best_w:
 					best_w = need
 					best_el = ek as Enums.Element
@@ -1246,7 +1246,7 @@ static func prepare(s: GameState,p: int,logs: Array[String],level: int = 1,windo
 				logs.append("自由法力 +1 · 【%s】（保留手牌）" % el_names[clampi(int(best_el), 0, 6)])
 		else:
 			for c: CardData in chargeable:
-				if s.mana_zone[p].count(c.produced_mana()) < 2:
+				if s.available_mana(p).count(c.produced_mana()) < 2:
 					s.place_card_as_mana(p,c)
 					break
 			if not s.has_placed_mana_this_turn and (chargeable.size() > 1 or s.hand_total(p,chargeable[0]) > s.mana_count(p)):
@@ -1427,7 +1427,7 @@ static func _sea_entry(s: GameState,u: UnitInstance) -> Dictionary:
 	var p := u.owner_id
 	if u not in s.boards[p].face_up_units(): return {}
 	if u.card_data.id == "M12-03":
-		if s.mana_zone[p].count(Enums.Element.WATER) < 2: return {}
+		if s.available_mana(p).count(Enums.Element.WATER) < 2: return {}
 		var choices := FantasyEntry._magic_choices(s,p,false,true)
 		if not choices.is_empty(): choices["不发动"] = func() -> void: pass
 		return choices
@@ -1535,7 +1535,7 @@ static func _more_attacks(s: GameState,u: UnitInstance,additional: bool) -> void
 
 static func _cao_choices(s: GameState,p: int,c: CardData) -> Dictionary:
 	var out := {}
-	if not s.has_priority(p) or c not in s.hand[p] or s.mana_zone[p].count(Enums.Element.DARK) < 2: return out
+	if not s.has_priority(p) or c not in s.hand[p] or s.available_mana(p).count(Enums.Element.DARK) < 2: return out
 	for shown: CardData in s.hand[p]:
 		if shown == c or shown.variable_cost or shown.total_cost < 7 or "三国" not in shown.subtypes: continue
 		for victim: int in [1-p,p]:
@@ -1545,7 +1545,7 @@ static func _cao_choices(s: GameState,p: int,c: CardData) -> Dictionary:
 	return out
 
 static func _cao(s: GameState,p: int,c: CardData,shown: CardData,victim: int) -> void:
-	if shown not in s.hand[p] or not s.has_priority(p) or s.mana_zone[p].count(Enums.Element.DARK) < 2: return
+	if shown not in s.hand[p] or not s.has_priority(p) or s.available_mana(p).count(Enums.Element.DARK) < 2: return
 	if not s.discard_card(p,c): return
 	var hp := s.player_hp[victim]
 	s.apply_damage_to_player(victim,3,false,p)

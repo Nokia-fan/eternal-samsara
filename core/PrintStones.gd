@@ -118,7 +118,7 @@ static func hint(s: GameState, p: int, i: int) -> String:
 
 static func _actions(s: GameState, p: int, serial: int, c: CardData) -> Dictionary:
 	var out := {}
-	var m := s.mana_zone[p]
+	var m := s.available_mana(p)
 	var b := s.boards[p]
 	if c.id in MOVE_TO_FIELD:
 		if not _move_ready(s,p,c): return {}
@@ -252,7 +252,7 @@ static func _label(p: int, u: UnitInstance) -> String:
 
 static func _move_ready(s: GameState, p: int, c: CardData) -> bool:
 	if not s.boards[p].allows_unit(c): return false
-	var m := s.mana_zone[p]
+	var m := s.available_mana(p)
 	match c.id:
 		"M4-41": return _count_trait(s.stones[p],"遗迹兽") >= 2
 		"M1-41","G2-86": return _count_trait(s.graveyard[p],"甲系") >= 2

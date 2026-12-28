@@ -22,7 +22,7 @@ static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
 	if s.is_game_over or not u or not handles(u.card_data) or u.effects_suppressed_this_turn: return {}
 	var p := u.owner_id
 	if u not in s.boards[p].face_up_units(): return {}
-	var mana := s.mana_zone[p]
+	var mana := s.available_mana(p)
 	var choices := {}
 	match u.card_data.id:
 		"M11-15":

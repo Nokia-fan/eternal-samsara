@@ -388,3 +388,7 @@ PrintDuel.player_choices 先处理专用牌组，再将通用结界和点选的�
 ### 伤害前选择
 
 [PrintDamageWindow](../../core/PrintDamageWindow.gd) 使用现有选择队列暂停伤害处理。战斗保留当次攻击、反击和突袭的结算进度。非战斗伤害沿用同一个 DamageResolver.Hit，恢复发起伤害的效果来源，再调用后续处理。需要按结果改变去向、抽牌或登记延迟破坏的调用方通过 after 接续，同步和暂停两条路径只执行一次。见[防伤选择后的结算顺序](../rules/priority_audit.md#防伤选择后的结算顺序)。
+
+### 额外卡组法力
+
+GameState.available_mana(p) 返回只供读取的当前法力列表。法力门槛、起动、变幻、AI、战场显示与联机投影共用这一计算。mana_zone 保留实际石位和自由法力，移动、选石及比较法力区数量仍查原区。按回合、行动方与额外卡组即时计算，避免在响应中重复加算。参见[法力之印](../rules/tcg_core_rules.md#法力之印)。

@@ -61,7 +61,7 @@ static func end_turn(s: GameState) -> void:
 				if preload("res://core/M23Effects.gd").meets(s,p,{LIGHT:2}):
 					var amount := 3 if preload("res://core/G2Seals.gd").grave_active(s,p,"G2-225") else 2
 					DamageResolver.from_unit_to_player(s,1-p,amount,u)
-			elif p == s.active_player_id and s.mana_zone[p].count(DARK) >= 2:
+			elif p == s.active_player_id and s.available_mana(p).count(DARK) >= 2:
 				var hand := s.hand[1-p]
 				while hand.size() > 6:
 					if not s.move_card_to_removed(1-p,hand.pick_random(),"hand"): break
@@ -84,7 +84,7 @@ static func on_entry(s: GameState,u: UnitInstance) -> void:
 	var c := u.card_data
 	if c.card_type != SPIRIT or (c.total_cost < 7 and c.defense_power != 7): return
 	var p := 1-u.owner_id
-	if s.mana_zone[p].count(EARTH) < 2: return
+	if s.available_mana(p).count(EARTH) < 2: return
 	for card: CardData in s.hand[p]:
 		if card.id == "M9-26" and s.boards[p].allows_unit(card):
 			_event(s,p,card,"charles")
@@ -96,26 +96,26 @@ static func on_leave(s: GameState, u: UnitInstance, source: UnitInstance, to_gra
 	var c := u.card_data
 	if destroyed and source and not source.effects_suppressed_this_turn:
 		var actor := source.owner_id
-		if source.card_data.id == "M8-23" and c.card_type == SPIRIT and s.mana_zone[actor].count(WATER) >= 2 and not triggers_blocked(s,source):
+		if source.card_data.id == "M8-23" and c.card_type == SPIRIT and s.available_mana(actor).count(WATER) >= 2 and not triggers_blocked(s,source):
 			if c.total_cost > 0 and not c.variable_cost and not protects_player_and_deck(s,1-actor,source.card_data):
 				_event(s,actor,source.card_data,"cost_damage",source,c.total_cost)
-		if "爱丽丝" in source.card_data.card_name and s.mana_zone[actor].count(EARTH) >= 2 and s.mana_count(actor) >= 4:
+		if "爱丽丝" in source.card_data.card_name and s.available_mana(actor).count(EARTH) >= 2 and s.mana_count(actor) >= 4:
 			var queen := _extra(s,actor,"M11-29")
 			if queen: _event(s,actor,queen,"replace",source)
-		if "大灰狼" in source.card_data.card_name and s.mana_zone[actor].count(FIRE) >= 2 and s.mana_count(actor) >= 4:
+		if "大灰狼" in source.card_data.card_name and s.available_mana(actor).count(FIRE) >= 2 and s.mana_count(actor) >= 4:
 			var wolf := _extra(s,actor,"6TH-02")
 			if wolf: _event(s,actor,wolf,"replace",source)
 	var controller := effect_owner if effect_owner >= 0 else (source.owner_id if source else s.current_effect_controller)
 	var opposing := controller == 1-p
 	var origin := source.card_data if source else s.current_effect_card
-	if destroyed and opposing and s.mana_zone[p].count(FIRE) >= 2 and s.boards[p].has_unit_named("死国女王—海拉"):
+	if destroyed and opposing and s.available_mana(p).count(FIRE) >= 2 and s.boards[p].has_unit_named("死国女王—海拉"):
 		var dragon := _extra(s,p,"M13-03")
 		if dragon: _event(s,p,dragon,"dragon")
-	if c.id == "M12-28" and destroyed and opposing and to_grave and s.mana_zone[p].count(EARTH) >= 2 and s.mana_count(p) >= 3 and not triggers_blocked(s,u):
+	if c.id == "M12-28" and destroyed and opposing and to_grave and s.available_mana(p).count(EARTH) >= 2 and s.mana_count(p) >= 3 and not triggers_blocked(s,u):
 		_event(s,p,c,"horse")
-	if c.id == "6TH-01" and to_grave and s.mana_zone[p].count(FIRE) >= 2 and not triggers_blocked(s,u):
+	if c.id == "6TH-01" and to_grave and s.available_mana(p).count(FIRE) >= 2 and not triggers_blocked(s,u):
 		_event(s,p,c,"wolf")
-	if destroyed and opposing and "幻典战灵" in c.subtypes and s.mana_zone[p].count(FIRE) >= 2 and s.mana_count(p) >= 3:
+	if destroyed and opposing and "幻典战灵" in c.subtypes and s.available_mana(p).count(FIRE) >= 2 and s.mana_count(p) >= 3:
 		for captain: CardData in s.hand[p]:
 			if captain.id == "M13-06":
 				_event(s,p,captain,"captain")
@@ -125,9 +125,9 @@ static func on_leave(s: GameState, u: UnitInstance, source: UnitInstance, to_gra
 		for caesar: UnitInstance in s.boards[p].face_up_units():
 			if caesar.card_data.id == "SP-54" and not triggers_blocked(s,caesar):
 				_event(s,p,caesar.card_data,"discard")
-	if destroyed and c.id == "M13-04" and to_grave and s.mana_zone[p].count(FIRE) >= 2 and _extra(s,p,"M13-05") and not triggers_blocked(s,u):
+	if destroyed and c.id == "M13-04" and to_grave and s.available_mana(p).count(FIRE) >= 2 and _extra(s,p,"M13-05") and not triggers_blocked(s,u):
 		_event(s,p,c,"poet")
-	if s.mana_zone[p].has(WATER) and _she(s,p):
+	if s.available_mana(p).has(WATER) and _she(s,p):
 		for ally: UnitInstance in s.boards[p].face_up_units():
 			if ally.card_data.id == "M8-21" and not triggers_blocked(s,ally):
 				_event(s,p,ally.card_data,"replace",ally)
@@ -138,7 +138,7 @@ static func on_leave(s: GameState, u: UnitInstance, source: UnitInstance, to_gra
 	if not opposing: return
 	var id := ""
 	if c.id == "M8-20": id = "M9-14"
-	elif "悟空" in c.card_name and c.total_cost >= 6 and s.mana_zone[p].count(FIRE) >= 2 and s.mana_count(p) >= 4: id = "M10-02"
+	elif "悟空" in c.card_name and c.total_cost >= 6 and s.available_mana(p).count(FIRE) >= 2 and s.mana_count(p) >= 4: id = "M10-02"
 	elif s.mana_count(p,WIND) >= 2:
 		if "赵云" in c.card_name and s.mana_count(p) >= 4: id = "M10-18"
 		elif "黛玉" in c.card_name and s.mana_count(p) >= 3: id = "M10-20"
@@ -227,7 +227,7 @@ static func _poet(s: GameState, p: int, c: CardData, king: CardData) -> Dictiona
 	return choices
 
 static func poet_options(s: GameState, p: int, c: CardData) -> Dictionary:
-	if not s.has_priority(p) or c not in s.hand[p] or s.mana_zone[p].count(FIRE) < 2: return {}
+	if not s.has_priority(p) or c not in s.hand[p] or s.available_mana(p).count(FIRE) < 2: return {}
 	var opts := {}
 	for u: UnitInstance in s.boards[p].face_up_units():
 		if not _can_replace(s,p,c,u): continue
@@ -244,7 +244,7 @@ static func _can_replace(s: GameState,p: int,c: CardData,u: UnitInstance) -> boo
 	return true
 
 static func _swap_poet(s: GameState,p: int,c: CardData,u: UnitInstance) -> void:
-	if not s.has_priority(p) or c not in s.hand[p] or s.mana_zone[p].count(FIRE) < 2 or not _can_replace(s,p,c,u): return
+	if not s.has_priority(p) or c not in s.hand[p] or s.available_mana(p).count(FIRE) < 2 or not _can_replace(s,p,c,u): return
 	var old := u.card_data
 	s.hand[p].erase(c)
 	if old.is_extra_deck:

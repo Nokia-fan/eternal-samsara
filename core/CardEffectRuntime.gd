@@ -86,7 +86,7 @@ static func _cast_condition(s: GameState,p: int,c: CardData) -> bool:
 	return false
 
 static func _enchant_stat_bonus(card: CardData) -> Vector2i:
-	if card.id in ["KS-96","S11-A03"]: return Vector2i.ZERO
+	if card.id in ["KS-96","S11-A03","SP-146"]: return Vector2i.ZERO
 	if card.id == "QX-83": return Vector2i(1,1)
 	if card.id == "QX-86": return Vector2i(1,0)
 	for rule: Dictionary in rules_for_trigger(card, "CONTINUOUS"):
@@ -171,7 +171,7 @@ static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInst
 		if c.is_round_unique:
 			s.used["ru_%d_%s" % [p, c.card_name]] = true
 	board.shield_targets[slot] = target
-	if c.id == "S11-A03": s.refresh_print_effects()
+	if c.id in ["S11-A03","SP-146"]: s.refresh_print_effects()
 	var applies_stats := target.can_receive_stat_modifiers() and (bonus.x != 0 or bonus.y != 0)
 	board.shield_stat_applied[slot] = applies_stats
 	board.enchant_bonuses[slot] = bonus
@@ -181,7 +181,7 @@ static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInst
 		target.max_dp += bonus.y
 	if c.has_defense:
 		target.temporary_defense = true
-	if c.first_strike:
+	if c.first_strike and c.id != "SP-146":
 		target.temporary_first_strike = true
 	if c.has_piercing and c.id not in ["QX-83","QX-86"]:
 		target.temporary_piercing = true

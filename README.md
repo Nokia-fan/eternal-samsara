@@ -250,3 +250,5 @@ godot scenes/DeckBuilder.tscn
 - [六张高清实卡图](docs/cards/repair6.md) · [图片版本与校验](docs/cards/repair6.json)
 
 - [六张高清卡图](docs/cards/repair6.md) · [虚灵之影](docs/rules/gt153.md) · [起动测试](tests/test_gt153.gd) · [女武神—古娜](docs/rules/gt174.md) · [自动效果测试](tests/test_gt174.gd)
+
+- [官方调整核查清单](docs/rules/official_adjustments_audit.md) · [构筑数量与跨区回归](tests/test_deck_copy_limits.gd) · [翼甲·辉风](docs/rules/wing_armor.md) · [双席回归](tests/test_wing_armor.gd)

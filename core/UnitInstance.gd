@@ -178,7 +178,7 @@ func has_advance_keyword() -> bool:
 
 func flies() -> bool:
 	if face_down or not card_data or effects_suppressed_this_turn or get_meta("m23_suppressed_keywords",false): return false
-	return card_data.has_flying or learned(&"has_flying") or temporary_flying or g2_flying or get_meta("m23_flying",false)
+	return card_data.has_flying or learned(&"has_flying") or temporary_flying or g2_flying or get_meta("m23_flying",false) or preload("res://core/WingArmor.gd").active(self)
 
 var carried_damage := 0
 var no_attack_this_turn := false
@@ -553,7 +553,7 @@ func granted_piercing() -> bool:
 
 func strikes_first() -> bool:
 	if get_meta("m23_suppressed_keywords",false): return false
-	return not face_down and not effects_suppressed_this_turn and (temporary_first_strike or enchanted_first or card_data.first_strike or learned(&"first_strike"))
+	return not face_down and not effects_suppressed_this_turn and (temporary_first_strike or enchanted_first or card_data.first_strike or learned(&"first_strike") or preload("res://core/WingArmor.gd").active(self))
 
 func suppress_stats_this_turn() -> void:
 	if face_down or stats_suppressed_this_turn or immune_to_card_effects(): return

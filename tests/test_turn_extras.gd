@@ -19,6 +19,7 @@ func run() -> void:
 		armors(p)
 		chariot(p)
 		grave_enchants(p)
+		hatch(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -448,3 +449,38 @@ func grave_enchants(p: int) -> void:
 		if during: settle(s)
 		assert(host.current_target().card_data == angel)
 		assert(s.boards[p].magic_count() == 0 and s.graveyard[p].count(arm) == 1)
+
+func hatch(p: int) -> void:
+	for id: String in ["FH-98","G1-26","GT-134"]:
+		for kind: String in ["龙","鸟"]:
+			var s := state(p)
+			var spell := c(id)
+			s.hand[p] = [spell]
+			assert(queue(s,p,id,play(s,p,id)),id)
+			settle(s)
+			assert(s.boards[p].magic_slots[0] == spell)
+			assert(Runtime.magic_activation_options(s,p,0,spell).is_empty())
+			var target := unit(s,p,"AS-09" if kind == "龙" else "DF-12")
+			var other := c("DF-12" if kind == "龙" else "AS-09")
+			s.deck[p] = [target.card_data,other,c("M1-04"),target.card_data,c("M1-08"),c("M1-98")]
+			var opts := Runtime.magic_activation_options(s,p,0,spell)
+			assert(opts.size() == 1 and ("宣言"+kind) in opts.keys()[0])
+			var shown := fire(s,p,spell,"magic",opts)
+			assert(shown.size() == 2 and c("M1-98").card_name not in str(shown.keys()))
+			assert(other.card_name in EffectChain.public_label(shown.keys()[1]) and "第4张" in shown.keys()[1])
+			var slots := PrintDuel.resolve(shown.values()[1])
+			assert(slots.size() == 5)
+			PrintDuel.resolve(slots[PrintDuel.placement_label(target.card_data,DEF,2)])
+			finish(s)
+			assert(s.boards[p].defense_slots[2].card_data == target.card_data and s.boards[p].attack_slots[0] == null)
+			assert(s.deck[p] == [target.card_data,other,c("M1-04"),c("M1-08"),c("M1-98"),target.card_data])
+			assert(Runtime.magic_activation_options(s,p,0,spell).is_empty())
+		var miss := state(p)
+		var dragon := unit(miss,p,"AS-09")
+		assert(miss.boards[p].add_magic(c(id)))
+		var before := miss.deck[p].duplicate()
+		var failed := fire(miss,p,c(id),"magic",Runtime.magic_activation_options(miss,p,0,c(id)))
+		assert(failed.size() == 1 and "无可放置" in failed.keys()[0])
+		PrintDuel.resolve(failed.values()[0])
+		finish(miss)
+		assert(miss.deck[p] == before and dragon in miss.boards[p].face_up_units())

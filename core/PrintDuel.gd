@@ -219,7 +219,7 @@ static func placement_label(c: CardData, zone: Enums.ZoneType, slot: int, hidden
 	return "%s%s · %s区%d" % ["盖放" if hidden else "放置",c.card_name,"防守" if zone == DEF else "攻击",slot+1]
 
 ## 效果放置不占手牌部署次数。先完成当前效果，再处理明确的进场触发。
-static func placement_options(s: GameState, p: int, c: CardData, source: Array, hidden: bool = false, after: Callable = Callable(), sea_index: int = -1) -> Dictionary:
+static func placement_options(s: GameState, p: int, c: CardData, source: Array, hidden: bool = false, after: Callable = Callable(), source_index: int = -1) -> Dictionary:
 	var out := {}
 	if not c or c not in source or c.defense_power <= 0: return out
 	if hidden:
@@ -229,11 +229,15 @@ static func placement_options(s: GameState, p: int, c: CardData, source: Array, 
 		for slot in 3:
 			if not s.boards[p].is_slot_empty(zone,slot): continue
 			var label := placement_label(c,zone,slot,hidden)
-			out[label] = _place_by_effect.bind(s,p,c,source,zone,slot,hidden,after,sea_index)
+			out[label] = _place_by_effect.bind(s,p,c,source,zone,slot,hidden,after,source_index)
 	return out
 
-static func _place_by_effect(s: GameState, p: int, c: CardData, source: Array, zone: Enums.ZoneType, slot: int, hidden: bool, after: Callable, sea_index: int = -1) -> Dictionary:
-	if sea_index >= 0 and (not s.destiny_sea_active[p] or not is_same(source,s.destiny_sea[p]) or sea_index >= source.size() or source[sea_index] != c): return {}
+static func _place_by_effect(s: GameState, p: int, c: CardData, source: Array, zone: Enums.ZoneType, slot: int, hidden: bool, after: Callable, source_index: int = -1) -> Dictionary:
+	# 展示区和命运之海可能含有相同卡号的多张副本，保留所选下标。
+	var sea := is_same(source,s.destiny_sea[p])
+	if source_index >= 0:
+		if not is_same(source,s.deck[p]) and not (sea and s.destiny_sea_active[p]): return {}
+		if source_index >= source.size() or source[source_index] != c: return {}
 	var b := s.boards[p]
 	if s.is_game_over or c not in source or not b.is_slot_empty(zone,slot) or (not hidden and not b.allows_unit(c)): return {}
 	var u := UnitInstance.new(c,p,slot,zone)
@@ -242,9 +246,9 @@ static func _place_by_effect(s: GameState, p: int, c: CardData, source: Array, z
 	u.face_down = hidden
 	if not b.place_unit(u,zone,slot): return {}
 	if c.id == "SP-95": s.refresh_colonies()
-	if sea_index >= 0:
-		source.remove_at(sea_index)
-		s.used["sea_entry:%d" % u.get_instance_id()] = true
+	if source_index >= 0:
+		source.remove_at(source_index)
+		if sea: s.used["sea_entry:%d" % u.get_instance_id()] = true
 	else:
 		source.erase(c)
 	if not hidden: queue_placement_entry(s,u)

@@ -18,6 +18,7 @@ func run() -> void:
 		grants(p)
 		armors(p)
 		chariot(p)
+		grave_enchants(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -384,3 +385,66 @@ func chariot(p: int) -> void:
 		target.cannot_be_moved_by_card_effect_this_turn = mode == "locked"
 		s.pending_combat = {"attacker":vehicle,"defender":target,"kind":ATTACK,"slot":0}
 		assert(not PrintDuel.TurnUnits.chariot_ready(s,vehicle))
+
+func grave_enchants(p: int) -> void:
+	for row: Array in [["KS-113","KS-96",0,0],["KS-45","KS-96",0,0],["MR-26","QX-83",1,1],["QX-36","QX-86",1,0]]:
+		var s := state(p)
+		var board := s.boards[p]
+		var host := unit(s,p,row[0])
+		var magic := c(row[1])
+		var stats := Vector2i(host.current_ap,host.current_dp)
+		s.hand[p].append(magic)
+		s.graveyard[1-p].append(magic)
+		assert(PrintDuel.activation_options(s,host).is_empty(),row[0])
+		s.graveyard[p] = [magic,magic]
+		assert(board.add_magic(magic))
+		assert(PrintDuel.activation_options(s,host).is_empty(),row[0])
+		board.remove_magic(0)
+		var opts := PrintDuel.activation_options(s,host)
+		assert(opts.size() == 1,row[0])
+		fire(s,p,host.card_data,"field",opts,host)
+		finish(s)
+		assert(board.magic_slots[0] == magic and board.shield_targets[0] == host)
+		assert(s.graveyard[p] == [magic] and magic in s.hand[p] and magic in s.graveyard[1-p])
+		assert(Vector2i(host.current_ap,host.current_dp) == stats + Vector2i(row[2],row[3]))
+		if host.card_data.id == "MR-26":
+			unit(s,1-p,"M1-04")
+			assert(CombatResolver.preview_attack(s,host,ATTACK,0).piercing_damage_dealt > 0)
+		board.remove_magic(0)
+		assert(Vector2i(host.current_ap,host.current_dp) == stats and host.max_dp == stats.y)
+		assert(PrintDuel.activation_options(s,host).is_empty())
+		if host.card_data.id == "MR-26":
+			assert(CombatResolver.preview_attack(s,host,ATTACK,0).piercing_damage_dealt == 0)
+		for interruption in 3:
+			s = state(p)
+			host = unit(s,p,row[0])
+			s.graveyard[p] = [magic]
+			opts = PrintDuel.activation_options(s,host)
+			assert(s.queue_chain_effect(p,host.card_data,"field",opts.keys()[0],opts.values()[0],false,host))
+			match interruption:
+				0: s.graveyard[p].erase(magic)
+				1: s.leave_field(host,s.graveyard[p])
+				2: assert(s.boards[p].add_magic(magic))
+			settle(s)
+			assert(s.boards[p].shield_targets.is_empty() and s.boards[p].magic_count() == int(interruption == 2))
+			assert((magic in s.graveyard[p]) == (interruption != 0))
+
+	# 有明确变幻费用的暗属性形态。分别在结界结算前、后变幻。
+	for during in [false,true]:
+		var s := state(p)
+		var host := unit(s,p,"KS-45")
+		var arm := c("KS-96")
+		var angel := c("M13-43")
+		s.hand[p] = [angel]
+		s.graveyard[p] = [arm]
+		var opts := PrintDuel.activation_options(s,host)
+		assert(s.queue_chain_effect(p,host.card_data,"field",opts.keys()[0],opts.values()[0],false,host))
+		if during: assert(not s.pass_response_priority(1-p))
+		else: settle(s)
+		assert(s.boards[p].magic_count() == int(not during))
+		var shifts := preload("res://core/PrintShift.gd").choices(s,p,angel)
+		assert(shifts.size() == 1)
+		PrintDuel.resolve(shifts.values()[0])
+		if during: settle(s)
+		assert(host.current_target().card_data == angel)
+		assert(s.boards[p].magic_count() == 0 and s.graveyard[p].count(arm) == 1)

@@ -1499,7 +1499,7 @@ static func _printed_activations(s: GameState,u: UnitInstance) -> Dictionary:
 					if s.boards[p].is_slot_empty(z, sl):
 						options["解放武装 · %s → %s区%d" % [arm_c.card_name, "攻" if z == ATK else "防", sl + 1]] = _liberate_soul_arm.bind(s, u, a_idx, z, sl)
 						break
-	if u.card_data.id in TurnUnits.IDS:
+	if u.card_data.id in TurnUnits.IDS or u.card_data.id in TurnUnits.GRAVE_ENCHANTS:
 		options.merge(TurnUnits.options(s,u))
 		return options
 	if u.card_data.id == "P1-41":

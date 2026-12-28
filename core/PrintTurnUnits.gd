@@ -4,6 +4,7 @@ const Runes := preload("res://core/PrintRunes.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
+const GRAVE_ENCHANTS := {"KS-113":"KS-96","KS-45":"KS-96","MR-26":"QX-83","QX-36":"QX-86"}
 const IDS := ["MR-18","FH-22","AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
 
 static func _valid(s: GameState,u: UnitInstance,own: bool) -> bool:
@@ -39,6 +40,12 @@ static func options(s: GameState,u: UnitInstance) -> Dictionary:
 		out.merge(commands(s,u,{"双方本回合不能使用魔法":_silence.bind(s)},true,"2"))
 		return out
 	if (s.active_player_id == p) != own: return {}
+	if c.id in GRAVE_ENCHANTS:
+		for magic: CardData in s.graveyard[p]:
+			if magic.id != GRAVE_ENCHANTS[c.id] or not _can_equip(s,u,magic): continue
+			out["墓地结界 · "+magic.card_name] = _equip.bind(s,p,u,magic)
+			return commands(s,u,out,true,"equip",_can_equip.bind(s,u,magic))
+		return {}
 	match c.id:
 		"MR-18":
 			if chariot_ready(s,u):
@@ -81,6 +88,17 @@ static func options(s: GameState,u: UnitInstance) -> Dictionary:
 				if link.controller == p and link.source_zone == "hand" and not link.face_down and link.card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] and "计" in link.card.subtypes:
 					out["无效并回手 · 连锁%d · %s" % [link.chain_index,link.card.card_name]] = _cancel.bind(s,p,link)
 	return commands(s,u,out,own)
+
+static func _can_equip(s: GameState,u: UnitInstance,magic: CardData) -> bool:
+	var p := u.owner_id
+	var board := s.boards[p]
+	return _valid(s,u,true) and magic in s.graveyard[p] and board.next_magic_slot() >= 0 \
+		and not board.has_magic_named(magic.card_name) and u.allows_enchant(p,magic) \
+		and CardEffectRuntime.enchant_host_matches(magic,u)
+
+static func _equip(s: GameState,p: int,u: UnitInstance,magic: CardData) -> Dictionary:
+	# 804.5 变幻继承对象，按结算时的战魂重检属性和特征。
+	return CardEffectRuntime._execute_enchant(s,p,magic,u.current_target(),CardEffectRuntime._enchant_stat_bonus(magic),true)
 
 static func _silence(s: GameState) -> void:
 	for p in 2: s.used["silence%d" % p] = true

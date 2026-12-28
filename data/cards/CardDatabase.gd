@@ -720,6 +720,9 @@ static func _populate_print_card(
 	c.attack_power = int(row.ap if row.get("ap") != null else 0)
 	c.defense_power = int(row.dp if row.get("dp") != null else 0)
 	c.subtypes.assign(row.get("traits", []))
+	# MR-26 卡面及卡文末行均为水晶、魔兽，旧表标签误录了谋士。
+	if c.id == "MR-26" and "谋士" in c.subtypes:
+		c.subtypes[c.subtypes.find("谋士")] = "水晶"
 	var cost_dict: Variant = row.get("cost", {})
 	if cost_dict is Dictionary:
 		for color: String in cost_dict:

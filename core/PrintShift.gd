@@ -118,7 +118,9 @@ static func _keep_enchantments(board: BoardState,old: UnitInstance,next: UnitIns
 		if board.shield_targets[slot] != old: continue
 		var card: CardData = board.magic_slots[slot]
 		if not card or not next.allows_enchant(old.owner_id,card): continue
-		if card.id == "MR-65":
+		if card.id in ["KS-96","QX-83","QX-86"]:
+			if not CardEffectRuntime.enchant_host_matches(card,next): continue
+		elif card.id == "MR-65":
 			if "炎空" not in next.card_data.card_name: continue
 		elif card.card_name == "传承之心":
 			if "遗迹兽" not in next.card_data.subtypes: continue

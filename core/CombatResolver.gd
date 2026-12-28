@@ -122,7 +122,7 @@ static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: 
 	if game_state.print_mode:
 		var own := game_state.boards[attacker.owner_id]
 		for slot: int in own.shield_targets:
-			if own.shield_targets[slot] == attacker and own.magic_slots[slot] != null and own.magic_slots[slot].id in ["M2-94","G2-211"]:
+			if own.shield_targets[slot] == attacker and own.magic_slots[slot] != null and own.magic_slots[slot].id in ["M2-94","G2-211","QX-83","QX-86"]:
 				piercing = true
 	elif target_type != Enums.TargetType.DEFENSE_ZONE:
 		piercing = false

@@ -599,7 +599,14 @@ func test_groups(p: int) -> void:
 
 func formation_setup(s: GameState,p: int,card: CardData) -> void:
 	unit(s,1-p,"M1-08")
-	if card.id in PrintDuel.Formation.SUPPLY:
+	if card.id == "MR-107":
+		for slot in 3: unit(s,p,"AS-35",slot)
+	elif card.id == "QX-110":
+		for slot in 2:
+			unit(s,p,"M1-12",slot)
+			unit(s,p,"M1-03",slot,DEF)
+	elif card.id == "P1-99": unit(s,p,"P1-01")
+	elif card.id in PrintDuel.Formation.SUPPLY:
 		for slot in 3: unit(s,p,"M1-27",slot)
 	else:
 		unit(s,p,"M1-21")

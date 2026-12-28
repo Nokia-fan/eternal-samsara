@@ -664,6 +664,20 @@ func formations(p: int) -> void:
 			assert(s.hand[p].size() == 1 and s.graveyard[p].size() == 2)
 			assert(PrintDuel.Formation.actions(s,p,form).is_empty())
 			continue
+		elif id == "MR-107":
+			fire(s,p,form,"formation",opts)
+			assert(b.face_up_units().size() == 2 and enemy.card_data in s.graveyard[1-p])
+		elif id == "P1-99":
+			fire(s,p,form,"formation",opts)
+			finish(s)
+			var result := CombatResolver.resolve_combat(s,ally,ATTACK,0,null,false)
+			assert(result.success and enemy.card_data in s.graveyard[1-p] and s.player_hp[1-p] == 20)
+			continue
+		elif id == "QX-110":
+			assert(opts.size() == 2)
+			var left: UnitInstance = b.defense_slots[0]
+			fire(s,p,form,"formation",opts)
+			assert(b.attack_slots[0] == left and b.defense_slots[0] == ally and ally.current_zone == DEF and left.current_zone == ATK)
 		elif id == "WD-104":
 			var hp := enemy.current_dp
 			var hidden := unit(s,1-p,"M1-04",1)

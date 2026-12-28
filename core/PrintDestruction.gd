@@ -226,4 +226,5 @@ static func _decide(s: GameState,event: Dictionary,protector: UnitInstance) -> v
 			s.used["banish_at_end_%d" % u.get_instance_id()] = true
 		u.current_dp = u.max_dp
 		return
-	s.leave_field(u,event.destination,event.source,event.top,event.by_effect,false)
+	if s.leave_field(u,event.destination,event.source,event.top,event.by_effect,false) and event.has("after_destroy"):
+		event.after_destroy.call()

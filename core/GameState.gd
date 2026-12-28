@@ -811,6 +811,7 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 	board.remove_unit(unit.current_zone,unit.slot_index)
 	if unit.card_data.id == "SP-95": refresh_colonies()
 	if print_mode and source and (unit.is_destroyed() or effect_destroyed):
+		preload("res://core/PrintFormation.gd").on_destroy(self,source,unit)
 		preload("res://core/FantasyDamage.gd").on_destroy(self,source,unit)
 	clear_attached_enchantments(unit)
 	# π 等可结界于对方战魂。由结界的控制者清理对应魔法位。
@@ -970,6 +971,11 @@ func move_unit(unit: UnitInstance,destination: Enums.ZoneType,slot: int) -> bool
 	var owner := unit.owner_id
 	var from_zone := unit.current_zone
 	if not boards[owner].move_between_zones(unit,destination,slot): return false
+	zone_moved(unit,from_zone)
+	return true
+
+func zone_moved(unit: UnitInstance,from_zone: Enums.ZoneType) -> void:
+	var owner := unit.owner_id
+	var destination := unit.current_zone
 	if print_mode and unit.card_data.id in ["M1-59","M1-60","M1-61","M1-62"] and not unit.effects_suppressed_this_turn:
 		pending_leave_triggers.append({"kind":"zone","owner_id":owner,"card":unit.card_data,"unit":unit,"from_zone":from_zone,"to_zone":destination})
-	return true

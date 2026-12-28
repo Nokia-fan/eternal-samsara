@@ -12,6 +12,7 @@ func run() -> void:
 		unit_actions(p)
 		dragon(p)
 		curse_and_stone(p)
+		camel(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -147,3 +148,32 @@ func curse_and_stone(p: int) -> void:
 		assert(s.mana_zone[p][slot] == color and PrintDuel.stone_options(s,p,slot).is_empty())
 		TurnSteps.end_turn(s)
 		assert(s.mana_zone[p][slot] == stone.primary_element)
+
+func camel(p: int) -> void:
+	var s := state(p)
+	var card := c("QX-37")
+	s.hand[p] = [card,card]
+	s.graveyard[p] = [card,card]
+	for slot in 2: unit(s,p,card.id,slot,DEF)
+	assert(PrintDuel.zone_activation_options(s,p,card,"hand").is_empty())
+	var third := unit(s,p,card.id,2,DEF)
+	var cached: Callable = PrintDuel.zone_activation_options(s,p,card,"graveyard").values()[0]
+	third.face_down = true
+	PrintDuel.resolve(cached)
+	assert(s.graveyard[p].size() == 2 and s.boards[p].attack_slots[0] == null)
+	third.face_down = false
+	for zone: String in ["hand","graveyard","hand"]:
+		var action: Callable = PrintDuel.zone_activation_options(s,p,card,zone).values()[0]
+		assert(EffectChain.is_immediate_rule(action))
+		PrintDuel.resolve(action)
+		assert(s.has_priority(p) and not s.spirit_used(p))
+	assert(s.hand[p].is_empty() and s.graveyard[p].size() == 1)
+	assert(s.boards[p].face_up_units().size() == 6)
+	s.leave_field(s.boards[p].attack_slots[0],s.hand[p])
+	for zone: String in ["hand","graveyard"]:
+		assert(PrintDuel.zone_activation_options(s,p,card,zone).is_empty())
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
+	assert(not PrintDuel.zone_activation_options(s,p,card,"hand").is_empty())

@@ -280,9 +280,36 @@ static func has_menu(c: CardData) -> bool:
 		return true
 	return cid.begins_with("M8-") and EffectRuntime.has_spell_rule(c)
 
+# QX-37 同一玩家的所有副本、手牌与墓地共用三次。每次放置后才登记。
+static func _camel_ready(s: GameState,p: int) -> bool:
+	if s.active_player_id != p or not s.has_priority(p) or int(s.used.get("camel_%d" % p,0)) >= 3: return false
+	var count := 0
+	for ally: UnitInstance in s.boards[p].face_up_units():
+		if "合成驼" in ally.card_data.card_name: count += 1
+	for magic: CardData in s.boards[p].magic_slots:
+		if magic and "合成驼" in magic.card_name: count += 1
+	return count >= 3
+
+static func _camel_place(s: GameState,p: int,turn: int,place: Callable) -> Dictionary:
+	if s.current_turn != turn or not _camel_ready(s,p): return {}
+	return resolve(place)
+
+static func _camel_used(s: GameState,p: int) -> void:
+	var key := "camel_%d" % p
+	s.used[key] = int(s.used.get(key,0))+1
+	s.rule_action_resolved(p)
+
 ## 起动来源菜单；hand 只给替代部署/起动，不含普通魔法施放。
 static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,index:int = -1) -> Dictionary:
 	if c == null or p < 0 or p > 1: return {}
+	if c.id == "QX-37" and zone in ["hand","graveyard"]:
+		if not _camel_ready(s,p): return {}
+		var pile := s.hand[p] if zone == "hand" else s.graveyard[p]
+		var choices := placement_options(s,p,c,pile,false,_camel_used.bind(s,p))
+		for title: String in choices:
+			var place := _camel_place.bind(s,p,s.current_turn,choices[title])
+			choices[title] = preload("res://core/StoneRules.gd").Command.new(place).as_callable()
+		return choices
 	match zone:
 		"mana":
 			if index >= 0:

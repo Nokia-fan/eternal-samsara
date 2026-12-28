@@ -54,7 +54,7 @@ func run() -> void:
 			print("%s %s %s %s %s %s" % [result,card.id,kind,match_text.get_string(),card.card_name,example])
 			totals[result] = int(totals.get(result,0))+1
 	print("回合检查 ",totals)
-	quit(1 if totals.has("越界") or int(totals.get("通过",0)) < 137 else 0)
+	quit(1 if totals.has("越界") or int(totals.get("通过",0)) < 138 else 0)
 
 func probe(card: CardData,p: int,own: bool,kind: String,index: int,count: int) -> Dictionary:
 	var s := state(p if own else 1-p)
@@ -77,6 +77,8 @@ func probe(card: CardData,p: int,own: bool,kind: String,index: int,count: int) -
 		if card.card_type not in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]: return {}
 		return play(s,p,card.id)
 	if kind == "规则":
+		if card.id == "QX-37":
+			for slot in 3: unit(s,p,card.id,slot,DEF)
 		var rules := PrintDuel.zone_activation_options(s,p,card,"hand")
 		s.hand[p].erase(card)
 		s.graveyard[p].append(card)

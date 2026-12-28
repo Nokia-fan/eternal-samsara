@@ -2,6 +2,7 @@ class_name PrintDuel
 extends RefCounted
 
 const GraveRules := preload("res://core/PrintGraveRules.gd")
+const Arms := preload("res://core/PrintArms.gd")
 const TurnUnits := preload("res://core/PrintTurnUnits.gd")
 const Stones = preload("res://core/PrintStones.gd")
 const StoneEntry = preload("res://core/PrintStoneEntry.gd")
@@ -2133,14 +2134,13 @@ static func _soul_arm_hand_options(s: GameState, p: int, c: CardData) -> Diction
 	if not s.boards[p].allows_unit(c): return opts
 	if not ActionValidator.check_mana_threshold(c, s.mana_zone[p]): return opts
 	for host: UnitInstance in s.boards[p].face_up_units(true):
-		if host.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or host.attached_arms.size() >= 2: continue
-		if not host.card_data.card_name.contains(c.dedicated_target_name): continue
+		if not Arms.can_equip(s,p,host,c) or not Arms.dedicated(host,c): continue
 		opts["专用武装结界 → %s (+%d/+%d)" % [host.card_data.card_name, c.arm_ap_bonus, c.arm_dp_bonus]] = _equip_soul_arm_hand.bind(s, p, c, host)
 	return opts
 
 static func _equip_soul_arm_hand(s: GameState, p: int, c: CardData, host: UnitInstance) -> void:
 	if s.used.has("soul_arm_%d" % p) or not s.hand[p].has(c) or host.attached_arms.size() >= 2: return
-	if host not in s.boards[p].face_up_units() or not s.boards[p].allows_unit(c): return
+	if not Arms.can_equip(s,p,host,c) or not Arms.dedicated(host,c): return
 	if not ActionValidator.check_mana_threshold(c, s.mana_zone[p]): return
 	s.hand[p].erase(c)
 	attach_arm(host,c)

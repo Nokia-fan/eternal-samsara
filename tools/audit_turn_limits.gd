@@ -54,7 +54,7 @@ func run() -> void:
 			print("%s %s %s %s %s %s" % [result,card.id,kind,match_text.get_string(),card.card_name,example])
 			totals[result] = int(totals.get(result,0))+1
 	print("回合检查 ",totals)
-	quit(1 if totals.has("越界") or int(totals.get("通过",0)) < 154 else 0)
+	quit(1 if totals.has("越界") or int(totals.get("通过",0)) < 155 else 0)
 
 func probe(card: CardData,p: int,own: bool,kind: String,index: int,count: int) -> Dictionary:
 	var s := state(p if own else 1-p)
@@ -102,6 +102,7 @@ func probe(card: CardData,p: int,own: bool,kind: String,index: int,count: int) -
 	if card.id == "DF-22": unit(s,p,"M1-22",2)
 	if card.id in PrintDuel.TurnUnits.GRAVE_ENCHANTS:
 		s.graveyard[p].append(c(PrintDuel.TurnUnits.GRAVE_ENCHANTS[card.id]))
+	if card.id == "ST2-17": s.hand[p].append(c("AS-04"))
 	if card.id == "FH-22": s.hand[p].append(c("M1-27"))
 	if card.id == "ST2-14":
 		s.hand[p].append(c("QX-69"))

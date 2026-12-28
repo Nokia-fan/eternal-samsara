@@ -5,7 +5,7 @@ const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 const GRAVE_ENCHANTS := {"KS-113":"KS-96","KS-45":"KS-96","MR-26":"QX-83","QX-36":"QX-86"}
-const IDS := ["MR-18","FH-22","AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
+const IDS := ["ST2-17","MR-18","FH-22","AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
 
 static func _valid(s: GameState,u: UnitInstance,own: bool) -> bool:
 	var p := u.owner_id
@@ -47,6 +47,10 @@ static func options(s: GameState,u: UnitInstance) -> Dictionary:
 			return commands(s,u,out,true,"equip",_can_equip.bind(s,u,magic))
 		return {}
 	match c.id:
+		"ST2-17":
+			if _dedicated_ready(s,u):
+				out["阿托里斯 · 从手牌选择专用战魂结界"] = _dedicated_choices.bind(s,p,u)
+				return commands(s,u,out,true,"dedicated",_dedicated_ready.bind(s,u))
 		"MR-18":
 			if chariot_ready(s,u):
 				var target := s.battle_defender
@@ -88,6 +92,23 @@ static func options(s: GameState,u: UnitInstance) -> Dictionary:
 				if link.controller == p and link.source_zone == "hand" and not link.face_down and link.card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] and "计" in link.card.subtypes:
 					out["无效并回手 · 连锁%d · %s" % [link.chain_index,link.card.card_name]] = _cancel.bind(s,p,link)
 	return commands(s,u,out,own)
+
+# ST2-17 为战魂卡文的起动1。303.4 结算时才从手牌选牌，不执行 830.2 的通常付费直装。
+static func _dedicated_ready(s: GameState,u: UnitInstance) -> bool:
+	return _valid(s,u,true) and not _dedicated_choices(s,u.owner_id,u).is_empty()
+
+static func _dedicated_choices(s: GameState,p: int,u: UnitInstance) -> Dictionary:
+	var out := {}
+	var host := u.current_target()
+	for arm: CardData in s.hand[p]:
+		if PrintDuel.Arms.dedicated(host,arm) and PrintDuel.Arms.can_equip(s,p,host,arm):
+			out["专用结界 · "+arm.card_name+" · "+arm.id] = _dedicated_attach.bind(s,p,host,arm)
+	return out
+
+static func _dedicated_attach(s: GameState,p: int,host: UnitInstance,arm: CardData) -> void:
+	if arm not in s.hand[p] or not PrintDuel.Arms.dedicated(host,arm) or not PrintDuel.Arms.can_equip(s,p,host,arm): return
+	s.hand[p].erase(arm)
+	PrintDuel.attach_arm(host,arm)
 
 static func _can_equip(s: GameState,u: UnitInstance,magic: CardData) -> bool:
 	var p := u.owner_id

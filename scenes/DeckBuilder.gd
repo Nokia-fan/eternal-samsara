@@ -1858,6 +1858,7 @@ func _on_load_pressed() -> void:
 	if _saved_dialog and is_instance_valid(_saved_dialog):
 		_saved_dialog.queue_free()
 	var details_list: Array[Dictionary] = DeckManager.list_saved_decks_detailed()
+	var recovery := DeckManager.recoverable_local_decks()
 	var backdrop := ColorRect.new()
 	backdrop.color = Color(0.02, 0.04, 0.07, 0.76)
 	backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -1875,7 +1876,7 @@ func _on_load_pressed() -> void:
 
 	var panel := PanelContainer.new()
 	panel.theme_type_variation = "CardPanel"
-	panel.custom_minimum_size = Vector2(1140, 704 if not details_list.is_empty() else 300)
+	panel.custom_minimum_size = Vector2(1140, 704 if not details_list.is_empty() or not recovery.is_empty() else 300)
 	center.add_child(panel)
 
 	backdrop.gui_input.connect(func(ev: InputEvent) -> void:
@@ -2021,6 +2022,26 @@ func _on_load_pressed() -> void:
 				Workspace.button_style(action)
 				action.custom_minimum_size.x = maxf(98, action.custom_minimum_size.x)
 				action.mouse_filter = MOUSE_FILTER_PASS
+	if not recovery.is_empty():
+		var recovery_label := Label.new()
+		recovery_label.text = "旧版仅本机卡组"
+		recovery_label.add_theme_font_size_override("font_size",24)
+		list_box.add_child(recovery_label)
+		for key: String in recovery:
+			var info: Dictionary = recovery[key]
+			var restore := Button.new()
+			restore.text = "载入副本 · " + str(info.deck_name)
+			restore.custom_minimum_size.y = 48
+			restore.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+			list_box.add_child(restore)
+			Workspace.button_style(restore)
+			Workspace.on_list_tap(restore,func() -> void:
+				var copy := info.duplicate()
+				copy.deck_name = DeckManager.next_available_deck_name(str(info.deck_name) + "（本机恢复）")
+				_show_saved_deck(copy,false)
+				backdrop.queue_free()
+				_show_toast("已载入本机旧卡组副本，保存后会同步到账号")
+			)
 
 func _on_export_code_pressed() -> void:
 	var code: String = DeckManager.export_deck_to_code(current_deck_name, main_deck_ids, extra_deck_ids, side_deck_ids)

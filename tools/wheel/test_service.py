@@ -74,6 +74,33 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(response["status"], 204)
         return self.cookie(response)
 
+    def test_deck_snapshot_same_phrase_on_two_devices(self):
+        phrase = secrets.token_urlsafe(24)
+        desktop = self.login(phrase)
+        phone = self.login(phrase)
+        self.assertNotEqual(desktop, phone)
+        who = self.request("GET", "/check", cookie=desktop)
+        self.assertEqual(who["status"], 204)
+        account = dict(who["headers"])["X-Wheel-Player"]
+        self.assertEqual(dict(self.request("GET", "/check", cookie=phone)["headers"])["X-Wheel-Player"], account)
+
+        query = {"id": account, "read": True}
+        self.assertEqual(self.post("/wheel/save", query)["status"], 401)
+        self.assertEqual(self.post("/wheel/save", {"id": "other", "read": True}, desktop)["status"], 409)
+        first = self.post("/wheel/save", query, phone)
+        self.assertEqual(first["status"], 200)
+        self.assertEqual(json.loads(first["body"]), {"rev": 0, "decks": {}, "album": {}})
+
+        decks = {"测试卡组": {"main": ["M1-01"], "extra": ["M1-144"], "side": []}}
+        album = {"M1-01": 2}
+        self.assertEqual(self.post("/wheel/save", {"id": account, "rev": 0, "decks": decks, "album": album}, desktop)["status"], 204)
+        self.assertEqual(self.post("/wheel/save", {"id": account, "rev": 0, "decks": {}}, phone)["status"], 409)
+        read = self.post("/wheel/save", {**query, "rev": 0, "decks": {}}, phone)
+        self.assertEqual(read["status"], 200)
+        self.assertIn("application/json", dict(read["headers"])["Content-Type"])
+        self.assertEqual(json.loads(read["body"]), {"rev": 1, "decks": decks, "album": album})
+        self.assertEqual(json.loads(self.post("/wheel/save", query, desktop)["body"]), json.loads(read["body"]))
+
     def test_account_sessions_album_and_origin(self):
         phrase_a = secrets.token_urlsafe(24)
         phrase_b = secrets.token_urlsafe(24)

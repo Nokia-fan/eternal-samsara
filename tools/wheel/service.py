@@ -84,7 +84,11 @@ class Handler(BaseHTTPRequestHandler):
             with db: db.execute('DELETE FROM sessions WHERE token=?',(self.token,))
             return self.send(204,session='')
         if self.path != '/wheel/save': return self.send(404)
-        if data.get('id') != p[0] or data.get('rev') != p[2]: return self.send(409)
+        if data.get('id') != p[0]: return self.send(409)
+        if data.get('read') is True:
+            snapshot = {'rev': p[2], 'decks': json.loads(p[3] or '{}'), 'album': json.loads(p[1] or '{}')}
+            return self.send(200,json.dumps(snapshot,ensure_ascii=False),'application/json')
+        if data.get('rev') != p[2]: return self.send(409)
         has_album = 'album' in data
         has_decks = 'decks' in data
         if not has_album and not has_decks: return self.send(400)

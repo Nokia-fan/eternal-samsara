@@ -327,7 +327,7 @@ def check(browser, url, lobby, shots):
         # bridge as the builder, then sign into that account on a fresh device.
         saved = {"name":"星火自组", "extra":["MS-WATER","MS-FIRE","MS-FIRE"], "side":[],
                  "main":[f"M1-{x:02d}" for x in [*range(1, 15), 102, 98, 99] for _ in range(3)]}
-        with again.expect_response("**/wheel/save") as response:
+        with again.expect_response(lambda r: r.url.endswith("/wheel/save") and r.status == 204) as response:
             again.evaluate("deck=>window.ewSaveDecks(JSON.stringify({[deck.name]:deck}))", saved)
         assert response.value.status == 204
         again.context.close()

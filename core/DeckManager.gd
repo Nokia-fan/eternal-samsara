@@ -13,11 +13,8 @@ const MAX_EXTRA_DECK_SIZE: int = 25
 const MAX_SIDE_DECK_SIZE: int = 15
 
 static func _decks_dir() -> String:
-	if OS.has_feature("web"):
-		var profile := str(JavaScriptBridge.eval("window.ewProfile || ''"))
-		if profile.length() == 32 and profile.is_valid_hex_number(false):
-			return "user://decks_"+profile+"/"
-	return "user://decks/"
+	var profile := _web_account()
+	return "user://decks/" if profile.is_empty() else "user://decks_"+profile+"/"
 const CODE_PREFIX: String = "ES://"
 
 static func copy_name(card: CardData) -> String:
@@ -648,52 +645,46 @@ static func import_deck_from_code(code: String) -> Dictionary:
 
 ## 保存卡组到文件 (原子写入 safe write) + Web 账号云端同步与 localStorage 双重兜底
 static func _ls_storage_key() -> String:
-	if not OS.has_feature("web"):
-		return "ew_saved_decks_v1"
-	var prof := str(JavaScriptBridge.eval("window.ewProfile || ''"))
+	var prof := _web_account()
 	return ("ew_saved_decks_v1_" + prof) if not prof.is_empty() else "ew_saved_decks_v1"
+
+static func _web_account() -> String:
+	if not OS.has_feature("web"): return ""
+	return str(JavaScriptBridge.eval("typeof window.ewProfile==='string' && /^[0-9a-f]{32}$/.test(window.ewProfile)?window.ewProfile:''"))
+
+static func _has_web_account() -> bool:
+	return not _web_account().is_empty()
 
 static func _ls_read_all() -> Dictionary:
 	if not OS.has_feature("web"):
 		return {}
 	var key := _ls_storage_key()
-	var merged: Dictionary = {}
 	var raw := str(JavaScriptBridge.eval("try{localStorage.getItem('%s')||'{}'}catch(e){'{}'}" % key))
 	var parsed: Variant = JSON.parse_string(raw)
-	if parsed is Dictionary:
-		for k in parsed:
-			merged[k] = parsed[k]
-	var cloud_raw := str(JavaScriptBridge.eval("try{window.ewDecks?JSON.stringify(window.ewDecks):'{}'}catch(e){'{}'}"))
-	var cloud: Variant = JSON.parse_string(cloud_raw)
-	if cloud is Dictionary:
-		for k in cloud:
-			merged[k] = cloud[k]
-	return merged
+	return parsed if parsed is Dictionary else {}
 
-static func _ls_write_all(all_decks: Dictionary) -> void:
+static func _ls_write_all(all_decks: Dictionary) -> bool:
 	if not OS.has_feature("web"):
-		return
-	var key := _ls_storage_key()
-	var json_str := JSON.stringify(all_decks)
-	var b64 := Marshalls.utf8_to_base64(json_str)
-	JavaScriptBridge.eval("try{localStorage.setItem('%s', new TextDecoder().decode(Uint8Array.from(atob('%s'),c=>c.charCodeAt(0))))}catch(e){}" % [key, b64])
-	# 同步正式卡组（不含 __ 临时出战槽）至账号云端
-	var cloud_decks: Dictionary = {}
-	for k: Variant in all_decks:
-		var ks := str(k)
-		if ks.begins_with("__"):
-			continue
-		var v: Variant = all_decks[k]
-		if v is Dictionary:
-			cloud_decks[ks] = {
-				"name": str(v.get("name", ks)),
-				"saved_at": str(v.get("saved_at", "")),
-				"main": v.get("main", []),
-				"extra": v.get("extra", []),
-				"side": v.get("side", [])
-			}
-	var c_b64 := Marshalls.utf8_to_base64(JSON.stringify(cloud_decks))
-	JavaScriptBridge.eval("try{if(typeof window.ewSaveDecks==='function'){window.ewSaveDecks(new TextDecoder().decode(Uint8Array.from(atob('%s'),c=>c.charCodeAt(0))));}}catch(e){}" % c_b64)
+		return false
+	var encoded := Marshalls.utf8_to_base64(JSON.stringify(all_decks))
+	return bool(JavaScriptBridge.eval("try{localStorage.setItem('%s',new TextDecoder().decode(Uint8Array.from(atob('%s'),c=>c.charCodeAt(0))));true}catch(e){false}" % [_ls_storage_key(),encoded]))
+
+static func _account_decks() -> Dictionary:
+	var raw := str(JavaScriptBridge.eval("JSON.stringify(typeof window.ewReadDecks==='function'?window.ewReadDecks():window.ewDecks||{})"))
+	var decoded: Variant = JSON.parse_string(raw)
+	return decoded if decoded is Dictionary else {}
+
+static func _mutate_account_decks(replacements: Dictionary, deletions: Array) -> bool:
+	var encoded := Marshalls.utf8_to_base64(JSON.stringify([replacements,deletions]))
+	return bool(JavaScriptBridge.eval("try{typeof window.ewMutateDecks==='function'&&window.ewMutateDecks(...JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('%s'),c=>c.charCodeAt(0)))))!==false}catch(e){false}" % encoded))
+
+static func _deck_payload(name: String, main: Array, extra: Array, side: Array) -> Dictionary:
+	return {"name":name,"version":1,"saved_at":Time.get_datetime_string_from_system(true),"main":main,"extra":extra,"side":side}
+
+static func _deck_info(raw: Variant, safe_name: String) -> Dictionary:
+	if not raw is Dictionary or not raw.get("main") is Array or not raw.get("extra",[]) is Array or not raw.get("side",[]) is Array:
+		return {"success":false,"error":"卡组文件不存在"}
+	return {"success":true,"deck_name":str(raw.get("name",safe_name)),"main":raw.main,"extra":raw.get("extra",[]),"side":raw.get("side",[]),"saved_at":str(raw.get("saved_at",""))}
 
 ## 调用方传入的是卡组名。磁盘文件的扩展名只在枚举文件时剥去一次。
 static func _safe_deck_name(deck_name: String) -> String:
@@ -702,21 +693,16 @@ static func _safe_deck_name(deck_name: String) -> String:
 
 static func save_deck_to_file(deck_name: String, main_ids: Array, extra_ids: Array, side_ids: Array = []) -> bool:
 	var safe_name := _safe_deck_name(deck_name)
-	var payload: Dictionary = {
-		"name": deck_name.strip_edges() if not deck_name.strip_edges().is_empty() else safe_name,
-		"version": 1,
-		"saved_at": Time.get_datetime_string_from_system(),
-		"main": main_ids,
-		"extra": extra_ids,
-		"side": side_ids
-	}
+	var display_name := deck_name.strip_edges()
+	var payload := _deck_payload(display_name if not display_name.is_empty() else safe_name,main_ids,extra_ids,side_ids)
+	if _has_web_account() and not safe_name.begins_with("__"):
+		return _mutate_account_decks({safe_name:payload},[])
 	var ls_ok := false
 	if OS.has_feature("web"):
 		var all_ls := _ls_read_all()
 		all_ls[safe_name] = payload
-		_ls_write_all(all_ls)
-		ls_ok = true
-	
+		ls_ok = _ls_write_all(all_ls)
+
 	# 确保 user://decks 目录存在
 	if not DirAccess.dir_exists_absolute(_decks_dir()):
 		DirAccess.make_dir_recursive_absolute(_decks_dir())
@@ -741,39 +727,36 @@ static func save_deck_to_file(deck_name: String, main_ids: Array, extra_ids: Arr
 	
 	return ls_ok
 
-## 从文件加载卡组 (Web 端优先合并 localStorage 兜底)
+## 密语账号的正式卡组统一读账号视图，内部出战快照和离线存档保留本机读取。
 static func load_deck_from_file(deck_name: String) -> Dictionary:
 	var safe_name := _safe_deck_name(deck_name)
-	var file_path: String = _decks_dir() + safe_name + ".json"
+	if _has_web_account() and not safe_name.begins_with("__"):
+		return _deck_info(_account_decks().get(safe_name),safe_name)
+	return _load_local(safe_name,_ls_read_all())
+
+static func _load_local(safe_name: String, local_storage: Dictionary) -> Dictionary:
+	var file_path := _decks_dir() + safe_name + ".json"
 	if FileAccess.file_exists(file_path):
-		var file := FileAccess.open(file_path, FileAccess.READ)
-		if file != null:
-			var json_str: String = file.get_as_text()
-			file.close()
-			var json := JSON.new()
-			if json.parse(json_str) == OK and json.data is Dictionary:
-				var dict: Dictionary = json.data as Dictionary
-				return {
-					"success": true,
-					"deck_name": dict.get("name", safe_name),
-					"main": dict.get("main", []),
-					"extra": dict.get("extra", []),
-					"side": dict.get("side", []),
-					"saved_at": dict.get("saved_at", "")
-				}
-	if OS.has_feature("web"):
-		var all_ls := _ls_read_all()
-		if all_ls.has(safe_name) and all_ls[safe_name] is Dictionary:
-			var d: Dictionary = all_ls[safe_name]
-			return {
-				"success": true,
-				"deck_name": d.get("name", safe_name),
-				"main": d.get("main", []),
-				"extra": d.get("extra", []),
-				"side": d.get("side", []),
-				"saved_at": d.get("saved_at", "")
-			}
-	return { "success": false, "error": "卡组文件不存在" }
+		var file := FileAccess.open(file_path,FileAccess.READ)
+		if file:
+			var result := _deck_info(JSON.parse_string(file.get_as_text()),safe_name)
+			if result.success: return result
+	return _deck_info(local_storage.get(safe_name),safe_name)
+
+## 旧版仅存本机的卡组在管理界面可主动载入副本，避免自动上传已从账号删除的卡组。
+static func recoverable_local_decks() -> Dictionary:
+	if not _has_web_account(): return {}
+	var local := _ls_read_all()
+	var account := _account_decks()
+	var out := {}
+	for name: String in _local_recovery_names(account,local,_local_deck_files()):
+		var info := _load_local(name,local)
+		if info.success: out[name] = info
+	return out
+
+static func _local_recovery_names(account: Dictionary, local: Dictionary, files: Array[String]) -> Array[String]:
+	var names := _deck_names(local,files)
+	return names.filter(func(name: String) -> bool: return not account.has(name))
 
 ## 大厅和对战入口都按构筑器的完整清单判定，备牌不洗入主卡组。
 static func is_playable_save(info: Dictionary) -> bool:
@@ -789,31 +772,27 @@ static func resolve_saved_deck_name(preferred: String) -> String:
 		return preferred
 	return saved[0] if not saved.is_empty() else ""
 
-## 枚举所有已存卡组列表（过滤内部临时文件）
+## 枚举正式卡组。账号视图覆盖浏览器旧存档，内部快照不参与枚举。
 static func list_saved_decks() -> Array[String]:
-	var result: Array[String] = []
-	var seen: Dictionary = {}
-	if DirAccess.dir_exists_absolute(_decks_dir()):
-		var dir := DirAccess.open(_decks_dir())
-		if dir != null:
-			dir.list_dir_begin()
-			var file_name: String = dir.get_next()
-			while not file_name.is_empty():
-				if not dir.current_is_dir() and file_name.ends_with(".json"):
-					var nm := file_name.trim_suffix(".json")
-					if not nm.begins_with("__") and not seen.has(nm):
-						seen[nm] = true
-						result.append(nm)
-				file_name = dir.get_next()
-			dir.list_dir_end()
-	if OS.has_feature("web"):
-		for nm: Variant in _ls_read_all().keys():
-			var s := str(nm)
-			if not s.begins_with("__") and not seen.has(s):
-				seen[s] = true
-				result.append(s)
-	result.sort()
-	return result
+	if _has_web_account(): return _deck_names(_account_decks())
+	return _deck_names(_ls_read_all(),_local_deck_files())
+
+static func _deck_names(storage: Dictionary, files: Array[String] = []) -> Array[String]:
+	var names := files.duplicate()
+	for key: Variant in storage:
+		var name := str(key)
+		if name not in names and not name.begins_with("__"): names.append(name)
+	names.sort()
+	return names
+
+static func _local_deck_files() -> Array[String]:
+	var names: Array[String] = []
+	var dir := DirAccess.open(_decks_dir())
+	if not dir: return names
+	for file: String in dir.get_files():
+		if file.ends_with(".json") and not file.begins_with("__"):
+			names.append(file.trim_suffix(".json"))
+	return names
 
 ## 获取所有已存卡组详细信息
 static func list_saved_decks_detailed() -> Array[Dictionary]:
@@ -844,9 +823,12 @@ static func rename_deck_file(old_name: String, new_name: String) -> bool:
 	var loaded := load_deck_from_file(old_name)
 	if not loaded.get("success", false):
 		return false
+	var clean_old := _safe_deck_name(old_name)
+	if _has_web_account() and not clean_old.begins_with("__"):
+		var replacement := _deck_payload(clean_new,loaded.main,loaded.extra,loaded.get("side",[]))
+		return _mutate_account_decks({clean_new:replacement},[] if clean_old == clean_new else [clean_old])
 	if not save_deck_to_file(clean_new, loaded.main, loaded.extra, loaded.get("side", [])):
 		return false
-	var clean_old := _safe_deck_name(old_name)
 	if clean_old != clean_new:
 		delete_deck_file(clean_old)
 	return true
@@ -865,13 +847,15 @@ static func next_available_deck_name(prefix: String = "我的卡组") -> String:
 ## 删除已存卡组
 static func delete_deck_file(deck_name: String) -> bool:
 	var safe_name := _safe_deck_name(deck_name)
+	if _has_web_account() and not safe_name.begins_with("__"):
+		if not _account_decks().has(safe_name): return false
+		return _mutate_account_decks({},[safe_name])
 	var ok := false
 	if OS.has_feature("web"):
 		var all_ls := _ls_read_all()
 		if all_ls.has(safe_name):
 			all_ls.erase(safe_name)
-			_ls_write_all(all_ls)
-			ok = true
+			ok = _ls_write_all(all_ls)
 	var file_name := safe_name + ".json"
 	var file_path: String = _decks_dir() + file_name
 	if FileAccess.file_exists(file_path):

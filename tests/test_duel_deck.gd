@@ -168,6 +168,9 @@ func _run() -> void:
 		quit(1)
 		return
 	CardDatabase.initialize()
+	var old_cache := {"同名同步卡组":{},"本机旧卡组":{},"__active_duel_deck__":{}}
+	assert(DeckManager._deck_names({"同名同步卡组":{},"云端新卡组":{}}) == ["云端新卡组","同名同步卡组"])
+	assert(DeckManager._local_recovery_names({"同名同步卡组":{}},old_cache,["本机文件","同名同步卡组"]) == ["本机文件","本机旧卡组"])
 	var builder := await _scene("DeckBuilder") as DeckBuilder
 	_filters(builder)
 	if OS.get_environment("EW_DUEL_PREF_TEST") == "1":

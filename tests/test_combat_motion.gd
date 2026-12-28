@@ -1,0 +1,65 @@
+extends "res://tests/test_feedback_ui.gd"
+
+func run() -> void:
+	CardDatabase.initialize()
+	GameSettings.set_val("auto_pass_empty",true,false)
+	GameSettings.set_val("reduce_motion",false,false)
+	GameSettings.set_val("anim_speed",1.0,false)
+	GameSettings.set_val("duel_full_cards",OS.get_environment("EW_MOTION_FULL_CARDS") == "1",false)
+	arena = load("res://scenes/DuelArena.tscn").instantiate()
+	root.add_child(arena)
+	await frame()
+	arena._close_opening_panel()
+	await _exercise(false,false)
+	await _exercise(true,false)
+	await _exercise(true,true)
+	arena.queue_free()
+	await frame()
+	print("PASS combat motion · unit target, direct damage, return and reduced motion")
+	quit()
+
+func _exercise(direct: bool,reduced: bool) -> void:
+	var s := set_state()
+	GameSettings.set_val("reduce_motion",reduced,false)
+	var u := UnitInstance.new(card("M1-07"),0,1,ATK)
+	assert(s.boards[0].place_unit(u,ATK,1))
+	if not direct:
+		var defender := UnitInstance.new(card("M1-18"),1,1,DEF)
+		assert(s.boards[1].place_unit(defender,DEF,1))
+	arena._refresh_ui()
+	await create_timer(0.55).timeout
+	var source: BoardSlot = arena.p0_atk_slots[1]
+	if not direct and bool(GameSettings.get_val("duel_full_cards",false)):
+		assert(is_zero_approx(source.art.rotation) and is_equal_approx(arena.p1_def_slots[1].art.rotation,PI * 0.5))
+	var base_rect := source.get_global_rect()
+	await arena._resolve_player_attack(source,Enums.TargetType.PLAYER if direct else Enums.TargetType.DEFENSE_ZONE,-1 if direct else 1)
+	assert(u.attacks_performed_this_turn == 1)
+	assert(s.player_hp[1] == (26 if direct else 30))
+	var motion := arena.find_child("CombatFeedback",false,false)
+	assert(motion and motion.has_method("_sample"), "V2 motion unavailable")
+	var label: Label = motion.get("_hit")
+	var charge: Node2D = motion.get("attacker")
+	if reduced:
+		assert(charge == null and label.visible)
+	else:
+		if DisplayServer.get_name() != "headless": assert(charge and is_instance_valid(charge))
+		var origin: Vector2 = motion.get("origin")
+		var saw_charge := is_instance_valid(charge)
+		var furthest := 0.0
+		var saw_impact := false
+		var saw_return := false
+		for i in 300:
+			await process_frame
+			if not is_instance_valid(motion): break
+			saw_impact = saw_impact or label.visible
+			if is_instance_valid(charge):
+				var distance := charge.position.distance_to(origin)
+				furthest = maxf(furthest,distance)
+				if saw_impact and distance < 12.0: saw_return = true
+		if saw_charge:
+			assert(furthest > 45.0 and saw_return)
+		assert(saw_impact)
+	await create_timer(0.65).timeout
+	assert(source.get_global_rect().is_equal_approx(base_rect))
+	assert(source.art.self_modulate.a == 1.0)
+	assert(not is_instance_valid(motion))

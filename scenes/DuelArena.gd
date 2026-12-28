@@ -9,6 +9,7 @@ const ManaPicker := preload("res://scenes/duel/ManaPicker.gd")
 const PileButton := preload("res://scenes/PileButton.gd")
 const MagicZone := preload("res://scenes/duel/MagicZone.gd")
 const MagicList := preload("res://scenes/duel/MagicList.gd")
+const RemovedPile := preload("res://scenes/duel/RemovedPile.gd")
 const FieldMagic := preload("res://core/FieldMagic.gd")
 const LOG_COLORS := {"yellow":"ffda94","cyan":"91dfdf","orange":"ffc17d","red":"ff998a","green":"89dfae"}
 var _old_aspect := -1
@@ -127,104 +128,19 @@ var is_running_story: bool = false
 var preview := TextureRect.new()
 var ai_busy := false
 
-# 结算后的纯表现层。使用战位显示的纹理快照，不移动触控节点，也不等待动画再处理响应。
-func _combat_point(target: Control) -> Vector2:
-	var slot := target as BoardSlot
-	if slot and slot.art.visible and slot.art.texture:
-		target = slot.art
-	return get_global_transform().affine_inverse() * (target.get_global_transform() * (target.size * 0.5))
+const CombatMotion := preload("res://scenes/duel/CombatMotion.gd")
+var _combat_motion: CombatMotion
+
+func _clear_combat_motion() -> void:
+	if is_instance_valid(_combat_motion):
+		_combat_motion.free()
+	_combat_motion = null
 
 func _strike(source: Control, target: Control, amount: int, attacker: UnitInstance = null) -> void:
-	var start := _combat_point(source)
-	var finish := _combat_point(target)
-	var spd := GameSettingsRef.get_anim_scale()
-	var reduced := bool(GameSettingsRef.get_val("reduce_motion",false))
-	var contact := 0.0 if reduced else 0.18 * spd
-	var fx := Node2D.new()
-	fx.name = "CombatFeedback"
-	fx.set_meta("combat_feedback",true)
-	fx.z_index = 24
-	add_child(fx)
-	if not reduced:
-		var direction := start.direction_to(finish)
-		var recoil := start - direction * 18.0
-		var stop := finish - direction * minf(46, start.distance_to(finish) * 0.25)
-		var mover := Node2D.new()
-		fx.add_child(mover)
-		mover.position = start
-		var slot := source as BoardSlot
-		var face := slot.art if slot else null
-		if attacker and slot and slot.occupying_unit == attacker and not attacker.face_down and face.visible and face.texture:
-			var echo := Sprite2D.new()
-			echo.texture = face.texture
-			echo.material = BoardSlot.CARD_FILTER
-			mover.add_child(echo)
-			echo.global_transform = face.get_global_transform() * Transform2D(0, face.size * 0.5)
-			echo.scale *= face.size / face.texture.get_size()
-			echo.modulate.a = 0.86
-		var beam := Line2D.new()
-		beam.default_color = UIThemeRef.get_palette().accent_bright
-		beam.width = 6
-		beam.antialiased = true
-		beam.end_cap_mode = Line2D.LINE_CAP_ROUND
-		fx.add_child(beam)
-		var dash := mover.create_tween()
-		dash.tween_property(mover,"position",recoil,0.07 * spd).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		dash.parallel().tween_property(mover,"scale",Vector2.ONE * 1.10,0.07 * spd)
-		dash.tween_method(func(t: float) -> void:
-			mover.position = recoil.lerp(stop,t)
-			beam.points = PackedVector2Array([recoil.lerp(finish,maxf(0,t - 0.32)),recoil.lerp(finish,t)])
-		,0.0,1.0,0.11 * spd).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-		dash.tween_callback(beam.queue_free)
-		dash.tween_interval(0.05 * spd)
-		dash.tween_property(mover,"position",start,0.15 * spd).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		dash.parallel().tween_property(mover,"modulate:a",0.0,0.15 * spd)
-		# 零伤害只提示数值，不给出破防闪光。
-		if amount > 0:
-			var burst := Node2D.new()
-			fx.add_child(burst)
-			burst.position = finish
-			burst.rotation = direction.angle() + 0.65
-			burst.scale = Vector2.ZERO
-			for i in 6:
-				var ray := Line2D.new()
-				ray.rotation = i * TAU / 6.0
-				ray.width = 7 if i % 3 == 0 else 4
-				ray.default_color = Color("fff4cd") if i % 3 == 0 else Style.GOLD
-				ray.points = PackedVector2Array([Vector2.ZERO,Vector2(80 if i % 3 == 0 else 43,0)])
-				ray.antialiased = true
-				burst.add_child(ray)
-			var flash := burst.create_tween()
-			flash.tween_interval(contact)
-			flash.tween_property(burst,"scale",Vector2.ONE,0.065 * spd).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			flash.tween_property(burst,"modulate:a",0.0,0.11 * spd)
-	var hit := Label.new()
-	hit.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	hit.z_index = 1
-	hit.text = "−%d" % amount if amount else "0"
-	hit.add_theme_color_override("font_color",Color("ffdb8f") if amount else Style.LIGHT)
-	hit.add_theme_color_override("font_outline_color",Color("471113"))
-	hit.add_theme_constant_override("outline_size",11)
-	hit.add_theme_font_size_override("font_size",52)
-	fx.add_child(hit)
-	var safe := Layout.playable_rect(self).grow(-16)
-	var extent := hit.get_minimum_size()
-	hit.pivot_offset = extent * 0.5
-	hit.position = (finish - hit.pivot_offset).clamp(safe.position,safe.end - extent)
-	var impact := fx.create_tween()
-	if not reduced:
-		hit.modulate.a = 0
-		hit.scale = Vector2.ONE * 0.65
-		impact.tween_interval(contact)
-		impact.tween_callback(hit.set_modulate.bind(Color.WHITE))
-		impact.tween_property(hit,"scale",Vector2.ONE * 1.2,0.065 * spd)
-		impact.tween_property(hit,"scale",Vector2.ONE,0.10 * spd)
-		var to_y := hit.position.y + 42 if hit.position.y < safe.position.y + 42 else hit.position.y - 42
-		impact.parallel().tween_property(hit,"position:y",to_y,0.37 * spd).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-	else:
-		impact.tween_interval(0.42 * spd)
-	impact.tween_property(hit,"modulate:a",0.0,0.16 * spd)
-	impact.tween_callback(fx.queue_free)
+	_clear_combat_motion()
+	_combat_motion = CombatMotion.new()
+	add_child(_combat_motion)
+	_combat_motion.play(source,target,amount,Layout.playable_rect(self),attacker)
 
 func _fly_card(card: CardData,origin: Vector2,slot: BoardSlot,covered: bool = false) -> void:
 	var spd := GameSettingsRef.get_anim_scale()
@@ -751,6 +667,7 @@ func _exit_tree() -> void:
 		get_window().content_scale_aspect = _old_aspect as Window.ContentScaleAspect
 
 func _ready() -> void:
+	resized.connect(_clear_combat_motion)
 	preload("res://scenes/WebTouchCancel.gd").install(self)
 	_web_battle_hud(true)
 	# 原卡背和银圈属性图标均需要按屏幕尺寸做缩小采样。
@@ -926,9 +843,7 @@ func _star_sortie(option: Dictionary) -> void:
 	await _resolve_damage_trigger_window()
 
 func _init_new_game() -> void:
-	for node in get_children():
-		if node.has_meta("combat_feedback"):
-			node.queue_free()
+	_clear_combat_motion()
 	_close_opening_panel()
 	_inspect_after_chain = null
 	CardDatabase.initialize()
@@ -3154,6 +3069,9 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 			return not _zone_activation_options(card,source,p,index).is_empty()
 		MagicList.build(left,FieldMagic.overview(game_state,p),group,initial_slot,show_detail,available,target)
 	for title: String in piles:
+		if title == "移出游戏" and (zone == "移出游戏" or not piles[title].is_empty()):
+			RemovedPile.build(left,piles[title],group,show_detail,target,font_size)
+			continue
 		var caption := Label.new()
 		caption.text = "%s    %d 张" % [title,piles[title].size()]
 		if piles[title].size() > (5 if mana else 6): caption.text += "    ·    横向滑动查看"
@@ -3249,6 +3167,7 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 	Style.command(close,font_size)
 	close.pressed.connect(layer.queue_free)
 	left.add_child(close)
+	if zone == "移出游戏": RemovedPile.dismiss_outside(layer,panel,close)
 	var reveal := layer.create_tween()
 	reveal.tween_property(layer,"modulate:a",1.0,0.2)
 	reveal.parallel().tween_property(panel,"position:y",panel.position.y,0.24).from(panel.position.y+20.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)

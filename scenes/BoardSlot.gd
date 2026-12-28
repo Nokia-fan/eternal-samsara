@@ -315,6 +315,8 @@ func set_unit(unit: UnitInstance, state: GameState = null) -> void:
 	_showing_back = covered
 	occupying_unit = unit
 	if changed and art:
+		# 旧战魂仍可能在回位，新单位或盖牌不继承它的临时隐藏状态。
+		art.self_modulate.a = 1.0
 		if _tilt_amount <= 0.005:
 			art.material = CARD_FILTER if _shown_card else null
 		art.set_meta("scan","")

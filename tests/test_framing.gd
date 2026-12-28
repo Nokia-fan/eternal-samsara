@@ -191,25 +191,61 @@ func _check_battle_faces(arena: DuelArena) -> void:
 	var hp: int = unit.current_dp
 	GameSettings.set_val("reduce_motion",false,false)
 	arena._strike(source,guard,3,source.occupying_unit)
-	var fx := arena.get_node("CombatFeedback")
+	var fx := arena._combat_motion
+	fx.timeline.pause()
+	assert(fx.attacker and fx.defender)
+	assert(source.art.self_modulate.a == 0 and guard.art.self_modulate.a == 0)
+	assert(fx.attacker.position.is_equal_approx(fx.origin) and not fx._hit.visible)
+	fx._sample(fx.WINDUP)
+	assert(fx.attacker.scale.x > 1.0 and fx.attacker.position.distance_to(fx.goal) > fx.origin.distance_to(fx.goal))
+	fx._sample(fx.contact - 0.001)
+	assert(not fx._hit.visible)
+	fx._sample(fx.contact)
 	if DisplayServer.get_name() != "headless":
-		await create_timer(0.19 * GameSettings.get_anim_scale()).timeout
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("/tmp/ew-strike.png")
-	assert(fx.find_children("*","Sprite2D",true,false).size() == 1)
-	assert(fx.find_children("*","Line2D",true,false).size() > 1)
+	var contact_point := fx.attacker.position
+	assert(fx._hit.visible and fx._hit.text == "−3")
+	assert(contact_point.distance_to(fx.goal) < 0.28 * fx.origin.distance_to(fx.goal))
+	fx._sample(fx.contact + fx.freeze * 0.8)
+	assert(fx.attacker.position.is_equal_approx(contact_point))
+	assert((fx.defender.position - fx.goal).dot(fx.goal - fx.origin) > 0.0)
 	assert(source.get_global_rect() == before and unit.current_dp == hp)
+	fx._sample(fx.contact + fx.freeze + fx.RETURN + 0.001)
+	assert(fx.attacker.position.is_equal_approx(fx.origin))
+	assert(guard.art.self_modulate.a == 1 and source.art.self_modulate.a == 1)
+	# 直击提示消失后，生命数字会横移。命中点必须与它的新位置一致。
+	arena._strike(source,arena.p1_hp_label,7)
+	fx = arena._combat_motion
+	fx.timeline.pause()
+	assert(fx.attacker and not fx.defender)
+	arena.p1_hp_label.position.x += 24
+	fx._sample(fx.contact)
+	assert(fx.goal.is_equal_approx(arena.p1_hp_label.get_global_rect().get_center()))
+	assert(fx.attacker.position.distance_to(fx.goal) < 0.28 * fx.origin.distance_to(fx.goal))
+	arena.p1_hp_label.position.x -= 24
+	arena._strike(source,guard,4)
+	fx = arena._combat_motion
+	fx.timeline.pause()
+	guard.clear_slot()
+	fx._sample(fx.contact)
+	assert(fx.defender.modulate.a == 1.0)
+	fx._sample(fx.contact + 0.25)
+	assert(fx.defender.modulate.a == 0.0)
+	guard.set_unit(unit)
+	assert(guard.art.self_modulate.a == 1.0)
+	arena._clear_combat_motion()
+	assert(source.art.self_modulate.a == 1.0)
+	arena._strike(guard,source,5)
+	fx = arena._combat_motion
+	assert(fx.attacker and fx.defender)
 	await create_timer(1.0 * GameSettings.get_anim_scale() + 0.2).timeout
-	assert(not is_instance_valid(fx))
+	assert(not is_instance_valid(fx) and guard.art.self_modulate.a == 1.0)
 	arena._strike(source,guard,0,unit)
-	fx = arena.get_node("CombatFeedback")
-	assert(fx.find_children("*","Sprite2D",true,false).is_empty())
-	assert(fx.find_children("*","Line2D",true,false).size() == 1)
-	fx.queue_free()
-	await process_frame
+	assert(not arena._combat_motion.attacker)
 	GameSettings.set_val("reduce_motion",true,false)
 	arena._strike(guard,arena.p0_hp_label,0)
-	fx = arena.get_node("CombatFeedback")
+	fx = arena._combat_motion
 	assert(fx.get_child_count() == 1 and fx.get_child(0) is Label)
 	assert(fx.get_child(0).text == "0" and fx.get_child(0).mouse_filter == Control.MOUSE_FILTER_IGNORE)
 	await create_timer(0.8 * GameSettings.get_anim_scale() + 0.2).timeout

@@ -3,7 +3,9 @@ extends RefCounted
 const P3 := preload("res://core/PrintP3.gd")
 const Runes := preload("res://core/PrintRunes.gd")
 const Draw := preload("res://core/PrintDraw.gd")
-const MENU := P3.IDS + Draw.IDS + Runes.PLACED + Runes.ATTACHED + ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M1-140","M8-69","M8-72","SP-119"]
+const RIVALS := ["P1-83","S8-90","QX-74","SP-40"]
+const TimedMagic := preload("res://core/PrintTimedMagic.gd")
+const MENU := TimedMagic.PLACED + ["M12-54","M4-69"] + RIVALS + P3.IDS + Draw.IDS + Runes.PLACED + Runes.ATTACHED + ["M2-93","G2-213","M2-94","G2-211","M1-102","M1-103","G2-187","WD-77","M1-109","M1-110","M1-111","M1-117","M1-122","M1-132","M1-133","M1-140","M8-69","M8-72","SP-119","P3-X30","M13-71","M12-55"]
 const Damage = preload("res://core/DamageResolver.gd")
 const G1G2 = preload("res://core/PrintG1G2.gd")
 const StoneEntry = preload("res://core/PrintStoneEntry.gd")
@@ -19,8 +21,25 @@ static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,p
 	var options := {}
 	if not legal(s,p,c): return options
 	var cid := CardDatabase.canonical_id(c)
+	if c.id == "M12-54":
+		for u: UnitInstance in s.boards[1-p].face_up_units(true):
+			if preferred and preferred != u: continue
+			if not _bowl_target(s,p,c,u): continue
+			for zone: Enums.ZoneType in [ATK,DEF]:
+				for i in 3:
+					if not s.boards[p].is_slot_empty(zone,i): continue
+					var label := "对方%s%d · %s移到我方%s区%d" % ["攻" if u.current_zone == ATK else "防",u.slot_index+1,u.card_data.card_name,"攻击" if zone == ATK else "防守",i+1]
+					options[label] = _bowl.bind(s,p,c,u,zone,i)
+		return options
+	if c.id in RIVALS:
+		for u: UnitInstance in s.boards[p].face_up_units(true):
+			if preferred and u != preferred: continue
+			if not _rival_target(s,p,c,u): continue
+			var label := "%s区%d · %s移到法力区" % ["攻击" if u.current_zone == ATK else "防守",u.slot_index+1,u.card_data.card_name]
+			options[label] = _rivals.bind(s,p,c,u)
+		return options
 	if c.id in Runes.ATTACHED: return Runes.enchant_choices(s,p,c,preferred)
-	if c.id in Runes.PLACED or cid in ["M1-140","SP-119"] or c.id in G1G2.RAINBOW or StoneEntry.is_device(c):
+	if c.id in TimedMagic.PLACED or c.id in Runes.PLACED or cid in ["M1-140","SP-119","M4-69","P3-X30","M13-71","M12-55"] or c.id in G1G2.RAINBOW or StoneEntry.is_device(c):
 		var slot := s.boards[p].next_magic_slot()
 		if ActionValidator.can_play_card(s,p,c,Enums.ZoneType.MAGIC_ZONE,slot) == Enums.ActionResult.SUCCESS:
 			options["部署%s · 魔法区" % c.card_name] = _place_continuous.bind(s,p,c)
@@ -28,9 +47,9 @@ static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,p
 	match cid:
 		"M8-69","M8-72":
 			var board := s.boards[p]
-			if include_rules: options = shift_choices(s,p,c)
+			if include_rules: options = preload("res://core/PrintShift.gd").choices(s,p,c)
 			if board.next_magic_slot() >= 0:
-				options["部署持续魔法 · %s" % c.card_name] = _play_day_night.bind(s,p,c,-1,false)
+				options["部署持续魔法 · %s" % c.card_name] = _play_day_night.bind(s,p,c)
 		"M2-93","G2-213","M2-94","G2-211":
 			var board := s.boards[p]
 			if board.sea_replaces_magic: return {}
@@ -45,7 +64,7 @@ static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,p
 					if row.is_empty(): continue
 					var label := "%s%s区 · %d 张各受 3 点伤害" % ["己方" if owner == p else "对方","攻击" if zone == ATK else "防守",row.size()]
 					options[label] = _play.bind(s,p,c,_burn.bind(s,p,owner,row))
-		"M1-103":
+		"M1-103","G2-187","WD-77":
 			options["对手受 2 点伤害，本回合禁用魔法"] = _play.bind(s,p,c,_silence.bind(s,p))
 		"M1-109":
 			for unit: UnitInstance in s.boards[p].face_up_units(true):
@@ -103,42 +122,17 @@ static func _place_continuous(s: GameState,p: int,c: CardData) -> Dictionary:
 		if StoneEntry.is_device(c): return StoneEntry.choices(s,p,c,true)
 	return {}
 
-## 昼夜变幻是规则效果，只检查变幻门槛，不开放普通持续魔法部署。
-static func shift_choices(s: GameState,p: int,c: CardData) -> Dictionary:
-	if c.id not in ["M8-69","M8-72"] or not s.has_priority(p) or c not in s.hand[p]: return {}
-	if s.shift_used(p) or not _m8_shift_legal(s,p,c): return {}
-	var old_id := "M8-72" if c.id == "M8-69" else "M8-69"
-	var options := {}
-	for slot in s.boards[p].magic_slots.size():
-		var old: CardData = s.boards[p].magic_slots[slot]
-		if old and old.id == old_id:
-			options["变幻 · %s → %s · 魔法区%d" % [old.card_name,c.card_name,slot+1]] = _play_day_night.bind(s,p,c,slot,true)
-	return options
-
-static func _m8_shift_legal(s: GameState,p: int,c: CardData) -> bool:
-	var required := Enums.Element.WATER if c.id == "M8-69" else Enums.Element.FIRE
-	return s.mana_zone[p].count(required) >= 1
-
-static func _play_day_night(s: GameState,p: int,c: CardData,slot: int,shifting: bool) -> Dictionary:
-	if not shifting and not legal(s,p,c): return {}
+## 601.8、601.9 仅正常使用进入魔法区触发检索。
+static func _play_day_night(s: GameState,p: int,c: CardData) -> Dictionary:
+	if not legal(s,p,c): return {}
 	var board := s.boards[p]
-	if shifting:
-		if board.sea_replaces_magic or slot < 0 or slot >= board.magic_slots.size(): return {}
-		if not s.can_resolve_effect_for(p) or c not in s.hand[p] or s.shift_used(p) or not _m8_shift_legal(s,p,c): return {}
-		var old: CardData = board.magic_slots[slot]
-		var expected := "M8-72" if c.id == "M8-69" else "M8-69"
-		if not old or old.id != expected: return {}
-		board.remove_magic(slot)
-		s.hand[p].append(old)
-		s.record_shift(p)
-	else:
-		slot = board.next_magic_slot()
+	var slot := board.next_magic_slot()
 	if not board.place_magic(c,slot): return {}
 	s.consume_play_source(p,c)
-	var wanted := "M8-72" if c.id == "M8-69" else "M8-69"
+	var wanted := "夜" if c.card_name == "昼" else "昼"
 	var options := {}
 	for found: CardData in s.deck[p]:
-		if found.id == wanted:
+		if found.card_name == wanted:
 			options["检索并展示「%s」· 加入手牌" % found.card_name] = _search_day_night.bind(s,p,found)
 	if options.is_empty(): s.deck[p].shuffle()
 	return options
@@ -258,7 +252,7 @@ static func _shield(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictiona
 static func hint(s: GameState, p: int, c: CardData) -> String:
 	if c.id not in Runes.PLACED and c.id not in Runes.ATTACHED and c.id not in Draw.IDS: return ""
 	if s.used.has("silence%d" % p): return "本回合不能使用魔法"
-	if not ActionValidator.check_mana_threshold(c,s.mana_zone[p]): return "法力总数或属性未满足门槛"
+	if not s.meets_mana(p,c): return "法力总数或属性未满足门槛"
 	if c.id in Draw.IDS: return Draw.blocked(s,p,c)
 	if s.boards[p].sea_replaces_magic: return "命运之海限制使用持续魔法"
 	if c.card_name in s.boards[p].forbidden_names: return "此卡受到进场限制"
@@ -267,3 +261,75 @@ static func hint(s: GameState, p: int, c: CardData) -> String:
 		if Runes.enchant_choices(s,p,c).is_empty(): return "需要一张可结界的战魂（双方均可）"
 		return ""
 	return ""
+
+static func _rival_target(s: GameState,p: int,c: CardData,u: UnitInstance) -> bool:
+	return u in s.boards[p].face_up_units() and u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not u.blocks_effect_move() and u.allows_effect(p,c)
+
+static func _rivals(s: GameState,p: int,c: CardData,u: UnitInstance) -> void:
+	u = u.current_target()
+	if not legal(s,p,c) or not _rival_target(s,p,c,u): return
+	s.consume_play_source(p,c)
+	s.graveyard[p].append(c)
+	var n := s.stones[p].size()
+	if not s.leave_field(u,s.stones[p]) or s.stones[p].size() <= n: return
+	# 追踪这次进区的序号。同一实卡换区后再放回，或另一张同名牌，均不替代它。
+	if not s.used.has("rival_returns"): s.used.rival_returns = []
+	s.used.rival_returns.append({"player":p,"serial":s.stone_id(p,n),"defense":c.id == "QX-74"})
+
+static func _bowl_target(s: GameState,p: int,c: CardData,u: UnitInstance) -> bool:
+	var b := s.boards[1-p]
+	return u in b.face_up_units() and u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not u.blocks_effect_move() and not b.immune_to_opponent_magic_effects(u,c) and s.boards[p].allows_unit(u.card_data)
+
+static func _transfer(s: GameState,u: UnitInstance,p: int,zone: Enums.ZoneType,slot: int) -> bool:
+	var dest := s.boards[p]
+	var origin := s.boards[u.owner_id]
+	if u not in origin.face_up_units() or not dest.allows_unit(u.card_data) or not dest.is_slot_empty(zone,slot): return false
+	var old_zone := u.current_zone
+	var old_slot := u.slot_index
+	if not dest.place_unit(u,zone,slot): return false
+	origin.remove_unit(old_zone,old_slot)
+	if u.original_owner_id < 0: u.original_owner_id = u.owner_id
+	u.owner_id = p
+	return true
+
+static func _bowl(s: GameState,p: int,c: CardData,u: UnitInstance,zone: Enums.ZoneType,slot: int) -> void:
+	u = u.current_target()
+	if not legal(s,p,c) or not _bowl_target(s,p,c,u): return
+	var entry := {"unit":u,"zone":u.current_zone,"slot":u.slot_index,"owner":u.owner_id}
+	if not _transfer(s,u,p,zone,slot): return
+	s.consume_play_source(p,c)
+	s.graveyard[p].append(c)
+	u.temporary_own_immunity = true
+	if not s.used.has("bowl_returns"): s.used.bowl_returns = []
+	s.used.bowl_returns.append(entry)
+
+static func finish_turn(s: GameState) -> void:
+	for transfer: Dictionary in s.used.get("bowl_returns",[]):
+		var u: UnitInstance = transfer.unit.current_target()
+		var q: int = transfer.owner
+		if u.owner_id == q or u not in s.boards[1-q].face_up_units(): continue
+		if _transfer(s,u,q,transfer.zone,transfer.slot): continue
+		for zone: Enums.ZoneType in [ATK,DEF]:
+			var slots := s.boards[q].attack_slots if zone == ATK else s.boards[q].defense_slots
+			var i := slots.find(null)
+			if i >= 0 and _transfer(s,u,q,zone,i): break
+	s.used.erase("bowl_returns")
+	for entry: Dictionary in s.used.get("rival_returns",[]):
+		var p: int = entry.player
+		var index := s.stone_index(p,entry.serial)
+		if index < 0: continue
+		var card: CardData = s.stones[p][index]
+		if entry.defense:
+			var b := s.boards[p]
+			var slot := b.defense_slots.find(null)
+			if slot < 0 or not b.allows_unit(card): continue
+			var returned := UnitInstance.new(card,p,slot,DEF)
+			if not b.place_unit(returned,DEF,slot): continue
+			s.take_stone(p,index,returned)
+		elif card.is_extra_deck:
+			s.removed[p].append(s.take_stone(p,index))
+			s.queue_banish_trigger(p,card,"mana")
+		else:
+			s.hand[p].append(s.take_stone(p,index))
+		if not s.draw_card(p): return
+	s.used.erase("rival_returns")

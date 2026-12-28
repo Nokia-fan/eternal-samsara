@@ -100,7 +100,7 @@ static func flip_options(s: GameState, event: Dictionary) -> Dictionary:
 			return {"翻开 · 抽一张牌":s.draw_card.bind(p)}
 		"P3-S29":
 			if earth >= 1:
-				return PrintDuel.damage_options(s,p,6,true,true,true)
+				return PrintDuel.damage_options(s,p,6,true,true,true,false,true,event.unit)
 		"SP-160":
 			if earth >= 2: opts["翻开 · 对手受 3 点伤害，抽一张牌"] = _burn_draw.bind(s,p)
 		"SP-139":

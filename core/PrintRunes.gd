@@ -3,7 +3,7 @@ extends RefCounted
 const Magic := preload("res://core/FieldMagic.gd")
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 const PLACED := ["M8-100","S11-C02","S11-C07","M6-92"]
-const ATTACHED := ["S11-C03","S11-C06"]
+const ATTACHED := ["S11-C03","S11-C06","M12-69"]
 const ACTIVATED := ["M8-100","S11-C02"]
 const SUPPORT := {
 	"M8-100":"魔法区 · 每回合一次，展示一张手牌符文放回卡组底，再抽一张",
@@ -25,6 +25,8 @@ class Activation extends RefCounted:
 	var source: UnitInstance
 	var valid: Callable
 	var action: Callable
+	var zone_override := ""
+	var pay_cost: Callable
 	var declared := false
 	var finished := false
 
@@ -42,8 +44,10 @@ class Activation extends RefCounted:
 		return execute.bind(self)
 
 	func declare(p: int, c: CardData, zone: String, unit: UnitInstance) -> bool:
-		if p != player or c != card or zone != ("field" if source else "magic") or (unit and source != unit): return false
+		if p != player or c != card or zone != (zone_override if zone_override else ("field" if source else "magic")) or (unit and source != unit): return false
 		if declared or state.current_turn != turn or state.used.has(key) or not state.has_priority(p) or not valid.call(): return false
+		# 302.4 箭头前代价只在连锁允许入链、来源和对象均有效时支付一次。
+		if pay_cost.is_valid() and not pay_cost.call(): return false
 		declared = true
 		state.used[key] = true
 		return true
@@ -63,6 +67,10 @@ static func _spell_target(s: GameState, p: int, c: CardData, u: UnitInstance) ->
 	return p == u.owner_id or not b.immune_to_opponent_magic_effects(u,c)
 
 static func can_attach(s: GameState, p: int, c: CardData, u: UnitInstance) -> bool:
+	if c.id == "M12-69":
+		if u.owner_id != p or (u.card_data.card_name != "紫微" and "机械" not in u.card_data.subtypes): return false
+		for item: Dictionary in Magic.entries(s,p,false):
+			if "帝魂" in item.card.card_name: return false
 	return _spell_target(s,p,c,u) and u.allows_enchant(p,c)
 
 static func enchant_choices(s: GameState, p: int, c: CardData, preferred: UnitInstance = null) -> Dictionary:

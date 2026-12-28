@@ -10,6 +10,7 @@ const BoardState = preload("res://core/BoardState.gd")
 const ActionValidator = preload("res://core/ActionValidator.gd")
 const Runtime := preload("res://core/CardEffectRuntime.gd")
 const Responses := preload("res://core/PrintResponse.gd")
+const Destruction := preload("res://core/PrintDestruction.gd")
 
 ## 206.3.g 空载时，攻击和反击都不能造成战斗伤害。
 static func _combat_power(s: GameState,unit: UnitInstance,consume: bool = false,bonus: int = 0,preview: Dictionary = {}) -> int:
@@ -89,6 +90,7 @@ class CombatHits:
 	var pierce: Damage.Hit
 	var attacker_dp: int
 	var defender_dp: int
+	var early_lethal := false
 	var marks: Dictionary
 
 static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: UnitInstance,
@@ -99,20 +101,31 @@ static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: 
 	var spent := hits.marks
 	var atk_bonus := Fantasy.wusong_bonus(game_state,attacker,defender) if before_battle else 0
 	var def_bonus := Fantasy.wusong_bonus(game_state,defender,attacker) if before_battle else 0
+	if before_battle and defender.card_data.id == "KS-36" and Fantasy.armor_battle_triggers(game_state,defender,attacker):
+		atk_bonus += Fantasy.wind_modifier(game_state,defender,attacker)
+		def_bonus += Fantasy.wind_modifier(game_state,defender,defender)
 	if atk_bonus: spent["bonus:%d" % attacker.get_instance_id()] = atk_bonus
 	if def_bonus: spent["bonus:%d" % defender.get_instance_id()] = def_bonus
 	hits.attacker_dp = Fantasy.combat_stats(game_state,attacker,spent).y + atk_bonus
 	hits.defender_dp = Fantasy.combat_stats(game_state,defender,spent).y + def_bonus
+	# 疾风魔装先把攻击者防御降到零时，双方都没有战斗伤害。
+	if before_battle and atk_bonus < 0 and hits.attacker_dp <= 0:
+		hits.attack = Damage.Hit.new()
+		hits.counter = Damage.Hit.new()
+		hits.pierce = Damage.Hit.new()
+		return hits
 	hits.attack = Damage.hit(game_state,defender,_combat_power(game_state,attacker,consume,atk_bonus,spent),attacker,true,consume,false,spent)
 	var attack_damage := hits.attack.received_by(defender)
-	var first_kill := Fantasy.strikes_first(game_state,attacker,spent) and not Fantasy.strikes_first(game_state,defender,spent) and attack_damage >= hits.defender_dp
-	var counter := 0 if first_kill else _combat_power(game_state,defender,consume,def_bonus,spent)
+	var early := attacker.card_data.id == "FH-51" and Fantasy.armor_battle_triggers(game_state,attacker,defender)
+	# 905.2、905.3 仅攻击卡牌的组群先结算伤害，守方的先攻不参与判定。
+	hits.early_lethal = attack_damage >= hits.defender_dp and (early or Fantasy.strikes_first(game_state,attacker,spent))
+	var counter := 0 if hits.early_lethal else _combat_power(game_state,defender,consume,def_bonus,spent)
 	hits.counter = Damage.hit(game_state,attacker,counter,defender,true,consume,false,spent)
 	var piercing := Fantasy.has_piercing(game_state,attacker)
 	if game_state.print_mode:
 		var own := game_state.boards[attacker.owner_id]
 		for slot: int in own.shield_targets:
-			if own.shield_targets[slot] == attacker and own.magic_slots[slot] != null and own.magic_slots[slot].id in ["M2-94","G2-211"]:
+			if own.shield_targets[slot] == attacker and own.magic_slots[slot] != null and own.magic_slots[slot].id in ["M2-94","G2-211","QX-83","QX-86"]:
 				piercing = true
 	elif target_type != Enums.TargetType.DEFENSE_ZONE:
 		piercing = false
@@ -236,7 +249,7 @@ static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_
 			"attacker":attacker,"defender":defender,"kind":target_type,"slot":target_slot,
 			"redirect":redirect,"original_type":original_type,"original_slot":original_slot
 		}
-		var needs_response := (burrow_trigger or Runtime.has_combat_activation(game_state)
+		var needs_response := (burrow_trigger or PrintDuel.TurnUnits.chariot_ready(game_state,attacker) or Runtime.has_combat_activation(game_state)
 			or PrintDuel.Stones.Legacy.has_battle_options(game_state) or Responses.has_combat_instant(game_state))
 		if needs_response and game_state.begin_priority_window(attacker.owner_id):
 			if redirect: redirect.has_defended_this_turn = true
@@ -328,7 +341,7 @@ static func _deal_combat_damage(game_state: GameState,attacker: UnitInstance,tar
 	if attacker_destroyed and attacker in own.attack_slots + own.defense_slots:
 		game_state.leave_field(attacker,game_state.graveyard[attacker.owner_id],defender)
 	
-	return {
+	var report := {
 		"success": true,
 		"target_type": "UNIT",
 		"damage_to_defender": damage_to_defender,
@@ -346,3 +359,38 @@ static func _deal_combat_damage(game_state: GameState,attacker: UnitInstance,tar
 		"redirected_from": original_type if redirect else null,
 		"redirected_slot": original_slot if redirect else -1
 	}
+	if game_state.print_mode:
+		if defender_destroyed:
+			_on_save(game_state,defender,_defender_saved.bind(weakref(game_state),attacker,defender,hits,report))
+		if attacker_destroyed:
+			_on_save(game_state,attacker,_attacker_saved.bind(attacker,report))
+	return report
+
+## 838.2。自动无效直接更新报告，可选保护等玩家完成全部选择再更新。
+static func _on_save(s: GameState,unit: UnitInstance,action: Callable) -> void:
+	var pending := Destruction.pending(s,unit)
+	if not pending.is_empty():
+		pending.after_save = action
+	elif unit in s.boards[unit.owner_id].face_up_units():
+		action.call()
+
+static func _attacker_saved(attacker: UnitInstance,report: Dictionary) -> void:
+	report.attacker_destroyed = false
+	report.attacker_remaining_dp = attacker.current_dp
+
+static func _defender_saved(duel: WeakRef,attacker: UnitInstance,defender: UnitInstance,hits: CombatHits,report: Dictionary) -> void:
+	report.defender_destroyed = false
+	report.defender_remaining_dp = defender.current_dp
+	# 905.3。只有先攻跳过了原反击；通常交战不能重复造成伤害。
+	var s := duel.get_ref() as GameState
+	if not hits.early_lethal or not s or s.is_game_over or attacker not in s.boards[attacker.owner_id].face_up_units(): return
+	var hit := Damage.hit(s,attacker,_combat_power(s,defender,true,0,hits.marks),defender,true,true,false,hits.marks)
+	var defeated := Damage.apply_hit(s,attacker,hit,defender)
+	var received := hit.received_by(attacker)
+	PrintDuel.Stones.record_hit(s,defender,attacker,received)
+	if defeated: s.leave_field(attacker,s.graveyard[attacker.owner_id],defender)
+	report.counter_damage_to_attacker = received
+	report.damage_to_attacking_player = hit.received_by(attacker.owner_id)
+	report.attacker_destroyed = attacker.is_destroyed()
+	report.attacker_remaining_dp = attacker.current_dp
+	if defeated: _on_save(s,attacker,_attacker_saved.bind(attacker,report))

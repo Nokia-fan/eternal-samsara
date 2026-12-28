@@ -1,6 +1,23 @@
 extends RefCounted
 
 ## 207.2、803、830、903。单独站场的武装和结界后的武装都属于当前组群。
+static func dedicated(host: UnitInstance,arm: CardData) -> bool:
+	var name := arm.dedicated_target_name
+	if name.is_empty(): return false
+	if name in host.card_data.card_name: return true
+	if host.effects_suppressed_this_turn: return false
+	return ("规则 此卡视为名称叙述含有『%s』" % name) in host.card_data.effect_text
+
+static func can_equip(s: GameState,p: int,host: UnitInstance,arm: CardData) -> bool:
+	if host not in s.boards[p].face_up_units() or host.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	if host.attached_arms.size() >= 2 or not arm.has_soul_arm or not host.allows_enchant(p,arm): return false
+	if not s.boards[p].allows_unit(arm): return false
+	if arm.is_unique_on_field:
+		for u: UnitInstance in s.boards[p].face_up_units():
+			for info: Dictionary in u.attached_arms:
+				if info.card.card_name == arm.card_name: return false
+	return true
+
 static func axe(u: UnitInstance) -> CardData:
 	if u.card_data.id == "QX-47": return u.card_data
 	for entry: Dictionary in u.attached_arms:
@@ -24,7 +41,7 @@ static func leave(s: GameState, host: UnitInstance, arm: CardData, source: UnitI
 	var p := host.owner_id
 	var controller := source.owner_id if source else s.effect_chain.current_controller
 	if s.print_mode and arm.id == "QX-47" and controller != p and not host.effects_suppressed_this_turn \
-			and not arm.dedicated_target_name.is_empty() and arm.dedicated_target_name in host.card_data.card_name:
+			and dedicated(host,arm):
 		# 只有成立专用并因我方效果以外离场的这一张可回手。
 		arm = arm.duplicate() as CardData
 		s.pending_leave_triggers.append({"kind":"axe_hand","owner_id":p,"card":arm})

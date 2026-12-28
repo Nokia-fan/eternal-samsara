@@ -10,7 +10,8 @@ const Runtime := preload("res://core/CardEffectRuntime.gd")
 const DRAW_AT_END := ["G1-07","S7-33","S8-17","S9-13","S13-A12","SA-38","ST-07","SA-50"]
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
-const COUNTER_SPELLS := ["G1-55","S8-110","S9-105","S11-D16","ST-52","SA-97","G1-56","ST-48"]
+const SPIRIT_COUNTERS := ["G1-54","S8-108","S9-104","GT-147","WD-69"]
+const COUNTER_SPELLS := SPIRIT_COUNTERS + ["G1-55","S8-110","S9-105","S11-D16","ST-52","SA-97","G1-56","ST-48"]
 const EXILE_COUNTERS := ["G1-56","ST-48"]
 const RAINBOW := ["G2-194","M2-87","S8-81"]
 
@@ -52,14 +53,21 @@ static func _pending_magic(s: GameState, p: int, link: Dictionary) -> bool:
 			if magic and magic.id in RAINBOW: return false
 	return true
 
+static func _counter_target(s: GameState,p: int,c: CardData,link: Dictionary) -> bool:
+	if c.id not in SPIRIT_COUNTERS: return _pending_magic(s,p,link)
+	if link.source_zone != "hand" or link.face_down: return false
+	var card: CardData = link.card
+	return card != null and card.card_type == Enums.CardType.BATTLE_SPIRIT and not card.variable_cost and card.total_cost <= 4
+
 static func _counter_options(s: GameState, p: int, c: CardData) -> Dictionary:
 	var options := {}
 	if not s.permits_card(p,c) or s.effect_chain.is_resolving: return options
 	var verb := "移出" if c.id in EXILE_COUNTERS else "破坏"
 	for link: Dictionary in s.effect_chain.items:
-		if not _pending_magic(s,p,link): continue
+		if not _counter_target(s,p,c,link): continue
 		var side := "对方" if link.controller != p else "己方"
-		var label := "%s%s使用中的魔法 · 连锁 %d · %s" % [verb,side,link.chain_index,link.card.card_name]
+		var kind := "战魂" if c.id in SPIRIT_COUNTERS else "魔法"
+		var label := "%s%s使用中的%s · 连锁 %d · %s" % [verb,side,kind,link.chain_index,link.card.card_name]
 		options[label] = _counter.bind(s,p,c,link)
 	return options
 
@@ -69,7 +77,7 @@ static func _counter(s: GameState, p: int, c: CardData, target: Dictionary) -> v
 		var link: Dictionary = s.effect_chain.items[i]
 		# 多张同名牌共用 CardData。目标消失时不能改选另一份副本。
 		if not is_same(link,target): continue
-		if not _pending_magic(s,p,link): return
+		if not _counter_target(s,p,c,link): return
 		s.effect_chain.items.remove_at(i)
 		var dest: Array = s.removed[link.controller] if c.id in EXILE_COUNTERS else s.graveyard[link.controller]
 		dest.append(link.card)
@@ -397,9 +405,7 @@ static func _g1_08_summon(s: GameState, p: int, cand: CardData, zone: Enums.Zone
 		if PrintDuel.Exchange.is_spirit(cand): PrintDuel.queue_placement_entry(s,u)
 
 static func _destroy_magic_and_draw(s: GameState, owner: int, item: Dictionary, drawer: int, draw_n: int) -> void:
-	if not Magic.destroy(s,owner,item): return
-	for i in draw_n:
-		s.draw_card(drawer)
+	Magic.destroy(s,owner,item,false,drawer,true,_draw_only.bind(s,drawer,draw_n))
 
 static func _damage_player_and_draw(s: GameState, victim: int, amount: int, drawer: int, draw_n: int) -> void:
 	if not s.used.has("prevent_player_dmg%d" % victim):
@@ -428,7 +434,7 @@ static func _damage_all_enemy_units(s: GameState, p: int, amount: int, draw_n: i
 
 static func _destroy_unit_and_draw(s: GameState, target: UnitInstance, drawer: int, draw_n: int) -> void:
 	if target:
-		s.leave_field(target, s.graveyard[target.owner_id])
+		s.leave_field(target, s.graveyard[target.owner_id],null,false,true)
 	for i in draw_n:
 		s.draw_card(drawer)
 

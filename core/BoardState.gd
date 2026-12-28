@@ -6,6 +6,8 @@ const CardData = preload("res://core/CardData.gd")
 const UnitInstance = preload("res://core/UnitInstance.gd")
 
 ## 攻击区（3 个槽位）
+var duel: WeakRef
+var side := -1
 var attack_slots: Array = [null, null, null]
 
 ## 防守区（3 个槽位）
@@ -23,6 +25,7 @@ var _magic_serial := 0
 
 ## 阵型区（1 个专属阵型槽位）
 var formation_slot: CardData = null
+var formation_generation := 0
 
 func _init() -> void:
 	attack_slots = [null, null, null]
@@ -57,6 +60,17 @@ func face_up_units(attack_first: bool = false) -> Array:
 	if attack_first: return get_attack_units(false) + get_guard_units(false)
 	return get_guard_units(false) + get_attack_units(false)
 
+## 在场回合状态与结界查询包括乘员，战位和通常单位目标仍使用 face_up_units。
+func units_with_mounted(standing: Array) -> Array[UnitInstance]:
+	var units: Array[UnitInstance] = []
+	for unit: UnitInstance in standing:
+		if not unit: continue
+		units.append(unit)
+		for i in unit.mounted_spirits.size():
+			var rider := unit.mounted_unit(i)
+			if rider: units.append(rider)
+	return units
+
 ## 效果明置战魂或载具时，同样检查区域限制。盖放跳过这些限制。
 var forbidden_names: Dictionary = {}
 var sea_replaces_magic := false
@@ -70,19 +84,27 @@ func allows_unit(card: CardData, releasing: Dictionary = {}) -> bool:
 
 ## 检查战场上是否存在同名战魂/载具 (用于【场上唯一】判定)
 func has_unit_named(card_name: String, releasing: Dictionary = {}) -> bool:
-	for unit in attack_slots:
-		if unit != null and not unit.face_down and not unit.is_destroyed() and unit.card_data.card_name == card_name:
-			return true
-	for unit in defense_slots:
-		if unit != null and not unit.face_down and not unit.is_destroyed() and unit.card_data.card_name == card_name:
-			return true
-	# 907.2。场上唯一的灵魂武装结界后仍在战区。
-	for host: UnitInstance in face_up_units():
-		for arm: Dictionary in host.attached_arms:
-			# 解放时仅排除正在变回战魂的这一件武装，其他同名副本仍参与检查。
-			if is_same(arm,releasing): continue
-			if arm.card.is_unique_on_field and arm.card.card_name == card_name: return true
+	# 801.4、907.2。等待破坏无效的单位仍在战区。
+	for unit: UnitInstance in attack_slots + defense_slots:
+		if not unit or unit.face_down: continue
+		if unit.card_data.card_name == card_name: return true
+		# 907.2。附在该单位上的唯一灵魂武装同样仍在战区。
+		if _has_arm_named(unit,card_name,releasing): return true
+		for i in unit.mounted_spirits.size():
+			if unit.mounted_spirits[i].card_name == card_name and not _releasing_rider(unit,i,releasing): return true
+			var rider := unit.mounted_unit(i)
+			if rider and _has_arm_named(rider,card_name,releasing): return true
 	return false
+
+func _has_arm_named(unit: UnitInstance, card_name: String, releasing: Dictionary) -> bool:
+	for arm: Dictionary in unit.attached_arms:
+		# 解放时仅排除正在变回战魂的这一件武装，其他同名副本仍参与检查。
+		if is_same(arm,releasing): continue
+		if arm.card.is_unique_on_field and arm.card.card_name == card_name: return true
+	return false
+
+func _releasing_rider(carrier: UnitInstance, index: int, releasing: Dictionary) -> bool:
+	return releasing.get("carrier") == carrier and releasing.get("rider_index",-1) == index
 
 ## 白皮书 907.3：检查魔法区是否已存在同名持续魔法
 func has_magic_named(card_name: String) -> bool:
@@ -134,6 +156,9 @@ func place_magic(card: CardData, slot: int) -> bool:
 func magic_effect_target(slot: int) -> CardData:
 	if slot < 0 or slot >= magic_slots.size(): return null
 	var c: CardData = magic_slots[slot]
+	if c and c.id == "M4-69" and duel:
+		var s := duel.get_ref() as GameState
+		if s and s.mana_zone[1-side].size() < 5: return null
 	return null if c and c.id == "M14-70" else c
 
 ## 移除持续魔法
@@ -158,10 +183,11 @@ func remove_magic(slot: int) -> CardData:
 	magic_slots[slot] = null
 	return removed
 
-## 展开阵型 (替换已有阵型，旧阵型送墓)
+## 展开阵型 (替换已有阵型，旧阵型返回额外卡组)
 func deploy_formation(card: CardData) -> CardData:
 	if sea_replaces_magic: return card
 	var old_formation: CardData = formation_slot
+	formation_generation += 1
 	formation_slot = card
 	return old_formation
 
@@ -179,9 +205,11 @@ func place_unit(unit: UnitInstance, zone: Enums.ZoneType, slot: int) -> bool:
 	if unit and not unit.face_down and unit.card_data and unit.card_data.card_name in forbidden_names: return false
 	if not is_slot_empty(zone, slot):
 		return false
+	unit.duel = duel
 	if unit.entered_turn == 0: unit.entered_turn = current_turn
 	unit.current_zone = zone
 	unit.slot_index = slot
+	unit.sync_mounted_positions()
 	if zone == Enums.ZoneType.ATTACK_ZONE:
 		attack_slots[slot] = unit
 	elif zone == Enums.ZoneType.DEFENSE_ZONE:
@@ -201,6 +229,7 @@ func move_between_zones(unit: UnitInstance, destination: Enums.ZoneType, slot: i
 	target[slot] = unit
 	unit.current_zone = destination
 	unit.slot_index = slot
+	unit.sync_mounted_positions()
 	return true
 
 ## 移除单位 (例如击破进墓或回手)

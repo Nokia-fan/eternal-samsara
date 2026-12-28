@@ -64,6 +64,11 @@ static func activated_effect_options(s:GameState,p:int) -> Array[Dictionary]:
 		var source_label := "%s · %s区%d" % [unit.card_data.card_name,"攻" if unit.current_zone == ATK else "防",unit.slot_index+1]
 		var kind := " · 规则替换" if unit.card_data.id == Duel.Exchange.ZUO else " · 起动效果"
 		result.append({"card":unit.card_data,"source":"field","source_unit":unit,"label":source_label+kind,"options":choices,"source_label":source_label})
+	var form := s.boards[p].formation_slot
+	if form:
+		var options := Duel.Formation.actions(s,p,form)
+		if not options.is_empty():
+			result.append({"card":form,"source":"formation","label":form.card_name+" · 起动阵型","options":options})
 	for slot in s.boards[p].magic_slots.size():
 		var card:CardData = s.boards[p].magic_slots[slot]
 		if not card or s.effect_chain.has_pending(card,"",p,"magic"): continue
@@ -103,7 +108,7 @@ static func activated_effect_options(s:GameState,p:int) -> Array[Dictionary]:
 				var label := card.card_name + (" · 手牌规则" if zone == "hand" else " · 墓地规则")
 				result.append({"card":card,"source":zone,"label":label,"options":choices,"immediate":true,"entering":card.id in ["M1-11","S12-C01"]})
 			if zone == "hand":
-				var shifts := Shift.choices(s,p,card) if card.card_type == Enums.CardType.BATTLE_SPIRIT else Duel.Spells.shift_choices(s,p,card)
+				var shifts := Shift.choices(s,p,card)
 				if not shifts.is_empty():
 					result.append({"card":card,"source":zone,"label":card.card_name+" · 变幻","options":shifts,"immediate":true,"entering":true})
 	return result

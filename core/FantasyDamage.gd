@@ -234,7 +234,27 @@ static func wusong_bonus(s: GameState, u: UnitInstance, other: UnitInstance) -> 
 	if Enums.Element.FIRE not in s.mana_zone[u.owner_id] or not u.allows_effect(u.owner_id,u.card_data): return 0
 	return 5 if "兽" in other.card_data.subtypes or other.card_data.total_cost >= 6 else 0
 
+# 斯罗两种魔装的交战触发只看实际交战对象。预估和结算使用同一条件，预估不登记次数。
+static func armor_battle_triggers(s: GameState,u: UnitInstance,other: UnitInstance) -> bool:
+	if not s.print_mode or u.card_data.id not in ["FH-51","KS-36"] or u.face_down or other.face_down: return false
+	if other.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or preload("res://core/FantasyEvents.gd").triggers_blocked(s,u): return false
+	if other.card_data.id in ["M1-20","SA-03"] and not other.effects_suppressed_this_turn and not u.immune_to_opponent_battle_spirit_effects(): return false
+	if u.card_data.id == "FH-51": return u.owner_id == s.active_player_id
+	return u.owner_id != s.active_player_id and not s.used.has("KS-36:%d" % u.get_instance_id())
+
+static func wind_modifier(s: GameState,u: UnitInstance,target: UnitInstance) -> int:
+	if not target.can_receive_stat_modifiers() or not target.allows_effect(u.owner_id,u.card_data): return 0
+	if target == u: return 1
+	if target.current_zone != Enums.ZoneType.ATTACK_ZONE or target.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return 0
+	if target.immune_to_opponent_battle_spirit_effects(): return 0
+	return -1
+
 static func battle_started(s: GameState, u: UnitInstance, other: UnitInstance) -> void:
+	if u.card_data.id == "KS-36" and armor_battle_triggers(s,u,other):
+		s.used["KS-36:%d" % u.get_instance_id()] = true
+		for target: UnitInstance in [u] + s.boards[1-u.owner_id].get_attack_units(false):
+			var delta := wind_modifier(s,u,target)
+			if delta: PrintDuel._m1_apply_temp_stats(s,target,delta,delta)
 	var bonus := wusong_bonus(s,u,other)
 	if bonus > 0: PrintDuel._m1_apply_temp_stats(s,u,bonus,bonus)
 

@@ -19,7 +19,8 @@ static func entries(s: GameState, p: int, targetable: bool = true) -> Array[Dict
 static func _enchantments(s: GameState, p: int) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	for side: int in [p,1-p]:
-		for host: UnitInstance in s.boards[side].face_up_units(true):
+		var board := s.boards[side]
+		for host: UnitInstance in board.units_with_mounted(board.face_up_units(true)):
 			for i in host.attached_enchantments.size():
 				var entry := host.attached_enchantments[i]
 				if entry.owner_id != p or not is_spell(entry.card): continue
@@ -76,16 +77,19 @@ static func present(s: GameState, p: int, item: Dictionary) -> bool:
 		var b := s.boards[p]
 		return b.magic_effect_target(item.index) == item.card and b.magic_generation[item.index] == item.generation
 	var host: UnitInstance = item.host.current_target()
-	if host not in s.boards[p].face_up_units() and host not in s.boards[1-p].face_up_units(): return false
+	var board := s.boards[host.owner_id]
+	if host not in board.units_with_mounted(board.face_up_units()): return false
 	for entry: Dictionary in host.attached_enchantments:
 		if is_same(entry,item.attachment) and entry.owner_id == p and entry.card == item.card: return true
 	return false
 
-static func destroy(s: GameState, p: int, item: Dictionary, by_activation: bool = false) -> bool:
+static func destroy(s: GameState, p: int, item: Dictionary, by_activation: bool = false,controller: int = -1,allow_save: bool = true,after_destroy: Callable = Callable()) -> bool:
+	if allow_save and s.print_mode and present(s,p,item) and preload("res://core/PrintDestruction.gd").offer_magic(s,p,item,by_activation,controller,after_destroy): return false
 	if not _detach(s,p,item): return false
 	s.send_magic_to_grave(p,item.card,by_activation)
 	if s.print_mode and item.card.art_source == "archive" and CardEffectRuntime.has_trigger(item.card,"ON_LEAVE"):
 		s.pending_leave_triggers.append({"kind":"magic_leave","owner_id":p,"card":item.card})
+	if after_destroy.is_valid(): after_destroy.call()
 	return true
 
 static func banish(s: GameState, p: int, item: Dictionary) -> bool:

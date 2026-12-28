@@ -370,7 +370,8 @@ static func execute_attack(s: GameState,move: Dictionary,logs: Array[String],def
 		trigger_options = PrintDuel.resolve(trigger_options[selected])
 	PrintDuel.resolve_ai_leave_triggers(s,1-u.owner_id)
 	var result := CombatResolver.resolve_combat(s,u,move.kind,move.slot,defender_choice,not manual_defense,interactive)
-	if result.success and not result.get("awaiting_response",false):
+	# 交互对战由战场等响应和破坏无效选择全部完成后记入日志。
+	if result.success and not interactive:
 		log_attack(u,result,logs)
 	return result
 

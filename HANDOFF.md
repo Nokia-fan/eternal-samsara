@@ -1,6 +1,12 @@
 # 永恒之轮项目交接
 
-更新日期：2026-12-27
+更新日期：2026-12-28
+
+## 2026-12-28 · 三国替换、武装搭载和实卡结算
+
+已整合 #5 三国战魂替换、#6 玄武与载具搭载、#7 战斗与变幻。两方都有先攻时由攻方先造成伤害。搭载、变幻与解放保留乘员的伤害、攻击记录和附属卡。先攻造成的破坏若被无效，存活的守方仍可反击。战斗记录等玩家完成保护选择再显示。变幻后继续追踪已指定的战魂、临时控制权和已生效的搭载改写。
+
+[实卡复测与待补入口](docs/rules/priority_audit.md) · [破坏与反击](tests/test_destruction_follow.gd) · [载具变幻](tests/test_vehicle_shift.gd) · [同名乘员与附属卡](tests/test_mounted_attachments.gd) · [法力与免疫](tests/test_rule_interactions.gd) · [阵型和战斗记录](tests/test_priority_ui.gd)
 
 ## 2026-12-27 · 符文与堕天使
 

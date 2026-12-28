@@ -15,6 +15,8 @@ func current_target() -> UnitInstance:
 
 var card_data: CardData
 var owner_id: int = 0
+## owner_id 表示当前控制者。控制权转移后，场外去向仍属于原拥有者。
+var original_owner_id := -1
 var slot_index: int = -1
 var current_zone: Enums.ZoneType = Enums.ZoneType.ATTACK_ZONE
 
@@ -59,6 +61,7 @@ var temporary_attack_from_defense := false
 var temporary_stone_immunity := false
 var temporary_opponent_immunity := false
 var temporary_enemy_spirit_immunity := false
+var temporary_enemy_magic_immunity := false
 var temporary_own_immunity := false
 var temporary_immunity_cost := -1
 var temporary_magic_resist := 0
@@ -66,8 +69,45 @@ var temporary_unpreventable := false
 var temporary_heal_on_hit := false
 var temporary_flying := false
 ## 本回合失去卡牌效果及临时战斗修正（M1-18、M1-20）。
-var effects_suppressed_this_turn := false:
-	get: return effects_suppressed_this_turn or (pi_seals > 0 and card_data and card_data.id not in ["M8-20","M8-40","M11-14","M12-29"])
+var duel: WeakRef
+var _suppressed := false
+var effects_suppressed_this_turn: bool:
+	get:
+		if _plant_protected(): return false
+		return _local_suppression() or _sea_suppressed()
+	set(value): _suppressed = value
+
+func _local_suppression() -> bool:
+	return _suppressed or (pi_seals > 0 and card_data and not _keeps_effects())
+
+## 只读本身的卡文与法力门槛，供失效和持续封锁共同使用。
+func _keeps_effects() -> bool:
+	if not card_data: return false
+	if card_data.id == "M13-29":
+		var s := duel.get_ref() as GameState if duel else null
+		return s != null and s.mana_count(owner_id,Enums.Element.WIND) >= 2
+	return card_data.id in ["M8-20","M8-40","M11-14"] or "此卡不会失去效果" in card_data.effect_text
+
+func _plant_protected() -> bool:
+	if not duel or not card_data or "植物" not in card_data.subtypes or face_down: return false
+	var s := duel.get_ref() as GameState
+	if not s or not s.print_mode or s.mana_zone[owner_id].count(Enums.Element.LIGHT) < 2: return false
+	for ally: UnitInstance in s.boards[owner_id].face_up_units():
+		if ally.card_data.id == "SP-143": return true
+	return false
+
+## 按当前区域与法力石动态计算。只读取来源自己的失效标志，避免双方海渊递归查询。
+func _sea_suppressed() -> bool:
+	if not duel or face_down or current_zone != Enums.ZoneType.ATTACK_ZONE or not card_data or card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	if temporary_enemy_spirit_immunity or temporary_opponent_immunity or card_data.immune_to_opponent_effects or _keeps_effects(): return false
+	# 海渊自身是对方战魂。此处不可回调依赖 effects_suppressed_this_turn 的免疫接口。
+	if _printed_spirit_immunity() or _active_xuanwu(CardData.XUANWU_QIAN): return false
+	var s := duel.get_ref() as GameState
+	var q := 1-owner_id
+	if not s or not s.print_mode or s.mana_zone[q].count(Enums.Element.WATER) < 2 or self not in s.boards[owner_id].attack_slots: return false
+	for source: UnitInstance in s.boards[q].face_up_units():
+		if source.card_data.id == "M12-02" and not source._local_suppression(): return true
+	return false
 ## 多重 π 结界。独立于回合失效，直到最后一张离开才恢复。
 var pi_seals := 0
 var _sealed_stats := Vector2i.ZERO
@@ -162,7 +202,7 @@ func allows_effect(player: int, source: CardData = null, from_stone: bool = fals
 	if from_stone: return not temporary_stone_immunity
 	if player != owner_id and source:
 		if source.card_type == Enums.CardType.BATTLE_SPIRIT and (temporary_enemy_spirit_immunity or _active_xuanwu(CardData.XUANWU_QIAN)): return false
-		if source.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] and _active_xuanwu(CardData.XUANWU_KUN): return false
+		if source.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] and (temporary_enemy_magic_immunity or _active_xuanwu(CardData.XUANWU_KUN)): return false
 	return not source or source.variable_cost or source.total_cost > temporary_immunity_cost
 
 func blocks_effect_move() -> bool:
@@ -176,6 +216,7 @@ func clear_stone_effects() -> void:
 	temporary_stone_immunity = false
 	temporary_opponent_immunity = false
 	temporary_enemy_spirit_immunity = false
+	temporary_enemy_magic_immunity = false
 	temporary_own_immunity = false
 	temporary_immunity_cost = -1
 	temporary_magic_resist = 0
@@ -215,12 +256,45 @@ var temporary_piercing := false
 var s12_copied_effects: Array[String] = []
 ## 白皮书 919 / 842：载具已搭载的战魂卡牌
 var mounted_spirits: Array[CardData] = []
+## 从战区搭载时保留原实例。由手牌或法力区直接搭载的卡仍可只有印刷数据。
+var mounted_units: Dictionary[int, UnitInstance] = {}
 ## 冲击准备给乘员加值，解放该乘员时修正跟随到战区。
 var rider_bonuses: Dictionary[int, int] = {}
 ## 白皮书 830：此战魂当前结界的灵魂武装（每张战魂最多 2 张，每项含 card、ap、dp 和独立的 identity，玄武另保留 mana_zones 引用）
 var attached_arms: Array[Dictionary] = []
 ## 405.2 跨玩家结界按施加者记录，随基础卡移动，不占魔法位或灵魂武装数量。
 var attached_enchantments: Array[Dictionary] = []
+
+func add_mounted_spirit(card: CardData, unit: UnitInstance = null) -> void:
+	if unit:
+		unit.current_zone = current_zone
+		unit.slot_index = slot_index
+		mounted_units[mounted_spirits.size()] = unit
+	mounted_spirits.append(card)
+
+func mounted_unit(index: int) -> UnitInstance:
+	if index < 0 or index >= mounted_spirits.size(): return null
+	var unit: UnitInstance = mounted_units.get(index)
+	return unit if unit and unit.card_data == mounted_spirits[index] else null
+
+func remove_mounted_spirit(index: int) -> void:
+	mounted_units.erase(index)
+	rider_bonuses.erase(index)
+	for i in range(index+1,mounted_spirits.size()):
+		if mounted_units.has(i):
+			mounted_units[i-1] = mounted_units[i]
+			mounted_units.erase(i)
+		if rider_bonuses.has(i):
+			rider_bonuses[i-1] = rider_bonuses[i]
+			rider_bonuses.erase(i)
+	mounted_spirits.remove_at(index)
+
+func sync_mounted_positions() -> void:
+	for i in mounted_spirits.size():
+		var unit := mounted_unit(i)
+		if not unit: continue
+		unit.current_zone = current_zone
+		unit.slot_index = slot_index
 
 ## 只由武装提供。保留法力区数组引用，不持有对局对象，也不把免疫写进回合临时效果。
 func _active_xuanwu(id: String = "") -> int:
@@ -240,10 +314,10 @@ func strikes_first() -> bool:
 	return not face_down and not effects_suppressed_this_turn and (temporary_first_strike or card_data.first_strike)
 
 func suppress_effects_this_turn() -> void:
+	if _plant_protected(): return
 	if face_down or effects_suppressed_this_turn or immune_to_card_effects():
 		return
-	if card_data and card_data.id in ["M8-20","M8-40","M11-14","M12-29"]:
-		return
+	if _keeps_effects(): return
 	effects_suppressed_this_turn = true
 	clear_stone_effects()
 	has_attacked_this_turn = attacks_performed_this_turn >= 1
@@ -258,12 +332,38 @@ func suppress_effects_this_turn() -> void:
 	temporary_defense = false
 	temporary_attack_from_defense = false
 
+func _printed_spirit_immunity() -> bool:
+	return card_data != null and (FantasyReader.handles(card_data) or card_data.id in ["M1-20","M1-149","S12-C03"] or "S12-C03" in s12_copied_effects)
+
 func immune_to_opponent_battle_spirit_effects() -> bool:
-	if face_down or immune_to_opponent_effects() or temporary_enemy_spirit_immunity or is_fantasy_reader(): return true
+	if face_down or immune_to_opponent_effects() or temporary_enemy_spirit_immunity: return true
 	if _active_xuanwu(CardData.XUANWU_QIAN): return true
-	return not effects_suppressed_this_turn and card_data != null and (card_data.id in ["M1-20","M1-149","S12-C03"] or "S12-C03" in s12_copied_effects)
+	return not effects_suppressed_this_turn and _printed_spirit_immunity()
 
 func immune_to_opponent_magic_effects() -> bool:
-	if face_down or immune_to_opponent_effects() or is_fantasy_reader(): return true
+	if face_down or immune_to_opponent_effects() or temporary_enemy_magic_immunity or is_fantasy_reader(): return true
 	if _active_xuanwu(CardData.XUANWU_KUN): return true
 	return not effects_suppressed_this_turn and card_data != null and (card_data.id == "S12-C09" or "S12-C09" in s12_copied_effects)
+
+## 804.4 只复制已结算的状态。海渊等依赖战区或当前卡面的效果继续动态判断。
+func inherit_shift_effects(old: UnitInstance) -> void:
+	_suppressed = old._suppressed
+	is_frozen = old.is_frozen
+	temporary_first_strike = old.temporary_first_strike
+	temporary_ap_bonus = old.temporary_ap_bonus
+	temporary_dp_bonus = old.temporary_dp_bonus
+	temporary_piercing = old.temporary_piercing
+	temporary_max_attacks_per_turn = old.temporary_max_attacks_per_turn
+	temporary_element = old.temporary_element
+	temporary_defense = old.temporary_defense
+	temporary_attack_from_defense = old.temporary_attack_from_defense
+	temporary_stone_immunity = old.temporary_stone_immunity
+	temporary_opponent_immunity = old.temporary_opponent_immunity
+	temporary_enemy_magic_immunity = old.temporary_enemy_magic_immunity
+	temporary_enemy_spirit_immunity = old.temporary_enemy_spirit_immunity
+	temporary_own_immunity = old.temporary_own_immunity
+	temporary_immunity_cost = old.temporary_immunity_cost
+	temporary_magic_resist = old.temporary_magic_resist
+	temporary_unpreventable = old.temporary_unpreventable
+	temporary_heal_on_hit = old.temporary_heal_on_hit
+	temporary_flying = old.temporary_flying

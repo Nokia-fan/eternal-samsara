@@ -387,6 +387,9 @@ func _refresh_inspector_actions(card: CardData, zone: String, owner_id: int = 0)
 		Choices.on_list_tap(button, func() -> void:
 			if effect_choice_open: return
 			var preserve_details := inspected_card == card
+			if zone == "extra" and card.card_type == Enums.CardType.FORMATION:
+				_queue_chain_callable(card,str(option),options[option],owner_id,"extra_formation",preserve_details)
+				return
 			var chain_action := zone not in ["hand","extra"] and card.id != "S12-C01" and not EffectChain.is_immediate_rule(options[option])
 			if chain_action:
 				_queue_chain_callable(card,str(option),options[option],0,zone,preserve_details)
@@ -460,6 +463,9 @@ func _cycle_field(side: int) -> void:
 	if active:
 		inspected_zone = "field"
 		_preview(active,side)
+		var options := _zone_activation_options(active,"formation",side)
+		if not options.is_empty() and not effect_choice_open:
+			_choose_effect(active,options,true,Callable(),false,null,false,true,side,"formation")
 		return
 	field_samples[side] += 1
 	if field_samples[side] >= FIELD_ART.size():
@@ -1143,7 +1149,7 @@ func _refresh_wing_panels(schedule_triggers: bool = true) -> void:
 			var caption := ""
 			if k == PileButton.Kind.EXTRA and _may_use_extra(p):
 				for card: CardData in pile:
-					if card.id in PrintDuel.Angels.IDS and PrintDuel.Angels.available(game_state,p,card):
+					if (card.id in PrintDuel.Angels.IDS and PrintDuel.Angels.available(game_state,p,card)) or (card.card_type == Enums.CardType.FORMATION and not _zone_activation_options(card,"extra",p).is_empty()):
 						caption = "可放置"
 						break
 			pile_buttons[p*3+k].display(pile.size(),caption)
@@ -1160,9 +1166,11 @@ func _refresh_wing_panels(schedule_triggers: bool = true) -> void:
 		var caption := "阵型预览 ›"
 		if shown:
 			caption = ("" if form else "试看·") + shown.card_name
+		if form and not _zone_activation_options(form,"formation",p).is_empty():
+			caption = "起动 · "+form.card_name
 		var button := foundations[p].get_node("FieldPreview") as PileButton
 		button.display(game_state.deck[p].size(),caption)
-		button.tooltip_text = "查看场上阵型" if form else "循环试看三张阵型背景，再点恢复。只改变画面。"
+		button.tooltip_text = "查看或起动场上阵型" if form else "循环试看三张阵型背景，再点恢复。只改变画面。"
 	if schedule_triggers and game_state.print_mode and not game_state.is_game_over and not game_state.normal_actions_blocked() and not game_state.pending_leave_triggers.is_empty() and not game_state.effect_chain.is_resolving and not effect_choice_open and not leave_trigger_window_open:
 		call_deferred("_resolve_leave_trigger_window")
 
@@ -1727,6 +1735,10 @@ func _combat_responses() -> Dictionary:
 	focus_behavior_recursive = old_focus
 	return report
 
+func _settle_combat_protection() -> void:
+	if not game_state.pending_leave_triggers.is_empty() and game_state.pending_leave_triggers[0].get("kind") == CombatResolver.Destruction.EVENT:
+		await _resolve_leave_trigger_window()
+
 func _resolve_player_attack(attacker_slot: BoardSlot,kind: Enums.TargetType,slot: int) -> void:
 	var atk_unit := attacker_slot.occupying_unit
 	var report := CombatResolver.resolve_combat(game_state,atk_unit,kind,slot,null,true,true)
@@ -1735,6 +1747,7 @@ func _resolve_player_attack(attacker_slot: BoardSlot,kind: Enums.TargetType,slot
 	if not report.success:
 		_add_log("请先攻击防守区护卫" if report.error_code == Enums.ActionResult.FAIL_GUARD_BLOCKED else "当前目标不可攻击")
 		return
+	await _settle_combat_protection()
 	if report.get("battle_cancelled",false):
 		_add_log("本次攻击结束，未造成战斗伤害。")
 	elif report.target_type == "PLAYER":
@@ -2112,9 +2125,10 @@ func _run_ai_turn(player_id: int) -> void:
 			var report := BattleAI.execute_attack(game_state,move,logs,defender_choice,manual_defense,true)
 			if report.get("awaiting_response",false):
 				report = await _combat_responses()
-				if report.success: BattleAI.log_attack(u,report,logs)
 			if not report.success:
 				break
+			await _settle_combat_protection()
+			BattleAI.log_attack(u,report,logs)
 			if not report.get("battle_cancelled",false):
 				var end: Vector2
 				if report.has("defender"):
@@ -2572,7 +2586,7 @@ func _resolve_leave_trigger_window() -> void:
 		var owner: int = trigger.owner_id
 		var sea_entry: bool = trigger.get("kind") == "unit_enter" and game_state.used.has("sea_entry:%d" % trigger.unit.get_instance_id())
 		var kingdom_entry: bool = trigger.get("kind") == "unit_enter" and PrintDuel.Exchange.is_spirit(trigger.card)
-		var manual_window: bool = game_state.is_turn_window() or game_state.current_phase == Enums.Phase.END_EFFECTS or sea_entry or kingdom_entry or trigger.get("kind") in ["flip","extra_rule","burrow_attack","zone","sea","sea_place","sun_exchange","fantasy_hit","magic_broken","axe_hand"]
+		var manual_window: bool = game_state.is_turn_window() or game_state.current_phase == Enums.Phase.END_EFFECTS or sea_entry or kingdom_entry or trigger.get("kind") in ["flip","extra_rule","burrow_attack","zone","sea","sea_place","sun_exchange","fantasy_hit","magic_broken","axe_hand","prevent_destruction"]
 		if owner != 0 and (not manual_window or _is_ai_priority_player(owner)):
 			PrintDuel.resolve_ai_leave_trigger(game_state)
 			if game_state.is_game_over or (not game_state.pending_leave_triggers.is_empty() and is_same(game_state.pending_leave_triggers[0],trigger)): break
@@ -2833,6 +2847,9 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 			action_list.add_child(action)
 			Choices.on_list_tap(action, func() -> void:
 				layer.queue_free()
+				if source_zone == "extra" and card.card_type == Enums.CardType.FORMATION:
+					_queue_chain_callable(card,str(option),options[option],p,"extra_formation")
+					return
 				var follow: Dictionary = PrintDuel.resolve(options[option])
 				_add_log(card.card_name + " · " + EffectChain.public_label(str(option)))
 				_resolve_zone_action_followup(card,follow)

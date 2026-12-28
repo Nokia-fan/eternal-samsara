@@ -86,8 +86,10 @@ static func _baal(s: GameState, u: UnitInstance, target: UnitInstance) -> void:
 	if not _baal_target(s,u,target): return
 	var owner := target.owner_id
 	var name := target.card_data.card_name
-	if s.leave_field(target,s.graveyard[owner],null,false,true):
-		s.boards[owner].forbidden_names[name] = true
+	s.leave_field(target,s.graveyard[owner],null,false,true,true,_forbid_name.bind(s.boards[owner],name))
+
+static func _forbid_name(board: BoardState, name: String) -> void:
+	board.forbidden_names[name] = true
 
 static func _magic_choices(s: GameState, p: int, wolf: bool = false, enemy_only: bool = false) -> Dictionary:
 	# 最多两张。一次指定单张或一对，避免第一张离场后把新入场的牌纳入原效果。
@@ -100,7 +102,7 @@ static func _magic_choices(s: GameState, p: int, wolf: bool = false, enemy_only:
 			var card: CardData = board.magic_effect_target(slot)
 			if not card or card.card_type not in MAGIC or card.magic_resist > 0: continue
 			var title := "%s魔法%d · %s" % ["己方" if side == p else "对方",slot+1,card.card_name]
-			var item := {"side":side,"slot":slot,"generation":board.magic_generation[slot],"card":card,"title":title}
+			var item := {"side":side,"slot":slot,"index":slot,"zone":"magic","controller":p,"generation":board.magic_generation[slot],"card":card,"title":title}
 			options["破坏"+title] = _destroy_magic.bind(s,[item])
 			for first: Dictionary in prior:
 				options["破坏%s、%s" % [first.title,title]] = _destroy_magic.bind(s,[first,item])
@@ -113,7 +115,7 @@ static func _destroy_magic(s: GameState, selected: Array) -> void:
 		var board := s.boards[item.side]
 		if board.magic_generation[item.slot] != item.generation or board.magic_slots[item.slot] != item.card: continue
 		if item.card.magic_resist > 0: continue
-		s.send_magic_to_grave(item.side,board.remove_magic(item.slot))
+		preload("res://core/FieldMagic.gd").destroy(s,item.side,item,false,item.controller)
 
 static func _balor(s: GameState, p: int) -> Dictionary:
 	if not s.draw_card(p) or s.is_game_over: return {}

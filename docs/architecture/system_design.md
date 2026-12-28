@@ -209,7 +209,7 @@ BoardSlot 负责选中，DuelArena 在根视图读取拖拽起点与落点，支
 
 ### 载具搭载与起动次数
 
-载具搭载沿用场上起动命令。每个载具实例独立记录起动和改写，结算时重新核对乘员、所在战区、特征及容量。解放乘员沿用原流程。
+载具搭载沿用场上起动命令。每个载具实例独立记录起动和改写，结算时重新核对乘员、所在战区、特征及容量。`UnitInstance.mounted_units` 保存从战区搭载的实例，`mounted_spirits` 仍兼容仅有卡牌数据的来源。`BoardState.units_with_mounted` 用于刷新回合记录和查询结界。乘员解放时同步调整实例与修正的下标，离场由 `GameState.leave_mounted_spirit` 处理归属和附属卡。
 
 ### 灵魂武装与起动次数
 
@@ -268,3 +268,21 @@ S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、
 2026-12-26　接入 [P3 魔法结算](../../core/PrintP3.gd)，修正无效选项回退和范围伤害的处理，增加 [实卡回归](../../tests/test_p3_spells.gd)。
 
 2026-12-27　[响应条](../../scenes/PriorityPanel.gd)和[布局](../../scenes/duel/DuelLayout.gd)接入局内开关，避免重复生成空窗口，附[回归测试](../../tests/test_auto_pass.gd)。
+
+### 破坏前的选择
+
+实卡的战斗与效果破坏在 GameState.leave_field 移除实例前调用 PrintDestruction。可选保护通过 pending_leave_triggers 队首交给控制者，沿用 PrintDuel 的单次事件回调。放弃保护时复用原去向和来源，跳过重复询问。
+PrintSaveCosts 为破坏前窗口列出手牌、墓地和场上可支付的费用，复用舍弃和移出 API，支付成功后再清伤。
+
+`GameState.leave_field` 和 `FieldMagic.destroy` 接受可选的 `after_destroy` 回调。若存在保护选择，事件保留回调，直到实际破坏才继续后续效果。战斗使用独立的 `after_save`，在保护及其后续选择完成后复核存活实例，按需补结算反击并更新原战斗报告。玩家与 AI 的交互战斗都在选择结束后写日志。
+
+### 变幻后的对象与阵型
+
+`UnitInstance.current_target()` 只沿规则替换记录追踪目标。魔法结算和回合末归还仍需检查当前战区及控制者。`SoulArms` 给变幻后的载具继承已生效的搭载改写，保留原键供已经入链的效果使用。
+
+`PrintFormation` 区分从额外卡组使用阵型的 `extra_formation` 和场上起动的 `formation`。两者先经 `EffectChain` 交出优先权，使用阵型结算时才替换旧阵型。
+
+### 限定回合的卡牌
+
+PrintTimedMagic 复用 PrintRunes.Activation 和魔法位进区序号。起动时复核优先权、回合归属与原实例，宣言时占用次数。后续选择复用原连锁结算窗口。
+PrintTurnUnits 按具体战魂实例和效果分别登记起动。使用中的计谋绑定原连锁项，检视手牌时后续菜单仅在结算中生成。

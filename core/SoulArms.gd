@@ -19,6 +19,13 @@ static func _key(unit: UnitInstance, index: int) -> String:
 	if index < 0: return "verdandi_unit_%d" % unit.get_instance_id()
 	return "verdandi_arm_%d" % unit.attached_arms[index].identity.get_instance_id()
 
+## 804.4。保留旧键供已经入链的起动使用。新载具继承已生效的改写。
+static func inherit_boarding_rewrite(s: GameState, old: UnitInstance, replacement: UnitInstance) -> void:
+	if replacement.card_data.card_type != Enums.CardType.VEHICLE or replacement.card_data.boarding_capacity <= 0: return
+	var old_key := _key(old,BOARDING)
+	if s.used.has(old_key):
+		s.used[_key(replacement,BOARDING)] = s.used[old_key]
+
 class Command extends RefCounted:
 	var state: GameState
 	var unit: UnitInstance
@@ -39,7 +46,7 @@ class Command extends RefCounted:
 		if not state.effect_chain.items.is_empty() or unit not in state.boards[player].face_up_units(): return false
 		if index >= 0:
 			if index >= unit.attached_arms.size() or unit.attached_arms[index].card != arm: return false
-			if not PrintDuel.Arms._can_release(state,unit,arm) or PrintDuel.Arms._key(unit,index) != rewrite_key: return false
+			if not PrintDuel.SoulArms._can_release(state,unit,arm) or PrintDuel.SoulArms._key(unit,index) != rewrite_key: return false
 		if validate.is_valid() and not validate.call(): return false
 		# 209.3.e / 305.8 起动入链即用掉次数。改写或丢失对象均不退还。
 		state.used[use_key] = true
@@ -71,17 +78,19 @@ static func _command(s: GameState, u: UnitInstance, index: int, action: Callable
 
 static func _can_board(s: GameState, vehicle: UnitInstance, rider: UnitInstance, declaring: bool) -> bool:
 	var p := vehicle.owner_id
-	if rider not in s.boards[p].face_up_units() or rider.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	if rider not in s.boards[p].face_up_units(): return false
 	var c := vehicle.card_data
 	if vehicle.mounted_spirits.size() >= c.boarding_capacity: return false
-	if not c.boarding_trait.is_empty() and c.boarding_trait not in rider.card_data.subtypes: return false
+	if not c.accepts_rider(rider.card_data): return false
 	if declaring and c.id == "SP-95" and (s.mana_zone[p].size() < 4 or not s.mana_zone[p].has(Enums.Element.WATER)): return false
 	return rider.allows_enchant(p,c)
 
 static func boarding_options(s: GameState, vehicle: UnitInstance) -> Dictionary:
 	var options := {}
 	var p := vehicle.owner_id
-	if not timing(s,p) or s.used.has(_mount_key(vehicle)): return options
+	# 919.3。空的行动阶段优先权窗口仍可声明搭载。
+	if s.active_player_id != p or s.current_phase != Enums.Phase.ACTION or not s.has_priority(p): return options
+	if not s.effect_chain.items.is_empty() or s.used.has(_mount_key(vehicle)): return options
 	if s.used.has(_key(vehicle,BOARDING)):
 		options["起动1 · 搭载已改写 · 对对方玩家造成1点神圣伤害"] = _command(s,vehicle,BOARDING)
 		return options
@@ -96,7 +105,7 @@ static func _board(s: GameState, vehicle: UnitInstance, rider: UnitInstance) -> 
 	rider = rider.current_target()
 	if vehicle not in b.face_up_units() or not _can_board(s,vehicle,rider,false): return
 	b.remove_unit(rider.current_zone,rider.slot_index)
-	vehicle.mounted_spirits.append(rider.card_data)
+	vehicle.add_mounted_spirit(rider.card_data,rider)
 
 ## 先检查武装自身的限制，再检查亚瑟王的组群限制。宣言与结算都要复核。
 static func _can_release(s: GameState, host: UnitInstance, arm: CardData) -> bool:

@@ -194,9 +194,8 @@ static func _yuefei(s: GameState, u: UnitInstance, protected: Variant, receiver:
 	var valid_protected := protected is int or _spirit_target(s,p,c,protected,p)
 	if not valid_receiver and not valid_protected: return
 	# 826。破坏自身在结算时发生，若未能破坏，后续承受效果不成立。
-	if not s.leave_field(u,s.graveyard[p],null,false,true): return
-	if valid_protected and valid_receiver:
-		DamageRules.redirect(s,protected,receiver)
+	var after_destroy := DamageRules.redirect.bind(s,protected,receiver) if valid_protected and valid_receiver else Callable()
+	s.leave_field(u,s.graveyard[p],null,false,true,true,after_destroy)
 
 static func _lanling(s: GameState, u: UnitInstance, id: String = "M8-20") -> void:
 	if not _use(s,u,id): return

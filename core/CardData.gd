@@ -76,6 +76,14 @@ const XUANWU_KUN := "GG2015-02"
 ## 特殊脚本钩子 (针对非标异能，Callable 签名: func(game_state: GameState, context: Dictionary) -> void)
 var custom_effect_hook: Callable = Callable()
 
+## 919.2。搭载和变幻后的乘员复查使用同一特征条件。
+func accepts_rider(rider: CardData) -> bool:
+	if not rider or rider.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	var required := boarding_trait
+	if id == "MR-18": required = "神"
+	if id == "FH-22": required = "海盗"
+	return required.is_empty() or required in rider.subtypes
+
 func is_xuanwu_arm() -> bool:
 	return id == XUANWU_QIAN or id == XUANWU_KUN
 

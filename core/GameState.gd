@@ -42,12 +42,30 @@ func has_instant(p: int,c: CardData) -> bool:
 			if "人鱼" in unit.card_data.subtypes or "水族" in unit.card_data.subtypes: return true
 	return false
 
+func _seal_blocks(p: int) -> bool:
+	var active := false
+	for b: BoardState in boards:
+		for magic: CardData in b.magic_slots:
+			if magic and magic.id == "M4-69":
+				active = true
+				break
+	if not active: return false
+	if used.has("spell_played:%d" % p): return true
+	for link: Dictionary in effect_chain.items:
+		if link.controller == p and link.source_zone == "hand" and not link.face_down and link.card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]: return true
+	return false
+
 func permits_card(p: int,c: CardData,face_down: bool = false) -> bool:
 	if is_game_over or not c: return false
 	if boards[p].sea_replaces_magic and c.card_type in [Enums.CardType.CONTINUOUS_SPELL,Enums.CardType.FORMATION]: return false
 	if effect_chain and effect_chain.is_resolving:
 		if p != effect_chain.current_controller: return false
 		return has_play_source(p,c) and _resolving_play.face_down == face_down
+	if print_mode and used.has("cao:%d" % p) and c.card_type == Enums.CardType.BATTLE_SPIRIT and not c.variable_cost and c.total_cost <= 3: return false
+	if print_mode and not face_down and c.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
+		if used.has("ru_%d_%s" % [p,c.card_name]): return false
+		if used.has("silence%d" % p) or _seal_blocks(p): return false
+		if not CardEffectRuntime.permits_timing(self,p,c,"PLAY"): return false
 	if print_mode and response_player >= 0:
 		if _conflicts_with_pending_play(p,c,face_down): return false
 		return p == response_player and has_instant(p,c) and current_phase in [Enums.Phase.TURN_START,Enums.Phase.ACTION,Enums.Phase.COMBAT_SUB,Enums.Phase.END]
@@ -58,7 +76,7 @@ func _conflicts_with_pending_play(p: int,c: CardData,face_down: bool) -> bool:
 	for link: Dictionary in effect_chain.items:
 		if link.controller != p or link.source_zone != "hand": continue
 		var other: CardData = link.card
-		if c.is_round_unique and other.card_name == c.card_name: return true
+		if (c.is_round_unique or other.is_round_unique) and other.card_name == c.card_name: return true
 		if not face_down and not link.face_down:
 			if c.is_unique_on_field and other.card_name == c.card_name: return true
 			if c.is_sanctuary and other.is_sanctuary: return true
@@ -99,6 +117,7 @@ func queue_chain_effect(player: int, card: Variant, source_zone: String, label: 
 	var covered := effect.get_object() is EffectChainModel.CoveredPlay
 	if source_zone in ["hand","hand_stone"] and (not card is CardData or card not in hand[player]): return false
 	if source_zone == "hand_stone" and not can_place_mana(player): return false
+	if source_zone == "extra_formation" and (not card is CardData or card not in extra_deck[player] or card.card_type != Enums.CardType.FORMATION): return false
 	if source_zone == "extra_stone" and (not card is CardData or not can_use_extra_stone(player,card)): return false
 	if source_zone == "hand":
 		if not permits_card(player,card,covered): return false
@@ -122,6 +141,7 @@ func queue_chain_effect(player: int, card: Variant, source_zone: String, label: 
 		return false
 	# 入链成功后才移出一张。取消、失去优先权和连锁已满都不影响手牌。
 	if source_zone in ["hand","hand_stone"]: hand[player].erase(card)
+	if source_zone == "extra_formation": extra_deck[player].erase(card)
 	response_player = effect_chain.priority_player
 	return true
 
@@ -145,9 +165,17 @@ func pop_chain_effect() -> Dictionary:
 	if not effect_chain or not effect_chain.is_resolving: return {}
 	complete_chain_card()
 	var item := effect_chain.pop_top()
-	if item.get("source_zone","") in ["hand","hand_stone"]:
+	if item.get("source_zone","") in ["hand","hand_stone","extra_formation"]:
 		_resolving_play = item
 	return item
+
+## 206.5.e–h。条件仅约束使用和起动，响应中失去条件仍会进场。
+func resolve_formation(p: int,c: CardData) -> void:
+	if _resolving_play.get("source_zone") != "extra_formation" or _resolving_play.controller != p or _resolving_play.card != c: return
+	if boards[p].sea_replaces_magic or _hand_play_succeeded: return
+	var old := boards[p].deploy_formation(c)
+	if old: extra_deck[p].append(old)
+	_hand_play_succeeded = true
 
 ## 仅供通常使用/施放查询。展示、变幻、舍弃和手牌费用始终只读 hand。
 func has_play_source(player: int, card: CardData, as_stone: bool = false) -> bool:
@@ -160,6 +188,7 @@ func has_play_source(player: int, card: CardData, as_stone: bool = false) -> boo
 ## 304.1.f 入链前校验门槛。当前结算的魔法已在使用时支付，不重复校验。
 func has_spell_source(player: int, card: CardData) -> bool:
 	if not has_play_source(player,card): return false
+	if print_mode and not effect_chain.is_resolving and (_seal_blocks(player) or used.has("ru_%d_%s" % [player,card.card_name])): return false
 	return effect_chain.is_resolving or (not used.has("silence%d" % player) and meets_mana(player,card))
 
 func consume_play_source(player: int, card: CardData, as_stone: bool = false) -> void:
@@ -168,6 +197,10 @@ func consume_play_source(player: int, card: CardData, as_stone: bool = false) ->
 		_hand_play_succeeded = true
 	else:
 		hand[player].erase(card)
+	if print_mode and not as_stone and card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
+		used["spell_played:%d" % player] = true
+	if print_mode and not as_stone and card.is_round_unique:
+		used["ru_%d_%s" % [player,card.card_name]] = true
 
 ## 305.7 结算失败时将本次使用的副本送墓。成功事件只能领取一次。
 func complete_chain_card() -> CardData:
@@ -188,7 +221,7 @@ func finish_chain_resolution() -> void:
 	if effect_chain:
 		# 对局在连锁中途结束时，仍需回收尚未弹出的使用中副本。
 		for link: Dictionary in effect_chain.items:
-			if link.source_zone in ["hand","hand_stone"]: graveyard[link.controller].append(link.card)
+			if link.source_zone in ["hand","hand_stone","extra_formation"]: graveyard[link.controller].append(link.card)
 		effect_chain.finish()
 	response_player = -1
 	if not is_game_over and (is_turn_window() or has_valid_combat_target()):
@@ -214,10 +247,20 @@ func spirit_used(p: int) -> bool:
 	return has_summoned_spirit_this_turn if p == active_player_id else used.has("spirit%d" % p)
 
 func shift_used(p: int) -> bool:
-	return used.has("shift" if p == active_player_id else "shift_%d" % p)
+	var key := "shift" if p == active_player_id else "shift_%d" % p
+	if not used.has(key): return false
+	if int(used[key]) >= 2: return true
+	var board := boards[p]
+	for slot: int in board.shield_targets:
+		var target: UnitInstance = board.shield_targets[slot]
+		var magic: CardData = board.magic_slots[slot]
+		if magic and magic.id == "MR-65" and target in board.face_up_units() and "炎空" in target.card_data.card_name:
+			return false
+	return true
 
 func record_shift(p: int) -> void:
-	used["shift" if p == active_player_id else "shift_%d" % p] = true
+	var key := "shift" if p == active_player_id else "shift_%d" % p
+	used[key] = int(used.get(key,0)) + 1
 	rule_action_resolved(p)
 
 var stones: Array[Array] = [[], []]
@@ -267,6 +310,7 @@ var current_turn: int = 1:
 var active_player_id: int = 0
 var current_phase: Enums.Phase = Enums.Phase.DRAW
 var opening_player_id: int = -1
+var curse_counters: Array[int] = [0,0]
 var pending_turn_start: Array[Dictionary] = []
 var turn_start_sides_ordered := false
 
@@ -293,6 +337,9 @@ func _init() -> void:
 	pending_damage_prevention_triggers = []
 	pending_leave_triggers = []
 	boards = [BoardState.new(), BoardState.new()]
+	for p in 2:
+		boards[p].duel = weakref(self)
+		boards[p].side = p
 	current_turn = 1
 	active_player_id = 0
 	response_player = -1
@@ -632,13 +679,10 @@ func start_turn() -> void:
 	has_placed_mana_this_turn = false
 	has_summoned_spirit_this_turn = false
 	
-	# 重置当回合行动方所有单位的攻击标记
-	for unit in boards[active_player_id].attack_slots:
-		if unit != null:
-			unit.reset_turn_flags()
-	for unit in boards[active_player_id].defense_slots:
-		if unit != null:
-			unit.reset_turn_flags()
+	# 已搭载的战魂仍在场，解放后不应恢复上一回合的攻击标记。
+	var board := boards[active_player_id]
+	for unit: UnitInstance in board.units_with_mounted(board.attack_slots + board.defense_slots):
+		unit.reset_turn_flags()
 	
 	turn_start_sides_ordered = false
 	pending_turn_start = StartEffects.collect(self)
@@ -706,6 +750,8 @@ func _finish_turn_end() -> void:
 				graveyard[p].erase(unit.card_data)
 				add_stone(p,unit.card_data)
 		returning_stones.clear()
+		preload("res://core/PrintSpells.gd").finish_turn(self)
+		if is_game_over: return
 		if not pending_leave_triggers.is_empty(): return
 	complete_end_effects()
 
@@ -726,7 +772,7 @@ func complete_end_effects() -> void:
 		pending_damage_prevention_triggers.clear()
 		for board in boards:
 			board.forbidden_names.clear()
-			for unit: UnitInstance in board.attack_slots + board.defense_slots:
+			for unit: UnitInstance in board.units_with_mounted(board.attack_slots + board.defense_slots):
 				if unit:
 					unit.max_dp -= unit.temporary_dp_bonus
 					unit.temporary_dp_bonus = 0
@@ -773,15 +819,18 @@ func _advance_turn() -> void:
 var removed: Array[Array] = [[], []]
 var exile_on_leave: Dictionary = {}
 
-func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = null, top: bool = false, effect_destroyed: bool = false) -> bool:
+func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = null, top: bool = false, effect_destroyed: bool = false, allow_save: bool = true, after_destroy: Callable = Callable()) -> bool:
 	if not unit or unit.face_down: return false
 	var p := unit.owner_id
 	var board := boards[p]
 	if unit not in board.attack_slots + board.defense_slots: return false
+	if print_mode and allow_save and (unit.is_destroyed() or effect_destroyed):
+		if preload("res://core/PrintDestruction.gd").offer(self,unit,destination,source,top,effect_destroyed,after_destroy): return false
 	clear_damage_transfer(unit)
 	board.remove_unit(unit.current_zone,unit.slot_index)
 	if unit.card_data.id == "SP-95": refresh_colonies()
 	if print_mode and source and (unit.is_destroyed() or effect_destroyed):
+		preload("res://core/PrintFormation.gd").on_destroy(self,source,unit)
 		preload("res://core/FantasyDamage.gd").on_destroy(self,source,unit)
 	clear_attached_enchantments(unit)
 	# π 等可结界于对方战魂。由结界的控制者清理对应魔法位。
@@ -804,11 +853,13 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 				pending_leave_triggers.append({"kind":"magic_leave","owner_id":p,"card":shield})
 	# 白皮书 919 / 842：载具离场时结算搭载的战魂（M1-28 回手，其余送墓）
 	if not unit.mounted_spirits.is_empty():
-		var m_dest := hand[p] if unit.card_data.id == "M1-28" else graveyard[p]
-		for rider: CardData in unit.mounted_spirits:
-			m_dest.append(rider)
+		var return_riders := unit.card_data.id == "M1-28"
+		for i in unit.mounted_spirits.size():
+			leave_mounted_spirit(p,unit.mounted_spirits[i],unit.mounted_unit(i),return_riders,source)
 		unit.mounted_spirits.clear()
-		if unit.card_data.id == "M1-28" and not is_game_over:
+		unit.mounted_units.clear()
+		unit.rider_bonuses.clear()
+		if return_riders and not is_game_over:
 			draw_card(p)
 	# 白皮书 830：战魂离场时，结界于其上的灵魂武装送往墓地
 	if not unit.attached_arms.is_empty():
@@ -817,9 +868,21 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 			if arm_card:
 				preload("res://core/PrintArms.gd").leave(self,unit,arm_card,source)
 		unit.attached_arms.clear()
+	if print_mode and unit.card_data.id in ["MR-31","MR-32","MR-33"] and not unit.effects_suppressed_this_turn:
+		for side in 2: curse_counters[side] += 1
 	if print_mode and unit.card_data.id.begins_with("TOKEN-"):
 		preload("res://core/FantasyEvents.gd").on_leave(self,unit,source,false,unit.is_destroyed() or effect_destroyed)
-	if unit.card_data.id.begins_with("TOKEN-"): return true # 828.2 指示物离场即消失。
+	if unit.card_data.id.begins_with("TOKEN-"):
+		if after_destroy.is_valid(): after_destroy.call()
+		return true # 828.2 指示物离场即消失。
+	# 600.3 控制权转移后，离场的战魂回到其拥有者的场外区域。
+	if unit.original_owner_id >= 0 and unit.original_owner_id != p:
+		for piles: Array in [hand,deck,graveyard,removed]:
+			if is_same(destination,piles[p]):
+				p = unit.original_owner_id
+				unit.owner_id = p
+				destination = piles[p]
+				break
 	var banished := exile_on_leave.has(unit) or (effect_destroyed and unit.card_data.id == "M1-96" and is_same(destination,graveyard[p]))
 	# 白皮书 924.3：在卡组构筑时放入额外卡组的卡牌被移回卡组或手牌时，改为移出游戏
 	if unit.card_data.is_extra_deck and (is_same(destination, hand[p]) or is_same(destination, deck[p])):
@@ -850,9 +913,42 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 		preload("res://core/FantasyEvents.gd").on_leave(self,unit,source,not banished and is_same(destination,graveyard[p]),unit.is_destroyed() or effect_destroyed)
 	if print_mode and unit.card_data.id in ["M1-34","M1-35","M1-36","M1-37","G1-06","G1-24"]:
 		pending_leave_triggers.append({"kind":"unit","owner_id":p,"card":unit.card_data})
-	elif print_mode and unit.card_data.art_source == "archive" and preload("res://core/CardEffectRuntime.gd").has_trigger(unit.card_data,"ON_LEAVE"):
+	elif print_mode and unit.card_data.id not in preload("res://core/PrintDestruction.gd").PREVENT_ONLY and unit.card_data.art_source == "archive" and preload("res://core/CardEffectRuntime.gd").has_trigger(unit.card_data,"ON_LEAVE"):
 		pending_leave_triggers.append({"kind":"unit","owner_id":p,"card":unit.card_data})
+	if not banished and after_destroy.is_valid(): after_destroy.call()
 	return not banished
+
+## 802.4、842.1。乘员离场时，武装和魔法跟随其基础战魂。
+func leave_mounted_spirit(p: int, card: CardData, rider: UnitInstance, to_hand: bool = false, source: UnitInstance = null) -> void:
+	var owner := p
+	if rider:
+		if rider.original_owner_id >= 0: owner = rider.original_owner_id
+		clear_damage_transfer(rider)
+		for side in 2:
+			var board := boards[side]
+			for slot: int in board.shield_targets.keys():
+				if board.shield_targets[slot] == rider:
+					_move_rider_enchantment(side,board.remove_magic(slot),to_hand)
+		for entry: Dictionary in rider.attached_enchantments:
+			_move_rider_enchantment(entry.owner_id,entry.card,to_hand)
+		rider.attached_enchantments.clear()
+		for arm: Dictionary in rider.attached_arms:
+			if to_hand: hand[p].append(arm.card)
+			else: preload("res://core/PrintArms.gd").leave(self,rider,arm.card,source)
+		rider.attached_arms.clear()
+	if to_hand: hand[owner].append(card)
+	else: graveyard[owner].append(card)
+
+func _move_rider_enchantment(owner: int, card: CardData, to_hand: bool) -> void:
+	if not card: return
+	if to_hand:
+		hand[owner].append(card)
+		return
+	send_magic_to_grave(owner,card)
+	if card.id in ["M2-94","G2-211"]: draw_card(owner)
+	elif card.id in ["M2-93","G2-213"]: heal_by_magic(owner,3)
+	elif print_mode and card.art_source == "archive" and preload("res://core/CardEffectRuntime.gd").has_trigger(card,"ON_LEAVE"):
+		pending_leave_triggers.append({"kind":"magic_leave","owner_id":owner,"card":card})
 
 func clear_damage_transfer(unit: UnitInstance) -> void:
 	damage_transfers.erase(unit)
@@ -931,6 +1027,11 @@ func move_unit(unit: UnitInstance,destination: Enums.ZoneType,slot: int) -> bool
 	var owner := unit.owner_id
 	var from_zone := unit.current_zone
 	if not boards[owner].move_between_zones(unit,destination,slot): return false
+	zone_moved(unit,from_zone)
+	return true
+
+func zone_moved(unit: UnitInstance,from_zone: Enums.ZoneType) -> void:
+	var owner := unit.owner_id
+	var destination := unit.current_zone
 	if print_mode and unit.card_data.id in ["M1-59","M1-60","M1-61","M1-62"] and not unit.effects_suppressed_this_turn:
 		pending_leave_triggers.append({"kind":"zone","owner_id":owner,"card":unit.card_data,"unit":unit,"from_zone":from_zone,"to_zone":destination})
-	return true

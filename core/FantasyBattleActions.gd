@@ -217,7 +217,10 @@ static func _shield(s: GameState, u: UnitInstance, ally: UnitInstance, target: U
 	if used >= 2 or not s.can_resolve_effect_for(p): return
 	if not s.effect_chain.is_resolving and activation_options(s,u).is_empty(): return
 	s.used[key] = used+1
-	if not _unit_target(s,u,ally) or not s.leave_field(ally,s.graveyard[p],null,false,true): return
+	if not _unit_target(s,u,ally): return
+	s.leave_field(ally,s.graveyard[p],null,false,true,true,_grant_immunity.bind(s,u,p,target,serial))
+
+static func _grant_immunity(s: GameState, u: UnitInstance, p: int, target: UnitInstance, serial: int) -> void:
 	if target:
 		if not _unit_target(s,u,target): return
 		if target.owner_id == p: target.temporary_opponent_immunity = true

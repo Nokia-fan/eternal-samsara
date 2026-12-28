@@ -75,11 +75,22 @@ static func _parse_enchant_traits(effect_text: String) -> Array[String]:
 
 static func _enchant_stat_bonus(card: CardData) -> Vector2i:
 	if card.id == "M1-141": return Vector2i(-1,-1)
+	if card.id == "KS-96": return Vector2i.ZERO
+	if card.id == "QX-83": return Vector2i(1,1)
+	if card.id == "QX-86": return Vector2i(1,0)
 	for rule: Dictionary in rules_for_trigger(card, "CONTINUOUS"):
 		for raw: Variant in rule.get("ops", []):
 			if raw is Dictionary and str(raw.get("op", "")) in ["BUFF_SELF", "BUFF_UNIT"]:
 				return Vector2i(int(raw.get("ap", 0)), int(raw.get("dp", 0)))
 	return Vector2i.ZERO
+
+static func enchant_host_matches(c: CardData,u: UnitInstance) -> bool:
+	if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	if c.id == "KS-96":
+		var color := u.temporary_element if u.temporary_element >= 0 else int(u.card_data.primary_element)
+		return color == Enums.Element.LIGHT
+	var traits := _parse_enchant_traits(c.effect_text)
+	return traits.is_empty() or traits.any(func(tr: String) -> bool: return tr in u.card_data.subtypes)
 
 static func enchant_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 	if c and c.id in Runes.ATTACHED: return Runes.enchant_choices(s,p,c)
@@ -99,36 +110,33 @@ static func enchant_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 		return options
 	if not c.unique_group.is_empty() and board.has_card_name_containing(c.unique_group, true):
 		return options
-	var req_traits := _parse_enchant_traits(c.effect_text)
 	var bonus := _enchant_stat_bonus(c)
 	for u: UnitInstance in board.face_up_units(true):
 		if u == null or u.card_data == null or u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
 			continue
 		if not u.allows_enchant(p,c): continue
-		if not req_traits.is_empty():
-			var ok_trait := false
-			for tr: String in req_traits:
-				if tr in u.card_data.subtypes:
-					ok_trait = true
-					break
-			if not ok_trait:
-				continue
+		if not enchant_host_matches(c,u): continue
 		var zname := "攻" if u.current_zone == ATK else "防"
 		var btxt := " (%+d/%+d)" % [bonus.x, bonus.y] if (bonus.x != 0 or bonus.y != 0) else ""
 		options["结界于 %s · %s%d%s" % [u.card_data.card_name, zname, u.slot_index + 1, btxt]] = _execute_enchant.bind(s, p, c, u, bonus)
 	return options
 
-static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInstance, bonus: Vector2i) -> Dictionary:
-	if not target or not target.allows_enchant(p,c): return {}
+static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInstance, bonus: Vector2i, from_grave: bool = false) -> Dictionary:
+	if not target or not target.allows_enchant(p,c) or not enchant_host_matches(c,target): return {}
 	var board := s.boards[p]
-	if not s.has_spell_source(p,c) or target == null or target not in board.face_up_units(true):
-		return {}
+	if target not in board.face_up_units(true) or (c.is_unique_on_field and board.has_magic_named(c.card_name)): return {}
+	if from_grave:
+		if c not in s.graveyard[p]: return {}
+	elif not s.has_spell_source(p,c): return {}
 	var slot := board.next_magic_slot()
 	if slot < 0 or not board.place_magic(c, slot):
 		return {}
-	s.consume_play_source(p,c)
-	if c.is_round_unique:
-		s.used["ru_%d_%s" % [p, c.card_name]] = true
+	if from_grave:
+		s.graveyard[p].erase(c)
+	else:
+		s.consume_play_source(p,c)
+		if c.is_round_unique:
+			s.used["ru_%d_%s" % [p, c.card_name]] = true
 	board.shield_targets[slot] = target
 	var applies_stats := target.can_receive_stat_modifiers() and (bonus.x != 0 or bonus.y != 0)
 	board.shield_stat_applied[slot] = applies_stats
@@ -141,13 +149,45 @@ static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInst
 		target.temporary_defense = true
 	if c.first_strike:
 		target.temporary_first_strike = true
-	if c.has_piercing:
+	if c.has_piercing and c.id not in ["QX-83","QX-86"]:
 		target.temporary_piercing = true
 	if c.has_advance:
 		target.temporary_attack_from_defense = true
 	return {}
 
+# 回合归属独立于当前优先权。只匹配当前效果行，不把「此效果」扩大到整张牌。
+static func allows_turn_text(line: String,own: bool) -> bool:
+	var side := "对方" if own else "我方"
+	var text := line.replace(" ","").replace("　","").replace("的回合","回合").replace("回合中","回合").replace("回合内","回合")
+	for prefix: String in ["只能在","只可在","只能","仅可在"]:
+		var key := prefix + side + "回合"
+		if key not in text: continue
+		for verb: String in ["使用","起动","启动","发动","触发"]:
+			if key + verb in text: return false
+	return true
+
+static func permits_timing(s: GameState,p: int,c: CardData,kind: String,idx: int = 0) -> bool:
+	if not c or "回合" not in c.effect_text: return true
+	var lines: PackedStringArray = []
+	for raw: String in c.effect_text.split("\n"):
+		var line := raw.strip_edges().replace("启动","起动")
+		match kind:
+			"ACTIVATE":
+				if line.begins_with("起动") or line.begins_with("瞬间 起动") or "（起动" in line or "(起动" in line:
+					lines.append(line)
+			"ON_ENTER":
+				if line.begins_with("触发") and ("进场时" in line or "进入战区时" in line): lines.append(line)
+			"RULE":
+				if line.begins_with("规则"): lines.append(line)
+			"PLAY":
+				if "此卡只能在" in line or "此卡只可在" in line: lines.append(line)
+	# 太平要术仅编译了第二条起动。其他缺少尾行的旧卡仍按原序号对齐。
+	if c.id == "MR-97" and kind == "ACTIVATE" and lines.size() == 2 and rules_for_trigger(c,kind).size() == 1: idx = 1
+	return idx >= lines.size() or allows_turn_text(lines[idx],s.active_player_id == p)
+
 static func magic_activation_options(s: GameState, p: int, slot: int, c: CardData) -> Dictionary:
+	if c and c.id in preload("res://core/PrintTimedMagic.gd").PLACED:
+		return preload("res://core/PrintTimedMagic.gd").choices(s,p,slot,c)
 	if c and c.id in Runes.ACTIVATED: return Runes.magic_options(s,p,slot,c)
 	if c and c.id in ["M8-80","M10-74"]: return preload("res://core/FantasyActions.gd").magic_options(s,p,slot,c)
 	var options := {}
@@ -161,6 +201,7 @@ static func magic_activation_options(s: GameState, p: int, slot: int, c: CardDat
 		return {label:_resolve_combat_magic.bind(s,p,c,s.pending_combat,target,_combat_use_key(s,p,slot))}
 	var rules := rules_for_trigger(c, "ACTIVATE")
 	for idx in rules.size():
+		if not permits_timing(s,p,c,"ACTIVATE",idx): continue
 		var rule: Dictionary = rules[idx]
 		var cost: Dictionary = rule.get("cost", {})
 		var ops: Array = rule.get("ops", [])
@@ -328,6 +369,7 @@ static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
 		return options
 	var rules := rules_for_trigger(u.card_data, "ON_ENTER")
 	for idx in rules.size():
+		if not permits_timing(s,u.owner_id,u.card_data,"ON_ENTER",idx): continue
 		var rule: Dictionary = rules[idx]
 		var ops: Array = rule.get("ops", [])
 		var cost: Dictionary = rule.get("cost", {})
@@ -360,6 +402,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 		return options
 	var rules := rules_for_trigger(u.card_data, "ACTIVATE")
 	for idx in rules.size():
+		if not permits_timing(s,p,u.card_data,"ACTIVATE",idx): continue
 		var rule: Dictionary = rules[idx]
 		var cost: Dictionary = rule.get("cost", {})
 		var ops: Array = rule.get("ops", [])

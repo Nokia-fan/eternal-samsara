@@ -4,7 +4,7 @@ const Runes := preload("res://core/PrintRunes.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
-const IDS := ["AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
+const IDS := ["FH-22","AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
 
 static func _valid(s: GameState,u: UnitInstance,own: bool) -> bool:
 	var p := u.owner_id
@@ -39,6 +39,11 @@ static func options(s: GameState,u: UnitInstance) -> Dictionary:
 		return out
 	if (s.active_player_id == p) != own: return {}
 	match c.id:
+		"FH-22":
+			for pirate: CardData in s.hand[p]:
+				if not _pirate_ready(s,p,pirate): continue
+				for label: String in PrintDuel.placement_options(s,p,pirate,s.hand[p]):
+					out["海盗 · "+label] = _sail.bind(s,p,pirate,label)
 		"AS-66":
 			if not s.player_immune_to(q,p): out["铠战士 · 对方受到最多2点神圣伤害"] = _armor.bind(s,p)
 		"SP-151":
@@ -139,3 +144,11 @@ static func _cancel(s: GameState,p: int,target: Dictionary) -> void:
 			s.effect_chain.items.remove_at(i)
 			s.hand[p].append(target.card)
 			return
+
+static func _pirate_ready(s: GameState,p: int,c: CardData) -> bool:
+	return c in s.hand[p] and c.card_type == SPIRIT and "海盗" in c.subtypes and ActionValidator.check_mana_threshold(c,s.mana_zone[p])
+
+static func _sail(s: GameState,p: int,c: CardData,label: String) -> Dictionary:
+	if not _pirate_ready(s,p,c): return {}
+	var opts := PrintDuel.placement_options(s,p,c,s.hand[p])
+	return PrintDuel.resolve(opts[label]) if opts.has(label) else {}

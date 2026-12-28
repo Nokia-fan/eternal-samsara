@@ -14,6 +14,7 @@ func run() -> void:
 		curse_and_stone(p)
 		camel(p)
 		grave_rules(p)
+		pirate(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -241,3 +242,29 @@ func grave_rules(p: int) -> void:
 	assert(s.hand[p].is_empty() and s.removed[p] == [c("M1-04"),c("M1-04")])
 	assert(s.graveyard[p].is_empty() and s.stones[p].size() == before+1 and s.stones[p].back() == giant)
 	assert(not s.can_place_mana(p) and s.mana_zone[p].back() == giant.primary_element)
+
+func pirate(p: int) -> void:
+	for mode: String in ["ok","occupied","missing","mana"]:
+		var s := state(p)
+		var ship := unit(s,p,"FH-22")
+		s.hand[p] = [c("M1-04")]
+		assert(PrintDuel.activation_options(s,ship).is_empty())
+		s.hand[p].append(c("M1-27"))
+		var mana := s.mana_zone[p].duplicate()
+		s.mana_zone[p].clear()
+		assert(PrintDuel.activation_options(s,ship).is_empty())
+		s.mana_zone[p] = mana
+		var opts := PrintDuel.activation_options(s,ship)
+		var label := "海盗 · "+PrintDuel.placement_label(c("M1-27"),DEF,1)
+		assert(opts.size() == 5 and opts.has(label))
+		assert(s.queue_chain_effect(p,ship.card_data,"field",label,opts[label],false,ship))
+		assert(s.hand[p].size() == 2)
+		if mode == "occupied": unit(s,p,"M1-08",1,DEF)
+		if mode == "missing": s.hand[p].pop_back()
+		if mode == "mana": s.mana_zone[p].clear()
+		settle(s)
+		var placed: UnitInstance = s.boards[p].defense_slots[1]
+		assert((placed != null and placed.card_data == c("M1-27")) == (mode == "ok"))
+		assert((c("M1-27") in s.hand[p]) == (mode in ["occupied","mana"]))
+		assert(not s.spirit_used(p))
+		for title: String in PrintDuel.activation_options(s,ship): assert(not title.begins_with("海盗 · "))

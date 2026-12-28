@@ -25,6 +25,7 @@ class Activation extends RefCounted:
 	var source: UnitInstance
 	var valid: Callable
 	var action: Callable
+	var pay_cost: Callable
 	var declared := false
 	var finished := false
 
@@ -44,6 +45,8 @@ class Activation extends RefCounted:
 	func declare(p: int, c: CardData, zone: String, unit: UnitInstance) -> bool:
 		if p != player or c != card or zone != ("field" if source else "magic") or (unit and source != unit): return false
 		if declared or state.current_turn != turn or state.used.has(key) or not state.has_priority(p) or not valid.call(): return false
+		# 302.4 箭头前代价只在连锁允许入链、来源和对象均有效时支付一次。
+		if pay_cost.is_valid() and not pay_cost.call(): return false
 		declared = true
 		state.used[key] = true
 		return true

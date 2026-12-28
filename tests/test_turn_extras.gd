@@ -22,6 +22,7 @@ func run() -> void:
 		hatch(p)
 		theater(p)
 		arthur(p)
+		valkyrie(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -570,3 +571,54 @@ func arthur(p: int) -> void:
 	stale.hand[p].clear()
 	settle(stale)
 	assert(actor.attached_arms.is_empty())
+
+func valkyrie(p: int) -> void:
+	var hammer := c("FH-61")
+	var discard := c("M1-04")
+	for event: String in ["成功","墓地移走","费用不足","离场","弃牌丢失","目标丢失"]:
+		var s := state(p)
+		var host := unit(s,p,"FH-62")
+		s.hand[p] = [discard]
+		s.graveyard[p] = [c("AS-04"),c("M1-04")]
+		assert(PrintDuel.activation_options(s,host).is_empty())
+		s.graveyard[p] = [hammer]
+		s.mana_zone[p] = [Enums.Element.LIGHT,Enums.Element.WIND,Enums.Element.WIND,Enums.Element.WIND,Enums.Element.WIND]
+		assert(PrintDuel.activation_options(s,host).is_empty())
+		s.mana_zone[p][1] = Enums.Element.LIGHT
+		var opts := PrintDuel.activation_options(s,host)
+		assert(opts.size() == 1 and s.hand[p] == [discard] and s.graveyard[p] == [hammer])
+		if event == "弃牌丢失": s.hand[p].clear()
+		if event == "目标丢失": s.graveyard[p].clear()
+		var ok := s.queue_chain_effect(p,host.card_data,"field",opts.keys()[0],opts.values()[0],false,host)
+		if event in ["弃牌丢失","目标丢失"]:
+			assert(not ok and discard not in s.graveyard[p])
+			if event == "目标丢失": assert(s.hand[p] == [discard])
+			s.hand[p] = [discard]
+			s.graveyard[p] = [hammer]
+			assert(PrintDuel.activation_options(s,host).size() == 1)
+			continue
+		assert(ok and s.hand[p].is_empty() and s.graveyard[p] == [hammer,discard])
+		s.hand[p].append(c("M1-08"))
+		match event:
+			"墓地移走": s.graveyard[p].erase(hammer)
+			"费用不足": s.mana_zone[p].pop_back()
+			"离场": s.leave_field(host,s.graveyard[p])
+		settle(s)
+		assert(s.graveyard[p].count(discard) == 1 and s.hand[p] == [c("M1-08")])
+		assert(host.attached_arms.size() == int(event == "成功"))
+		if event == "成功":
+			assert(host.current_ap == 6 and host.current_dp == 6 and hammer not in s.graveyard[p])
+			assert(s.mana_zone[p].size() == 5)
+		if event in ["费用不足","离场"]: assert(hammer in s.graveyard[p])
+		if event == "墓地移走":
+			s.graveyard[p].append(hammer)
+			assert(PrintDuel.activation_options(s,host).is_empty())
+
+	var full := state(p)
+	var knight := unit(full,p,"FH-62")
+	full.graveyard[p] = [hammer]
+	full.hand[p] = [discard]
+	PrintDuel.attach_arm(knight,c("AS-04"))
+	PrintDuel.attach_arm(knight,c("AS-05"))
+	assert("舍弃" not in str(PrintDuel.activation_options(full,knight).keys()))
+	assert(full.hand[p] == [discard] and full.graveyard[p] == [hammer])

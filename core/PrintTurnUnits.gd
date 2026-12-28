@@ -5,7 +5,7 @@ const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 const GRAVE_ENCHANTS := {"KS-113":"KS-96","KS-45":"KS-96","MR-26":"QX-83","QX-36":"QX-86"}
-const IDS := ["ST2-17","MR-18","FH-22","AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
+const IDS := ["FH-62","ST2-17","MR-18","FH-22","AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
 
 static func _valid(s: GameState,u: UnitInstance,own: bool) -> bool:
 	var p := u.owner_id
@@ -47,6 +47,7 @@ static func options(s: GameState,u: UnitInstance) -> Dictionary:
 			return commands(s,u,out,true,"equip",_can_equip.bind(s,u,magic))
 		return {}
 	match c.id:
+		"FH-62": return _valkyrie_options(s,u)
 		"ST2-17":
 			if _dedicated_ready(s,u):
 				out["阿托里斯 · 从手牌选择专用战魂结界"] = _dedicated_choices.bind(s,p,u)
@@ -92,6 +93,34 @@ static func options(s: GameState,u: UnitInstance) -> Dictionary:
 				if link.controller == p and link.source_zone == "hand" and not link.face_down and link.card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] and "计" in link.card.subtypes:
 					out["无效并回手 · 连锁%d · %s" % [link.chain_index,link.card.card_name]] = _cancel.bind(s,p,link)
 	return commands(s,u,out,own)
+
+static func _light_arm(s: GameState,p: int,host: UnitInstance,arm: CardData) -> bool:
+	return arm in s.graveyard[p] and arm.primary_element == Enums.Element.LIGHT and arm.card_type == SPIRIT \
+		and PrintDuel.Arms.can_equip(s,p,host,arm) and ActionValidator.check_mana_threshold(arm,s.mana_zone[p])
+
+static func _valkyrie_ready(s: GameState,u: UnitInstance,arm: CardData) -> bool:
+	return _valid(s,u,true) and _light_arm(s,u.owner_id,u,arm)
+
+static func _valkyrie_options(s: GameState,u: UnitInstance) -> Dictionary:
+	var p := u.owner_id
+	var key := "turn_unit:%d:valkyrie" % u.get_instance_id()
+	if s.used.has(key) or not s.has_priority(p) or not _valid(s,u,true): return {}
+	var out := {}
+	for arm: CardData in s.graveyard[p]:
+		if not _light_arm(s,p,u,arm): continue
+		for cost: CardData in s.hand[p]:
+			var label := "舍弃%s (%s) · 结界%s (%s)" % [cost.card_name,cost.id,arm.card_name,arm.id]
+			var act := Runes.Activation.new(s,p,u.card_data,key,_valkyrie_ready.bind(s,u,arm),_valkyrie_attach.bind(s,p,u,arm),u)
+			act.pay_cost = s.discard_card.bind(p,cost)
+			out[label] = act.command()
+	return out
+
+static func _valkyrie_attach(s: GameState,p: int,u: UnitInstance,arm: CardData) -> void:
+	# 通常费用写在箭头后，在实际结界时支付。结界失败不退起动代价。
+	var host := u.current_target()
+	if not _light_arm(s,p,host,arm): return
+	s.graveyard[p].erase(arm)
+	PrintDuel.attach_arm(host,arm)
 
 # ST2-17 为战魂卡文的起动1。303.4 结算时才从手牌选牌，不执行 830.2 的通常付费直装。
 static func _dedicated_ready(s: GameState,u: UnitInstance) -> bool:

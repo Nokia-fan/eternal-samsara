@@ -29,15 +29,15 @@
 +-------------------------------------------------------------------------+
                                     |
           +-------------------------+-------------------------+
-          | (本地模式：单人/AI/沙盒)                           | (联机模式：房间P2P/中继)
+          | (本地模式：单人/AI/沙盒)                           | (联机模式：同源 HTTPS)
           v                                                   v
 +-----------------------------------+             +-----------------------+
-|  本地引擎实例 (Local Core Engine) |             | 联机房间/中继服务器   |
-|  - 纯 TypeScript 无头状态机       |             | (WebSocket/WebRTC)    |
+|  本地引擎实例 (Local Core Engine) |             | 共享房间与权威裁判    |
+|  - Godot 4.7 GDScript 状态机     |             | Python + 无头 Godot   |
 +-----------------------------------+             +-----------------------+
           |                                                   |
           +-------------------------+-------------------------+
-                                    | 状态同步 (Action/State Diff)
+                                    | 授权操作与分视角快照
                                     v
 +-------------------------------------------------------------------------+
 |                    核心规则引擎 (Eternal Rule Core)                      |
@@ -88,9 +88,7 @@
 ### 3. 联机与对弈生态（Multiplayer & Game Modes）
 * **双人沙盒（Hotseat Sandbox）**：同一屏幕下由单人轮流操作双方，用于测试新卡组连击与规则探索。
 * **人机试炼（AI Bot Duel）**：内置基于状态评估的基础 AI，能自动充能法力、下怪、阻挡与攻击，适合新手上手。
-* **快速联机（Room / P2P Netplay）**：
-  * 创建房间即生成分享链接（如 `https://domain/#/duel/room-xyz`）。
-  * 两人接入后自动启动对决，状态增量同步，断线重连。
+* [多人模式](../design/online.md)使用独立房间号和邀请链接。开房后由房主设置规则，两个对战位分别选卡组、准备，其他身份可观战。服务器按身份下发允许查看的内容，支持在保留期内重新接入。
 
 ---
 
@@ -122,7 +120,7 @@ M1 与 M8 使用 docs/cards/m1/build.py 读取对应系列目录的 cards.json�
 
 ## 独立公开卡查
 
-docs/cards/lookup/ 与 tools/build_card_lookup.py 生成独立静态查卡页，不依赖 Godot 规则引擎、账号服务或玩家存档。公开入口为 https://homekey.top:8463/，Nginx 只允许 GET/HEAD。卡牌索引包含 270 条结构化牌文及 WebP 卡图；扫描档案索引包含 2,041 个 PDF 编号、机器 OCR 文本及单独的历史索引词。`data/cards/terms.json` 是检索提示，不作为 OCR 文本；RapidOCR 为 2,033 张识别到中文内容，8 张纯插画扫描仅检测到编号或插画小字，3 张扫描有少量人工修正，其他 OCR 仍未逐字校对。扫描图通过 Nginx /archive/ 映射到服务器已部署的 WebP 目录，不重复复制 144 MiB 扫描图。详情面板固定在结果旁边，完整卡图按比例显示并可在新标签页打开，搜索、筛选和结果列表可继续操作。M8 未完整转录卡面以单独的未校 OCR 文本辅助搜索和阅读，不作为正式裁定文本。
+[静态卡查](../cards/lookup/README.md)由 [build_card_lookup.py](../../tools/build_card_lookup.py) 生成，不依赖 Godot、账号或玩家存档。[主入口](https://el.homekey.top/)按系列、卡号和题名定位，8463 保留旧链接。当前本机构建按 68 个系列列 4,207 条，4,129 条有图，78 条暂缺图。OCR 文本与历史索引词只供检索。人工校读、原卡版本以及暂时留空的字段分别记录在[小字校读](../cards/flavor_audit.md)和[图档复检](../cards/print_source_check.md)。卡查包含独立资料页和历史编号，统计范围与游戏内收藏号不同。构建结果须与已发布版本分开记录。
 
 ## 三国战魂进场与替换
 
@@ -131,6 +129,16 @@ docs/cards/lookup/ 与 tools/build_card_lookup.py 生成独立静态查卡页，
 左慈通过 `StoneRules.Command` 立即结算，使用 `PrintStones.replace_print` 保留单位实例。明置接入进场队列，盖放沿用埋伏清理。场上禁入名单由原有回合交接流程清除。[两座位与触屏测试](../../tests/test_three_kingdoms_exchange.gd)覆盖从左慈到朱然检索再到孙尚香替换的完整过程。激活菜单先收集通用武装操作，再加入左慈的立即替换。风水复合门槛通过 `mana_count` 传入需预留的水属性数量。
 
 ## Godot 实卡练习局
+
+### 八包实卡的宣言、对象与输入
+
+[卡文与裁定](../cards/pack_review.md) · [实卡回放协议](../../tests/pack_review/README.md) · [联机席位回归](../../tests/pack_review/online.gd)
+
+1. 原资料由各导入器解析后，经 [reviewed_prints.py](../../tools/reviewed_prints.py) 叠加[逐字段校订](../../tools/reviewed_prints.json)。跨版复用只映射经核实的印号，保留印刷名称、版次条件、徽章和费用。用 [data_test.py](../../tests/pack_review/data_test.py) 在临时副本重建并核对八包运行表、复刻索引和编译效果。
+2. `PrintDuel` 统一列出合法操作，`HandCost`、`ActivatedEffect` 与 `EffectChain` 处理门槛、起动和入链。公开对象先经 `preselect` 选择，私有区域的具体牌在结算中选择。场上对象检查原实例，实体魔法检查槽位与入场代次，结界检查宿主及附着记录。共用 `CardData` 的纯卡数组按声明时的同号数量与序位复核，无法区分的增减按保守方式处理，见[待核边界](../cards/pack_pending.md)。
+3. `GameState.queue_card_event` 保留事件来源和控制者，队首再建选项。`draw_batch`、`draw_then` 让逐张替代抽牌和后续动作顺序执行。`FieldMagic` 统一列魔法及附着牌，`VehicleGroups` 保留乘员实体。早期通用、G2、M1 和 M2/M3 的分版效果在 `core/` 各模块中。游戏界面复用相同命令。
+4. 连锁控制者与当步选择席位分离。`GameState.choice_player` 决定当前操作者。联机 [Match.gd](../../tools/wheel/engine/Match.gd) 只把候选交给获选席位，选择结束后恢复原结算流程。M3-102、M3-68 分别从两个座次测试选择权、对手与旁观投影。公开日志不写未公开的手牌选项。
+5. 联机操作的展示来源与执行命令分开。裁判把额外阵型展示为 `extra`，网页可从额外卡组点开，命令内的 `extra_formation` 保持不变。M1-145、WD-96 各从两个座次核对入链、响应、公开和次数。战区攻击许可由 `ActionValidator.has_advance` 读取，M1-144 与 G2-260 的条件变化另有[回归](../../tests/test_wave_wings.gd)。防守区有单位时，仍按项目约定限制目标。
 
 [DuelRules](../../core/DuelRules.gd) 统一定义每套规则的起手数、先手首抽、上限和法力来源。设置沿用 `mana_rule_mode` 标识。默认值由 `DuelRules.DEFAULT_MODE` 统一指定。首次开局、恢复默认、无效设置和旧版的跟随规则（起手为 0）均使用新规则。旧存档曾单独指定 5 张或 7 张时，分别迁移到新规则或旧规则，原自由练习保留。新版保存的明确选择在重启后继续生效。每次开局由 `DuelArena` 读取设置，`GameState` 在发牌后锁定本局选择。对局中更改设置只影响下一局。[切换回归](../../tests/test_duel_rules.gd) 检查两个版本的结算和操作。
 
@@ -179,12 +187,23 @@ M8-07、08、69、72 的昼夜行者规则由 PrintDuel 和 PrintSpells 分步�
 阵型背景由 DuelArena 在两翼刷新时读取 formation_slot，实际阵型优先于本地试看。ArenaBackground 按双方独立补间显示横版卡图，重开清空。试看不写入 GameState。
 
 ### 启动与 Web 分发
-Home.tscn 是入口。Home.gd 用 SceneTree 的 auto_rival 元数据传递练习选项。DuelArena 按 ActionValidator 结果标绿，按独立区域列出牌堆。`PileButton.gd` 分别绘制墓地、移出的数字入口和带卡背的牌库、额外卡组入口。CardView 只调整抬起层级，曲线位置在容器排序时更新。
+[Home.tscn](../../scenes/Home.tscn) 是入口。Home.gd 用 SceneTree 的 auto_rival 元数据传递练习选项。DuelArena 按 ActionValidator 结果标记合法动作，CardView 在容器排序后更新手牌弧线。详见[战场布局](../design/duel_visuals.md)。
 
-在独立空目录准备 Godot 4.7 stable 官方导出模板 web_nothreads_release.zip 重命名为 web.zip，Google Fonts ofl/notosanssc 的可变字体重命名为 noto.ttf，附 OFL.txt。目录下创建 venv 并安装 fonttools。在工程根执行 bash tools/build_web.sh 绝对路径。工程副本使用兼容渲染、680 像素上限、有损 0.65 及中文字体子集，保留源图。部署只取 out 下的 *.gz、*.png、index.html、*worklet.js、OFL.txt，服务器必须支持 gzip_static always 和 gunzip on，并配置 application/wasm。未压缩的 JS、PCK、WASM 无需上传。浏览器清除站点数据可能删除本地存档。
+- 大厅用 [HomeArtwork](../../scenes/HomeArtwork.gd)、[EmblemButton](../../scenes/EmblemButton.gd) 和 [HallThemePicker](../../scenes/HallThemePicker.gd) 切换八套主题。底栏保留五个功能和一个主题按钮。大厅主按钮和功能图标使用两张透明图集，悬停渐变默认 0.13 秒，减弱动效时跳过补间。通用按钮由 [UITheme.ButtonSurface](../../core/UITheme.gd) 绘制普通、主操作、次要操作和焦点样式。[SafeFrame](../../scenes/SafeFrame.gd) 统一安全区和触控尺寸。Web 依据画布 CSS 尺寸计算，原生移动端考虑屏幕密度。
+- [WorldReader](../../scenes/WorldReader.gd) 从 [story_book.json](../../data/cards/story_book.json) 读 36 页。四章选章页由 [StoryMode](../../scenes/StoryMode.gd) 管理。画中角色与证据交给 [ArtCredits](../../scenes/ArtCredits.gd)，[PrintShowcase](../../scenes/PrintShowcase.gd) 将原卡、录文和新绘解读分开显示。
+- [PrintIndex](../../scenes/PrintIndex.gd) 区分印刷号、历史别名与可构筑卡号。[收藏册](../design/album_browser.md) 与[构筑和预组页](../design/deck_ui.md)共享取图与检索，图鉴不会因有图获得规则权限。
+- [PackCatalog](../../scenes/PackCatalog.gd) 提供 46 个主目录入口，收录池、包装画面、关联实卡各自维护。[BoxDisplay](../../scenes/BoxDisplay.gd) 用正交投影显示盒面、盒盖和三盒连续画。[PackOpener](../../scenes/PackOpener.gd) 只在确认开包后登记一次收藏。[PackDeal](../../scenes/PackDeal.gd) 只画牌背。[PackRevealCard](../../scenes/PackRevealCard.gd) 控制翻面、待加载占位和新卡反光。[ScreenMotion](../../scenes/ScreenMotion.gd) 统一补间速度与减少动效偏好。见[画册与实机验证](../design/art_review.md)。
+
+在独立目录准备 Godot 4.7 stable 导出模板 web_nothreads_release.zip，重命名为 web.zip。准备 Google Fonts ofl/notosanssc 可变字体，重命名为 noto.ttf，附 OFL.txt。目录下创建 venv 并安装 fonttools。在工程根执行 `bash tools/build_web.sh 绝对路径`。该脚本使用兼容渲染和中文字体子集，在副本里压缩指定纹理并去除重复卡图，仅保留 M1-144、145、146 三张阵型预览。2026-12-26 本地验证的压缩 JS、WASM、PCK 与 HTML 合计约 15.8 MB，不含按需下载的图档、浏览器图标和工作线程脚本。
+
+Web 分发须同时保留 `out/illustrations/` 目录结构、首页引用的版本化 PCK、JS、WASM、PNG、worklet 脚本和三份字体授权文件。原卡目录 `archive/`、`thumbs/` 从项目根另行映射到游戏首页同级。服务器按原配置处理 gzip、WASM 与 WebP。更新版本时先放置新文件，再切换入口，保留旧客户端仍可能访问的资源。浏览器清除站点数据可能删除本地存档。
+
+[GameSettings](../../core/GameSettings.gd) 只在旧主题为 `sanctuary` 时将 `sanctuary_branch` 的 1、2 分别迁移到 `ronia`、`blades`。旧键在正常保存时移除。两者各自记录 `ronia_auto`、`ronia_frame` 和 `blades_auto`、`blades_frame`，缺少开关时继承旧轮播偏好。自动换图不写存档。构筑页由 `UITheme.workspace_art` 选用对应的永夜星辉或原种原画。
+
+[Illustration](../../scenes/Illustration.gd) 在桌面读取本地 WebP。Web 版将 6 枚位图徽记、2 枚矢量徽记、8 张 480 × 270 预览和按钮图集放入 PCK。107 幅较大插画由构建时生成的 web.json 映射至带内容摘要的文件名。相同键共享请求，最多 4 个并发。按解码像素限制最近纹理缓存至 8 × 1,024² 像素。切换页面或销毁控件后忽略已过期回调。
 
 ### PDF 图鉴和动画分步
-tools/import_pdf_archive.py 用 PyMuPDF 从指定 V4 目录生成 JPEG 中间预览、卡号清单及 docs/cards/pdf_archive.json。依次运行 Godot 脚本 tools/archive_import.gd 与 python tools/finish_index.py，原件保持只读。archive/ 下 WebP 独立分发，Godot 忽略导入，Web 构建后另将 archive/*.webp 放到受保护的同名子目录。ScanArt 桌面直接解码，Web 按相对页面地址请求，最多保留 36 份最近纹理。terms.json 来自早期图鉴识别提示加个别 PDF 人工补录，不参与规则。主题是相关卡检索，含提及主题的效果，可能有误收、遗漏。扫描数据不注册进战斗卡库。
+tools/import_pdf_archive.py 用 PyMuPDF 从指定 V4 目录生成 JPEG 中间预览、卡号清单及 docs/cards/pdf_archive.json。依次运行 Godot 脚本 tools/archive_import.gd 与 python tools/finish_index.py，原件保持只读。[ScanArt](../../scenes/ScanArt.gd) 桌面直接解码，Web 按相对地址请求原卡或缩图。按卡号和尺寸合并并发请求，最多同时下载 8 份，缩图和高清图分别缓存 260 与 48 份。构建时从归档目录生成 web_direct.json，让没有独立缩图的 1,328 项直接读取原图。修复过的图档按 [recovered_images.json](../../data/cards/recovered_images.json) 添加配对版本参数。`terms.json` 只为主题和检索提供线索。
 
 实卡模式共用 BattleAI.choose_attack / execute_attack，难度 0 顺序选合法目标，1 评估护卫交换，2 比较反击、斩杀与高威胁目标并调整危急防守。准备步骤仍批量处理。对战界面部署后播放移动补间，AI 每次攻击单独结算并等待动画。开包记录写入沿用本地 album.cfg。入口及测试见项目 README。
 
@@ -192,7 +211,29 @@ tools/import_pdf_archive.py 用 PyMuPDF 从指定 V4 目录生成 JPEG 中间预
 
 ### 公开版与个人空间版
 
-公开版由 tools/wheel/service.py 动态下发首页，Nginx 对游戏静态资源执行独立 session 校验。服务仅监听回环，独立动态用户，数据目录 /var/lib/wheel。账号匹配使用 scrypt 和服务端密钥，持久化随机档案 ID、收藏版本和会话摘要。跨站请求禁止写入，收藏更新带版本号和档案 ID，冲突提示刷新。仅收藏跨设备，套牌在浏览器按账号隔离。SQLite 备份使用 Backup API，服务密钥须同时安全保留。公开目录 /opt/wheel-auth/game 与私人目录 /opt/eternal-wheel 相互独立，公开更新不得复制私人存档。公开站点取消时先撤销 homekey-top.conf 中对 wheel-location.conf 的引用，检查 Nginx 后重载，再停 wheel.service，保留数据目录。
+[密语版](https://homekey.top/wheel/)由 [service.py](../../tools/wheel/service.py) 动态下发首页，Nginx 对游戏静态资源独立校验会话。服务仅监听回环，独立动态用户。账号匹配使用 scrypt 和服务端密钥，持久化随机档案 ID、收藏、正式卡组、版本和会话摘要。收藏与卡组更新带版本号和档案 ID，冲突提示刷新。本机的套牌缓存按账号隔离。SQLite 备份使用 Backup API，服务密钥须同时安全保留。[个人空间版](https://homekey.top/eternal-wheel/)继续通过原有个人空间登录，存档和静态目录独立。两个入口只共享联机服务，密语、会话与私人存档均不在两站之间转发。
+
+### 多人模式与服务端裁判
+
+- [主菜单](../../scenes/Home.gd)通过 [OnlineGateway](../../scenes/OnlineGateway.gd) 打开浏览器原生中文输入及联机界面。多人界面打开时主菜单暂停，退出时恢复。构筑器和预组的可用卡组在本机筛选，准备时仅上传当前牌表。Web 端的[请求与重连](../../tools/wheel/web/client.js)、[房间大厅](../../tools/wheel/web/lobby.js)、[战场](../../tools/wheel/web/battle.js)与[布局](../../tools/wheel/web/rooms.css)由 [pack_online.py](../../tools/wheel/pack_online.py) 合成带内容版本的独立文件。
+- [Nginx 配置](../../tools/wheel/wheel-location.conf)将两个入口的 `online` 请求分别交给密语会话与个人空间鉴权。通过后由网关设置内部身份，密语版使用随机档案 ID，个人空间映射到独立固定身份。浏览器携带的账号信息只用于识别换号。仅接受同源 JSON POST。登录校验头只由内部子请求读取。停止其中一个入口时须保留另一个入口的接口与鉴权。
+- [房间服务](../../tools/wheel/online.py)与[大厅](../../tools/wheel/rooms.py)在条件锁中处理入座、准备、改规则、房主交接和超时。每个身份同一时间只属于一个房间。昵称和递增房号在独立 SQLite 中持久化。房间、提交的卡组和对局状态留在内存中。服务进程重启清空房间。裁判进程丢失时中止受影响的对局并撤销准备，玩家可在原房间重新开始。
+- 状态请求带大厅或房间版本，无变化最多等待 10 秒。变更请求与状态请求分开，客户端断线后重新读取，避免重复提交。准备与规则检查配置版本，对局检查房间号、局号、步序、座位和当前操作方。服务器只接受本步合法动作的下标。观战身份没有动作权限。
+- [裁判桥接](../../tools/wheel/referee.py)以管道连接[无头 Godot](../../tools/wheel/engine/Host.gd)。每间房独立持有 [Match](../../tools/wheel/engine/Match.gd) 和 GameState，使用既有 DeckManager、ActionValidator、PrintDuel、EffectChain、CombatResolver。PrintResponse 显式区分普通行动和响应。双人局由当前触发的拥有者决定伤害效果，单机仍沿用原分派。每步生成两份玩家视角和一份观战视角，[Projection](../../tools/wheel/engine/Projection.gd) 按字段列出允许发送的内容。手牌、额外卡组、盖放卡名及未公开的决定只发给有权查看的身份。
+
+#### 构建与复测
+
+从根目录运行 [Web 构建](../../tools/build_web.sh)。以下命令中的 `WEB` 为包含 `src` 和 `out` 的隔离构建目录，`SERVER` 是尚不存在的新目录，`GODOT` 指向 Godot 4.7 可执行文件，`SHOTS` 为本次截图目录。已有导出脚本若单独生成首页，需要在生成后运行打包步骤。不要向 Web 静态目录复制裁判工程或服务数据。
+
+```bash
+python3 -B tools/wheel/pack_online.py "$WEB"
+python3 -B tools/wheel/build_referee.py "$WEB/src" "$SERVER" --godot "$GODOT"
+"$GODOT" --headless --path . --script res://tests/test_online.gd
+GODOT="$GODOT" WHEEL_PROJECT="$SERVER/project" python3 -B -m unittest discover -s tools/wheel -p 'test_*.py'
+GODOT="$GODOT" python3 -B tools/wheel/check_web.py "$WEB/out" "$SERVER/project" "$SHOTS"
+```
+
+同时检查退出码、Godot 脚本错误和浏览器断言。[触屏复测](../../tools/wheel/check_web.py)使用两个隔离密语账号和一个模拟已登录的个人空间身份。[网关复测](../../tools/wheel/check_gateway.py)使用独立回环 Nginx 和临时数据库。后续更新核心或卡库时，从同一份导出源码生成[裁判包](../../tools/wheel/build_referee.py)，在空房窗口切换[服务](../../tools/wheel/wheel-online.service)。仅更新前端时保留兼容的联机接口和旧版资源。
 
 ### 响应与替换
 
@@ -209,7 +250,7 @@ BoardSlot 负责选中，DuelArena 在根视图读取拖拽起点与落点，支
 
 ### 载具搭载与起动次数
 
-载具搭载沿用场上起动命令。每个载具实例独立记录起动和改写，结算时重新核对乘员、所在战区、特征及容量。`UnitInstance.mounted_units` 保存从战区搭载的实例，`mounted_spirits` 仍兼容仅有卡牌数据的来源。`BoardState.units_with_mounted` 用于刷新回合记录和查询结界。乘员解放时同步调整实例与修正的下标，离场由 `GameState.leave_mounted_spirit` 处理归属和附属卡。
+载具搭载沿用场上起动命令。每个载具实例独立记录起动和改写，结算时重新核对乘员、所在战区、特征及容量。[VehicleGroups](../../core/VehicleGroups.gd) 统一维护乘员、伤害、武装与结界。解放时按选择时的实例查找当前位置并结算对应修正。SP-144 可在载具或其乘员受到致死伤害时，选择解放乘员以无效破坏。
 
 ### 灵魂武装与起动次数
 
@@ -230,7 +271,7 @@ S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、
 - **初始手牌**　`GameSettings.duel_rules()` 返回本局规则，初始张数由 `DuelRules.opening_count` 决定。`PrintDuel.start()` 填好牌库后调用 `GameState.deal_opening_hands()`。`can_mulligan()` 检查阶段与玩家顺序。`keep_opening_hand()` 和 `mulligan()` 共用 `choose_opening_hand()`，完成确认或整手等量重抽。修改设置不会改变已发出的牌。
 - **法力区**　`GameState.stones[p]` 和 `mana_zone[p]` 的前一段一一对应，自由属性追加在尾部。增删实卡统一用 `add_stone()` 和 `take_stone()`。每次进入分配新编号，`stone_id()` 和 `stone_index()` 负责映射。索引变化、同名副本、离场再回场都不能让旧回调命中新牌。通常置石由 `mana_placement()` 返回命令，玩家的手牌或额外置石在连锁结算时移牌。自由属性直接增加。AI 主行动仍沿用同步充能路径。
 - **起动**　`PrintDuel.stone_options()` 委托 [PrintStones](../../core/PrintStones.gd) 检查法力、优先权、次数和可选目标。[StoneAction](../../core/StoneAction.gd) 绑定进区编号、使用者、回合和效果。`EffectChain.queue()` 在入链时调用 `declare()` 计次，双方让过后逆序执行。取消目标选择不占次数。响应面板的 `mana` 项和玩家点选法力区共用此入口。[StoneAttachments](../../core/StoneAttachments.gd) 处理灵石与结界、武装的关联。
-- **旧版起动**　[LegacyStoneActions](../../core/LegacyStoneActions.gd) 按编号处理旧版法力石条件。战斗限定效果在攻守对象确定后通过 `begin_battle()` 记录战斗对象，有合法选项才打开响应。结束后 `end_battle()` 复核双方是否还在场。临时改色跟随进区编号，伤害转移由 `DamageResolver` 结算。
+- **旧版起动**　[LegacyStoneActions](../../core/LegacyStoneActions.gd) 按编号处理旧版法力石条件。`has_battle_options()` 查询当前攻守对象是否能触发战斗限定的响应窗口。临时改色跟随进区编号，伤害转移由 `DamageResolver` 结算。
 - **法力区规则式效果**　[StoneRules](../../core/StoneRules.gd) 的 `Command` 单独封装立即结算操作。`EffectChain.additional_choices()` 允许先收齐不同的目标，取消时不移动牌。`is_immediate_rule()` 区分立即命令，连锁拒绝将其入栈。施诗、丝丝美和河图的检索沿用已有优先权。AI 响应暂跳过此类命令。
 - **触发**　沿用 `pending_leave_triggers` 事件队列，增加 `stone_enter`、`unit_enter`、`flip` 和 `stone_hit`。[PrintStoneEntry](../../core/PrintStoneEntry.gd) 区分普通进场与使用进场。场内换区通过 `from_field` 排除进场触发。当前效果的目标和后续选择全部完成后，`_resolve_leave_trigger_window()` 处理队首事件。玩家和 AI 通过 `PrintDuel.leave_trigger_options()` 共享选项，消费时比对事件实例，防止旧回调重复结算。多次检视只从首次截取的候选集合移除已选牌。
 - **命运之海**　伤害结算传递来源控制者。`GameState` 在对方卡牌实际造成非致命伤害时排入 `sea` 事件。玩家同意后，[DoubleDestiny](../../core/DoubleDestiny.gd) 随机一次，将选中卡和下标存入队首的 `sea_place` 事件。[PrintDuel](../../core/PrintDuel.gd) 复核该事件与空位，成功放置才从原下标移除、标记来源并处理进场效果。无合法空位时保留盖牌。对战场景逐项判断是否交给 AI，避免连续结算时跳过手动选择。
@@ -240,6 +281,14 @@ S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、
 - **额外卡组**　[PrintExtraRules](../../core/PrintExtraRules.gd) 在公开身份后登记可选规则事件，先于战魂的翻开事件。共用事件队列按实例消费，抽牌完成后才生成战魂的选项。攻击宣言只登记一次魔法区的潜穴吞食。卡牌效果通过 `BoardState.magic_effect_target` 排除免疫魔法。庞统的跨玩家结界在基础卡上记录原持有者，离场或重盖时清理。
 
 规则依据、卡号及验证入口见[埋伏与灵石核对表](../rules/ambush_and_stones.md)。
+
+### 同时点顺序、手牌使用与战斗响应
+
+- [TurnStartEffects](../../core/TurnStartEffects.gd) 在 `GameState.start_turn()` 收集事件。仅当 `pending_turn_start` 还有选择时停在 `TURN_START`。[EffectOrder](../../scenes/EffectOrder.gd) 显示可选方或当前控制者的事件。回调核对事件身份，处理后重查剩余项。清空后按原流程抽牌并进入行动阶段。没有额外的全局抽牌前响应窗口。
+- `queue_chain_effect()` 在入链成功后移出一张手牌。`pop_chain_effect()` 让当前项独占该副本，施放、部署和置石只通过 `has_play_source()`、`consume_play_source()` 读取和消费。展示、舍弃等仍直接读取手牌。盖放用 `EffectChain.CoveredPlay` 保留宣言方式。场上起动按控制者、区域和单位实例识别，灵石沿用进区编号。
+- 当前项的后续选项完成后，`PrintDuel.complete_link_options()` 领取一次成功使用事件，由该项控制者处理。失败副本送墓，跳过和规则放置不会领取该事件。中途终局时 `finish_chain_resolution()` 回收未处理的手牌项。
+- `CombatResolver.resolve_combat(..., interactive=true)` 在攻守确定后检查战斗限定魔法和灵石。有合法响应才保留 `pending_combat`，由 `DuelArena` 复用现有优先权窗口。连锁清空后 `resume_combat()` 复核原实例，继续伤害、改选目标或结束攻击。改选不重复触发攻击宣言。魔法起动次数按每次进区区分，延迟破坏复用已有的单位实例标记。
+- 回归入口为[使用中副本](../../tests/test_chain_use.gd)、[同时点排序](../../tests/test_turn_start.gd)和[交战窗口](../../tests/test_battle_window.gd)。触控、埋伏和手牌充能仍由[战场操作](../../tests/test_feedback_ui.gd)覆盖。
 
 ### 战场布局与图像
 
@@ -253,21 +302,40 @@ S12-C01 手牌/墓地规则动作、C02 必选检索目标、C01 复制效果、
 - 网页的 `ew-battle-hud` 事件仅控制 [账号按钮](../../tools/wheel/sync.js) 显隐。对局时让出右下角，打开对局菜单或退出场景时恢复。未登录的本地版无需此桥接。
 - [素材、生成来源与复测方式](../design/duel_visuals.md) · [布局回归](../../tests/test_duel_layout.gd)
 
+### 幻典战灵与指定连锁项
+
+[幻典战灵核对表](../rules/fantasy.md)索引专用规则与测试。PrintDuel 汇集区域和战位动作，EffectChain 保存当前结算卡及控制者，反制操作按连锁项身份检查对象。FantasyEvents 收集跨区、离场和结束事件。FantasyDamage 与 DamageResolver 共用预估和实伤路径，战位只读取计算后的数值。专用效果由编译器跳过通用匹配，避免同一张牌执行两次。
+
+## 星武装机前期关卡
+
+1. [StoryMode](../../scenes/StoryMode.gd) 以 `mecha_horizon` 进入 [StarOpening](../../scenes/StarOpening.gd)。[StarCampaign](../../core/StarCampaign.gd) 读入三份 [StarStage 资源](../../data/cards/stararms/)和[对手牌表](../../data/cards/star_rivals.json)，用 DeckManager 校验双方牌组。选关和称呼由 [StarProgress](../../core/StarProgress.gd) 保存。开局只将牌组副本和本关信息经 SceneTree 的 `star_opening_setup` 传一次，进入对局时立即取走。返回用 `star_opening_return` 恢复选关，重开复用原副本。
+2. [DuelArena](../../scenes/DuelArena.gd) 按需创建 [StarBattle](../../core/StarBattle.gd)。后者负责从敌方副本摆阵、调用 `PrintDuel.start` 的可选对手参数，监听 GameState 的 `action_began`、`mana_committed`、`life_reduced` 和 `end_effects_completed`。GameState 内仍按双方交替计数，画面与试演条件以己方回合为准。
+3. [StarDock](../../scenes/StarDock.gd) 通过信号发出援助、出击、返回及重试指令。[Journal](../../scenes/duel/Journal.gd) 可在查看卡面、战报和同行栏间切换。出击时按目标实例再次校验，只在该次交战把 `guest_attacker` 登记为有效攻击者。它走既有响应、改选和伤害流程，不加入 BoardState 的战区数组。普通对局没有关卡监听者。
+4. 进度路径由当前实卡组目录派生，本机为 `user://decks_star_opening.json`，浏览器按当前资料分开。保存称呼、选定牌组标识和通关 ID，使用临时文件、校验及上一版备份。读取到更新版本时不覆盖。无中途续战或云端进度。网页字体子集扫描 `.tres`，确保关卡对白能显示。
+5. [剧场手记](../../scenes/StarTheatre.gd)在选关页按需打开。由 [StarBook](../../core/StarBook.gd) 按连续分线建立跳转位置，[StarExcerpt](../../core/StarExcerpt.gd) 分开存放场景、时间或卡号、插图卡号、提问和校读。独立的 [theatre.tres](../../data/cards/stararms/theatre.tres) 含 12 页，未加入 `StarCampaign.STAGES`。与三关进度无互锁，不写 `StarProgress`。采用现有卡图加载及滚动文本，返回时通过 `close_requested` 收起浮层、还原选关和焦点。原音与逐字稿不进入导出包。
+6. 首轮三关沿用 `coffee`、`descent`、`pages` 和版本 1 存档。[剧场测试](../../tests/test_star_theatre.gd)逐页检查分线跳转、对读、关闭与旧存档字节。独立的[同行网页](../../deliverables/星武同行/encounter.js)只在自身救援片段中增加让路、回应与断铐，不向 Godot 传输进度。分场依据和试玩边界见[关卡复核](../design/stararms_review.md)。
+
 ## 修订记录
 
+2026-12-27　为避免主题拆分影响旧设置并减少首屏选图请求，更新 [设置迁移](../../core/GameSettings.gd)、[预览生成](../../tools/pack_hall_previews.sh)和[导出](../../tools/build_web.sh)。
+
 2026-12-27　为避免出战与重开读取不同卡组，统一存档校验并在战场重载时传递卡组名。对应 `core/DeckManager.gd`、`scenes/Home.gd` 和 `scenes/DuelArena.gd`。
+
+2026-12-26　为共享实际交战对象并区分规则放置和使用成功，更新 `GameState`、`EffectChain`、`CombatResolver`、`DuelArena` 与开始时点的接口说明。
 
 2026-12-26　战场恢复原桌布、左侧牌库和原卡背，引入实卡属性图集与按位点选的持续魔法区。将视角移入设置，扩展触控、横屏和偏好保存测试。
 
 2026-12-26　为解决同名牌误选、触发与起动混用、盖牌信息泄漏和模式未影响起手的问题，补充 `GameState`、`EffectChain`、`PrintDuel`、`DuelArena` 与埋伏、灵石起动、规则式效果及进场事件脚本的协作方式。
 
-### 幻典战灵与指定连锁项
-
-[幻典战灵核对表](../rules/fantasy.md)索引专用规则与测试。PrintDuel 汇集区域和战位动作，EffectChain 保存当前结算卡及控制者，反制操作按连锁项身份检查对象。FantasyEvents 收集跨区、离场和结束事件。FantasyDamage 与 DamageResolver 共用预估和实伤路径，战位只读取计算后的数值。专用效果由编译器跳过通用匹配，避免同一张牌执行两次。
+2026-12-26　为配合新绘、实卡对读与移动端开包，更新 Home、WorldReader、PackOpener、PrintIndex、Illustration、ScanArt 和 build_web.sh 的资源边界、缓存与分发说明。
 
 2026-12-26　接入 [P3 魔法结算](../../core/PrintP3.gd)，修正无效选项回退和范围伤害的处理，增加 [实卡回归](../../tests/test_p3_spells.gd)。
 
+2026-12-27　为隔离普通对局与星武装机剧情，记录选关、关卡状态、同行栏及本机存档接口，附[关卡测试](../../tests/test_star_campaign.gd)与[触屏走查](../../tests/test_star_ui.gd)。
+
 2026-12-27　[响应条](../../scenes/PriorityPanel.gd)和[布局](../../scenes/duel/DuelLayout.gd)接入局内开关，避免重复生成空窗口，附[回归测试](../../tests/test_auto_pass.gd)。
+
+2026-12-27　为分开剧场阅读和训练进度，记录 [StarTheatre](../../scenes/StarTheatre.gd)、两种只读资源及[兼容回归](../../tests/test_star_theatre.gd)，普通对局接口未变。
 
 ### 破坏前的选择
 
@@ -280,9 +348,39 @@ PrintSaveCosts 为破坏前窗口列出手牌、墓地和场上可支付的费�
 
 `UnitInstance.current_target()` 只沿规则替换记录追踪目标。魔法结算和回合末归还仍需检查当前战区及控制者。`SoulArms` 给变幻后的载具继承已生效的搭载改写，保留原键供已经入链的效果使用。
 
-`PrintFormation` 区分从额外卡组使用阵型的 `extra_formation` 和场上起动的 `formation`。两者先经 `EffectChain` 交出优先权，使用阵型结算时才替换旧阵型。
+`PrintDuel.zone_activation_options` 对已接入的 M1、M2、M3 和对应印本优先使用 `Formations`，由 `Declaration` 记录额外卡组使用。其余受支持阵型走 `PrintFormation` 的 `extra_formation`。两个入口共用每人每回合一次的记录，入链时移出所选副本，结算时才替换场上阵型。点选场上阵型时以 `formation` 作为起动来源。触屏与联机均验证 M1-145 和 WD-96。
+
+`G2Battle` 将毒浪放弃移出后的反击处理传给后续破坏保护。`M23Combat` 的龙骨枪通过 `FieldMagic` 的实际破坏回调追加伤害。`M1Units` 将 SP-144 乘员单独受击的场景传给原破坏保护流程。
 
 ### 限定回合的卡牌
 
 PrintTimedMagic 复用 PrintRunes.Activation 和魔法位进区序号。起动时复核优先权、回合归属与原实例，宣言时占用次数。后续选择复用原连锁结算窗口。
 PrintTurnUnits 按具体战魂实例和效果分别登记起动。使用中的计谋绑定原连锁项，检视手牌时后续菜单仅在结算中生成。
+
+### 效果归属和受伤检查
+
+2026-12-28。BoardState.accepts_effect 接收实际效果控制者。CardEffectRuntime 在候选、回调和群体结算复用检查，PrintP3.SPELLS 将特殊瞬间魔法从通用编译效果中分流。DamageResolver.hit 共用预览和结算，GameState 直接玩家伤害入口只对尚未调整的伤害加算。HandCost.amounts 按手牌和额外卡组计算声明门槛。详见[免疫与伤害专项](../rules/tcg_core_rules.md#免疫伤害顺序与进场专项)。
+
+### 异画鉴赏静态图册
+
+ArtGallery 在安全区内切换原种动效与静态图册，按页加载 assets/illustrations/guards 的 JPEG 导入贴图，关闭图册释放当前贴图引用。九图独立于卡查 archive 和外置 WebP 图集，随游戏包分发，血族玩家交流版限内部娱乐。[版本与入口](../cards/alpha_art.md#黄金守卫与血族图册)
+
+ArtGallery 的三国 DIY 使用独立入口、页码和 assets/illustrations/diy_wxg/ 资源目录。逐页展示非官方标识和作者王小刚教了一个神，翻页不跨系列，与九图图册分别记忆当前页。
+
+### 三国 DIY 构筑与对战
+
+[独立卡表](../../data/cards/three_kingdoms_diy.json)经 CardDatabase 注册为 DIY，卡图复用鉴赏资源。DeckManager 合并同名计数，构筑和详情保留非官方署名。规则由 [DiyCao](../../core/DiyCao.gd)、[DiyWei](../../core/DiyWei.gd)、[DiyLuBu](../../core/DiyLuBu.gd) 接入 PrintDuel、结界、破坏与伤害事件。手牌规则不占用连锁，起动效果复用现有优先权和连锁。判定与覆盖范围见[三国 DIY](../rules/three_kingdoms_diy.md)。
+
+联机裁判与游戏须同版。Projection 仅在本来可见的卡数据上附加 diyCredit。pack_online.py 将五张原图转为 illustrations/diy_wxg 目录下的 WebP 和 thumbs 缩略图，浏览器对战按署名字段选用此路径。发布时须同时核对登录保护、客户端、图包和裁判。
+
+### 额外魔法的宣言与来源
+
+单机牌堆与联机裁判共用 PrintDuel 的区域选项和 PrintResponse 的优先权候选。GalaxyExtra 校验神键的来源与门槛，GameState 接受 extra_spell 宣言，入链成功才移出额外中的一张。连锁按 hand 处理使用中魔法，source_origin 保留 extra_deck，供封印、取消和去向判定。Match 将可用操作投影到 extra。SanctuaryExtra 与 ExtraMagic 直接执行规则放置，ExtraMagicEvents 通过现有事件队列处理进离场选择。详见[额外魔法进场](../rules/tcg_core_rules.md#额外魔法进场)。
+
+### 持续魔法宣言与额外战区放置
+
+PrintDuel.has_menu 和 player_choices 使用 PrintSpells.ordinary_continuous 识别通常持续魔法。专用命令优先，其余按魔法区合法位置生成施放选项，沿用手牌连锁与结算时重新选位的流程。PrintTimedMagic 处理部分留场起动。EffectChain.current_unit 和 GameState.with_effect_scope 记录来源实例，用于按战魂判定的免疫。ExtraSpirits 接入区域菜单与 PrintResponse，规则放置在执行时重查材料和位置。详见[持续魔法通用施放](../rules/tcg_core_rules.md#持续魔法通用施放)。
+
+### 结界目标和结算
+
+PrintDuel.player_choices 先处理专用牌组，再将通用结界和点选的宿主交给 CardEffectRuntime。响应结束按原实例重新检查。FieldMagic 统一枚举战魂下的附着记录和带 shield_targets 绑定的魔法位。P3EnchantLimits 处理跨方限制。[AttachmentSpells](../../core/AttachmentSpells.gd) 处理卡文提及结界、结算后送墓的十个普通魔法印号。[手牌结界与目标](../rules/tcg_core_rules.md#手牌结界与目标)

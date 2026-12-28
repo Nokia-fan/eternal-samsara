@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="StarStage" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/StarStage.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "coffee"
+title = "还有个空位"
+place = "Ti Coffee   /   日常番外"
+art = "realms/mecha"
+rival = "coach"
+opponent_label = "诸葛静"
+guards = Array[String](["M8-31"])
+formation = "诸葛静的 0 / 4 护卫已在防守区。让自己的战魂和星轮在同一回合合力突破。"
+cards = Array[String](["M8-30", "M8-02", "M8-29", "M8-31"])
+evidence = "M8-30 里，静在店里邀人打牌。M8-02 里，星轮修好电脑还想帮忙。校园线说的是昨晚八点放学后遇见小怜。这里把两张牌放到同一桌，日期另留。"
+scene = "咖啡杯旁空着一把椅子。星轮刚帮人修好电脑，背着书包站在两张桌子中间。诸葛静把一副牌递给你，朝他使了个眼色。"
+speaker = "诸葛静"
+invitation = "「{name}，先拿六分算赢。那边的同学，没事也可以坐下呀。」"
+goal = "双方各有 30 生命，先降到 24 或以下的一方输。"
+aid_title = "拼个桌吧"
+aid_image = "M8-02"
+condition = "第一次充能后，邀请星轮坐到你这边。"
+aid_line = "星轮摸了摸椅背。「{name}，你们要修什么？」你拍了拍身边的空位。「缺个一起打牌的。」"
+aid_effect = "星轮加入同行位，攻 2 防 4。先手第一回合不能攻击。"
+ending = "收牌时，星轮还站在桌边。你拉开空椅子，把刚洗好的牌推过去。「下一局，坐这儿吧。」"
+endings = Dictionary[String, String]({
+"student": "「还有什么能帮忙的吗？」星轮问。你翻过计分纸，写下他的名字。「有。再陪我打一次。」他终于把书包放了下来。"
+})
+retry_tip = "先把一张手牌充作法力石，再打出「拼个桌吧」。让星轮先处理护卫，把直击机会留给自己的主力。"

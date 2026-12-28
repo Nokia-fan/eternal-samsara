@@ -7,6 +7,8 @@ const VEHICLE := "M1-29"
 const REPLACEMENT := "M2-19"
 const RIDER := "G1-13"
 const GODDESS := "M12-32"
+const ARM := "GG2015-01"
+const ENCHANTMENT := "M4-84"
 
 var failed := false
 
@@ -21,7 +23,10 @@ func _run() -> void:
 		_rewrite_replaced(p,false)
 		_rewrite_replaced(p,true)
 		_open_empty_chain(p)
-	if not failed: print("PASS 搭载与变幻 · 起动来源、响应对象、维尔丹蒂预改写和入链改写、空连锁")
+		_rider_attachments(p,true)
+		_rider_attachments(p,false)
+		_cross_zone_motion_lock(p)
+	if not failed: print("PASS 搭载与变幻 · 起动来源、响应对象、维尔丹蒂、空连锁、乘员的武装与魔法")
 	quit(int(failed))
 
 func _check(valid: bool, message: String) -> bool:
@@ -139,3 +144,63 @@ func _open_empty_chain(p: int) -> void:
 	_check(PrintDuel.activation_options(state,other).is_empty(),"存在未结算项时不能再起动搭载")
 	_settle(state)
 	_check(vehicle.mounted_spirits == [rider.card_data],"空链搭载最终结算")
+
+func _has_enchantment(state: GameState, p: int, rider: UnitInstance, card: CardData) -> bool:
+	for entry: Dictionary in rider.attached_enchantments:
+		if entry.card == card: return true
+	var board := state.boards[p]
+	for slot: int in board.shield_targets:
+		if board.shield_targets[slot] == rider and board.magic_slots[slot] == card: return true
+	return false
+
+func _rider_attachments(p: int, release: bool) -> void:
+	var state := _state(p)
+	var carrier := _place(state,p,VEHICLE,ATK,0)
+	var rider := _place(state,p,RIDER,DEF,0)
+	var arm := _place(state,p,ARM,DEF,1)
+	var board := state.boards[p]
+	if not _queue(state,arm,"灵魂武装结界 → 防区1"): return
+	_settle(state)
+	if not _check(rider.attached_arms.size() == 1,"乘员搭载前已经结界灵魂武装"): return
+	var enchantment := CardDatabase.get_card(ENCHANTMENT)
+	state.add_stone(p,CardDatabase.get_card("MS-EARTH"))
+	state.hand[p].append(enchantment)
+	var cast := _find(PrintDuel.player_choices(state,p,enchantment,rider),rider.card_data.card_name)
+	if not _check(cast.is_valid() and state.queue_chain_effect(p,enchantment,"hand","结界魔法",cast),"乘员搭载前可以结界稳固符文"): return
+	_settle(state)
+	if not _check(_has_enchantment(state,p,rider,enchantment),"稳固符文结界在原战魂"): return
+	rider.take_damage(1)
+	var defense := rider.current_dp
+	if not _queue(state,carrier,"搭载战魂"): return
+	_settle(state)
+	if not _check(carrier.mounted_units.get(0) == rider and not board.allows_unit(arm.card_data),"搭载保存原实例及在场唯一武装"): return
+	carrier.rider_bonuses[0] = 2
+	if not _shift(state,p,REPLACEMENT): return
+	var next := carrier.current_target()
+	if not _check(next.mounted_units.get(0) == rider and rider.attached_arms.size() == 1,"载具变幻保留乘员与武装"): return
+	_check(_has_enchantment(state,p,rider,enchantment),"载具变幻保留乘员魔法结界")
+	_check(next.rider_bonuses.get(0) == 2 and rider.current_dp == defense,"载具变幻保留乘员待应用修正")
+	if release:
+		if not _queue(state,next,"解放乘员"): return
+		_settle(state)
+		_check(rider in board.face_up_units() and rider.current_dp == defense + 2 and rider.attached_arms.size() == 1 and _has_enchantment(state,p,rider,enchantment),"解放还原原战魂、伤害及全部结界，待应用修正只加一次")
+	else:
+		state.leave_field(next,state.hand[p])
+		state.leave_field(next,state.hand[p])
+		for card: CardData in [rider.card_data,arm.card_data,enchantment]:
+			_check(state.hand[p].count(card) == 1 and state.graveyard[p].count(card) == 0,"载具回手后乘员及结界一次归原拥有者 · " + card.card_name)
+		_check(next.mounted_units.is_empty() and rider.attached_arms.is_empty() and not _has_enchantment(state,p,rider,enchantment),"载具离场清空乘员和结界")
+
+func _cross_zone_motion_lock(p: int) -> void:
+	var state := _state(p)
+	var carrier := _place(state,p,VEHICLE,ATK,0)
+	var rider := _place(state,p,"M1-32",DEF,0)
+	var source := _place(state,1-p,"M10-19",ATK,0)
+	state.add_stone(1-p,CardDatabase.get_card("MS-WIND"))
+	if not _queue(state,carrier,"搭载战魂"): return
+	if not _queue(state,source,rider.card_data.card_name):
+		_settle(state)
+		return
+	_settle(state)
+	_check(rider.cannot_be_moved_by_card_effect_this_turn and rider in state.boards[p].face_up_units() and carrier.mounted_units.is_empty(),"响应中禁止移动后不能跨战区搭载")
+	_check(state.used.has("mount_%d" % carrier.get_instance_id()),"跨战区搭载失败仍消耗已起动次数")

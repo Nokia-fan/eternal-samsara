@@ -1,0 +1,17 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M3-118.area|h=*,07 a=13,M3-07 H=M1-102 F=0000|deploy.a3 stone.h+reply.H|我方攻1>对方攻击区|ok=111 a1.power=3/4 a2.dp=3 a3=- g=* G=M1-102|303.3.b、831.1 禁止成为魔法对象也阻止区域效果作用，仅选定战魂免于三伤
+G2-41.area|h=*,07 a=13,M3-07 H=M1-102 F=0000|deploy.a3 stone.h+reply.H|我方攻1>对方攻击区|ok=111 a1.power=3/4 a2.dp=3 a3=- g=* G=M1-102|免疫对方魔法的同义复刻做相同全体检定
+M3-118.single|h=*,07 a=13,M3-07 H=M3-94 F=300|deploy.a3 stone.h+reply.H|我方攻1>对方攻2|ok=111 a1.counters=0 a2.counters=1 H=G1-07 absent.2=对方攻1|水晶化不能指定被保护者
+G2-41.single|h=*,07 a=13,M3-07 H=M3-94 F=300|deploy.a3 stone.h+reply.H|我方攻1>对方攻2|ok=111 a1.counters=0 a2.counters=1 H=G1-07 absent.2=对方攻1|同场复刻同样排除被保护者
+G2-184.exit|h=* a=M2-08 A=M3-07|cast.h end|我方攻1>防守区2|ok=11 g=* r=- d2=M2-08 A1.dp=6 count=2|官网踏浪履条两印同用，离场不触发
+G2-184.enter|h=* a=M2-01,13|cast.h end|我方攻1>防守区3|ok=11 a2.power=1/2 d3=M2-01 count=2|回场也不额外触发斗龙校尉
+G2-153.pierce|a=* D=13 l=21|battle.a1.D1||L=28 l=23 count=0|G2 本号印自动，按突袭实际溢出治疗，不登记触发式选项
+G2-153.mill|a=* h=M2-75 T=07,13,24|discard.h|舍弃对方|g=M2-75 G=G1-07,G1-13 T=G1-24|同号实拍为二张，非旧导入的一张
+M2-57.rebel|h=M2-99 a=*,G2-141|cast.h|反抗军|ok=1 a1.power=6/6 a2.power=5/5|读本号特征，只有初版按反抗军加一
+G2-141.tribe|a=* t=M2-57,*,07,13|battle.a1|检视顶四>继续>[2]>[1]>[3]|ok=1 h=* t=M2-57,G1-13,G1-07 absent.3=[1]|前四张同名两印，只有再版具蛮牙可加入，剩余三张按一三二排回
+M3-19.price|h=* t=M2-62,G2-160,M3-07,M3-07,M3-07,M3-07|deploy.a1|检视>继续>[1]|ok=1 h=M2-62 t.n=5 absent.3=[2]|同号卡图可见原版魔巫仅暗二，G2-160 再加无一，故只有前者能加入
+G2-45.price|h=* t=M2-62,G2-160,M3-07,M3-07,M3-07,M3-07|deploy.a1|检视>继续>[1]|ok=1 h=M2-62 t.n=5 absent.3=[2]|玛莉蒂丝两印技能与题名相同，低费用者同样可选
+M2-04.price|a=* A=M3-07 t=M2-62,07|skill.a1|对方攻1|ok=1 A1.dp=6 l=27 g=M2-62|初版魔巫合计二费，按偶数令己方玩家受伤
+G2-01.price|a=* A=M3-07 t=G2-160,07|skill.a1|对方攻1|ok=1 G=M3-07 l=30 g=G2-160|再版魔巫合计三费，按奇数击破对方战魂
+M2-50.holy|h=M2-72 H=*,M2-93 F=4|cast.h+reply.H|魔法区1>攻击区_1|ok=11 m=M2-72 A1=* H=M2-93 G=-|圣域使用中不得被对方无效
+G2-119.holy|h=M2-72 H=*,M2-93 F=4|cast.h+reply.H|魔法区1>攻击区_1|ok=11 m=M2-72 A1=* H=M2-93 G=-|圣域使用中也不得被对方移出

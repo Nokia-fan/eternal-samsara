@@ -32,6 +32,7 @@ static func choose_response(s:GameState,p:int,level:int) -> Dictionary:
 			candidates.append({"card":card,"source":"hand","label":str(label),"effect":choices[label],"source_label":"手牌"})
 	for action:Dictionary in PrintResponse.activated_effect_options(s,p):
 		if action.get("immediate",false): continue
+		if action.source == "extra" and PrintDuel.Formations.handles(action.card) and PrintDuel.Formations.active(s,p): continue
 		var choices:Dictionary = action.options
 		for label:Variant in choices:
 			if EffectChain.is_immediate_rule(choices[label]): continue
@@ -45,6 +46,13 @@ static func choose_response(s:GameState,p:int,level:int) -> Dictionary:
 		if score > best_score:
 			best_score = score
 			best = candidate
+	var depth := 0
+	while not best.is_empty() and EffectChain.awaiting_targets(best.effect):
+		depth += 1
+		if depth > 64: return {}
+		var next := choose_resolution_option(p,EffectChain.additional_choices(best.effect))
+		if next.is_empty(): return {}
+		best.merge(next,true)
 	var threshold := 10.0 if level == 1 else 4.0
 	return best if best_score >= threshold else {}
 
@@ -57,6 +65,7 @@ static func _response_score(candidate:Dictionary) -> float:
 	if "防守区" in label: score += 3.0
 	if "己方" in label or "自己" in label: score -= 1.0
 	if str(candidate.source) == "field": score += 1.0
+	if str(candidate.source) == "extra" and PrintDuel.Formations.handles(candidate.card): score += 4.0
 	if str(candidate.card.id) == "S12-C04" and "对方" in label: score += 2.0
 	return score
 
@@ -97,6 +106,17 @@ static func resolve_turn_start_effect(s: GameState) -> void:
 		var selected := choose_resolution_option(event.owner_id,choices)
 		choices = PrintDuel.resolve(selected.effect)
 
+## 实机和离线演练都先宣言。保留已生效的阵型，场上阵型失效时才另选。
+static func queue_formation(s: GameState,p: int) -> CardData:
+	if not s.has_priority(p) or s.normal_actions_blocked() or PrintDuel.Formations.active(s,p): return null
+	for c: CardData in s.extra_deck[p]:
+		if c.card_type != Enums.CardType.FORMATION: continue
+		var options := PrintDuel.zone_activation_options(s,p,c,"extra")
+		if options.is_empty(): continue
+		var zone := "extra" if PrintDuel.Formations.handles(c) else "extra_formation"
+		if s.queue_chain_effect(p,c,zone,options.keys()[0],options.values()[0]): return c
+	return null
+
 ## 执行完整的 AI 回合行动决策
 ## 返回执行步骤的文本日志列表 Array[String]
 static func take_ai_turn(game_state: GameState, ai_player_id: int,level: int = 1) -> Array[String]:
@@ -109,6 +129,15 @@ static func take_ai_turn(game_state: GameState, ai_player_id: int,level: int = 1
 				resolve_turn_start_effect(game_state)
 			if game_state.is_game_over: return actions
 			PrintDuel.prepare(game_state,ai_player_id,actions,level)
+			var formation := queue_formation(game_state,ai_player_id)
+			if formation:
+				# 离线演练中的无响应路径。实机持有者仍可选响应。
+				game_state.pass_response_priority(1-ai_player_id)
+				if game_state.pass_response_priority(ai_player_id):
+					var item := game_state.pop_chain_effect()
+					PrintDuel.resolve(item.effect)
+					game_state.finish_chain_resolution()
+					actions.append("展开阵型 · "+formation.card_name)
 			while not game_state.is_game_over:
 				var move := choose_attack(game_state,ai_player_id,level)
 				if move.is_empty() or not execute_attack(game_state,move,actions).success:
@@ -171,7 +200,7 @@ static func _try_cast_spells(game_state: GameState, p: int, logs: Array[String])
 	var hand_copy: Array = game_state.hand[p].duplicate()
 	for card in hand_copy:
 		if card.card_type == Enums.CardType.SPELL:
-			if game_state.meets_mana(p,card):
+			if game_state.can_pay_hand(p,card):
 				# 满足使用门槛，施放魔法
 				game_state.hand[p].erase(card)
 				game_state.graveyard[p].append(card)
@@ -192,7 +221,7 @@ static func _try_deploy_units(game_state: GameState, p: int, logs: Array[String]
 	
 	for card in game_state.hand[p]:
 		if card.card_type == Enums.CardType.BATTLE_SPIRIT or card.card_type == Enums.CardType.VEHICLE:
-			if game_state.meets_mana(p,card):
+			if game_state.can_pay_hand(p,card):
 				var score: int = card.attack_power + card.defense_power
 				if score > best_score:
 					best_score = score
@@ -355,7 +384,8 @@ static func choose_attack(s: GameState,p: int,level: int) -> Dictionary:
 			if score > best_score:
 				best_score = score
 				best = move
-	return best
+	# 不能因为预计亏损或零伤而跳过强制攻击。
+	return best if not best.is_empty() else s.required_attack()
 
 static func execute_attack(s: GameState,move: Dictionary,logs: Array[String],defender_choice: UnitInstance = null,manual_defense := false,interactive := false) -> Dictionary:
 	var u: UnitInstance = move.unit

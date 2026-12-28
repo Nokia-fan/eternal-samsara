@@ -1,0 +1,55 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M2-75.fire|h=* m=M2-79,M2-92 A=13,M2-17|cast.h|万物归元阵>对方攻1|ok=1 m=M2-92 h=M2-79 g=* A1=- R=G1-13 G=- absent=神恩之地 absent=对方攻2|兼有火属性的水火魔法可回手，三点破坏的战魂直接移出
+M2-75.survive|h=* m=M3-75 A=M3-07|cast.h|师徒关系>对方攻1|ok=1 A1.dp=3 h=M3-75 R=-|防御六受三点未破坏，不移出
+M2-75.first_lost|h=* m=M3-75 A=13|cast.h+breakmagic.m1|师徒关系>对方攻1|ok=11 g=M3-75,* h=- A1.dp=2 R=-|火魔法已离场，不继续三伤
+M2-75.second_lost|h=* m=M3-75 A=13|cast.h+back.A1|师徒关系>对方攻1|ok=11 h=M3-75 H=G1-13 g=* R=-|第二对象已经回手，第一段仍结算
+M2-75.resist|h=* m=M3-75 A=M2-58|cast.h||ok=0 A1.dp=4 m=M3-75 h=*|三费魔法没有可选的魔抗四战魂
+M2-75.none|h=* m=M2-92 M=M3-75 a=13|cast.h||ok=0 h=*|对方火魔法不能作为前段目标
+G2-171.fire|h=* m=M3-75 A=13|cast.h|师徒关系>对方攻1|ok=1 h=M3-75 g=* G=- R=G1-13|重印破坏后移出
+M2-78.opponent|h=* M=M2-91,M2-72 m=M3-75|cast.h|安宁树海|ok=1 M=M2-72 G=M2-91 g=* m=M3-75 absent=邪炎峡谷 has=师徒关系|可破坏敌方魔法，不能指定敌方圣域
+M2-78.friendly|h=* m=M2-72|cast.h|邪炎峡谷|ok=1 m=- g=M2-72,*|自己可以破坏己方圣域魔法
+M2-78.attached|h=* A=M2-01 K=A1:M2-76|cast.h|龙骨枪|ok=1 A1.enchant=- A1.power=3/4 G=M2-76 g=*|可破坏敌方战区结界，撤回二点加成不破坏宿主
+M2-78.empty|h=* A=13|cast.h||ok=0 h=*|只有战魂不能发动
+M2-86.enemy|h=* A=M3-07,13 D=M2-17 a=M2-03|cast.h|移动至防2|ok=1 A1=- D2=M3-07 D2.dp=4 A2=- G=G1-13 D1.dp=2 a1.dp=3 g=*|移动对方战魂再令对方所有战魂受二，载具和己方不受
+M2-86.ally|h=* a=M2-03 A=M3-07,13|cast.h|我方攻1|ok=1 a1=- d1=M2-03 d1.dp=3 A1.dp=4 A2=- G=G1-13|也可先移动己方战魂
+M2-86.stale|h=* a=M2-03 A=M3-07,13|cast.h+back.a1|我方攻1|ok=11 h=M2-03 A1.dp=6 A2.dp=2|移动对象失去，不能继续全体伤害
+M2-86.immune|h=* a=01,02 A=M2-17|cast.h||ok=0 h=*|G1两张不受魔法移动且载具不可选
+M2-90.enemy|h=* a=M2-36,13 A=M2-38|cast.h|翠竹乐师>对方玩家|ok=1 a1=- g=M2-36,* L=27 l=30 absent=对方攻1 absent=我方攻2|破坏己方木灵后可向敌方玩家造成三点
+M2-90.self|h=* a=M2-36|cast.h|翠竹乐师>我方玩家|ok=1 g=M2-36,* l=27 L=30|玩家范围包括自己
+M2-90.gone|h=* a=M2-36|cast.h+back.a1|翠竹乐师>对方玩家|ok=11 L=30 g=* h=M2-36|未成功破坏木灵则不伤害玩家
+M2-90.none|h=* a=13 A=M2-36|cast.h||ok=0 h=*|己方缺木灵战魂
+M2-108.spirit|h=* A=M3-07,M2-17 M=M2-91|cast.h|对方攻1|ok=1 G=M3-07 M=M2-91 A1=- A2=M2-17 g=* has=安宁树海 absent=对方攻2|Moon Moves 可破坏敌方战魂或魔法，不可选敌方载具
+M2-108.magic|h=* a=13 m=M2-91|cast.h|安宁树海|ok=1 m=- g=M2-91,* a1=G1-13 has=我方攻1|也可选己方魔法
+G2-249.spirit|h=* A=M3-07|cast.h|对方攻1|ok=1 G=M3-07 g=*|重印破坏指定战魂
+M3-20.magic|a=* m=M3-75,M2-91 A=M3-07,M2-17|skill.a1 skill.a1|师徒关系>对方攻1|ok=10 g=M3-75 m=M2-91 A1.dp=3 absent=安宁树海 absent=对方攻2|奇伦破坏魔法后伤害战魂，树海免疫战魂，不可指定载具
+M3-20.player|a=* m=M3-75|skill.a1|师徒关系>对方玩家|ok=1 L=27 g=M3-75|可选择玩家承受三点物理伤害
+M3-20.lost|a=* m=M3-75 A=13|skill.a1+breakmagic.m1|师徒关系>对方攻1|ok=11 g=M3-75 A1.dp=2|魔法被提前破坏，不执行然后
+M3-20.immune|a=* m=M2-91|skill.a1||ok=0 m=M2-91|只有树海，无可选的己方魔法
+G2-44.player|a=* m=M3-75|skill.a1|师徒关系>我方玩家|ok=1 l=27 L=30 g=M3-75|复刻可选己方玩家
+M3-79.tribe|h=* a=M3-08,13 l=20 t=07,13,24,32|cast.h|我方攻1|ok=1 g=M3-08,* h=G1-07,G1-13,G1-24 t=G1-32 l=25 absent=我方攻2|破坏燧族后抽三并治疗五
+M3-79.short|h=* a=M2-03 l=20 t=13,07|cast.h|我方攻1|ok=1 over=1 h=G1-13,G1-07 l=20|不足三张摸空判负，不能继续治疗
+M3-79.gone|h=* a=M2-03 l=20 t=07|cast.h+back.a1|我方攻1|ok=11 g=* l=20 h=M2-03 t=G1-07|无法破坏不抽不治
+M3-83.ship|h=*,M2-81,07 A=M2-17 t=13|cast.h|对方攻1>铁壳|ok=1 R=M2-17 G=- g=M2-81,* h=G1-07,G1-13 t=- absent.1=铁壳 absent.2=萤火虫|公开载具先选，再于结算舍弃黑潮魔法，移出后抽一
+M3-83.ally|h=*,M2-20 a=13 t=07|cast.h|我方攻1>铁甲蟹兵|ok=1 r=G1-13 h=G1-07 g=M2-20,*|可移出己方战魂
+M3-83.missing|h=*,M2-20 A=13 t=07|cast.h+discard.h|对方攻1|ok=11 R=- A1=G1-13 h=- t=G1-07 g=M2-20,*|响应中已失去黑潮手牌，不能继续移出抽牌
+M3-83.resist|h=*,M2-20 A=01,02|cast.h||ok=0 h=*,M2-20|两个敌方战魂都不能被魔法移出
+G2-180.ship|h=*,M2-20 A=M2-17 t=13|cast.h|对方攻1>铁甲蟹兵|ok=1 R=M2-17 g=M2-20,* h=G1-13|深渊重印移出敌方载具
+M3-86.feather|h=* a=M2-29 A=13,M2-17 t=07|cast.h|对方攻1|ok=1 h=G1-07 H=G1-13 A1=- A2=M2-17 t=- absent=对方攻2|己方羽系战魂在场时抽一并让敌方战魂回手
+M3-86.vehicle|h=* a=M2-34 A=13 t=07|cast.h|对方攻1|ok=1 h=- t=G1-07 A1=G1-13|羽系载具不满足
+M3-86.gone|h=* a=M2-29 A=13 t=07|cast.h+back.a1|对方攻1|ok=11 h=M2-29 t=G1-07 A1=G1-13|结算前失去羽系条件
+M3-99.arm|h=*,07 A=13 J=A1:M3-40 M=M2-91|cast.h|不灭之鞘>萤火虫|ok=1 g=G1-07,* G=M3-40 A1.arm=- M=M2-91 absent=安宁树海|先指定敌方战区武装，结算选手牌舍弃后破坏，普通魔法区不在目标内
+M3-99.battle|h=*,13 A=M2-01 K=A1:M2-76|cast.h|龙骨枪>舍弃手牌|ok=1 A1.enchant=- A1.power=3/4 G=M2-76 g=G1-13,*|可以破坏敌方战区的魔法结界
+M3-99.own|h=*,07 A=13 k=A1:M3-100|cast.h|黑曜三芒星>萤火虫|ok=1 A1.enchant=- g=G1-07,M3-100,*|判定所在战区，包括我方结界于对方宿主的魔法
+M3-99.empty|h=* A=M2-01 K=A1:M2-76|cast.h|龙骨枪|ok=1 G=M2-76 g=*|无然后分隔，空手跳过无法执行的舍弃，继续破坏
+M3-99.slot|h=*,07 M=M2-91|cast.h||ok=0 h=*,G1-07|手牌充足亦不能选战区外魔法
+G2-233.battle|h=*,07 A=M2-01 K=A1:M2-76|cast.h|龙骨枪>萤火虫|ok=1 G=M2-76 g=G1-07,*|重印破坏结界
+M3-110.attack|h=* A=M2-01,M3-07,M2-17 bonus=A1:2:1 l=18|cast.h|对方攻1|ok=1 A1=- G=M2-01 g=* l=23 absent=对方攻2 absent=对方攻3|合计四可选，取当前攻击五治疗，不可选六费或载具
+M3-110.capped|h=* A=M2-01 l=29|cast.h|对方攻1|ok=1 A1=- g=* l=30|治疗不超过三十
+M3-110.adjusted|h=* A=M3-119 F=1 l=22|cast.h|对方攻1|ok=1 G=M3-119 l=26|岚龙在场无属性费用减一后合计四合法
+M3-110.expensive|h=* A=M3-119 l=22|cast.h||ok=0 h=* A1=M3-119 l=22|无水五费不能指定
+M3-110.gone|h=* A=M2-01 l=18|cast.h+back.A1|对方攻1|ok=11 H=M2-01 l=18 g=*|未破坏不能治疗
+M3-79.plague|h=* a=M3-08 A=G2-132 l=20 t=07,13,24,32|cast.h|我方攻1|ok=1 g=M3-08,* h=G1-07,G1-13,G1-24 t=G1-32 l=20|G2瘟疫禁止对方玩家接受魔法治疗，不妨碍抽牌
+M3-110.plague|h=* A=M2-01,G2-132 l=18|cast.h|对方攻1|ok=1 A1=- G=M2-01 l=18|魔法仍能破坏战魂，但不能治疗
+M3-103.plague|a=M3-74 k=a1:* l=20 A=G2-132|battle.a1|治疗|l=20 L=28 events=*|伤害触发的魔法治疗也受约束
+M2-93.plague|a=M2-52 k=a1:* l=26 A=G2-132|breakmagic.m1|治疗|g=* a1.enchant=- l=26|神键盾被破坏送墓后的治疗来源仍是魔法
+M2-119.plague|h=* A=G2-132 l=20 t=07|deploy.a1|治疗|l=22 h=G1-07|蜜瓜牛的战魂治疗不受瘟疫限制

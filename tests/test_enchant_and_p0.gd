@@ -41,7 +41,8 @@ func run() -> void:
 		var opts := PrintDuel.player_choices(s, 0, card, null)
 		assert(not opts.is_empty(), "%s must expose enchant target for 神眷" % cid)
 		PrintDuel.resolve(opts.values()[0])
-		assert(s.boards[0].magic_slots[0] == card, "%s must sit in magic_slots, not grave" % cid)
+		assert(s.boards[0].magic_slots[0] == null, "%s 不占魔法位（405.2）" % cid)
+		assert(host.attached_enchantments.size()==1 and host.attached_enchantments[0].card==card)
 		assert(s.graveyard[0].is_empty(), "%s must NOT go straight to grave on cast" % cid)
 		assert(host.current_ap == base_ap + 1 and host.current_dp == base_dp + 1, "%s must buff +1/+1" % cid)
 		assert(enemy.current_dp == enemy_dp, "%s must NOT deal damage on cast" % cid)
@@ -51,8 +52,13 @@ func run() -> void:
 		assert(host.current_ap == base_ap and host.current_dp == base_dp, "%s buff must revert on detach" % cid)
 		var leave_opts := PrintDuel.leave_trigger_options(s)
 		assert(leave_opts.size() >= 2, "%s must queue ON_LEAVE damage trigger" % cid)
-		var dmg_fn: Callable = leave_opts[leave_opts.keys()[1]]
-		dmg_fn.call()
+		var chosen := false
+		for key: String in leave_opts:
+			if "对方攻1" in key:
+				PrintDuel.resolve(leave_opts[key])
+				chosen = true
+				break
+		assert(chosen)
 		assert(enemy.current_dp < enemy_dp or s.graveyard[1].has(enemy.card_data), "%s ON_LEAVE must deal 2 damage" % cid)
 	print("  OK G2-212 / M2-95 神键—铳 attach +1/+1 + detach ON_LEAVE damage")
 
@@ -62,10 +68,22 @@ func run() -> void:
 	var s79 := GameState.new()
 	s79.print_mode = true
 	s79.current_phase = Enums.Phase.ACTION
-	s79.boards[0].place_magic(g1_79, 0)
-	var m_acts := PrintDuel.zone_activation_options(s79, 0, g1_79, "field")
-	assert(not m_acts.is_empty(), "G1-79 must be activatable from magic zone")
-	print("  OK G1-79 magic zone activation")
+	var wolf := UnitInstance.new(CardDatabase.get_card("G1-63"),0,0,ATK)
+	var victim := UnitInstance.new(CardDatabase.get_card("G1-11"),1,0,ATK)
+	s79.boards[0].place_unit(wolf,ATK,0)
+	s79.boards[1].place_unit(victim,ATK,0)
+	s79.mana_zone[0] = [Enums.Element.DARK,Enums.Element.DARK,Enums.Element.NEUTRAL]
+	s79.hand[0] = [g1_79]
+	var casts := PrintDuel.player_choices(s79,0,g1_79,null)
+	assert(casts.size() == 1)
+	PrintDuel.resolve(casts.values()[0])
+	assert(wolf.attached_enchantments.size() == 1 and not s79.boards[0].magic_slots.has(g1_79))
+	var m_acts := PrintDuel.zone_activation_options(s79,0,g1_79,"field")
+	assert(m_acts.size() == 2 and m_acts.keys() == PrintDuel.activation_options(s79,wolf).keys())
+	var old_dp := victim.current_dp
+	PrintDuel.resolve(m_acts.values()[0])
+	assert(victim.current_dp == old_dp-2 and PrintDuel.zone_activation_options(s79,0,g1_79,"field").is_empty())
+	print("  OK G1-79 legal attachment, two targets, actual damage and activation limit")
 
 	# 3. 503.4.c: own defense zone occupied + opp defense zone empty -> cannot attack opp ATTACK_ZONE
 	var s503 := GameState.new()

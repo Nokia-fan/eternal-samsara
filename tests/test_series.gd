@@ -26,17 +26,18 @@ func _run() -> void:
 	s.graveyard[0] = [servant]
 	var foe := unit(s,"M1-07",1,ATK,0)
 	var options := PrintDuel.entry_options(s,master)
-	assert(options.size()==5)
+	assert(options.size()==6 and options.keys()[-1].begins_with("不发动"))
 	var damage := PrintDuel.resolve(options.values()[0])
+	assert(s.graveyard[0] == [servant] and damage.size() == 2)
+	for label: String in damage:
+		assert(not label.contains(servant.card_name))
+		if label.contains(foe.card_data.card_name): PrintDuel.resolve(damage[label])
 	assert(s.graveyard[0].is_empty() and s.boards[0].attack_slots[0].card_data == master.card_data)
 	assert(not s.graveyard[0].has(servant))
-	assert(damage.size()>=1)
 	var servant_on_board := false
 	for summoned: UnitInstance in s.boards[0].get_attack_units()+s.boards[0].get_guard_units():
 		if summoned.card_data == servant: servant_on_board = true
 	assert(servant_on_board)
-	for label: String in damage:
-		if label.contains(foe.card_data.card_name): PrintDuel.resolve(damage[label])
 	assert(foe.current_dp == foe.card_data.defense_power-2)
 
 	var s16 := state()
@@ -45,7 +46,7 @@ func _run() -> void:
 	s16.hand[0] = [martial]
 	s16.deck[0] = [CardDatabase.get_card("M1-03")]
 	var show_options := PrintDuel.entry_options(s16,seer)
-	assert(show_options.size()==1)
+	assert(show_options.size()==2 and show_options.keys()[-1].begins_with("不发动"))
 	PrintDuel.resolve(show_options.values()[0])
 	assert(s16.hand[0].has(martial) and s16.hand[0].has(CardDatabase.get_card("M1-03")))
 
@@ -55,16 +56,20 @@ func _run() -> void:
 	var deck_top := CardDatabase.get_card("M1-04")
 	s19.hand[0] = [shown_snake]
 	s19.deck[1] = [deck_top]
-	PrintDuel.resolve(PrintDuel.entry_options(s19,snake).values()[0])
+	var show_snake := PrintDuel.resolve(PrintDuel.entry_options(s19,snake).values()[0])
+	assert(show_snake.size() == 1 and s19.player_hp[1] == 30)
+	PrintDuel.resolve(show_snake.values()[0])
 	assert(s19.player_hp[1] == 28 and s19.graveyard[1].has(deck_top))
 	var s17 := state()
 	var tortoise := unit(s17,"M1-17",0,ATK,0)
 	var guard := unit(s17,"M1-02",0,DEF,0)
 	s17.hand[0] = [CardDatabase.get_card("M1-18")]
 	var activate_options := PrintDuel.activation_options(s17,tortoise)
-	var activation: Callable = activate_options["展示 企鹅尊者 · 对手受到 3 点冰霜伤害"]
-	var revealed_effect := PrintDuel.resolve(activation)
-	assert(s17.player_hp[1] == 27 and s17.used.has(tortoise))
+	var activation: Callable = activate_options["展示武侠 · 对手受到 3 点冰霜伤害"]
+	var shown_cards := PrintDuel.resolve(activation)
+	assert(shown_cards.size() == 1 and "企鹅尊者" in shown_cards.keys()[0] and s17.player_hp[1] == 30)
+	var revealed_effect := PrintDuel.resolve(shown_cards.values()[0])
+	assert(s17.player_hp[1] == 27 and int(s17.used.get("M1-17:turtle:%d" % tortoise.get_instance_id(),0)) == 1)
 	var guard_protection: Callable
 	for label: String in revealed_effect:
 		if label.contains(guard.card_data.card_name): guard_protection = revealed_effect[label]
@@ -81,10 +86,11 @@ func _run() -> void:
 	s18.hand[0] = [shown_seer]
 	s18.deck[0] = [deck_top_18,CardDatabase.get_card("M1-04")]
 	s18.deck[1] = [CardDatabase.get_card("M1-05")]
-	var show_penguin := PrintDuel.entry_options(s18,penguin)
-	var suppress_options := PrintDuel.resolve(show_penguin.values()[0])
+	var suppress_options := PrintDuel.entry_options(s18,penguin)
 	var suppress_key := "本回合失去效果和战斗修正 · 敌方攻1 · " + target.card_data.card_name
-	var after_suppression := PrintDuel.resolve(suppress_options[suppress_key])
+	var show_penguin := PrintDuel.resolve(suppress_options[suppress_key])
+	assert(show_penguin.size() == 1 and target.strikes_first())
+	var after_suppression := PrintDuel.resolve(show_penguin.values()[0])
 	assert(target.effects_suppressed_this_turn and not target.strikes_first())
 	assert(after_suppression.size() == 2)
 	for label: String in after_suppression:
@@ -127,7 +133,12 @@ func _run() -> void:
 	var s25_immunity := state()
 	var immune_kraken := unit(s25_immunity,"M1-25",0,ATK,0)
 	var astoria := unit(s25_immunity,"M1-20",1,ATK,0)
+	# 206.2、206.3、831。免疫战魂不阻止克拉肯的载具效果，免疫对方效果才会阻止。
+	assert(astoria.immune_to_opponent_battle_spirit_effects())
+	assert(PrintDuel.activation_options(s25_immunity,immune_kraken).size() == 3)
+	astoria.temporary_opponent_immunity = true
 	assert(PrintDuel.activation_options(s25_immunity,immune_kraken).is_empty())
+	astoria.temporary_opponent_immunity = false
 	astoria.suppress_effects_this_turn()
 	assert(not PrintDuel.activation_options(s25_immunity,immune_kraken).is_empty())
 
@@ -142,7 +153,9 @@ func _run() -> void:
 	var silver_shadow := unit(s30,"M1-30",0,ATK,0)
 	var seafolk := CardDatabase.get_card("M1-31")
 	s30.deck[0] = [seafolk,CardDatabase.get_card("M1-03"),CardDatabase.get_card("M1-04"),CardDatabase.get_card("M1-05"),CardDatabase.get_card("M1-06")]
-	var search_options := PrintDuel.entry_options(s30,silver_shadow)
+	var offer := PrintDuel.entry_options(s30,silver_shadow)
+	assert(offer.size() == 2 and offer.keys()[-1].begins_with("不发动") and seafolk.card_name not in str(offer.keys()))
+	var search_options := PrintDuel.resolve(offer.values()[0])
 	assert(search_options.size() == 1 and search_options.keys()[0].contains(seafolk.card_name))
 	PrintDuel.resolve(search_options.values()[0])
 	assert(s30.hand[0].has(seafolk) and s30.deck[0].size() == 4)
@@ -181,7 +194,8 @@ func _run() -> void:
 	var flagship := unit(s24,"M1-24",0,ATK,0)
 	var small_vehicle := CardDatabase.get_card("M1-23")
 	s24.graveyard[0] = [small_vehicle]
-	assert(PrintDuel.activation_options(s24,flagship).is_empty())
+	# 起动1表示次数，卡上没有另外的法力门槛。
+	assert(PrintDuel.activation_options(s24,flagship).size() == 1)
 	s24.active_player_id = 1
 	s24.mana_zone[0] = [Enums.Element.NEUTRAL]
 	assert(PrintDuel.activation_options(s24,flagship).is_empty())
@@ -190,7 +204,8 @@ func _run() -> void:
 	var return_options := PrintDuel.activation_options(s24,flagship)
 	assert(return_options.size()==1)
 	PrintDuel.resolve(return_options.values()[0])
-	assert(s24.hand[0].has(small_vehicle) and s24.graveyard[0].is_empty() and s24.used.has(flagship))
+	assert(s24.hand[0].has(small_vehicle) and s24.graveyard[0].is_empty())
+	assert(int(s24.used.get("M1-24:flagship:%d" % flagship.get_instance_id(),0)) == 1)
 	_test_m1_34_to_38()
 	_test_m1_44_to_64()
 	print("PASS M1-08, M1-16..26, M1-29..30, M1-34..38, M1-44..64 independent effects")
@@ -244,14 +259,17 @@ func _test_m1_34_to_38() -> void:
 	var wind := unit(s37,"M1-37",0,ATK,0)
 	var sand_card := CardDatabase.get_card("M1-34")
 	var filler := CardDatabase.get_card("M1-01")
-	s37.mana_zone[0] = [Enums.Element.EARTH]
-	s37.mana_zone[1] = [Enums.Element.FIRE,Enums.Element.WATER]
+	s37.add_stone(0,CardDatabase.get_card("MS-EARTH"))
+	s37.add_stone(1,CardDatabase.get_card("MS-FIRE"))
+	s37.add_stone(1,CardDatabase.get_card("MS-WATER"))
 	s37.deck[0] = [filler,sand_card,CardDatabase.get_card("M1-02")]
 	s37.leave_field(wind,s37.graveyard[0])
 	var leave37 := PrintDuel.leave_trigger_options(s37)
+	assert(leave37.size()==2 and not str(leave37.keys()).contains(sand_card.card_name))
+	leave37 = PrintDuel.resolve(leave37.values()[0])
 	var search_sand: Callable
 	for label: String in leave37:
-		if label.contains(sand_card.card_name): search_sand = leave37[label]
+		if EffectChain.public_label(label).contains(sand_card.card_name): search_sand = leave37[label]
 	assert(search_sand.is_valid())
 	PrintDuel.resolve(search_sand)
 	assert(s37.stones[0].has(sand_card) and s37.mana_zone[0].size() == 2 and not s37.deck[0].has(sand_card))
@@ -268,7 +286,12 @@ func _test_m1_34_to_38() -> void:
 	PrintDuel.resolve(jaw_options.values()[0])
 	assert(s38.stones[0] == [top_card] and s38.mana_zone[0] == [top_card.primary_element])
 	assert(s38.boards[0].get_attack_units().size()+s38.boards[0].get_guard_units().size() == 2)
-	assert(not s38.has_summoned_spirit_this_turn and PrintDuel.activation_options(s38,jaw).is_empty())
+	assert(not s38.has_summoned_spirit_this_turn)
+	# 巨颚的移石效果限一次，独立的搭载仍可用。
+	var remaining := PrintDuel.activation_options(s38,jaw)
+	assert(remaining.size() == 1 and str(remaining.keys()[0]).begins_with("搭载战魂") and str(remaining.keys()[0]).contains("蠊兵"))
+	PrintDuel.resolve(remaining.values()[0])
+	assert(jaw.mounted_spirits == [sand_spirit])
 
 	var s47 := state()
 	var mother := unit(s47,"M1-47",0,ATK,0)
@@ -288,6 +311,8 @@ func _test_m1_34_to_38() -> void:
 	var mouse_options := PrintDuel.activation_options(s48,mouse)
 	assert(mouse_options.size() == 1)
 	var mouse_follow := PrintDuel.resolve(mouse_options.values()[0])
+	assert(mouse_follow.size() == 1 and "猕猴棍帝" in mouse_follow.keys()[0])
+	mouse_follow = PrintDuel.resolve(mouse_follow.values()[0])
 	assert(mouse_follow.size() == 1)
 	PrintDuel.resolve(mouse_follow.values()[0])
 	assert(mouse.get_max_attacks_per_turn() == 3 and mouse.can_attack())
@@ -318,6 +343,9 @@ func _test_m1_44_to_64() -> void:
 		unit(returners,card.id,0,zone,index%3)
 	returners.deck[1] = [CardDatabase.get_card("M1-03")]
 	TurnSteps.end_turn(returners)
+	for count in range(6,1,-1):
+		assert(returners.turn_start_order_player() == 0 and returners.turn_start_options().size() == count)
+		PrintDuel.resolve(returners.turn_start_options().values().back())
 	TurnSteps.pass_start(returners)
 	assert(returners.boards[0].get_attack_units().is_empty() and returners.boards[0].get_guard_units().is_empty())
 	for card: CardData in returner_cards: assert(returners.hand[0].has(card))
@@ -359,6 +387,8 @@ func _test_m1_44_to_64() -> void:
 	PrintDuel.resolve(boost_options[boost_key])
 	assert(boosted.current_ap == boosted.card_data.attack_power+2 and boosted.current_dp == boosted.card_data.defense_power-2)
 	boosted.suppress_effects_this_turn()
+	assert(boosted.effects_suppressed_this_turn and boosted.current_ap == boosted.card_data.attack_power+2 and boosted.current_dp == boosted.card_data.defense_power-2)
+	boosted.suppress_stats_this_turn()
 	assert(boosted.current_ap == boosted.card_data.attack_power and boosted.current_dp == boosted.card_data.defense_power and boosted.max_dp == boosted.card_data.defense_power)
 
 	var stat46 := state()
@@ -380,7 +410,7 @@ func _test_m1_44_to_64() -> void:
 	var shown := CardDatabase.get_card("M1-02")
 	entry49.hand[0] = [shown]
 	var entry_options := PrintDuel.entry_options(entry49,hippo)
-	assert(entry_options.size() == 1)
+	assert(entry_options.size() == 2 and entry_options.keys()[-1].begins_with("不发动"))
 	var reveal_follow := PrintDuel.resolve(entry_options.values()[0])
 	assert(hippo.current_dp == hippo.card_data.defense_power+2 and hippo.max_dp == hippo.card_data.defense_power+2)
 	assert(not reveal_follow.is_empty())
@@ -391,6 +421,8 @@ func _test_m1_44_to_64() -> void:
 	shown49.hand[0] = [CardDatabase.get_card("M1-49")]
 	var mouse_show := PrintDuel.activation_options(shown49,mouse)
 	var grant_options := PrintDuel.resolve(mouse_show.values()[0])
+	assert(grant_options.size() == 1 and "河马剑士" in grant_options.keys()[0])
+	grant_options = PrintDuel.resolve(grant_options.values()[0])
 	var grant_martial: Callable
 	for label: String in grant_options:
 		if label.contains(martial.card_data.card_name): grant_martial = grant_options[label]
@@ -449,9 +481,11 @@ func _test_m1_44_to_64() -> void:
 	s60.deck[0] = [top_cloud,next_cloud,filler60]
 	assert(s60.move_unit(cloud60,DEF,0))
 	var move60 := PrintDuel.leave_trigger_options(s60)
+	assert(not str(move60.keys()).contains(top_cloud.card_name))
+	move60 = PrintDuel.resolve(move60.values()[0])
 	var take_cloud: Callable
 	for label: String in move60:
-		if label.contains(top_cloud.card_name): take_cloud = move60[label]
+		if EffectChain.public_label(label).contains(top_cloud.card_name): take_cloud = move60[label]
 	assert(take_cloud.is_valid())
 	var order60 := PrintDuel.resolve(take_cloud)
 	assert(order60.size() == 4)
@@ -505,6 +539,7 @@ func _test_m1_44_to_64() -> void:
 	for label: String in move62:
 		if label.contains(foe62.card_data.card_name): return_foe = move62[label]
 	var return_ally_options := PrintDuel.resolve(return_foe)
+	assert(s62.hand[0].is_empty() and s62.hand[1].is_empty())
 	var return_ally: Callable
 	for label: String in return_ally_options:
 		if label.contains(ally62.card_data.card_name): return_ally = return_ally_options[label]
@@ -534,6 +569,8 @@ func _test_m1_44_to_64() -> void:
 	shown63.hand[0] = [CardDatabase.get_card("M1-63")]
 	var show63 := PrintDuel.activation_options(shown63,mouse63)
 	var advance_options := PrintDuel.resolve(show63.values()[0])
+	assert(advance_options.size() == 1 and "M1-63" in advance_options.keys()[0])
+	advance_options = PrintDuel.resolve(advance_options.values()[0])
 	var grant_advance: Callable
 	for label: String in advance_options:
 		if label.contains(martial_defense63.card_data.card_name): grant_advance = advance_options[label]

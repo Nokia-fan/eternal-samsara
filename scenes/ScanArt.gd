@@ -5,6 +5,7 @@ const THEMES := ["幻典战灵","黄道卫士","二重命运","童话"]
 const MAX_CONCURRENT := 8
 const MAX_THUMB_CACHE := 260
 const MAX_FULL_CACHE := 48
+const DIRECT_INDEX := "res://data/cards/web_direct.json"
 
 static func related(topic: String) -> Array[String]:
 	var found: Array[String] = []
@@ -22,6 +23,24 @@ static var _queue: Array[Dictionary] = []
 static var _inflight: Dictionary = {} # key ("t:"+id or "f:"+id) -> Array[Control]
 static var _active: int = 0
 static var _no_thumb: Dictionary = {}
+static var _direct: Dictionary = {}
+static var _direct_loaded := false
+static var _revisions: Dictionary = {}
+
+static func has_web_thumbnail(id: String) -> bool:
+	if not _direct_loaded:
+		_direct_loaded = true
+		if FileAccess.file_exists(DIRECT_INDEX):
+			var manifest: Variant = JSON.parse_string(FileAccess.get_file_as_string(DIRECT_INDEX))
+			if manifest is Dictionary:
+				_direct = manifest
+	return not (_direct.has(id) or _no_thumb.has(id))
+
+static func web_filename(id: String) -> String:
+	if _revisions.is_empty():
+		_revisions = JSON.parse_string(FileAccess.get_file_as_string("res://data/cards/recovered_images.json")) as Dictionary
+	var name := id.uri_encode() + ".webp"
+	return name + "?v=" + str(_revisions[id]) if _revisions.has(id) else name
 
 static func cancel_pending() -> void:
 	_queue.clear()
@@ -65,6 +84,24 @@ static func render(view: Control, id: String, use_thumb: bool = false) -> void:
 				render(view, id, use_thumb)
 		, Object.CONNECT_ONE_SHOT)
 		return
+	# 战场指示物只有规则名称及数值，没有独立印号。保留已有文字和攻防徽标。
+	if id.begins_with("TOKEN-"):
+		if view is TextureRect: view.texture = null
+		return
+	if CardDatabase.NUMBERED_PHOTOS.has(id):
+		var photo := CardDatabase.numbered_photo(id)
+		if photo: _assign(view,id,photo,false)
+		return
+	if id in ["SP-162", "SP-163", "SP-164", "SP-165", "SP-166"]:
+		var card := CardDatabase.get_card(id)
+		var diy_art := CardDatabase.get_art_texture(card)
+		if diy_art:
+			_assign(view, id, diy_art, false)
+			return
+	# Coalesce gallery tiles and enlarged views of small originals, including
+	# the cache lookup before starting a second network transfer.
+	if use_thumb and OS.has_feature("web"):
+		use_thumb = has_web_thumbnail(id)
 	var cache := _thumb_cache if use_thumb else recent
 	var cached := _cache_get(cache, id)
 	if cached:
@@ -89,8 +126,7 @@ static func render(view: Control, id: String, use_thumb: bool = false) -> void:
 		if tex:
 			_assign(view, id, tex, false)
 		return
-	var prefer_thumb := use_thumb and not _no_thumb.has(id)
-	_enqueue(view, id, prefer_thumb, 0)
+	_enqueue(view, id, use_thumb, 0)
 
 static func _req_key(id: String, try_thumb: bool) -> String:
 	return ("t:" if try_thumb else "f:") + id
@@ -103,7 +139,8 @@ static func _enqueue(view: Control, id: String, try_thumb: bool, attempt: int) -
 			waiters.append(view)
 		return
 	_queue.append({"view": view, "id": id, "thumb": try_thumb, "attempt": attempt})
-	_pump()
+	# A new scene may still be attaching itself to SceneTree.root.
+	_pump.call_deferred()
 
 static func _pump() -> void:
 	if _active > 0 and _inflight.is_empty():
@@ -172,7 +209,7 @@ static func _fetch(host: Control, id: String, try_thumb: bool, attempt: int, key
 		_pump()
 	)
 	var origin := str(JavaScriptBridge.eval("new URL('%s',document.baseURI).href" % folder))
-	if request.request(origin + id.uri_encode() + ".webp") != OK:
+	if request.request(origin + web_filename(id)) != OK:
 		request.queue_free()
 		var waiters: Array = _inflight.get(key, [])
 		_inflight.erase(key)

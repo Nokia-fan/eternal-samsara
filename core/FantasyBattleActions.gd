@@ -38,7 +38,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 	if u.card_data.id == "M11-29": return _queen_options(s,u)
 	var out := _fire_options(s,u)
 	if u.card_data.id != "SP-95" or s.used.has(_key(u,"colony")): return out
-	if s.mana_zone[p].count(WATER) < 2 or s.mana_zone[p].size() < 3 or not _can_colonize(s,1-p): return out
+	if s.mana_zone[p].count(WATER) < 2 or s.mana_count(p) < 3 or not _can_colonize(s,1-p): return out
 	for i in s.stones[1-p].size():
 		var serial := s.stone_id(1-p,i)
 		if not s.can_target_stone(1-p,serial,p): continue
@@ -120,11 +120,11 @@ static func refresh_colonies(s: GameState) -> void:
 			if active:
 				# 石在殖民期间临时变色时，回合末恢复的应是原色，不能永久留下水属性。
 				if saved >= 0 and s.prior_stone_colors.get(serial,-1) == WATER:
-					s.prior_stone_colors[serial] = s.stones[p][index].primary_element
+					s.prior_stone_colors[serial] = s.stones[p][index].produced_mana()
 				if saved < 0 or s.mana_zone[p][index] != WATER: s.colony_stones[serial] = s.mana_zone[p][index]
 				s.mana_zone[p][index] = WATER
 			elif saved >= 0:
-				s.mana_zone[p][index] = saved if s.prior_stone_colors.has(serial) else s.stones[p][index].primary_element
+				s.mana_zone[p][index] = saved if s.prior_stone_colors.has(serial) else s.stones[p][index].produced_mana()
 				s.colony_stones[serial] = -1
 
 static func _can_place_guard(s: GameState, p: int, c: CardData) -> bool:
@@ -218,7 +218,7 @@ static func _shield(s: GameState, u: UnitInstance, ally: UnitInstance, target: U
 	if not s.effect_chain.is_resolving and activation_options(s,u).is_empty(): return
 	s.used[key] = used+1
 	if not _unit_target(s,u,ally): return
-	s.leave_field(ally,s.graveyard[p],null,false,true,true,_grant_immunity.bind(s,u,p,target,serial))
+	s.leave_field(ally,s.graveyard[p],null,false,true,p,false,true,_grant_immunity.bind(s,u,p,target,serial))
 
 static func _grant_immunity(s: GameState, u: UnitInstance, p: int, target: UnitInstance, serial: int) -> void:
 	if target:

@@ -1,0 +1,71 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M3-08.dual|a=* D=*|battle.a1.D1||ok=1 a1.power=3/2 D1=- g=- G=*|905.2 双方都有先攻，只有攻击者先结算，提前击破后被攻击者不能反击
+M3-08.counter|a=M2-03 D=*|battle.a1.D1||ok=1 a1=- D1=- g=M2-03 G=* L=29|905.2 仅被攻击方有先攻，双方同时击破，照常结算突袭
+M3-08.neither|a=M2-03 D=M2-03|battle.a1.D1||ok=1 a1=- D1=- g=M2-03 G=M2-03 L=30|双方无先攻，同时击破
+M3-08.short|a=* D=M2-04|battle.a1.D1||ok=1 a1=- D1.dp=1 g=* G=-|905.3 先攻未击破仍须承受反击
+M2-05.kill|a=* D=13|battle.a1.D1|对方卡组|ok=1 D1=- G=G1-13,G1-07,G1-13 T.top=G1-24 events=* absent=不发动|破坏战魂须从一个卡组舍弃两张，不能跳过
+M2-05.exchange|a=* D=M2-03|battle.a1.D1|我方卡组|ok=1 a1=- D1=- g=*,G1-07,G1-24 G=M2-03 t.top=G1-13|自身同时被击破仍须结算
+M2-05.nonlethal|a=* D=M2-04|battle.a1.D1||D1.dp=1 g=* G=- count=0|命中但未破坏不触发
+M2-05.vehicle|a=* D=M2-17|battle.a1.D1||G=M2-17 T.n=6 count=0|仅破坏载具不触发
+M2-05.plain|a=*|battle.a1||L=27 count=0|直接攻击玩家不视为破坏战魂
+M2-15.player|a=* w=a1:M2-14|battle.a1|对方卡组|ok=1 L=23 T.top=G1-24 R=G1-07,G1-13 count=1 has=我方卡组 has=不发动|持有合法乘员的奋进号可选任一牌库移出两张
+M2-15.pierce|a=* w=a1:M2-14 D=13|battle.a1.D1|我方卡组|L=25 t.top=G1-13 r=G1-07,G1-24 count=1 events=*|903.3 单次突袭命中战魂及玩家共享一次造成伤害时点
+M2-15.unmanned|a=*|battle.a1||ok=1 L=30 T.n=6 R=- count=0|206.3.g、800.8 空载零伤害不能移出
+M2-15.other|a=* w=a1:M2-14 D=13|ability_hit.D1.1.a1||D1.dp=1 T.n=6 R=- count=0|炮击等特殊伤害不触发
+G2-54.combat|a=* w=a1:M2-14|battle.a1|不发动|L=23 T.n=6 R=- events=*|重印可拒绝移出
+M2-19.physical|a=* w=a1:M3-30 A=M3-07|battle.a1|对方攻1|L=23 A1=- R=M3-07 G=- has=物理伤害7|玩家实受七点，等量伤害破坏的战魂也移出
+M2-19.partial|a=* w=a1:M3-30 D=M2-04 A=M3-07|battle.a1.D1|对方攻1|L=27 R=M2-04 A1.dp=3 has=物理伤害3|突袭实伤三点，等量三点作用另一战魂
+M2-19.noplayer|a=* w=a1:M3-30 D=M2-23|battle.a1.D1||D1.dp=1 L=30 count=0|只伤及载具时不触发对玩家伤害
+M2-55.block|a=13,07 D=*|battle.a1.D1|对方攻2|D1.power=0/1 a2=- h=G1-07 owner=1 events=*|护盾完全防止战斗伤害后，可选对方另一张战魂
+M2-55.partial|a=M3-07,13 D=*|battle.a1.D1|对方攻2|D1=- G=* h=G1-13 owner=1|防止部分足以触发，即使本体仍被战斗破坏
+M2-55.spell|a=13 D=*|hit.D1.2||D1.dp=1 h=- count=0|防止特殊伤害不触发
+M2-55.immune|a=M2-51,13 D=*|battle.a1.D1|对方攻2|h=G1-13 a1=M2-51 absent=对方攻1|不提供免疫战魂效果的候选
+M2-57.reorder|a=* t=13,G2-141,07,24,30|battle.a1|检视顶四>继续>加入手牌>[3]>[1]|ok=1 h=G2-141 t=G1-24,G1-13,G1-07,G1-30 L=25 events=*|检查四张，展示蛮牙入手，按玩家指定的次序放回余牌
+M2-57.none|a=* t=13,07,24,30|battle.a1|检视顶四>继续>[3]>[4]>[2]|h=- t=G1-24,G1-30,G1-07,G1-13 absent=加入手牌|无蛮牙时仍可重排所有检视牌
+M2-57.cancel|a=* t=13,G2-141,07,24,30|battle.a1|不发动|h=- t=G1-13,G2-141,G1-07,G1-24,G1-30 count=1|不发动就不能提前检视
+M2-67.steal|a=* l=21|battle.a1|治疗|L=26 l=25 count=1 absent=不发动|颅造成玩家伤害后按实伤治疗，属于强制
+M2-67.pierce|a=* D=13 l=21|battle.a1.D1|治疗|L=28 l=23 count=1|突袭只计算对玩家的两点
+M2-67.victim|a=* D=M2-04 l=21|battle.a1.D1||L=30 l=21 count=0|对卡牌的四点不治疗
+M2-76.break|a=M2-01 k=a1:* M=M3-85|battle.a1|对方|L=22 G=M3-85 M=- a1.power=5/6|龙骨枪随组群伤及玩家，先破坏魔法再额外三伤
+M2-76.self|a=M2-01 k=a1:*|battle.a1|我方|L=22 g=* a1.power=3/4 a1.enchant=-|允许破坏这张结界，自身离场不影响已发动的后续
+M2-76.hitcard|a=M2-01 k=a1:* D=M3-07 M=M2-72|battle.a1.D1||L=30 D1.dp=1 M=M2-72 count=0|只有战斗对玩家造成伤害才触发
+M3-14.stone|a=* t=13,07|battle.a1|法力区|ok=1 L=25 s=G1-13 t=G1-07|新增法力石来自卡组顶部
+M3-14.installed|a=* s=07 t=13,24|battle.a1|法力区|s=G1-07,G1-13 t=G1-24|不会替换已有石
+M3-14.noplayer|a=* D=M3-07|battle.a1.D1||L=30 D1.dp=1 s=- count=0|没有玩家实伤不置石
+M3-24.free|a=* w=a1:M2-14,M2-04|battle.a1|乘员2>乘员1|a1.mount=- a2=M2-04 a3=M2-14 L=24|解放时逐个选乘员及空位，可全部解放
+M3-24.stop|a=* w=a1:M2-14,M2-04|battle.a1|乘员2>结束解放|a1.mount=M2-14 a2=M2-04 a3=-|也可只解放一人
+M3-24.zero|a=* w=a1:M2-14,M2-04|battle.a1|不发动|a1.mount=M2-14,M2-04 a2=- a3=-|209.4.e 可整段拒绝，不进行解放
+M3-27.mill|a=* w=a1:M3-25|battle.a1|对方卡组|L=25 G=G1-07,G1-13,G1-24 T.top=G1-32 has=我方卡组|可选任一牌库舍弃三张
+M3-27.decline|a=* w=a1:M3-25|battle.a1|不发动|L=25 G=- T.n=6|玩家可拒绝
+M3-28.wash|a=*,M2-22 w=a2:M3-25 D=M3-07|battle.a2.D1||D1=- R=M3-07 G=-|其他黑潮载具造成非致命战斗伤害后，毒浪强制移出
+M3-28.own|a=* w=a1:M3-25 D=13|battle.a1.D1||a1.dp=5 D1=- R=G1-13 G=-|毒浪自己也算黑潮载具，先攻击破直接移出
+M3-28.not_black|a=*,M2-17 w=a2:M3-30 D=M3-07|battle.a2.D1||D1.dp=2 R=-|非黑潮载具不触发
+M3-28.silence|a=*,M2-22 w=a2:M3-25 D=M3-07|silence.a1 battle.a2.D1||D1.dp=2 R=-|毒浪失效后没有强制移出
+M3-28.zero|a=*,M2-22 D=M3-07|battle.a2.D1||D1.dp=6 R=-|空载零伤害不存在伤害事件
+M3-35.token|a=* w=a1:M2-11|battle.a1|防守区|ok=1 d1=TOKEN-BATTLE-CHICK d1.power=4/1 L=25 has=不发动|战斗伤害可放置风属性机械战斗叽
+M3-35.destroy|a=* w=a1:M2-11|battle.a1 kill.d1|防守区>对方玩家|ok=11 d1=- L=21 g=- events=*,*|战斗叽被破坏触发四伤，指示物离场直接消失
+M3-35.bounce|a=* w=a1:M2-11|battle.a1 back.d1|防守区|ok=11 d1=- L=25 h=- events=*|战斗叽回手同样消失，不触发破坏
+M3-35.empty|a=*|battle.a1||L=30 a2=- count=0|没有乘员就没有战斗伤害
+M3-51.defense|a=13 D=*|battle.a1.D1|对方玩家|D1.dp=4 D1.max=5 l=25 owner=1|800.3 受到一点战斗伤害后，防御力仍为五
+M3-51.lethal|a=M3-14 D=*|battle.a1.D1|对方玩家|G=* l=25 g=M3-14 has=自然伤害5|被击破也按防御力五点触发，不能按剩余承伤量零
+M3-51.spell|a=13 D=*|hit.D1.1||D1.dp=4 l=30 count=0|仅受到特殊伤害不触发
+M3-57.poison|a=* D=M2-04|battle.a1.D1||a1.dp=2 D1=- G=M2-04|对战魂造成不足击破的伤害后仍以效果破坏，反击正常结算
+M3-57.vehicle|a=* D=M2-18|battle.a1.D1||D1.dp=4 G=-|载具不属于破坏对象
+M3-57.block|a=* D=M2-55|battle.a1.D1|不发动|D1.dp=1 G=-|零伤害不触发破坏
+M3-57.immune|a=* D=M2-51|battle.a1.D1||D1.dp=1 G=-|免疫对方战魂效果时保留实伤，不追加破坏
+M3-58.protect|a=*,13|hit.a1.1|我方攻2|a1.dp=3 a1.spirit=1 a2.spirit=0 a2.magic=0 absent=不发动|任何伤害均触发，指定本方战魂获得对方效果免疫
+M3-58.block|a=*,13|hit.a2.1||a1.dp=4 a2.spirit=1 count=0|友军受到伤害不能触发
+M3-58.expire|a=*,13|hit.a1.1 end|我方攻2|a2.spirit=1 a2.magic=1 active=1|只能持续本回合
+M3-62.nonspirit|a=* T=10,07 A=M3-07|battle.a1|移出对方|R=G1-10 T=G1-07 A1.dp=6 count=1 absent=不发动|神落造成伤害强制移出，对方卡顶魔法不能追加黑暗伤害
+M3-62.spirit|a=* T=13,10,07 A=M3-07|battle.a1|移出对方>对方攻1>移出对方|R=G1-13,G1-10 T=G1-07 G=M3-07 events=*,*|追加七伤自身造成，若命中再次强制移出一张
+M3-62.decline|a=* T=13,10,07 A=M3-07|battle.a1|移出对方>不发动|R=G1-13 T=G1-10,G1-07 A1.dp=6 events=*|可仅拒绝第二段
+M3-62.special|a=* T=10,07 A=M2-04|ability_hit.A1.1.a1|移出对方|R=G1-10 T=G1-07 A1.dp=3|任意实际伤害都应触发
+M3-62.prevent|a=* T=10,07 A=M2-55|ability_hit.A1.1.a1||R=- T=G1-10,G1-07 A1.dp=1 count=0|防止后实伤零不触发
+M3-103.heal|a=M3-74 k=a1:* l=20|battle.a1|治疗|l=22 L=28 events=*|灰瞳凭依按结界战魂对玩家实伤治疗
+M3-103.skip|a=M3-74 k=a1:* l=20|battle.a1|不发动|l=20 L=28 count=1|可拒绝治疗
+M3-104.exile|a=M3-01 k=a1:* f=555 H=07|battle.a1|随机移出>第1张|H=- R=G1-07 L=21 events=* absent.2=萤火虫|三暗时触发移出随机手牌，以单张手牌验证落点
+M3-104.short_mana|a=M3-01 k=a1:* f=550 H=07|battle.a1||H=G1-07 R=- L=26 count=0|差一点暗法力，既不加值也不触发
+M3-104.pierce|a=M3-01 k=a1:* f=555 H=07,07 D=13|battle.a1.D1|随机移出>第2张|H=G1-07 R=G1-07 L=23 count=2 absent.2=萤火虫 has.2=第1张|突袭命中战魂与玩家时只移出一次
+M2-76.sanctuary|a=M2-01 k=a1:* M=M2-72|battle.a1|不发动|ok=1 L=25 G=- M=M2-72 absent=对方|911.4 不能选择对方圣域，不发动时也不能只造成三伤
+M3-51.counterattack|a=M3-14 D=*|battle.a1.D1|我方玩家|G=* L=25 g=M3-14 has=自然伤害5|即使被击破，也能指定己方玩家
+M3-58.lethal|a=*,13|hit.a1.4|我方攻2|g=* a1=- a2.spirit=0 absent=不发动|菲莎致命伤触发并交给另一个战魂

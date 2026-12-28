@@ -37,15 +37,33 @@ static func end_turn(s: GameState, p: int) -> void:
 		var event := {"kind":"axe_end","owner_id":p,"card":c}
 		if not choices(s,event).is_empty(): s.pending_leave_triggers.append(event)
 
-static func leave(s: GameState, host: UnitInstance, arm: CardData, source: UnitInstance) -> void:
-	var p := host.owner_id
-	var controller := source.owner_id if source else s.effect_chain.current_controller
+static func leave(s: GameState, host: UnitInstance, arm: CardData, source: UnitInstance, owner: int = -1, destroyed: bool = false, zone: String = "grave", top: bool = false) -> void:
+	# 600.3。夺取或转移装备不会更换武装卡的拥有者。
+	var p := owner if owner >= 0 else host.true_owner()
+	# 802.4、802.8、830.3。武装是结界卡。基底移动时跟随，进法力区时失去合格基底。
+	if not destroyed:
+		if arm.is_extra_deck and zone in ["hand","deck"]: zone = "removed"
+		match zone:
+			"hand":
+				s.hand[p].append(arm)
+				return
+			"deck":
+				if top: s.deck[p].push_front(arm)
+				else: s.deck[p].append(arm)
+				return
+			"removed":
+				s.removed[p].append(arm)
+				s.queue_banish_trigger(p,arm,"arm")
+				return
+			"stone": destroyed = true
+	var controller := source.owner_id if source else s.current_effect_controller
 	if s.print_mode and arm.id == "QX-47" and controller != p and not host.effects_suppressed_this_turn \
 			and dedicated(host,arm):
 		# 只有成立专用并因我方效果以外离场的这一张可回手。
 		arm = arm.duplicate() as CardData
 		s.pending_leave_triggers.append({"kind":"axe_hand","owner_id":p,"card":arm})
 	s.graveyard[p].append(arm)
+	s.record_grave(p,arm,"arm",destroyed,source)
 
 static func choices(s: GameState, event: Dictionary) -> Dictionary:
 	var out := {}

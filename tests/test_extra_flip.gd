@@ -189,7 +189,8 @@ func _pang_tong() -> void:
 		_cover(s,"P3-S16",1)
 		var old_dp := target.current_dp
 		var old_ap := target.current_ap
-		for i in 3: assert(s.boards[0].place_magic(card("M1-119"),i))
+		# 911.2 不能同时铺三张圣域。仍铺满三格，测试庞统结界时不另占魔法位。
+		for i in 3: assert(s.boards[0].place_magic(card(["G1-18","G1-26","G1-38"][i]),i))
 		Ambush.flip(s,_cover(s,"P3-S15"))
 		if not blocked: PrintDuel.resolve(_option(s,"抽五张牌"))
 		assert(PrintDuel.leave_trigger_options(s).size() == 2)
@@ -305,7 +306,8 @@ func _burrow_attack() -> void:
 	var spider := _cover(s,"SP-160",1,1)
 	assert(not PrintDuel.ExtraRules.queue_burrow_attack(s,1))
 	s.extra_deck[1].erase(burrow)
-	assert(b.place_magic(burrow,0) and b.place_magic(card("M2-93"),1))
+	# 第二格应是普通持续魔法。M2-93 现在需要宿主，送墓还会排入治疗事件。
+	assert(b.place_magic(burrow,0) and b.place_magic(card("G1-26"),1))
 	assert(b.magic_effect_target(0) == null and not b.is_slot_empty(Enums.ZoneType.MAGIC_ZONE,0))
 	Ambush.flip(s,_cover(s,"SP-112"))
 	var labels := str(PrintDuel.leave_trigger_options(s).keys())

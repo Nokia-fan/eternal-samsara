@@ -29,8 +29,17 @@ static func _ensure_loaded() -> void:
 
 static func get_rules(card: CardData) -> Array:
 	# 专用效果覆盖自动编译的单体伤害、移出目标等错误指令。三国演义移出的是自身。
-	if card == null or card.id in P3.IDS or card.id in ["SP-133","M14-70"]:
+	if card == null or card.id in P3.SPELLS or card.id in ["SP-133","M14-70"]:
 		return []
+	# 蓝海豚只在载具破坏时按乘员快照回收。星夜宁静监听结界破坏。复刻也不能叠加旧的离场事件。
+	if CardDatabase.canonical_id(card) in ["M1-28","M1-104"]: return []
+	# M1 沙怒四张与异印、复刻均走有真实离场原因的事件。旧编译表无法区分转石与离场。
+	if CardDatabase.canonical_id(card) in ["M1-34","M1-35","M1-36","M1-37"]: return []
+	if preload("res://core/G2Effects.gd").handles(card): return []
+	# 早期扩展的专用离场事件含目的地、伤害原因和操控者。不可再叠发旧表的 ON_LEAVE。
+	if preload("res://core/M23Effects.gd").handles(card):
+		_ensure_loaded()
+		return (_rules_by_id.get(card.id,[]) as Array).filter(func(rule: Dictionary) -> bool: return rule.get("trigger") != "ON_LEAVE")
 	_ensure_loaded()
 	return _rules_by_id.get(card.id, [])
 
@@ -49,32 +58,34 @@ static func rules_for_trigger(card: CardData, trigger: String) -> Array[Dictiona
 static func has_spell_rule(card: CardData) -> bool:
 	if card == null or card.card_type != Enums.CardType.SPELL or card.is_enchant:
 		return false
-	return card.id in P3.IDS or not rules_for_trigger(card, "SPELL").is_empty()
+	return card.id in P3.SPELLS or not rules_for_trigger(card, "SPELL").is_empty()
 
 static func has_enchant_rule(card: CardData) -> bool:
 	if card == null:
 		return false
 	return card.is_enchant and card.card_type == Enums.CardType.CONTINUOUS_SPELL
 
-static func _parse_enchant_traits(effect_text: String) -> Array[String]:
-	var out: Array[String] = []
-	for line: String in effect_text.split("\n"):
-		if line.contains("结界于"):
-			var rx := RegEx.new()
-			rx.compile("特征[『「]([^』」]+)[』」]")
-			for m: RegExMatch in rx.search_all(line):
-				out.append(m.get_string(1).strip_edges())
-			var rx_or := RegEx.new()
-			rx_or.compile("或[『「]([^』」]+)[』」]")
-			for m: RegExMatch in rx_or.search_all(line):
-				var tr := m.get_string(1).strip_edges()
-				if tr not in out:
-					out.append(tr)
-			break
-	return out
+# 只读首次附着指令。后续起动或墓地效果可能指定不同阵营及特征。
+static func _host_clause(c: CardData) -> String:
+	var text := c.effect_text
+	if text.is_empty():
+		var original := CardDatabase.get_card(CardDatabase.canonical_id(c))
+		if original: text = original.effect_text
+	return text.get_slice("结界于",1).get_slice("。",0).get_slice("\n",0).replace("「","『").replace("」","』").replace("【","『").replace("】","』")
+
+static func _host_sides(p: int,c: CardData) -> Array:
+	var clause := _host_clause(c)
+	if "对方" in clause: return [1-p]
+	if "我方" in clause or clause.is_empty(): return [p]
+	return [p,1-p]
+
+static func _cast_condition(s: GameState,p: int,c: CardData) -> bool:
+	if c.id not in ["P3-X31","P3-X32"]: return true
+	for ally: UnitInstance in s.boards[p].face_up_units(true):
+		if ally.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and "西游" in ally.card_data.subtypes: return true
+	return false
 
 static func _enchant_stat_bonus(card: CardData) -> Vector2i:
-	if card.id == "M1-141": return Vector2i(-1,-1)
 	if card.id == "KS-96": return Vector2i.ZERO
 	if card.id == "QX-83": return Vector2i(1,1)
 	if card.id == "QX-86": return Vector2i(1,0)
@@ -86,14 +97,31 @@ static func _enchant_stat_bonus(card: CardData) -> Vector2i:
 
 static func enchant_host_matches(c: CardData,u: UnitInstance) -> bool:
 	if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
-	if c.id == "KS-96":
+	var clause := _host_clause(c)
+	if "光属性" in clause:
 		var color := u.temporary_element if u.temporary_element >= 0 else int(u.card_data.primary_element)
-		return color == Enums.Element.LIGHT
-	var traits := _parse_enchant_traits(c.effect_text)
-	return traits.is_empty() or traits.any(func(tr: String) -> bool: return tr in u.card_data.subtypes)
+		if color != Enums.Element.LIGHT: return false
+	if "合计法力费用5以上" in clause and u.field_total_cost() < 5: return false
+	var names := clause.split("『")
+	if names.size() < 2: return true
+	var first := names[1].get_slice("』",0)
+	if "名称" in names[0]: return first in u.card_data.card_name
+	var start := 1
+	if "特征" not in names[0]:
+		if first == u.card_data.card_name: return true
+		if "或特征" not in clause: return false
+		start = 2
+	var require_all := "』和『" in clause
+	for i in range(start,names.size()):
+		var matches := names[i].get_slice("』",0) in u.card_data.subtypes
+		if matches != require_all: return matches
+	return require_all
 
-static func enchant_choices(s: GameState, p: int, c: CardData) -> Dictionary:
-	if c and c.id in Runes.ATTACHED: return Runes.enchant_choices(s,p,c)
+static func enchant_choices(s: GameState, p: int, c: CardData, preferred: UnitInstance = null) -> Dictionary:
+	if c and c.id == "SP-164": return PrintDuel.M23Spells.Enchants.choices(s,p,c)
+	if PrintDuel.M1Spells.Enchants.handles(c): return PrintDuel.M1Spells.choices(s,p,c)
+	if PrintDuel.M23Spells.R.is_enchant(c): return PrintDuel.M23Spells.Enchants.choices(s,p,c)
+	if c and c.id in Runes.ATTACHED: return Runes.enchant_choices(s,p,c,preferred)
 	var options := {}
 	if not has_enchant_rule(c):
 		return options
@@ -111,28 +139,33 @@ static func enchant_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 	if not c.unique_group.is_empty() and board.has_card_name_containing(c.unique_group, true):
 		return options
 	var bonus := _enchant_stat_bonus(c)
-	for u: UnitInstance in board.face_up_units(true):
-		if u == null or u.card_data == null or u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
-			continue
-		if not u.allows_enchant(p,c): continue
-		if not enchant_host_matches(c,u): continue
-		var zname := "攻" if u.current_zone == ATK else "防"
-		var btxt := " (%+d/%+d)" % [bonus.x, bonus.y] if (bonus.x != 0 or bonus.y != 0) else ""
-		options["结界于 %s · %s%d%s" % [u.card_data.card_name, zname, u.slot_index + 1, btxt]] = _execute_enchant.bind(s, p, c, u, bonus)
+	if not _cast_condition(s,p,c): return options
+	for side: int in _host_sides(p,c):
+		for u: UnitInstance in s.boards[side].face_up_units(true):
+			if preferred and preferred != u: continue
+			if not u.allows_enchant(p,c) or not enchant_host_matches(c,u): continue
+			var zname := "攻" if u.current_zone == ATK else "防"
+			var btxt := " (%+d/%+d)" % [bonus.x, bonus.y] if bonus != Vector2i.ZERO else ""
+			options["结界于%s %s · %s%d%s" % ["我方" if side == p else "对方",u.card_data.card_name,zname,u.slot_index+1,btxt]] = _execute_enchant.bind(s,p,c,u,bonus)
 	return options
 
-static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInstance, bonus: Vector2i, from_grave: bool = false) -> Dictionary:
+static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInstance, bonus: Vector2i, from_grave: bool = false, grave_index: int = -1) -> Dictionary:
+	if target: target = target.current_target()
 	if not target or not target.allows_enchant(p,c) or not enchant_host_matches(c,target): return {}
 	var board := s.boards[p]
-	if target not in board.face_up_units(true) or (c.is_unique_on_field and board.has_magic_named(c.card_name)): return {}
+	if target.owner_id not in _host_sides(p,c) or target not in s.boards[target.owner_id].face_up_units(true): return {}
+	if not from_grave and not _cast_condition(s,p,c): return {}
+	if c.is_unique_on_field and FieldMagic.has_named(s,p,c.card_name): return {}
 	if from_grave:
 		if c not in s.graveyard[p]: return {}
+		if grave_index >= 0 and (grave_index >= s.graveyard[p].size() or s.graveyard[p][grave_index] != c): return {}
 	elif not s.has_spell_source(p,c): return {}
 	var slot := board.next_magic_slot()
 	if slot < 0 or not board.place_magic(c, slot):
 		return {}
 	if from_grave:
-		s.graveyard[p].erase(c)
+		if grave_index >= 0: s.graveyard[p].remove_at(grave_index)
+		else: s.graveyard[p].erase(c)
 	else:
 		s.consume_play_source(p,c)
 		if c.is_round_unique:
@@ -153,6 +186,7 @@ static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInst
 		target.temporary_piercing = true
 	if c.has_advance:
 		target.temporary_attack_from_defense = true
+	if target.is_destroyed(): preload("res://core/M1Units.gd").leave(s,target,s.graveyard[target.owner_id],null,true)
 	return {}
 
 # 回合归属独立于当前优先权。只匹配当前效果行，不把「此效果」扩大到整张牌。
@@ -186,8 +220,25 @@ static func permits_timing(s: GameState,p: int,c: CardData,kind: String,idx: int
 	return idx >= lines.size() or allows_turn_text(lines[idx],s.active_player_id == p)
 
 static func magic_activation_options(s: GameState, p: int, slot: int, c: CardData) -> Dictionary:
+	var out := s.with_effect_scope("activation",p,_magic_abilities.bind(s,p,slot,c))
+	return preload("res://core/M23Denial.gd").record_slot(s,p,slot,c,out)
+
+static func _magic_abilities(s: GameState, p: int, slot: int, c: CardData) -> Dictionary:
+	if not preload("res://core/EarlyRules.gd").magic_active(s,c): return {}
+	if c.id == "SP-166": return preload("res://core/DiyLuBu.gd").magic_options(s,p,slot,c)
+	if PrintDuel.M1Units.key(c) in PrintDuel.M1Spells.Field.ACTIVE:
+		return PrintDuel.M1Spells.Field.abilities(s,p,slot,c)
+	if PrintDuel.M23Spells.Continuous.handles(c):
+		return PrintDuel.M23Spells.Continuous.abilities(s,p,slot,c)
+	if c and c.id == "G2-200": return preload("res://core/G2Sand.gd").nest(s,p,slot,c)
+	if c and c.id == "G2-186": return preload("res://core/G2Enchants.gd").activate(s,p,slot,c)
+	if c and c.id == "G2-232": return preload("res://core/G2Seals.gd").activate(s,p,slot,c)
+	# 303.2、303.4：孵化先指定场上的战魂，卡组中的卡在结算时选。
 	if c and c.id in preload("res://core/PrintTimedMagic.gd").PLACED:
 		return preload("res://core/PrintTimedMagic.gd").choices(s,p,slot,c)
+	if c and (c.id in PrintDuel.EarlySpells.PLACED or c.id == "G1-79"):
+		return PrintDuel.EarlyMagic.slot(s,p,slot,c)
+	if c and CardDatabase.canonical_id(c) == "M1-106": return preload("res://core/M1Relics.gd").magic_activation(s,p,slot,c)
 	if c and c.id in Runes.ACTIVATED: return Runes.magic_options(s,p,slot,c)
 	if c and c.id in ["M8-80","M10-74"]: return preload("res://core/FantasyActions.gd").magic_options(s,p,slot,c)
 	var options := {}
@@ -212,7 +263,13 @@ static func magic_activation_options(s: GameState, p: int, slot: int, c: CardDat
 			continue
 		if not _can_pay_cost(s, p, null, c, cost):
 			continue
-		var label := "魔法起动 #%d · %s" % [slot + 1, _describe_ops(ops)]
+		if ops.size() == 1 and ops[0].get("op") == "REVIVE_GRAVE":
+			var revival: Dictionary = ops[0]
+			if _find_empty_slot(s,p,str(revival.get("zone",""))).is_empty(): continue
+			var dead := _find_all_matching_cards(s.graveyard[p],revival,true,null)
+			if not dead.any(func(target: CardData) -> bool: return s.can_move_grave(p,target) and _can_enter_board(s,p,target)): continue
+		var description := "对方玩家及其所有战魂各受3点神圣伤害" if c.id == "M12-73" else _describe_ops(ops)
+		var label := "魔法起动 #%d · %s" % [slot + 1, description]
 		options[label] = _execute_magic_activate.bind(s,p,slot,generation,c,cost,ops,use_key)
 	return options
 
@@ -238,7 +295,7 @@ static func _combat_use_key(s: GameState,p: int,slot: int) -> String:
 
 static func _combat_magic_target(s: GameState,p: int,slot: int,c: CardData) -> UnitInstance:
 	if s.boards[p].magic_slots[slot] != c or s.used.has(_combat_use_key(s,p,slot)): return null
-	if c.id == "M10-91" and (s.mana_zone[p].size() < 3 or s.mana_zone[p].count(Enums.Element.EARTH) < 2): return null
+	if c.id == "M10-91" and (s.mana_count(p) < 3 or s.mana_zone[p].count(Enums.Element.EARTH) < 2): return null
 	return _combat_target(s,p,c)
 
 static func _combat_target(s: GameState,p: int,c: CardData) -> UnitInstance:
@@ -255,7 +312,7 @@ static func _combat_target(s: GameState,p: int,c: CardData) -> UnitInstance:
 		target = defender if ally == attacker else attacker
 	else:
 		return null
-	if s.boards[target.owner_id].immune_to_opponent_magic_effects(target,c): return null
+	if not s.boards[target.owner_id].accepts_effect(target,1-p if c.id == "SP-119" else p,c): return null
 	return target
 
 static func _resolve_combat_magic(s: GameState,p: int,c: CardData,combat: Dictionary,target: UnitInstance,key: String) -> void:
@@ -321,6 +378,7 @@ static func has_trigger(card: CardData, trigger: String) -> bool:
 	return not rules_for_trigger(card, trigger).is_empty()
 
 static func rule_summary(card: CardData) -> String:
+	if preload("res://core/G2Effects.gd").handles(card): return preload("res://core/G2Effects.gd").summary(card)
 	var rules := get_rules(card)
 	if rules.is_empty():
 		return ""
@@ -346,7 +404,7 @@ static func rule_summary(card: CardData) -> String:
 # --- Trigger Entrypoints ---
 
 static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
-	if c and c.id in P3.IDS: return P3.choices(s,p,c)
+	if c and c.id in P3.SPELLS: return P3.choices(s,p,c)
 	var options := {}
 	if c == null or c.card_type != Enums.CardType.SPELL:
 		return options
@@ -451,6 +509,7 @@ static func hand_discard_options(s: GameState, p: int, c: CardData) -> Dictionar
 		return options
 	# 卡表的 HAND_DISCARD 只表示舍弃方式，不能代替「送墓时」「受伤时」「进场时」事件。
 	if c.id in ["M13-62","M13-73","P2-65"]: return {}
+	if c.id in ["G1-22","G1-23","G1-70"]: return PrintDuel.EarlyActions.hand(s,p,c)
 	if c.id in ["G1-12","GT-34","SF-00"]:
 		return _counter_activation_options(s,p,c)
 	if c.id == "AS-10":
@@ -469,29 +528,56 @@ static func hand_discard_options(s: GameState, p: int, c: CardData) -> Dictionar
 		options["舍弃发动 · " + _describe_ops(ops)] = _execute_hand_discard.bind(s, p, c, cost, ops)
 	return options
 
-## 无效战魂起动的规则须紧跟实际的起动宣言。不允许把简化的破坏指令当成任意除去。
+## 209.3.d、209.5.d、304.2。无效的是被选中的未结算起动，不要求它是最后一环。
+## 先保留实例身份，不能从同名另一张推断来源。以自身离场付费时只执行前段。
 static func _counter_activation_options(s: GameState,p: int,c: CardData) -> Dictionary:
-	if s.effect_chain.items.is_empty() or s.mana_zone[p].count(Enums.Element.WATER) < 3: return {}
-	var link: Dictionary = s.effect_chain.items.back()
-	if link.source_zone != "field" or link.card.card_type != Enums.CardType.BATTLE_SPIRIT: return {}
-	var board := s.boards[link.controller]
-	var unit: UnitInstance = link.source_unit
-	if not unit:
-		for u: UnitInstance in board.face_up_units(true):
-			if u.card_data != link.card: continue
-			if unit: return {}
-			unit = u
-	if unit == null or unit not in board.face_up_units(): return {}
-	if unit.owner_id != p and unit.immune_to_opponent_battle_spirit_effects(): return {}
-	var label := "水3 · 舍弃此卡，无效%s「%s」的起动并破坏该战魂" % ["对方" if unit.owner_id != p else "己方",unit.card_data.card_name]
-	return {label:_counter_activation.bind(s,p,c,link,unit)}
+	var out := {}
+	if not _can_counter(s,p,c): return out
+	for link: Dictionary in s.effect_chain.items:
+		if not _counterable(s,p,c,link): continue
+		var unit: UnitInstance = _counter_source(s,link)
+		var label := "水3 · 舍弃此卡，无效%s「%s」的起动并破坏该战魂 · 连锁%d" % ["对方" if link.controller != p else "己方",link.card.card_name,link.chain_index]
+		if unit and unit in preload("res://core/M1Units.gd").all_units(s.boards[unit.owner_id]):
+			label += " · "+preload("res://core/M1Units.gd").label(p,unit)
+		out[label] = preload("res://core/EarlyRules.gd").instant(_counter_activation.bind(s,p,c,link))
+	return out
 
-static func _counter_activation(s: GameState,p: int,c: CardData,link: Dictionary,unit: UnitInstance) -> void:
-	if not s.has_priority(p) or s.effect_chain.items.is_empty() or not is_same(s.effect_chain.items.back(),link): return
-	if _counter_activation_options(s,p,c).is_empty() or not s.discard_card(p,c): return
-	s.effect_chain.items.pop_back()
-	s.leave_field(unit,s.graveyard[unit.owner_id],null,false,true)
-	s.rule_action_resolved(p)
+static func _can_counter(s: GameState,p: int,c: CardData) -> bool:
+	return s.has_priority(p) and c in s.hand[p] and not s.effect_chain.items.is_empty() and GameState.Packs.M23.meets(s,p,{Enums.Element.WATER:3})
+
+static func _counter_source(s: GameState,link: Dictionary) -> UnitInstance:
+	var unit: UnitInstance = link.get("source_unit")
+	if unit: return unit.current_target()
+	# 兼容尚未传实例的旧式宣言。无法唯一还原时不破坏替身。
+	for u: UnitInstance in preload("res://core/M1Units.gd").all_units(s.boards[link.controller]):
+		if u.card_data != link.card: continue
+		if unit: return null
+		unit = u
+	return unit
+
+static func _counterable(s: GameState,p: int,c: CardData,link: Dictionary) -> bool:
+	if link.source_zone != "field" or link.card.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	var method: StringName = (link.effect as Callable).get_method()
+	if method in [&"_equip_soul_arm_field",&"_liberate_soul_arm",&"_unmount_spirit"]: return false
+	var unit := _counter_source(s,link)
+	if not unit: return false
+	if unit not in preload("res://core/M1Units.gd").all_units(s.boards[unit.owner_id]): return true
+	return unit.allows_effect(p,c,false,"rule")
+
+static func _counter_activation(s: GameState,p: int,c: CardData,link: Dictionary) -> void:
+	if not _can_counter(s,p,c): return
+	for i in s.effect_chain.items.size():
+		if not is_same(s.effect_chain.items[i],link): continue
+		if not _counterable(s,p,c,link): return
+		var unit := _counter_source(s,link)
+		if not s.discard_card(p,c): return
+		s.effect_chain.items.remove_at(i)
+		if unit in s.boards[unit.owner_id].face_up_units():
+			s.leave_field(unit,s.graveyard[unit.owner_id],null,false,true,p)
+		elif unit in preload("res://core/M1Units.gd").all_units(s.boards[unit.owner_id]):
+			preload("res://core/M1Units.gd").leave(s,unit,s.graveyard[unit.owner_id],null,true)
+		s.rule_action_resolved(p)
+		return
 
 # --- Cost Checks & Payment ---
 
@@ -507,7 +593,7 @@ static func _can_pay_cost(s: GameState, p: int, u: UnitInstance, c: CardData, co
 			total_req += n
 			if k != "无" and elem_map.has(k) and s.mana_count(p,elem_map[k],int(req.get("水",0))) < n:
 				return false
-		if s.mana_zone[p].size() < total_req:
+		if s.mana_count(p) < total_req:
 			return false
 	if cost.get("discard_self", false) and not s.hand[p].has(c):
 		return false
@@ -528,11 +614,10 @@ static func _pay_cost(s: GameState, p: int, u: UnitInstance, c: CardData, cost: 
 	if cost.is_empty():
 		return
 	if cost.get("discard_self", false) and s.hand[p].has(c):
-		s.hand[p].erase(c)
-		s.graveyard[p].append(c)
+		s.discard_card(p, c, "hand")
 	for i in int(cost.get("discard_hand", 0)):
 		if not s.hand[p].is_empty():
-			s.graveyard[p].append(s.hand[p].pop_front())
+			s.discard_card(p, s.hand[p][0], "hand")
 	if cost.get("banish_grave", false):
 		var want_trait := str(cost.get("banish_grave_trait", ""))
 		var want_type := str(cost.get("banish_grave_type", ""))
@@ -543,8 +628,7 @@ static func _pay_cost(s: GameState, p: int, u: UnitInstance, c: CardData, cost: 
 				continue
 			if want_type == "战魂" and cand.card_type != Enums.CardType.BATTLE_SPIRIT:
 				continue
-			s.graveyard[p].erase(cand)
-			s.removed[p].append(cand)
+			s.move_card_to_removed(p, cand, "graveyard")
 			break
 	for i in int(cost.get("mill_top", 0)):
 		if not s.deck[p].is_empty():
@@ -613,8 +697,12 @@ static func _unit_option_label(prefix: String, p: int, u: UnitInstance) -> Strin
 	var z_s := "攻" if u.current_zone == ATK else "防"
 	return "%s · %s %s%d · %s (%d/%d)" % [prefix, side_s, z_s, u.slot_index + 1, u.card_data.card_name, u.current_ap, u.current_dp]
 
+static func _accepts(s: GameState,p: int,c: CardData,u: UnitInstance) -> bool:
+	var controller := 1-p if c and c.id in ["M7-76","M11-61","M12-44","P3-X02","P3-S39","QX-68","SP-130","M8-59"] else p
+	return s.boards[u.owner_id].accepts_effect(u,controller,c)
+
 static func _apply_unit_target_op(s: GameState, p: int, self_unit: UnitInstance, source_card: CardData, kind: String, op: Dictionary, tgt_u: UnitInstance) -> void:
-	if not tgt_u or not tgt_u.allows_effect(p,source_card) or tgt_u not in s.boards[tgt_u.owner_id].face_up_units():
+	if not tgt_u or not _accepts(s,p,source_card,tgt_u) or tgt_u not in s.boards[tgt_u.owner_id].face_up_units():
 		return
 	match kind:
 		"HEAL_UNIT":
@@ -640,7 +728,7 @@ static func _apply_unit_target_op(s: GameState, p: int, self_unit: UnitInstance,
 		"BANISH_UNIT":
 			s.leave_field(tgt_u, s.removed[tgt_u.owner_id])
 		"BOUNCE_UNIT":
-			if not s.blocks_effect_move(tgt_u,p) and not (source_card and source_card.card_type == Enums.CardType.SPELL and tgt_u.card_data.immune_to_magic_move):
+			if not s.blocks_effect_move(tgt_u,p,source_card) and not (source_card and source_card.card_type == Enums.CardType.SPELL and tgt_u.card_data.immune_to_magic_move):
 				s.leave_field(tgt_u, s.hand[tgt_u.owner_id])
 		"BOUNCE_TO_DECK_BOTTOM":
 			s.leave_field(tgt_u, s.deck[tgt_u.owner_id])
@@ -661,7 +749,7 @@ static func _apply_unit_target_op(s: GameState, p: int, self_unit: UnitInstance,
 		"PREVENT_UNIT_DMG":
 			tgt_u.has_stealth = true
 		"MOVE_ZONE":
-			if not s.blocks_effect_move(tgt_u,p) and not (source_card and source_card.card_type == Enums.CardType.SPELL and tgt_u.card_data.immune_to_magic_move):
+			if not s.blocks_effect_move(tgt_u,p,source_card) and not (source_card and source_card.card_type == Enums.CardType.SPELL and tgt_u.card_data.immune_to_magic_move):
 				var dest_str := str(op.get("dest", ""))
 				var dest: Enums.ZoneType = DEF if tgt_u.current_zone == ATK else ATK
 				if dest_str == "DEF":
@@ -712,11 +800,12 @@ static func _place_picked_card_in_zone(s: GameState, p: int, self_unit: UnitInst
 	var slot_info := _find_empty_slot(s, p, zone_pref)
 	match kind:
 		"REVIVE_GRAVE":
-			if not slot_info.is_empty() and s.graveyard[p].has(picked) and _can_enter_board(s, p, picked):
+			if not slot_info.is_empty() and s.can_move_grave(p,picked) and s.graveyard[p].has(picked) and _can_enter_board(s, p, picked):
 				var z: Enums.ZoneType = slot_info.zone
 				var sl: int = slot_info.slot
 				if _place_from_outside(s,p,picked,z,sl):
 					s.graveyard[p].erase(picked)
+					preload("res://core/ExtraMagicEvents.gd").departed(s,p,picked)
 		"SUMMON_FROM_HAND":
 			if not slot_info.is_empty() and s.hand[p].has(picked) and _can_enter_board(s, p, picked):
 				var z: Enums.ZoneType = slot_info.zone
@@ -750,13 +839,14 @@ static func _finish_pick_card(s: GameState, p: int, self_unit: UnitInstance, sou
 			if s.graveyard[p].has(picked):
 				s.graveyard[p].erase(picked)
 				s.hand[p].append(picked)
+				preload("res://core/ExtraMagicEvents.gd").departed(s,p,picked)
 		"SEARCH_DECK":
 			var top_n := int(op.get("top", 0))
 			var dest := str(op.get("dest", "HAND"))
 			if s.deck[p].has(picked):
 				s.deck[p].erase(picked)
 				if dest == "MANA":
-					s.add_stone(p,picked)
+					s.add_stone(p,picked,false,false,"deck")
 				elif dest == "GRAVE":
 					s.graveyard[p].append(picked)
 				else:
@@ -780,13 +870,11 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				if op.get("at_end", false):
 					s.schedule_end_draw(p,amt)
 				else:
-					for i in amt:
-						if not s.draw_card(p):
-							break
+					s.draw_batch(p,amt)
 			"DRAW_BOTTOM":
 				for i in int(op.get("amount", 1)):
 					if s.deck[p].is_empty():
-						s.trigger_loss(p, "牌库耗尽，无法抽牌 (Deck Out)")
+						s.trigger_loss(p, "牌库耗尽，无法抽牌 (Deck Out)",true)
 						break
 					s.hand[p].append(s.deck[p].pop_back())
 			"MILL_TOP":
@@ -798,9 +886,9 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				var target_p := opp if str(op.get("target", "OPPONENT")) == "OPPONENT" else p
 				for i in int(op.get("amount", 1)):
 					if not s.hand[target_p].is_empty():
-						s.graveyard[target_p].append(s.hand[target_p].pop_back())
+						s.discard_card(target_p, s.hand[target_p].back(), "hand")
 			"HEAL_PLAYER":
-				var heal_amt := s.mana_zone[p].size() if str(op.get("scale", "")) == "MANA" else int(op.get("amount", 1))
+				var heal_amt := s.mana_count(p) if str(op.get("scale", "")) == "MANA" else int(op.get("amount", 1))
 				if source_card and source_card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
 					s.heal_by_magic(p,heal_amt)
 				else:
@@ -845,14 +933,17 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 			"DAMAGE_ALL_ENEMY_UNITS":
 				var amt := int(op.get("amount", 1))
 				for target: UnitInstance in s.boards[opp].face_up_units(true):
-					if target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not s.boards[opp].immune_to_opponent_magic_effects(target, source_card):
+					if target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and _accepts(s,p,source_card,target):
 						if Damage.deal(s, target, amt, self_unit):
 							s.leave_field(target, s.graveyard[opp], self_unit, false, true)
 			"DAMAGE_ALL_UNITS":
 				var amt := int(op.get("amount", 1))
+				var enemy_only := source_card != null and source_card.id == "M12-73"
+				if enemy_only: s.apply_damage_to_player(opp,amt,false,p,false,true)
 				for side in 2:
+					if enemy_only and side == p: continue
 					for target: UnitInstance in s.boards[side].face_up_units(true):
-						if target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT:
+						if target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and _accepts(s,p,source_card,target):
 							if Damage.deal(s, target, amt, self_unit):
 								s.leave_field(target, s.graveyard[side], self_unit, false, true)
 			"DESTROY_UNIT":
@@ -862,7 +953,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				if not ask.is_empty(): return ask
 			"DESTROY_ALL_ENEMY_UNITS":
 				for target: UnitInstance in s.boards[opp].face_up_units(true):
-					if target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not s.boards[opp].immune_to_opponent_magic_effects(target, source_card):
+					if target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and _accepts(s,p,source_card,target):
 						s.leave_field(target, s.graveyard[opp])
 			"DESTROY_SELF":
 				if self_unit:
@@ -871,21 +962,20 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				# 白皮书 206.5.f：阵型被卡牌效果移动（破坏）时改为移出游戏
 				var f_side := opp if s.boards[opp].formation_slot != null else (p if s.boards[p].formation_slot != null else -1)
 				if f_side >= 0:
-					var old_f := s.boards[f_side].remove_formation()
-					if old_f:
-						s.removed[f_side].append(old_f)
+					preload("res://core/Formations.gd").move_by_effect(s,f_side,p,true)
 			"BOUNCE_MAGIC_TO_BOTTOM":
 				var b_done := false
 				for side: int in [opp, p]:
 					if b_done: break
 					for slot in s.boards[side].magic_slots.size():
-						var magic: CardData = s.boards[side].magic_effect_target(slot)
+						var magic: CardData = s.boards[side].magic_effect_target(slot,source_card,side != p)
 						if magic and not (side != p and magic.is_sanctuary):
 							var rem_m := s.boards[side].remove_magic(slot)
 							if rem_m:
 								# 白皮书 924.3：额外构筑卡移回卡组改为移出游戏
-								if rem_m.is_extra_deck:
+								if rem_m.is_extra_deck or preload("res://core/GalaxyExtra.gd").was_in_extra(s,side,rem_m):
 									s.removed[side].append(rem_m)
+									s.queue_banish_trigger(side, rem_m, "field")
 								else:
 									s.deck[side].append(rem_m)
 							b_done = true
@@ -923,7 +1013,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				var done := false
 				for side: int in sides:
 					if done: break
-					for item: Dictionary in FieldMagic.entries(s,side):
+					for item: Dictionary in FieldMagic.entries(s,side,true,source_card,side != p):
 						var magic: CardData = item.card
 						if side != p and magic.is_sanctuary: continue
 						if exact_cost >= 0 and (magic.variable_cost or magic.total_cost != exact_cost): continue
@@ -939,14 +1029,14 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 			"BANISH_GRAVE":
 				var side := opp if str(op.get("scope", "ANY")) == "OPPONENT" else (opp if not s.graveyard[opp].is_empty() else p)
 				if not s.graveyard[side].is_empty():
-					s.removed[side].append(s.graveyard[side].pop_back())
+					s.move_card_to_removed(side, s.graveyard[side].back(), "graveyard", s.graveyard[side].size() - 1)
 			"BOUNCE_UNIT":
 				var cands := _all_units_by_scope(s, p, str(op.get("scope", "ENEMY")), source_card)
 				var ask := _offer_or_apply_unit(s, p, self_unit, source_card, "BOUNCE_UNIT", op, "弹回手牌", cands, rest_ops)
 				if not ask.is_empty(): return ask
 			"BOUNCE_ALL_ENEMY_UNITS":
 				for target: UnitInstance in s.boards[opp].face_up_units(true):
-					if target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not s.boards[opp].immune_to_opponent_magic_effects(target, source_card):
+					if target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and _accepts(s,p,source_card,target):
 						s.leave_field(target, s.hand[opp])
 			"BOUNCE_SELF":
 				if self_unit:
@@ -1031,6 +1121,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				if not cands.is_empty():
 					s.graveyard[p].erase(cands[0])
 					s.hand[p].append(cands[0])
+					preload("res://core/ExtraMagicEvents.gd").departed(s,p,cands[0])
 			"REVIVE_GRAVE":
 				var zone_pref := str(op.get("zone", ""))
 				var slot_info := _find_empty_slot(s, p, zone_pref)
@@ -1038,7 +1129,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 					var raw_cands := _find_all_matching_cards(s.graveyard[p], op, true, null)
 					var cands: Array[CardData] = []
 					for cand: CardData in raw_cands:
-						if _can_enter_board(s, p, cand):
+						if s.can_move_grave(p,cand) and _can_enter_board(s, p, cand):
 							cands.append(cand)
 					if p == 0 and cands.size() > 1:
 						var opts := {}
@@ -1052,6 +1143,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 						var sl: int = slot_info.slot
 						if _place_from_outside(s,p,cands[0],z,sl):
 							s.graveyard[p].erase(cands[0])
+							preload("res://core/ExtraMagicEvents.gd").departed(s,p,cands[0])
 			"SUMMON_FROM_HAND":
 				var slot_info := _find_empty_slot(s, p, "")
 				if not slot_info.is_empty():
@@ -1091,7 +1183,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 					var matched := cands[0]
 					s.deck[p].erase(matched)
 					if dest == "MANA":
-						s.add_stone(p,matched)
+						s.add_stone(p,matched,false,false,"deck")
 					elif dest == "GRAVE":
 						s.graveyard[p].append(matched)
 					elif dest == "BOARD":
@@ -1107,11 +1199,10 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 			"TOP_TO_MANA":
 				if not s.deck[p].is_empty():
 					var top_c: CardData = s.deck[p].pop_front()
-					s.add_stone(p,top_c)
+					s.add_stone(p,top_c,false,false,"deck")
 			"MANA_TO_HAND":
 				if not s.stones[p].is_empty():
-					var stone: CardData = s.take_stone(p,s.stones[p].size()-1)
-					s.hand[p].append(stone)
+					s.move_stone_out(p,s.stones[p].size()-1,"hand")
 			"MANA_TO_BOARD":
 				var slot_info := _find_empty_slot(s, p, "")
 				if not slot_info.is_empty():
@@ -1173,10 +1264,8 @@ static func _all_units_by_scope(s: GameState, p: int, scope: String, source_card
 	var out: Array[UnitInstance] = []
 	for side: int in sides:
 		for u: UnitInstance in s.boards[side].face_up_units():
-			if not u.allows_effect(p,source_card): continue
+			if not _accepts(s,p,source_card,u): continue
 			if u.card_data.card_type not in [Enums.CardType.BATTLE_SPIRIT, Enums.CardType.VEHICLE]:
-				continue
-			if side != p and source_card and source_card.card_type == Enums.CardType.SPELL and s.boards[side].immune_to_opponent_magic_effects(u, source_card):
 				continue
 			if not u.card_data.variable_cost and u.card_data.total_cost > max_cost:
 				continue
@@ -1301,3 +1390,19 @@ static func _describe_ops(ops: Array) -> String:
 			"BUFF_ALL_UNITS": parts.append("全场战魂%+d/%+d" % [int(op.get("ap", 0)), int(op.get("dp", 0))])
 			"UNLIMITED_COPIES": parts.append("可投入超过3张")
 	return "、".join(parts) if not parts.is_empty() else "执行效果"
+static func _parse_enchant_traits(effect_text: String) -> Array[String]:
+	var out: Array[String] = []
+	for line: String in effect_text.split("\n"):
+		if line.contains("结界于"):
+			var rx := RegEx.new()
+			rx.compile("特征[『「]([^』」]+)[』」]")
+			for m: RegExMatch in rx.search_all(line):
+				out.append(m.get_string(1).strip_edges())
+			var rx_or := RegEx.new()
+			rx_or.compile("或[『「]([^』」]+)[』」]")
+			for m: RegExMatch in rx_or.search_all(line):
+				var tr := m.get_string(1).strip_edges()
+				if tr not in out:
+					out.append(tr)
+			break
+	return out

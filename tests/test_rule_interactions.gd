@@ -20,7 +20,7 @@ func _sea_immunity(p: int) -> void:
 	var u := unit(s,p,"M1-07")
 	var immune := unit(s,p,"M1-20",1)
 	var ordinary := unit(s,p,"M1-04",2)
-	PrintDuel.attach_arm(u,c("GG2015-01"),s)
+	PrintDuel.attach_arm(u,c("GG2015-01"),-1,null,s)
 	unit(s,1-p,"M12-02",0,DEF)
 	assert(ordinary.effects_suppressed_this_turn)
 	check(p,"海渊与乾",not u.effects_suppressed_this_turn and u.immune_to_opponent_battle_spirit_effects(),u.effects_suppressed_this_turn)

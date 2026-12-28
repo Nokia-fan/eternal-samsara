@@ -1,0 +1,31 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M3-67.advance|a=* A=M2-37 d=13,M2-17|skill.a1|对方攻1|ok=1 a1.advance=1 d1.advance=1 d2.advance=0|进击光环只覆盖本方战魂，印刷进击和载具分别判断
+M3-67.advance_end|a=* A=M2-37 d=13|skill.a1 end|对方攻1|ok=11 a1.advance=0 d1.advance=0 A1.advance=1|取得的光环过期，敌方原卡仍有效
+M3-67.alice|a=*,13,M2-15 A=M2-38 f=33333000|skill.a1|对方攻1|ok=1 a1.power=8/8 a2.power=6/7 a3.power=6/4 a1.guard_count=5 A1.power=3/8|取得者满足地五无三便给本方战魂加五攻防，范本自身不满足
+M3-67.alice_short|a=*,13 A=M2-38 f=3333300 F=33333000|skill.a1|对方攻1|ok=1 a1.power=3/3 a2.power=1/2 a1.guard_count=5 A1.power=8/13|不继承范本当前修正，门槛按获得者独立计算
+M3-67.take_away|a=*,13 A=M2-38 f=33333000|skill.a1 hit.a2.2 back.a1|对方攻1|ok=111 a1=- a2=- g=G1-13 h=*|获得者离场移除复制光环，保留受伤并处理归零破坏
+M3-67.mammon|a=* A=M2-65 r=13 R=07 g=24|skill.a1 banish.g|对方攻1|ok=11 a1.power=6/6 A1.power=6/6 r=G1-13,G1-24|复制取得后再新增移出卡时，数字由双方移出区动态计算
+M3-67.unpreventable|a=* A=M2-44 D=M2-15|skill.a1|对方攻1|ok=1 a1.forecast.D1=3 a1.pierce=1 a1.def=1|获得不能防止的组群伤害、突袭和防守
+M3-67.special|a=* A=M3-01|skill.a1 hit.a1.7|对方攻1|ok=11 a1.power=3/3 a1.shield=3 g=-|七点特殊伤害超过原本护盾，仍被新取得的防止完全防止
+M3-67.special_other|a=*,M2-01 A=M2-13 d=M3-19|skill.a1 hit.a2.2 hit.d1.1 hit.a1.4|对方攻1|ok=1111 a2.dp=2 d1.dp=2 a1.dp=2|只保护卡名含黄道卫士的战魂，对方名称不会转给取得者
+M3-67.plant|a=*,M2-36,13 A=M3-52|skill.a1|对方攻1|ok=1 a1.power=3/3 a2.power=2/4 a3.power=1/2 A1.power=1/5|只保护本方植物，壁影没有得到原卡的植物特征
+M3-67.january|a=* A=M3-32 month=1|skill.a1|对方攻1|ok=1 a1.power=5/3 A1.power=3/3|当局月份一月，复制规则效果立即加攻
+M3-67.march|a=* A=M3-32 month=3|skill.a1|对方攻1|ok=1 a1.power=3/3|非十二月和一月没有加成
+M3-67.turtle|a=* A=M3-56 f=01|skill.a1|对方攻1|ok=1 a1.power=7/7 a1.advance=1 a1.pierce=1 a1.guard_count=2|双防守与火水两份自动效果分别取得
+M3-67.turtle_remove|a=* A=M3-56 f=01|skill.a1 breakstone.s1|对方攻1|ok=11 a1.power=5/5 a1.advance=0 a1.pierce=1|失去火法力时只撤销进击及其二攻防
+M3-67.dragon|a=* A=M3-119 f=13|skill.a1|对方攻1|ok=1 a1.cost=4 a1.power=5/5 a1.first=1 a1.pierce=1 a1.trait.龙=0|水一令场上无属性费用减一，地一提供二攻防和先攻，保留自身特征
+M3-67.dragon_short|a=* A=M3-119 f=- F=13|skill.a1|对方攻1|ok=1 a1.cost=5 a1.power=3/3 a1.first=0 a1.pierce=1 A1.cost=4|未达到水一及地一，只有无条件突袭
+M3-67.water|a=* A=M3-16 h=M2-03 f=555|skill.a1 deploy.a2|对方攻1|ok=11 a2=M2-03 h=- a1=*|取得法力石产色变化后，以三个暗属性法力石满足火二无一
+M3-67.water_lost|a=* A=M3-16 h=M2-03 f=555|skill.a1 out.a1 deploy.a2|对方攻1|ok=110 a2=- h=M2-03 r=*|获得者离场立即撤销产色变化
+M3-67.instant|a=* A=M3-21 h=M3-21|skill.a1|对方攻1|ok=1 instant=1 h=M3-21|取得令手牌人鱼成为瞬间的自动效果
+M3-67.forced|a=M3-58,M2-03 A=*|skill.a2+skill.A1 end|轰巴>菲莎|ok=111 active=0 required=M3-58|敌人在己方回合响应取得菲莎自动效果，迫使己方可攻击战魂进攻
+M3-67.orphan|a=* A=M2-59 K=A1:M2-103|skill.a1|对方攻1>没有结界|ok=1 a1=- g=* A1=M2-59 events=*|没有结界的壁影得到阿莫比斯效果，取得后立即触发破坏
+M3-67.orphan_block|a=* A=M2-59,M10-20 K=A1:M2-103|skill.a1|对方攻1|ok=1 a1=* g=- a1.def=1 count=1|失去触发式效果不因缺少结界被破坏
+M3-67.grant_soul|a=*,M2-58 A=M2-58 h=M2-103|skill.a1 cast.h|对方攻1>我方攻2>抽一张>抽一张|ok=11 h=G1-07,G1-24 a2.enchant=M2-103 events=*,M2-58|灵魂魔法进场时，获得者和己方同效果来源各可抽一
+M3-67.suppressed_model|a=* A=M3-41 m=M2-79|skill.a1 skill.a1|王朗>保护我方玩家>我方攻1|ok=11 a1.first=0 A1.first=0 a1.has.M3-41=1|范本先攻已被万物归元阵抹去，不能带走先攻，另一项起动仍可用
+M3-67.original_lost|a=* A=M3-41 M=M2-79|skill.a1|对方攻1|ok=1 a1.first=0 A1.first=1 a1.has.M3-41=1|获得者自己处于归元阵范围，仅先攻不生效
+M3-67.original_restore|a=* A=M3-41 M=M2-79|skill.a1 breakmagic.M1|对方攻1|ok=11 a1.first=1 A1.first=1 M=-|只抑制取得者，归元阵被破坏后恢复先攻
+M2-71.punk|a=*,M2-67 g=G2-151 A=M10-20 l=20|skill.a1 battle.a2|庞克>治疗|ok=11 a1.advance=1 a2.ap=4 l=24 L=26 events=M2-67|取得庞克的自动式免疫，己方吸血鬼不再受对方繁花圣母的自动式效果影响
+M2-71.punk_lost|a=*,M2-67 g=G2-151 A=M10-20 l=20|skill.a1 out.a1 battle.a2|庞克|ok=111 l=20 L=26 r=* count=1|庞克能力离场后，繁花圣母重新压制伤害治疗
+M3-67.copy_mother|a=* A=M10-20,M2-67 H=M2-75 t=07,13,24|skill.a1 discard.H|对方攻1|ok=11 t=G1-07,G1-13,G1-24 count=1|复制繁花圣母后，敌方送墓观察的触发失效
+M3-67.holy|a=*,G2-73 A=M2-56 h=M2-75|skill.a1 discard.h|圣菲利亚>对方玩家>不发动|ok=11 L=30 l=30 events=*,M2-56|获得者保留真实来源，但伤害类别仍是原效果的神圣伤害

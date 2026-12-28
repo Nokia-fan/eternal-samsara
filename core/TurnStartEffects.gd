@@ -15,7 +15,7 @@ static func collect(s: GameState) -> Array[Dictionary]:
 	var board := s.boards[active]
 	for slot in board.magic_slots.size():
 		var magic: CardData = board.magic_slots[slot]
-		if magic and magic.id == "M1-140":
+		if magic and magic.id == "M1-140" and preload("res://core/EarlyRules.gd").magic_active(s,magic):
 			events.append({"owner_id":active,"card":magic,"origin":"魔法区%d" % (slot+1),
 				"slot":slot,"generation":board.magic_generation[slot]})
 	for index in s.stones[active].size():
@@ -25,14 +25,16 @@ static func collect(s: GameState) -> Array[Dictionary]:
 				"stone_id":s.stone_id(active,index),"private":true})
 	# 未限定「我方回合」的时点双方都检查。只记录时点到来时已经满足条件的来源。
 	for p: int in [active,1-active]:
-		if s.mana_zone[p].count(Enums.Element.DARK) >= 2 and s.mana_zone[p].size() >= 3:
+		if p == active: preload("res://core/M3Angels.gd").collect(s,p,events)
+		preload("res://core/G2Seals.gd").collect(s,p,events)
+		if s.mana_zone[p].count(Enums.Element.DARK) >= 2 and s.mana_count(p) >= 3:
 			for inventor: UnitInstance in s.boards[p].face_up_units():
 				if inventor.card_data.id != "M8-58" or preload("res://core/FantasyEvents.gd").triggers_blocked(s,inventor): continue
 				var event := {"owner_id":p,"card":inventor.card_data,"inventor":inventor,"origin":"战区"}
 				if not _choices(s,event).is_empty(): events.append(event)
 		if p != active:
-			for unit: UnitInstance in s.boards[p].face_up_units():
-				if unit.card_data.id in RETURN_TO_HAND:
+			for unit: UnitInstance in preload("res://core/M1Units.gd").all_units(s.boards[p]):
+				if CardDatabase.canonical_id(unit.card_data) in RETURN_TO_HAND and not preload("res://core/FantasyEvents.gd").triggers_blocked(s,unit):
 					var area := "攻击" if unit.current_zone == ATK else "防守"
 					events.append({"owner_id":p,"card":unit.card_data,"return_unit":unit,"origin":area+str(unit.slot_index+1)})
 		for zone: String in ["graveyard","hand","extra_deck"]:
@@ -100,20 +102,29 @@ static func advance(s: GameState) -> void:
 		for i in range(events.size()-1,-1,-1):
 			var event := events[i]
 			if event.has("return_unit"):
-				var board := s.boards[event.owner_id]
-				if event.return_unit not in board.face_up_units(): events.remove_at(i)
+				if not preload("res://core/M1Wind.gd").can_return(s,event.return_unit): events.remove_at(i)
 			elif _choices(s,event).is_empty():
 				events.remove_at(i)
 		# 琉璃回手没有目标选择。只在它已排到最前且无需再排序时自动结算。
 		if events.is_empty() or order_player(s) >= 0 or not events[0].has("return_unit"): return
 		var next: Dictionary = events.pop_front()
-		s.leave_field(next.return_unit,s.hand[next.owner_id])
+		var action := preload("res://core/M1Wind.gd").self_return.bind(s,next.return_unit)
+		s.with_effect_scope("trigger",next.owner_id,PrintDuel.resolve.bind(action),false,next.card)
 
 static func _choices(s: GameState,event: Dictionary) -> Dictionary:
+	# 831.1。手牌、墓地、额外卡组及诸葛静的灵石按规则式处理。
+	# 其他回合开始事件是触发式。查询、选择及后续每一步都要恢复真实来源。
+	var kind := "rule" if event.has("zone") or event.has("stone_id") else "trigger"
+	return s.with_effect_scope(kind,event.owner_id,_choices_in_scope.bind(s,event),true,event.card)
+
+static func _choices_in_scope(s: GameState,event: Dictionary) -> Dictionary:
 	var p: int = event.owner_id
 	var card: CardData = event.card
 	if event.has("zone") and card not in s.get(event.zone)[p]: return {}
 	var skip := s.complete_start_effect.bind(event)
+	if event.has("sun"):
+		return {"真理太阳 · 对方玩家、战魂和载具各受7点神圣伤害":preload("res://core/M3Angels.gd").sunlight.bind(s,event)}
+	if card.id == "G2-232": return preload("res://core/G2Seals.gd").start(s,event)
 	match card.id:
 		"M8-58":
 			var choices := {}
@@ -140,10 +151,11 @@ static func _choices(s: GameState,event: Dictionary) -> Dictionary:
 		"M1-140":
 			var board := s.boards[p]
 			if board.magic_slots[event.slot] != card or board.magic_generation[event.slot] != event.generation: return {}
-			return {
-				"对方玩家 · 造成2点黑暗伤害并治疗我方": _drain.bind(s,event,1-p),
-				"我方玩家 · 造成2点黑暗伤害并治疗我方": _drain.bind(s,event,p)
-			}
+			var choices := {}
+			for q: int in [1-p,p]:
+				if PrintDuel.M1Spells.Quick.player(s,p,card,q):
+					choices[("我方" if q==p else "对方")+"玩家 · 造成2点黑暗伤害并治疗我方"] = _drain.bind(s,event,q)
+			return choices
 		"M4-92":
 			if s.mana_zone[p].count(Enums.Element.DARK) < 3: return {}
 			return {
@@ -281,15 +293,15 @@ static func _summon_options(s: GameState,event: Dictionary) -> Dictionary:
 	var choices := {}
 	match c.id:
 		"M14-21":
-			if mana.size() < 3 or mana.count(Enums.Element.WATER) < 2 or b.magic_count() == 0: return {}
+			if s.mana_count(p) < 3 or mana.count(Enums.Element.WATER) < 2 or b.magic_count() == 0: return {}
 			_slots(s,event,choices,"水2无1 · 从手牌放置")
 		"M13-39":
-			if mana.size() < 2 or Enums.Element.LIGHT not in mana: return {}
+			if s.mana_count(p) < 2 or Enums.Element.LIGHT not in mana: return {}
 			for shown: CardData in s.hand[p]:
 				if shown.card_name == "天巫": _slots(s,event,choices,"光1无1 · 展示手牌「天巫」")
 			if b.has_unit_named("天巫"): _slots(s,event,choices,"光1无1 · 展示战区「天巫」")
 		"M7-56","SP-125":
-			if mana.size() < 3 or mana.count(Enums.Element.DARK) < 2: return {}
+			if s.mana_count(p) < 3 or mana.count(Enums.Element.DARK) < 2: return {}
 			var witch := c.id == "M7-56"
 			if witch and Enums.Element.LIGHT not in mana: return {}
 			var trait_name := "恶魔" if witch else "刺客"

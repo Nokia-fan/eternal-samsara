@@ -1,0 +1,23 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M2-84.removed|h=* r=M2-29,M2-33,M2-84,07 R=M2-29 t=13,07,24|cast.h|风属性|ok=1 h=G1-13,G1-07 g=* t=G1-24|只数我方移出区风属性战魂，不数魔法和对方
+M2-84.once|h=*,* r=M2-29 t=13,07|cast.h cast.h|风属性|ok=10 h=*,G1-13 t=G1-07 g=*|回合唯一
+M2-84.none|h=* t=13,07|cast.h|风属性|ok=1 h=- g=* t=G1-13,G1-07|无风属性战魂不抽牌
+M2-84.vehicle|h=* r=M2-29,M2-34 t=13|cast.h|风属性|ok=1 h=G1-13 over=- t=-|风属性载具不计战魂，最后一张成功抽到时尚未摸空
+M2-84.empty|h=* r=M2-29,M2-33 t=13|cast.h|风属性|ok=1 h=G1-13 over=1 t=-|第二次摸空判己方负
+M2-99.group|h=* a=M2-45,M2-46,07 d=M2-57 A=M2-57|cast.h|反抗军|ok=1 a1.power=6/6 a2.power=5/6 a3.power=1/1 d1.power=8/8 A1.power=5/5 g=*|两战区三名反抗军各加三，排除对方和非反抗军
+M2-99.lost|h=* a=M2-45,M2-46|cast.h+back.a2|反抗军|ok=11 a1.power=4/4 h=M2-46 g=*|结算前一人离场，X只取结算时人数
+M2-99.once|h=*,* a=M2-45,M2-46|cast.h cast.h end|反抗军|ok=101 a1.power=3/3 a2.power=2/3 h=* g=*|回合唯一且增益回合末解除
+G2-210.group|h=* a=M2-45,M2-46|cast.h|反抗军|ok=1 a1.power=5/5 a2.power=4/5|重印两名同得加二
+M2-104.recover|h=* g=M2-58,M2-57,M2-103|cast.h|苏格拉提|ok=1 h=M2-58 g=M2-57,M2-103,* absent=蛮牙 absent=碧眼|只取银鬃战魂，不取同为狼人的蛮牙
+M2-104.none|h=* g=M2-57 G=M2-58|cast.h||ok=0 h=* g=M2-57 G=M2-58|没有己方银鬃战魂
+G2-240.recover|h=* g=M2-58,M2-57|cast.h|苏格拉提|ok=1 h=M2-58 g=M2-57,*|祭魂召唤重印
+M3-96.one|h=*,07 t=13,24,07|cast.h|结算时|ok=1 h=G1-07,G1-13,G1-24 t=G1-07 g=*|使用中的现世不计手牌，余一抽二
+M3-96.two|h=*,07,13 t=13,24,07|cast.h|结算时|ok=1 h=G1-07,G1-13,G1-13 t=G1-24,G1-07 g=*|结算尚有两张，抽一
+G2-219.one|h=*,07 t=13,24,07|cast.h|结算时|ok=1 h=G1-07,G1-13,G1-24 t=G1-07 g=*|同名无石徽重印余一抽二
+M3-102.choose|h=* H=13,07|cast.h|对方选弃>萤火虫|ok=1 H=G1-13 G=G1-07 h=- g=* actors=0,1 absent.1=萤火虫|结算时交给对方选自己的手牌，宣言菜单不预先泄露牌名
+M3-102.few|h=* H=13|cast.h|对方选弃|ok=1 H=G1-13 G=- g=* actors=0|只有一张时不舍弃
+M3-102.defer|h=* H=07,13|cast.h+discard.H|对方选弃|ok=11 H=G1-13 G=G1-07 g=* actors=0|手牌数由二降到一，结算不再要求选弃
+M3-102.trigger|h=* H=07,M2-79 F=01|cast.h|对方选弃>万物归元>魔法区1|ok=1 H=G1-07 G=- M=M2-79 g=* actors=0,1,1|对方舍弃万物归元阵再触发其规则入场
+M3-105.target|h=* a=13 A=M3-07 D=M2-22|cast.h|对方攻1|ok=1 a1.power=1/2 A1.power=4/12 D1.power=4/4 g=* absent=对方防1 has=我方攻1|可指定任意一张战魂，载具不能选
+M3-105.until_end|h=* a=13|cast.h end|我方攻1|ok=11 a1.power=1/2 g=*|六点防御回合末撤去
+G2-250.friendly|h=* a=13|cast.h|我方攻1|ok=1 a1.power=1/8 g=*|WAKE UP 重印同效

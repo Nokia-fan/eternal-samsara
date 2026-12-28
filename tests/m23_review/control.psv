@@ -1,0 +1,18 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M3-07.move|h=* A=13 z=A1:1|deploy.a1|对方攻1>防守区3|ok=1 a1=* A1=- d3=G1-13 d3.control=0 d3.original=1 d3.power=1/1|移动保留伤害及原拥有者，不当成重新进场
+M3-07.return|h=* D=13|deploy.a1 end|对方防1>攻击区2|ok=11 d1=- a2=- h=- H=G1-13 active=1|待机在本回合结束时移回原主手牌
+M3-07.destroyed|h=* A=13|deploy.a1 kill.d2 end|对方攻1>防守区2|ok=111 d2=- g=- G=G1-13 h=- H=-|控制中破坏进原主墓地，不再重复回手
+M3-07.banished|h=* A=13|deploy.a1 out.d2 end|对方攻1>防守区2|ok=111 d2=- r=- R=G1-13 H=-|控制中移出进原主移出区
+M3-07.top|h=* A=13 t=07 T=24|deploy.a1 peak.d1|对方攻1>防守区1|ok=11 t=G1-07 T=G1-13,G1-24|回卡组顶仍归原主
+M3-07.bottom|h=* A=13 t=07 T=24|deploy.a1 bottom.d1|对方攻1>防守区1|ok=11 t=G1-07 T=G1-24,G1-13|回卡组底仍归原主
+M3-07.decline|h=* A=13|deploy.a1 end|不发动|ok=11 A1=G1-13 H=- count=1|可以不取得控制，未登记回手待机
+M3-07.riders|h=* A=M2-15 W=A1:13|deploy.a1||ok=1 count=0 A1=M2-15 A1.mount=G1-13|载具不满足战魂且乘员不可单独跨场
+M3-07.unique|h=* a=M2-03 A=M2-03|deploy.d1||ok=1 count=0 A1=M2-03 a1=M2-03|取得后若场上唯一冲突则无合法战位
+M3-07.full|h=* a=13,13,13 d=13,13 A=07|deploy.d3||ok=1 count=0 A1=G1-07|最后一个位置给阿紫，不出现无处可放的选择
+M3-07.shift|h=*,M3-05 A=M3-04|deploy.a1 shift.a end|对方攻1>攻击区2>双尾火狐|ok=111 a2=- h=M3-05 H=M3-04 G=-|替换前旧火狐归原主，替换后的新火狐继承待机但拥有者不同
+G2-14.move|h=* A=13|deploy.d1 end|对方攻1>攻击区2|ok=11 H=G1-13 a2=-|同义再版待机回手
+M2-29.active|a=* A=*|end||ok=1 r=* R=- a1=- A1=*|仅己方回合结束触发
+M2-30.active|d=* D=*|end||ok=1 r=* R=- d1=- D1=*|防守区也移出
+M2-31.passenger|a=M2-34 w=a1:*|end||ok=1 a1=M2-34 a1.mount=- r=*|单独乘员移出，载具不离场
+M2-32.active|a=* A=* v=1|end||ok=1 r=- R=* a1=* A1=-|换边后对方结束时只移出对方
+M3-45.active|a=* D=*|end||ok=1 r=* R=- a1=- D1=*|嫣红再扩展同类结束触发

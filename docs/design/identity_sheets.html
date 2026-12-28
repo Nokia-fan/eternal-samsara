@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>造型对照 · 映界图志</title>
+<style>
+:root{color-scheme:dark;--ink:#fbf1dc;--gold:#efc482;--sky:#a7deed;--line:#b49c644a;--serif:"Noto Serif CJK SC","Songti SC","STSong","SimSun",serif}
+*{box-sizing:border-box}
+html,body{min-height:100vh}
+body{margin:0;background:radial-gradient(ellipse at 22% 16%,#203250,transparent 62%),#0a111d;color:var(--ink);font:16px/1.72 "Noto Sans CJK SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+main{width:min(1900px,94%);margin:auto;padding:clamp(15px,1.55vw,33px) 0}
+a{color:inherit;touch-action:manipulation;text-decoration:none}
+a:focus-visible{outline:2px solid var(--sky);outline-offset:4px}
+a:hover{color:var(--gold)}
+header,nav,.brand,.text,section,footer,.links{display:flex;align-items:center}
+header,footer{gap:12px;justify-content:space-between}
+.brand{gap:14px;font:700 clamp(20px,1.55vw,32px)/1.4 var(--serif);letter-spacing:.18em}
+.brand img{width:clamp(44px,3.9vw,76px);aspect-ratio:1;object-fit:contain}
+.brand span{border-left:1px solid var(--line);padding-left:18px;color:var(--gold);font-size:.78em}
+nav{gap:clamp(18px,2.25vw,52px);font-size:clamp(16px,1.06vw,22px)}
+nav a{display:block;min-width:48px;line-height:48px;color:#c4cddd;text-align:center}
+nav a[aria-current=page]{color:var(--gold);box-shadow:0 2px var(--gold)}
+article{margin-top:1.5vw;border-block:1px solid var(--line)}
+.text{gap:1.6vw;padding:1.3vw 0 1.55vw}
+h1,h2,p{margin:0}
+h1{font:700 clamp(27px,2.7vw,52px)/1.35 var(--serif);letter-spacing:.08em}
+h1 span{color:var(--gold);font-weight:600}
+.text p{margin-left:auto;color:#dae3ef;font:500 clamp(15px,1.2vw,24px)/1.6 var(--serif)}
+section{gap:2.1vw}
+img{display:block;width:100%}
+.painting{width:52%}
+.painting img{object-fit:contain;aspect-ratio:16/9;box-shadow:0 0 0 1px var(--line)}
+.prints,.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+.prints{gap:1.05vw;flex:1}
+.prints a{display:flex;flex-direction:column;gap:.72vw;align-items:center;font:600 clamp(13px,1.04vw,20px)/1.4 Georgia,serif;letter-spacing:.1em;color:var(--gold)}
+.prints img{aspect-ratio:600/828;object-fit:contain}
+.prints a:hover img,.painting:hover img{outline:1px solid var(--gold);outline-offset:2px}
+.notes{gap:2vw;padding:2vw 0 1.8vw}
+.entry{border-top:1px solid var(--line);padding-top:1.15vw;min-width:0}
+h2{font:700 clamp(19px,1.52vw,32px)/1.5 var(--serif);letter-spacing:.06em}
+h2 small{color:var(--gold);font:500 .76em/1.25 Georgia,serif;margin-right:1.05em;letter-spacing:.06em}
+.entry p{margin-top:.45em;color:#d3deeb;font-size:clamp(15px,1.06vw,21px);line-height:1.82}
+footer{padding-top:.7vw}
+.links{gap:.35em clamp(14px,1.3vw,24px);flex-wrap:wrap;font-size:clamp(14px,1vw,19px)}
+.links a{display:flex;min-height:48px;align-items:center;color:var(--sky);text-underline-offset:5px}
+.links a:hover{text-decoration:underline}
+.links.source a{color:var(--gold)}
+@media(max-width:1140px){
+ .text{display:block}.text p{margin-top:6px}
+ footer{align-items:start;flex-direction:column;gap:0}
+}
+@media(max-width:820px){
+ main{width:91%}header{flex-wrap:wrap;gap:5px}nav{flex:auto;justify-content:flex-end}
+ .brand{font-size:20px}.brand img{width:37px}.brand span{padding-left:12px}
+ .text{padding:18px 0}.text p{font-size:16px}.painting{width:100%}
+ section{display:block}.prints{margin:20px 0;gap:3vw}.prints a{gap:10px}
+ .notes{display:block;padding:0}.entry{padding:16px 0}
+ .links{gap:0 16px}.links.source{border-top:1px solid var(--line)}
+}
+@media(max-width:560px){nav{justify-content:space-between;gap:0}header{display:block}h1 span{display:block;font-size:18px;margin-bottom:3px}h1 i{display:none}}
+@media print{
+ @page{size:landscape;margin:8mm}
+ body{print-color-adjust:exact}main{width:99%;padding:0}header,footer{display:none}
+ article{border:none;margin:0}section{display:flex}.text{display:flex}.painting{width:52%}
+ .notes{display:grid}.entry p{font-size:11pt}.entry h2{font-size:12pt}
+}
+</style>
+</head>
+<body>
+<main>
+<header><a class="brand" href="index.html"><img src="../../assets/illustrations/crests/samsara.webp" alt="">映界图志 <span>造型对照</span></a>
+<nav aria-label="对照对象">@@NAV@@</nav></header>
+@@ARTICLES@@
+</main>
+<script>
+const tabs=[...document.querySelectorAll('nav a')];
+function show(){
+ const current=tabs.find(a=>a.hash===location.hash)||tabs[0];
+ for(const a of tabs){
+  if(a===current)a.setAttribute('aria-current','page');
+  else a.removeAttribute('aria-current');
+  const article=document.getElementById('view-'+a.hash.slice(1));
+  article.hidden=a!==current;
+ }
+ document.title=current.textContent+' · 造型对照 · 映界图志';
+ window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',show);
+show();
+</script>
+</body>
+</html>

@@ -33,7 +33,7 @@ func _test_traits() -> void:
 	for id: String in alternatives:
 		var c := CardDatabase.get_card(id)
 		assert(c.deck_restriction_or_traits == alternatives[id],id)
-		assert(c.is_extra_deck == (id in ["M10-18","M10-74"]),id)
+		assert(c.is_extra_deck == (id in ["M10-18","M10-74","M10-98"]),id)
 		var extra: Array = [id] if c.is_extra_deck else []
 		var main := _main([] if c.is_extra_deck else [id])
 		_reject(main,extra,c.card_name,["M1-07"])
@@ -42,7 +42,8 @@ func _test_traits() -> void:
 	_legal(_main(["M13-07","M4-20","M9-05"]),["M10-18"])
 	_legal(_main(["M10-19","M1-45","M9-05"]))
 	_legal(_main(["M10-55","M2-67","M9-05"]))
-	_legal(_main(["M10-98","M2-13","M3-59","M9-05"]),["M10-74"])
+	_legal(_main(["M10-54","M2-13","M3-59","M9-05"]),["M10-74","M10-98"])
+	_reject(_main(["M10-98","M10-54"]),[],"额外卡组专属卡")
 
 func _test_source_code() -> void:
 	var main := _main(["M10-19","M1-07"])

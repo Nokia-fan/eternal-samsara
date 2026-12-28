@@ -35,7 +35,7 @@ static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
 				var side := "攻" if target.current_zone == Enums.ZoneType.ATTACK_ZONE else "防"
 				choices["破坏并封锁同名 · %s%d %s" % [side,target.slot_index+1,target.card_data.card_name]] = _baal.bind(s,u,target)
 		"M9-31":
-			if mana.count(Enums.Element.DARK) < 2 or mana.size() < 3: return {}
+			if mana.count(Enums.Element.DARK) < 2 or s.mana_count(p) < 3: return {}
 			for target: UnitInstance in s.boards[1-p].face_up_units():
 				if not _can_destroy_spirit(s,p,target): continue
 				var side := "攻" if target.current_zone == Enums.ZoneType.ATTACK_ZONE else "防"
@@ -86,7 +86,7 @@ static func _baal(s: GameState, u: UnitInstance, target: UnitInstance) -> void:
 	if not _baal_target(s,u,target): return
 	var owner := target.owner_id
 	var name := target.card_data.card_name
-	s.leave_field(target,s.graveyard[owner],null,false,true,true,_forbid_name.bind(s.boards[owner],name))
+	s.leave_field(target,s.graveyard[owner],null,false,true,u.owner_id,false,true,_forbid_name.bind(s.boards[owner],name))
 
 static func _forbid_name(board: BoardState, name: String) -> void:
 	board.forbidden_names[name] = true
@@ -99,10 +99,10 @@ static func _magic_choices(s: GameState, p: int, wolf: bool = false, enemy_only:
 		if (wolf or enemy_only) and side == p: continue
 		var board := s.boards[side]
 		for slot in board.magic_slots.size():
-			var card: CardData = board.magic_effect_target(slot)
+			var card: CardData = board.magic_effect_target(slot,null,p != side)
 			if not card or card.card_type not in MAGIC or card.magic_resist > 0: continue
 			var title := "%s魔法%d · %s" % ["己方" if side == p else "对方",slot+1,card.card_name]
-			var item := {"side":side,"slot":slot,"index":slot,"zone":"magic","controller":p,"generation":board.magic_generation[slot],"card":card,"title":title}
+			var item := {"side":side,"index":slot,"zone":"magic","controller":p,"generation":board.magic_generation[slot],"card":card,"title":title}
 			options["破坏"+title] = _destroy_magic.bind(s,[item])
 			for first: Dictionary in prior:
 				options["破坏%s、%s" % [first.title,title]] = _destroy_magic.bind(s,[first,item])
@@ -112,10 +112,8 @@ static func _magic_choices(s: GameState, p: int, wolf: bool = false, enemy_only:
 
 static func _destroy_magic(s: GameState, selected: Array) -> void:
 	for item: Dictionary in selected:
-		var board := s.boards[item.side]
-		if board.magic_generation[item.slot] != item.generation or board.magic_slots[item.slot] != item.card: continue
 		if item.card.magic_resist > 0: continue
-		preload("res://core/FieldMagic.gd").destroy(s,item.side,item,false,item.controller)
+		preload("res://core/FieldMagic.gd").destroy_target(s,item.side,item,item.controller,null)
 
 static func _balor(s: GameState, p: int) -> Dictionary:
 	if not s.draw_card(p) or s.is_game_over: return {}

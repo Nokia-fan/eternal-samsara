@@ -79,6 +79,7 @@ func run() -> void:
 		xiahou(p)
 		nettle(p)
 		combined(p)
+		online_guard(p)
 	print("PASS 双座伤害时点")
 	quit()
 
@@ -119,8 +120,11 @@ func wolf(p: int) -> void:
 	s.active_player_id = q
 	var a := unit(s,q,"M1-04")
 	var report := CombatResolver.resolve_combat(s,a,FACE,0,null,false)
-	assert(report.damage_dealt==3 and report.opponent_remaining_hp==29 and s.player_hp[p]==29)
+	assert(report.damage_dealt==3 and report.opponent_remaining_hp==27 and s.player_hp[p]==27)
+	pick(s,p,"狼血沸腾")
+	assert(s.player_hp[p]==29 and s.pending_leave_triggers.is_empty())
 	s.apply_damage_to_player(p,1,false,p)
+	pick(s,p,"狼血沸腾")
 	assert(s.player_hp[p]==30)
 	s.player_hp[p] = 18
 	s.used["M13-27:next:%d" % p] = true
@@ -133,13 +137,18 @@ func wolf(p: int) -> void:
 	assert(s.player_hp[p]==18)
 	var plague := unit(s,q,"G2-132",1)
 	s.apply_damage_to_player(p,5,false,q)
+	pick(s,p,"狼血沸腾")
 	assert(s.player_hp[p]==13)
 	plague.effects_suppressed_this_turn = true
 	s.apply_damage_to_player(p,5,false,q)
+	pick(s,p,"狼血沸腾")
 	assert(s.player_hp[p]==10)
 	var wolf_unit := unit(s,p,"M1-89")
 	s.active_player_id = p
 	report = CombatResolver.resolve_combat(s,wolf_unit,ATTACK,0,null,false)
+	for i in 4:
+		if s.pending_leave_triggers.is_empty(): break
+		PrintDuel.resolve_ai_leave_trigger(s)
 	assert(report.defender_destroyed and s.hand[p].size()==1)
 	assert(s.leave_field(plague,s.hand[q],wolf_unit) and s.hand[p].size()==1)
 	var vehicle := unit(s,q,"M1-29")
@@ -233,6 +242,7 @@ func combined(p: int) -> void:
 	assert(not u.face_down and s.pending_leave_triggers.is_empty())
 	assert(s.boards[p].attack_slots[0].card_data==c("DF-33"))
 	s.apply_damage_to_player(p,3,false,q)
+	pick(s,p,"狼血沸腾")
 	assert(s.player_hp[p]==13 and s.pending_leave_triggers.size()==1 and s.pending_leave_triggers[0].kind=="sea")
 	# 热盾守卫的正向对照，实际受伤仍能选择玩家结算一次。
 	s = state(q)
@@ -242,3 +252,32 @@ func combined(p: int) -> void:
 	assert(options.size()==3)
 	PrintDuel.resolve(options.values()[0])
 	assert(s.player_hp[q]==29 and s.pending_unit_damage_triggers.is_empty())
+
+## 房间裁判只能把盖放、手牌、战位和承受点数的实际选项发给受伤一方。
+func online_guard(p: int) -> void:
+	var d := preload("res://tools/wheel/engine/Match.gd").new()
+	var s := d.s
+	var q := 1-p
+	s.current_turn = 3
+	s.current_phase = Enums.Phase.ACTION
+	s.print_mode = true
+	s.manual_damage_queue = true
+	s.active_player_id = q
+	s.mana_zone[p] = [Enums.Element.WIND,Enums.Element.WIND,Enums.Element.WATER]
+	s.hand[p] = [c("SP-21"),c("KS-34")]
+	unit(s,p,"M14-18",1).face_down = true
+	s.apply_damage_to_player(p,5,false,q)
+	d.advance()
+	for label: String in ["永生之鞘","攻击区1","对方承受 4 点","翻开攻击区"]:
+		assert(d.actor==p and d.view(q).actions.is_empty() and d.view(-1).actions.is_empty())
+		assert("M14-18" not in JSON.stringify(d.view(q)))
+		if s.hand[p].size()==2: assert("SP-21" not in JSON.stringify(d.view(q)))
+		var index := -1
+		for i in d.actions.size():
+			if label in d.actions[i].text: index = i
+		assert(index>=0,label)
+		var version := d.step
+		assert(d.play(q,version,index)!="" and d.play(p,version,index)=="")
+		assert(d.play(p,version,index)!="")
+	assert(s.player_hp[p]==30 and s.player_hp[q]==26 and s.pending_leave_triggers.is_empty())
+	d.dispose()

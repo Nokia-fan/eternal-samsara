@@ -28,10 +28,13 @@ def digest(token):
 
 class Handler(BaseHTTPRequestHandler):
     def log_message(self,*args): pass
-    def send(self,status,body='',kind='text/plain',session=None):
+    def send(self,status,body='',kind='text/plain',session=None,checked_player=None):
         self.send_response(status)
         self.send_header('Cache-Control','no-store')
         self.send_header('Content-Type',kind+'; charset=utf-8')
+        if checked_player:
+            # Only /check (an internal nginx subrequest) sets this header.
+            self.send_header('X-Wheel-Player',checked_player)
         if session is not None:
             age = 2592000 if session else 0
             self.send_header('Set-Cookie',f'{cookie}={session}; Max-Age={age}; Path=/wheel/; Secure; HttpOnly; SameSite=Strict')
@@ -42,9 +45,12 @@ class Handler(BaseHTTPRequestHandler):
         self.token = digest(jar[cookie].value if cookie in jar else '')
         return db.execute('SELECT id,album,rev,decks FROM players JOIN sessions ON id=player WHERE token=? AND expires>?',(self.token,time.time())).fetchone()
     def do_GET(self):
-        p = self.player()
         if self.path == '/check':
-            return self.send(204 if p else 401)
+            jar = SimpleCookie(self.headers.get('Cookie',''))
+            token = digest(jar[cookie].value if cookie in jar else '')
+            who = db.execute('SELECT player FROM sessions JOIN players ON id=player WHERE token=? AND expires>?',(token,time.time())).fetchone()
+            return self.send(204 if who else 401,checked_player=who[0] if who else None)
+        p = self.player()
         if self.path != '/wheel/': return self.send(404)
         if not p: return self.send(200,(root/'login.html').read_text(),'text/html')
         data = json.dumps(p).replace('<',r'\u003c')

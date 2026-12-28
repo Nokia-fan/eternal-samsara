@@ -130,7 +130,7 @@ static func _valkyrie_attach(s: GameState,p: int,u: UnitInstance,arm: CardData) 
 	var host := u.current_target()
 	if not _light_arm(s,p,host,arm): return
 	s.graveyard[p].erase(arm)
-	PrintDuel.attach_arm(host,arm,s)
+	PrintDuel.attach_arm(host,arm,-1,null,s)
 
 # ST2-17 为战魂卡文的起动1。303.4 结算时才从手牌选牌，不执行 830.2 的通常付费直装。
 static func _dedicated_ready(s: GameState,u: UnitInstance) -> bool:
@@ -147,7 +147,7 @@ static func _dedicated_choices(s: GameState,p: int,u: UnitInstance) -> Dictionar
 static func _dedicated_attach(s: GameState,p: int,host: UnitInstance,arm: CardData) -> void:
 	if arm not in s.hand[p] or not PrintDuel.Arms.dedicated(host,arm) or not PrintDuel.Arms.can_equip(s,p,host,arm): return
 	s.hand[p].erase(arm)
-	PrintDuel.attach_arm(host,arm,s)
+	PrintDuel.attach_arm(host,arm,-1,null,s)
 
 static func _can_equip(s: GameState,u: UnitInstance,magic: CardData) -> bool:
 	var p := u.owner_id

@@ -163,7 +163,8 @@ func run() -> void:
 	var c08_choices := PrintDuel.activation_options(c08_state,c08)
 	assert(choose(c08_choices,"阵型") != null)
 	PrintDuel.resolve(choose(c08_choices,"阵型"))
-	assert(c08_state.boards[1].formation_slot == null and formation in c08_state.graveyard[1])
+	# 206.5.f。被效果破坏的阵型改为移出游戏。
+	assert(c08_state.boards[1].formation_slot == null and formation in c08_state.removed[1] and formation not in c08_state.graveyard[1])
 
 	# C09 selects all three distinct objects before moving any; M9-64's trigger
 	# waits until the full effect has resolved.

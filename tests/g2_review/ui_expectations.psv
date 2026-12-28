@@ -1,0 +1,129 @@
+试次|独立预期
+G2-09.colors|p.grave=G2-09 p.hand=G2-51 q.magic=- q.grave=G1-18,G2-04 q.d1.dp=1 pick~水 pick~地 pick~抽一张
+G2-09.no_mana|p.grave=G2-09 p.hand=- q.magic=G1-18 q.d1.dp=1 menu^抽牌
+G2-15.mill|q.hp=18 q.deck=G2-07 q.grave=G2-04,G2-249,G2-03,G2-200,G2-04 q.removed=G2-21,G2-21 q.hand=- q.a1=- pick~破坏敌方 pick~剩2次
+G2-15.decline|q.hp=18 q.deck=G2-04,G2-249,G2-03,G2-200,G2-07 q.grave=- pick~不发动
+G2-16.burn|q.grave=G2-04 q.a1.dp=2 q.hp=25 pick~1点火焰 pick~5点火焰
+G2-16.not_fire|q.grave=G2-20 q.a1.dp=2 q.hp=28 pick~5点火焰 menu^1点火焰
+G2-34.lethal|p.hp=17 q.removed=G2-04 q.grave=- q.d1=- pick~移出
+G2-34.decline|p.hp=15 q.removed=- q.grave=G2-04 q.d1=- pick~不发动
+G2-34.empty|p.hp=15 q.d1=G2-04 q.d1.dp=2 q.hp=30 q.removed=- menu^毒浪
+G2-50.recover|mid1.p.removed~G2-49 mid1.p.removed~G2-50 mid1.p.a1=- p.a2=G2-50 p.a2.mount=G2-49 p.a2.ap=9 p.removed=- pick~结界己方
+G2-50.discount|p.hand=- p.a2=G2-50 p.a1=G2-49 p.mana.count=6
+G2-53.ship|q.d2=G2-56 q.d2.mount=G2-53 q.hand=G1-07,G1-13 q.summoned=false p.grave=G2-48 pick~5点物理
+G2-53.small|p.a1=G2-20 q.hand=G2-53,G2-56 q.units.count=0 menu^探索号
+G2-55.water|q.a1=G2-55 q.a1.dp=4 q.a2.dp=4 menu^宇际踏浪 pick~敌方攻2
+G2-55.guard|q.d1=- q.grave=G2-04 q.a1=G2-48 q.a1.dp=3 p.a1.mount=G2-53
+G2-56.rider|p.a1.mount=G2-51 q.a1.dp=2 q.a1.traits=- pick~搭载战魂 pick~5点物理
+G2-56.prevent|p.a1.mount=G2-51 q.a1.dp=1 q.a1.traits~虚华 pick~5点物理
+G2-57.special|p.grave=G1-10 p.hand=G1-07 q.hp=30 q.a1.mount=G2-51 pick~对方玩家
+G2-57.combat|p.a1=G2-04 p.a1.attacks=1 q.hp=28 q.a1.mount=G2-53
+G2-48.regenerate|p.d1=G2-48 p.d1.ap=9 p.d1.dp=9 p.d1.max_dp=9 p.d1.attacks=1 q.grave=G2-96
+G2-48.single|p.d1=G2-48 p.d1.ap=5 p.d1.dp=5 p.mana.count=1
+G2-71.prevent|q.d1=G2-71 q.d1.dp=1 p.a2.can_attack=false pick~敌方攻2
+G2-72.bounce|q.d1=- q.hand=G2-72 q.grave=- p.grave=G1-10 pick~移回手牌
+G2-73.find|q.d1=G2-73 q.a2=G2-72 q.d3=G2-72 q.deck.count=4 q.summoned=false pick~检视卡组
+G2-74.ally|p.d1=G2-72 p.d1.attacks=1 q.grave=G2-04
+G2-74.ward|q.a1=G2-74 q.a2=- q.grave~G2-04 menu^玛帕罗尼 pick~敌方攻2
+G2-81.hive|p.a1=G2-81 p.magic=G2-200 p.deck=G2-82 p.mana.count=4 pick~末地虫巢
+G2-81.stone|p.stone~G2-81 p.magic=G2-200 p.deck=G2-84 p.mana.count=2 p.a1=- pick~末地虫巢
+G2-81.armor|p.a1.ap=8 p.a1.dp=8 p.grave=G2-83 p.deck=G2-04,G2-84,G2-82,G2-86,G2-84 pick~墓地4 pick~墓地5 menu^巨颚
+G2-200.cast|p.magic=G2-200 p.hand=- p.stone.count=2
+G2-200.sand|p.d3=G2-84 p.deck=- p.stone=G2-83,G2-92,G2-87,G2-60 pick~蠊兵 menu^巨颚
+G2-200.free|p.a2=G2-84 p.stone=G2-89 p.deck=G2-04 pick~蠊兵
+G2-134.stone|p.a2=G2-84 p.stone=G2-83,G2-92,G2-87 p.grave=G2-86 p.deck=G2-04 pick~饥荒
+G2-134.low|p.a2=G2-84 p.stone=G2-83,G2-92,G2-87,G2-04 p.grave=- p.deck=G2-86 menu^饥荒
+G2-134.discard|q.grave=G2-134 p.hand=G2-04,G2-60,G2-60,G2-60 p.grave=G2-21,G2-04 pick~手牌6 pick~手牌2
+G2-200.counter|p.magic=G2-200 q.hand=G1-55 q.grave=- p.grave=- menu^破坏对方使用中的魔法
+G2-95.boost|p.a1.ap=14 p.a1.dp=14 p.mana.count=2 pick~十字骷髅
+G2-96.double|q.a1.dp=3 q.a2.dp=4 mid1.q.a2.dp=7 pick~敌方攻1 pick~敌方攻2
+G2-105.thunder|q.a1.dp=1 q.a2.dp=6 pick~敌方攻1 menu^火灵巨像
+G2-105.shield|q.d1=- q.grave=G2-96 q.hp=26 p.a1.dp=6
+G2-132.plague|q.hp=28 p.a1=G2-132
+G2-133.small|q.hp=30 p.a1=G2-133
+G2-133.large|q.hp=17 p.a1=G2-133
+G2-225.revive|q.hp=27 p.d2=G2-132 p.grave=G2-225 p.magic=G2-232 pick~瘟疫
+G2-226.revive|p.d1=G2-133 p.grave=G2-226 p.magic=G2-232 pick~战争
+G2-227.revive|p.a2=G2-134 p.grave=G2-227 p.magic=G2-232 pick~饥荒
+G2-227.insufficient|p.grave=G2-134,G2-227 p.units.count=0 p.magic=G2-232 menu^放置天启
+G2-228.death|p.d3=G2-135 p.grave=G2-228 q.a1=- q.a2=G2-133 q.grave=G2-04 menu^破坏敌方攻2
+G2-229.martyr|p.a1.dp=8 q.d1.dp=3 p.grave=G2-229 pick~殉道
+G2-230.quake|q.a1=- q.a2=- q.a3=G2-132 q.d1=G2-03 q.grave~G2-04 q.grave~G2-60
+G2-231.transfer|p.hp=30 p.d1=G2-04 q.a1=- q.a2=G2-60 q.a3=G2-03 pick~完成
+G2-232.extra|p.extra=- p.magic=G2-232 p.mana.count=3 pick~放置进魔法区1
+G2-232.open|p.magic=G2-232,G2-227,G2-226 p.extra=G2-225 pick~饥荒 pick~战争
+G2-131.place|p.d2=G2-135 p.a1=G2-131 p.hand=G2-04,G2-131 pick~死亡
+G2-131.transfer|q.hp=27 q.d1=G2-131 q.d1.dp=6
+G2-131.rider|p.a2=G2-132 p.a1.mount=G2-131 p.hand=- pick~瘟疫
+G2-135.sum|q.hp=25 q.a1=G2-50 q.a1.mount=- q.grave~G2-53 q.grave~G2-61 q.grave~G2-142 pick~确认破坏3张
+G2-135.light|q.hp=25 q.a1=G2-04 q.grave=- menu^确认破坏
+G2-224.search|p.magic=G2-224 p.hand=G2-131,G2-132 p.deck.count=9 menu^M9-51 menu^G2-104
+G2-224.behind|p.stone~G2-224 p.hand=G2-131,G2-132,G2-133,G2-134 p.deck.count=2
+G2-142.shift|p.a1=G2-142 p.hand=G1-63,G2-70 p.deck=-
+G2-142.deploy|p.a1=G2-142 p.hand=- p.deck=G2-70
+G2-48.counter|p.d1=G2-48 p.d1.ap=9 p.d1.dp=9 p.d1.max_dp=9 q.d1.dp=1
+G2-48.loaded|p.d1=G2-48 p.d1.ap=9 p.d1.dp=5 p.d1.max_dp=9 q.d1.dp=1 q.d1.mount=G1-07
+G2-100.board|p.a1=- p.d3=G2-98 p.stone=G2-100 p.summoned=false
+G2-100.stone|p.a1=- p.hand=G2-106 p.stone=G2-100
+G2-101.board|p.a1=G2-98 p.stone=G2-101 p.summoned=false
+G2-106.battle|q.removed=G2-04 q.grave=- q.hp=24 p.a1.dp=8
+G2-106.hand|p.d2=G2-106 q.hp=22 p.hand=G2-98 p.summoned=false pick~不破
+G2-106.no_relic|p.hand=G2-106,G2-112 p.units.count=1 q.hp=22 menu^展示
+G2-113.extra|q.d1=- q.d2=G2-113 q.grave=G2-112 q.extra=- q.summoned=false
+G2-113.other|q.d1=- q.units.count=0 q.grave=G2-60 q.extra=G2-113 menu^超·神落
+G2-113.doom|p.a1=- p.removed=G2-113 q.a1=- q.grave=G2-60 pick~超·神落
+G2-172.spear|p.d1=G2-46 p.d1.ap=8 p.d1.dp=11 p.d1.first=true p.d1.advance=true p.d1.enchant=G2-172 p.extra=- p.magic=- p.grave=- p.removed=G2-183,G2-168
+G2-172.three|p.d1.dp=5 p.d1.enchant=- p.extra=G2-172 p.removed=- p.grave=G2-183,G2-168 menu^额外放置
+G2-172.no_water|p.extra=G2-172 p.removed=- p.grave=G2-169,G2-168 menu^额外放置
+G2-182.broken|mid1.p.a1.enchant=G2-182 p.grave~G2-182 p.grave~G2-04 p.hand=G2-41,G2-136 p.deck.count=11 menu^珀尔塞福涅
+G2-183.twice|p.a1.enchant=G2-183 p.a1.max_attacks=2 p.a1.advance=true p.a1.attacks=2 p.a1.can_attack=false q.hp=26 p.magic=-
+G2-186.place|p.extra=- p.removed=G2-171,G2-185,G2-184 p.grave=- p.magic=G2-186 q.a1.dp=3 q.a1.piercing=false
+G2-186.missing|p.extra=G2-186 p.removed=- p.grave=G2-171,G2-184,G2-183 p.magic=- menu^额外放置
+G2-256.sea|p.formation=G2-256 p.extra=- p.a1.mount=G2-49
+G2-256.one|p.formation=- p.extra=G2-256 menu^使用阵型
+G2-257.shoot|mid1.p.formation=G2-257 p.removed=G2-257 p.formation=- q.a1=- q.grave=G2-96
+G2-257.no_range|p.formation=- p.extra=G2-257 menu^使用阵型
+G2-258.steel|p.formation=G2-258 p.extra=- p.a1=G2-49 p.d1=G2-53
+G2-258.vehicle|p.formation=- p.extra=G2-258 menu^使用阵型
+G2-259.band|p.formation=G2-259 p.extra=- p.mana.count=2
+G2-259.one|p.formation=- p.extra=G2-259 menu^使用阵型
+G2-260.attack|p.formation=G2-260 p.d1.attacks=1 p.d1.dp=3 q.grave=G2-04
+G2-260.two|p.formation=- p.extra=G2-260 menu^使用阵型
+G2-261.draw|p.formation=G2-261 p.hand=G2-60 p.deck=G2-98 p.grave=G2-04
+G2-261.two|p.formation=- p.extra=G2-261 menu^使用阵型
+G2-256.four|p.formation=- p.extra=G2-256 menu^使用阵型
+G2-93.extra|p.d2=G2-93 p.hand=- p.grave=- p.extra=- p.removed=G2-79,G2-75 p.summoned=false
+G2-93.short|p.hand=G2-79 p.grave=G2-75 p.extra=G2-93 p.removed=- menu^额外放置
+G2-93.revive|q.d1=- q.a3=G2-93 q.grave=- q.removed=- q.deck~G2-75 pick~回底
+G2-94.extra|p.a1=G2-94 p.extra=- p.hand=- p.removed=G2-76,G2-77 p.summoned=false
+G2-94.short|p.a1=G2-76 p.hand=G2-77 p.removed=- p.extra=G2-94 menu^额外放置
+G2-94.protect|p.a2=G2-60 p.a2.ap=3 p.a2.dp=17 p.a2.max_dp=17 p.removed=G2-77 p.deck~G2-76
+G2-151.extra|p.d2=G2-151 p.a2=G2-153 p.a1=G2-154 p.grave=- p.extra=- p.summoned=false
+G2-151.same|p.extra=G2-151 p.grave=G2-153,M2-67 p.units.count=0 menu^额外放置
+G2-39.break|p.a1=G2-39 p.hand=G2-04 p.grave=G2-41 q.grave=G2-113 q.a1=- q.a2=G2-133 menu^敌方攻2
+G2-39.aura|p.a1.ap=8 p.a1.max_dp=6 p.a1.dp=3 q.hp=29 q.grave=G2-60
+G2-39.solo|p.grave=G2-41 p.extra=G2-39 q.d1.dp=2 q.hp=30
+G2-40.extra|p.a1=G2-39 p.d2=G2-40 p.hand=G2-44 p.deck.count=14 p.removed=- p.grave=- p.extra=- p.summoned=false
+G2-40.same|p.extra=G2-40,G2-39 p.hand=G2-41 p.grave=G2-42 p.removed=M3-118 menu^额外放置
+G2-40.discount|p.a2=G2-39 p.d1=G2-40 p.hand=G2-41 p.deck.count=3 p.extra=- p.mana.count=2 p.hp=15
+G2-197.repel|p.a1=G2-04 p.hand=G2-71 p.grave=G2-197 p.deck=G2-127,G2-04,G2-77,G2-60,G2-121,G2-04 q.d1=- q.hp=28 q.deck=G2-77,G2-60
+G2-197.short|p.a1=- p.hand=G2-71 p.grave=G2-197,G2-04 p.deck.count=4 q.d1=G2-60 q.d1.dp=5 q.hp=30 q.deck=G2-77
+G2-198.swap|p.hand=G2-121 p.grave=G2-198 p.deck=G2-127,G2-04,G2-60,G2-71,G2-77,G2-04 q.stone=G2-04,G2-60 q.grave=G2-100,G2-100 menu^法力石1 menu^墓地1
+G2-198.miss|p.hand=- p.grave=G2-198 p.deck=G2-71,G2-04,G2-60,G2-04,G2-60,G2-77,G2-77 q.stone=G2-100 q.grave=G2-60 menu^醍醐
+G2-166.flame|mid1.p.magic=G2-166 p.magic=G2-166 p.grave=G2-04 p.hand=G2-77 p.deck=G2-60 q.hp=29 q.d1.dp=2
+G2-167.vehicle|p.d2=G2-03 p.grave=G2-60,G2-167 p.hand=- p.mana.count=5 p.summoned=false q.a1.dp=2 menu^墓地2
+G2-167.two|p.a2=G2-04 p.grave=G2-03,G2-167 q.a1.dp=5 p.mana.count=2 p.summoned=false menu^火灵巨像
+G2-202.deck|p.grave=G2-202 p.stone=G2-79,G2-03 p.mana.count=2 p.deck.count=2 p.charged=false menu^灵魂冲击
+G2-203.thorns|p.hp=26 p.grave=G2-04 q.magic=G2-203 q.d1.dp=2 q.hand=- q.hp=30
+G2-203.own|p.magic=G2-203 p.a1.dp=2 q.grave=G2-04 q.hp=30 p.hp=30
+G2-223.double|mid1.p.magic=G2-223 mid1.p.deck=- mid1.p.removed.count=3 p.hand=G2-60,G2-79 p.grave=G2-219 p.removed=G2-04 p.deck=- p.hp=30 over=false
+G2-236.heal|p.magic=G2-236 p.hp=27 q.a1.dp=6 p.a1.dp=2 p.hand=-
+G2-239.howl|p.grave=G2-239 p.a3.dp=2 q.a1.ap=1 q.a1.dp=5 q.a2=- q.grave=G2-04 q.d1.ap=6 q.d1.dp=6
+G2-244.dark|p.magic=G2-244 p.deck=G2-139,G2-60 p.a1.ap=3 p.a1.dp=2 p.a2.ap=2 p.a2.dp=2
+G2-244.water|p.magic=G2-244 p.deck=G2-60,G2-139 p.a1.ap=1 p.a1.dp=4 p.a2.ap=2 p.a2.dp=2
+G2-125.ward|q.hp=30 q.a1=G2-74 q.a1.dp=4 p.a1.shield=4 p.a1.suppressed=false pick~真理太阳
+G2-125.received|q.hp=23 q.a1=G2-74 q.a1.dp=4 q.grave=G2-03 p.a1.shield=0 p.a1.suppressed=true
+G2-202.magic|mid1.p.magic=G2-202 p.magic=- p.grave=G2-202 p.stone~G2-79 p.mana.count=7 p.deck.count=2 p.charged=false menu^灵魂冲击
+G2-236.return|p.a1=S12-C02 p.magic=- p.hand=G2-236 p.grave=G2-04 p.removed.count=2 p.removed~G2-142 p.removed~G2-143
+G2-153.automatic|p.hp=25 q.hp=26 p.a1=G2-153 q.a1=M10-20 menu^颅
+G2-223.empty|p.magic=G2-223 p.hand=G2-60 p.deck=- p.removed=G2-04,G2-79 active=0 over=false

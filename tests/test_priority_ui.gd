@@ -7,8 +7,20 @@ func run() -> void:
 	root.add_child(arena)
 	TurnSteps.keep_opening(arena)
 	await frame()
+	await _formation("M1-145")
+	await _formation("G2-257")
+	await _formation("WD-96")
+	await _first_strike(true)
+	await _first_strike(false)
+	await _damage_window(true)
+	await _damage_window(false)
+	arena.queue_free()
+	await frame()
+	quit()
+
+func _formation(id: String) -> void:
 	var s := set_state()
-	var form := card("M1-145")
+	var form := card(id)
 	s.extra_deck[0] = [form]
 	var foe := UnitInstance.new(card("M1-08"),1,0,ATK)
 	assert(s.boards[1].place_unit(foe,ATK,0))
@@ -20,27 +32,27 @@ func run() -> void:
 	await frame()
 	await press(arena.pile_buttons[2],true)
 	await create_timer(0.32).timeout
-	await press(button(arena,"使用阵型"),true)
+	await press(button(arena.get_node("PileView"),"使用阵型"),true)
+	if id in ["M1-145","G2-257"]:
+		await press(button(arena.get_node("EffectPicker"),"使用阵型"),true)
 	assert(s.boards[0].formation_slot == null and s.effect_chain.items.size() == 1)
 	await both_pass()
 	assert(s.boards[0].formation_slot == form and s.extra_deck[0].is_empty())
 	await press(arena.foundations[0].get_node("FieldPreview"),true)
-	var picker: Node = arena.get_node_or_null("EffectPicker")
-	assert(picker)
-	var shot := button(picker,"对方")
+	assert(arena.inspected_card == form and arena.inspected_zone == "formation")
+	var shot := button(arena.activation_panel,foe.card_data.card_name)
+	# 我方的候选较多时，对方战魂的按钮可能完全位于裁切区外。
+	await frame()
+	arena.activation_scroll.ensure_control_visible(shot)
+	await frame()
+	assert(arena.activation_scroll.get_global_rect().has_point(shot.get_global_rect().get_center()))
 	await press(shot,true)
 	assert(s.effect_chain.items.size() == 1 and foe in s.boards[1].face_up_units())
+	assert(s.effect_chain.items[0].source_zone == "formation")
 	await both_pass()
 	assert(s.removed[0] == [form] and s.boards[0].formation_slot == null)
 	assert(foe.card_data in s.graveyard[1])
-	print("PASS 触控额外卡组使用阵型、双方让过、场上阵型选择对方战魂、射击进墓")
-	await _first_strike(true)
-	await _first_strike(false)
-	await _damage_window(true)
-	await _damage_window(false)
-	arena.queue_free()
-	await frame()
-	quit()
+	print("PASS ",id," 触控额外卡组使用阵型、双方让过、场上阵型选择对方战魂、射击进墓")
 
 func _first_strike(save: bool) -> void:
 	var s := set_state()
@@ -98,6 +110,11 @@ func _damage_window(arm: bool) -> void:
 	await frame()
 	arena._resolve_player_attack(arena.p0_atk_slots[0],Enums.TargetType.PLAYER,0)
 	await frame()
+	# 苍雷可以在战斗时点起动先攻，双方正常让过后才进入防伤。
+	for i in 2:
+		if not s.effect_chain.is_open: break
+		await pass_priority(s.response_player)
+		await frame()
 	assert(s.player_hp[1]==30 and "直击" not in arena.log_text.get_parsed_text())
 	if arm:
 		await _touch_effect("永生之鞘 · 墓地")

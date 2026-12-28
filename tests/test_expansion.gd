@@ -40,19 +40,21 @@ func run() -> void:
 		var placement := PrintDuel.stone_options(s,0,0)
 		assert(placement.size()==6)
 		var targets := PrintDuel.resolve(placement.values()[0])
-		assert(s.stones[0].is_empty() and s.mana_zone[0].is_empty())
-		assert(s.boards[0].attack_slots[0].card_data==c and not s.has_summoned_spirit_this_turn)
-		assert(PrintDuel.resolve(placement.values()[0]).is_empty())
+		assert(s.stones[0]==[c] and s.boards[0].attack_slots[0]==null)
+		assert(not s.queue_chain_effect(0,c,"mana","未指定对象",placement.values()[0]))
 		if code=="M1-42":
-			assert(targets.has("不造成伤害"))
+			assert(targets.size()==2 and str(targets.keys()[-1]).begins_with("不造成伤害"))
 			for key: String in targets:
 				assert(not key.begins_with("敌方防"))
 		else:
-			assert(targets.size()==3)
+			assert(targets.size()==2, "跳雷在法力区，不是场上的战魂。")
 		for key: String in targets:
 			if key.begins_with("敌方攻"):
 				PrintDuel.resolve(targets[key])
 				break
+		assert(s.stones[0].is_empty() and s.mana_zone[0].is_empty())
+		assert(s.boards[0].attack_slots[0].card_data==c and not s.has_summoned_spirit_this_turn)
+		assert(PrintDuel.resolve(placement.values()[0]).is_empty())
 		assert(enemy.is_destroyed() and s.graveyard[1].size()==1)
 	var duel := state()
 	var weak := unit(duel,0,"M1-07",ATTACK,0)

@@ -56,22 +56,18 @@ static func _reset_and_cover(s: GameState, u: UnitInstance) -> void:
 		for slot: int in board.shield_targets.keys():
 			if board.shield_targets[slot] == u: s.send_magic_to_grave(side,board.remove_magic(slot))
 	for arm: Dictionary in u.attached_arms:
-		if arm.get("card"): s.graveyard[p].append(arm.card)
+		if arm.get("card"): preload("res://core/PrintArms.gd").leave(s,u,arm.card,null,arm.get("owner_id",u.true_owner()),true)
 	u.attached_arms.clear()
 	u.s12_copied_effects.clear()
 	s.exile_on_leave.erase(u)
 	s.clear_damage_transfer(u)
 	u.suppress_effects_this_turn()
-	u.effects_suppressed_this_turn = false
-	u.blood_counters = 0
-	u.horn_counters = 0
-	u.current_ap = u.card_data.attack_power
-	u.max_dp = u.card_data.defense_power
-	u.current_dp = u.max_dp
+	u.reset_covered_stats()
 	u.temporary_element = -1
 	u.is_frozen = false
 	u.has_stealth = false
 	u.cannot_be_moved_by_card_effect_this_turn = false
+	u.temporary_enemy_move_protection = false
 	u.face_down = true
 
 ## 仅在翻开事件中询问。盖放时忽略的颜色不豁免卡文写明的触发门槛。
@@ -85,15 +81,15 @@ static func flip_options(s: GameState, event: Dictionary) -> Dictionary:
 	match c.id:
 		"P3-S01","P3-S13":
 			var color := Enums.Element.FIRE if c.id == "P3-S01" else Enums.Element.WIND
-			if mana.size() >= 4 and s.mana_count(p,color) >= 2:
+			if s.mana_count(p) >= 4 and s.mana_count(p,color) >= 2:
 				opts = _reinforcements(s,p,c,2)
 		"P3-S07":
-			if mana.size() >= 4 and mana.count(Enums.Element.WATER) >= 2:
+			if s.mana_count(p) >= 4 and mana.count(Enums.Element.WATER) >= 2:
 				for vehicle: CardData in s.hand[p]:
 					if vehicle.card_type == Enums.CardType.VEHICLE and "三国" in vehicle.subtypes:
 						opts.merge(PrintDuel.placement_options(s,p,vehicle,s.hand[p],false,_fleet.bind(s,p)))
 		"P3-S08":
-			if mana.size() >= 3 and mana.count(Enums.Element.WATER) >= 2 and not s.deck[1-p].is_empty():
+			if s.mana_count(p) >= 3 and mana.count(Enums.Element.WATER) >= 2 and not s.deck[1-p].is_empty():
 				opts["舍弃对方牌库顶三张 · 每张战魂可造成 5 点火焰伤害"] = _burn_deck.bind(s,p,c)
 		"M13-31":
 			if not s.hand[1-p].is_empty():
@@ -116,12 +112,12 @@ static func flip_options(s: GameState, event: Dictionary) -> Dictionary:
 					if spell.card_type in MAGIC and "计谋" in spell.subtypes:
 						opts["收回 %s · 抽一张牌" % spell.card_name] = _return_draw.bind(s,p,spell)
 		"P3-S28":
-			if earth >= 2 and mana.size() >= 4:
+			if earth >= 2 and s.mana_count(p) >= 4:
 				for dead: CardData in s.graveyard[p]:
 					if dead.card_type == SPIRIT and dead.attack_power >= 4 and "三国" in dead.subtypes:
 						opts.merge(PrintDuel.placement_options(s,p,dead,s.graveyard[p]))
 		"P3-S14":
-			if s.mana_count(p,Enums.Element.WIND) >= 2 and mana.size() >= 4:
+			if s.mana_count(p,Enums.Element.WIND) >= 2 and s.mana_count(p) >= 4:
 				for extra: CardData in s.extra_deck[p]:
 					if "机械" in extra.subtypes and s.mana_count(p,extra.primary_element) > 0:
 						opts.merge(PrintDuel.placement_options(s,p,extra,s.extra_deck[p]))
@@ -153,8 +149,8 @@ static func flip_options(s: GameState, event: Dictionary) -> Dictionary:
 					if side != p and target.immune_to_opponent_battle_spirit_effects(): continue
 					opts["破坏%s%s" % [who,_unit_label(target)]] = s.leave_field.bind(target,s.graveyard[side],null,false,true)
 				for slot in b.magic_slots.size():
-					var spell: CardData = b.magic_effect_target(slot)
-					if spell: opts["破坏%s魔法%d · %s" % [who,slot+1,spell.card_name]] = _destroy_magic.bind(s,side,slot,spell)
+					var spell: CardData = b.magic_effect_target(slot,c,side != p)
+					if spell: opts["破坏%s魔法%d · %s" % [who,slot+1,spell.card_name]] = _destroy_magic.bind(s,side,slot,spell,p,c,b.magic_generation[slot])
 		"M14-45":
 			if earth >= 2:
 				for target: UnitInstance in s.boards[p].face_up_units():
@@ -216,8 +212,9 @@ static func _return_draw(s: GameState, p: int, c: CardData) -> void:
 static func _banish_draw(s: GameState, p: int, side: int, c: CardData) -> void:
 	if s.move_card_to_removed(side,c,"graveyard"): s.draw_card(p)
 
-static func _destroy_magic(s: GameState, side: int, slot: int, c: CardData) -> void:
-	if s.boards[side].magic_effect_target(slot) == c:
+static func _destroy_magic(s: GameState, side: int, slot: int, c: CardData, actor: int, source: CardData, generation: int) -> void:
+	if s.boards[side].magic_generation[slot] != generation: return
+	if s.boards[side].magic_effect_target(slot,source,actor != side) == c:
 		s.send_magic_to_grave(side,s.boards[side].remove_magic(slot))
 
 static func _reveal_again(s: GameState, target: UnitInstance) -> void:
@@ -250,7 +247,7 @@ static func _remove_magic_options(s: GameState, p: int, left: int) -> Dictionary
 	for side: int in [1-p,p]:
 		var who := "己方" if side == p else "对方"
 		for slot in s.boards[side].magic_slots.size():
-			var magic: CardData = s.boards[side].magic_effect_target(slot)
+			var magic: CardData = s.boards[side].magic_effect_target(slot,null,side != p)
 			if magic and magic.card_type in MAGIC:
 				opts["移出%s魔法%d · %s" % [who,slot+1,magic.card_name]] = _remove_magic.bind(s,p,side,slot,magic,left)
 		for spell: CardData in s.graveyard[side]:
@@ -263,7 +260,7 @@ static func _remove_magic(s: GameState, p: int, side: int, slot: int, c: CardDat
 	if slot < 0:
 		if not s.move_card_to_removed(side,c,"graveyard"): return {}
 	else:
-		if s.boards[side].magic_effect_target(slot) != c: return {}
+		if s.boards[side].magic_effect_target(slot,null,side != p) != c: return {}
 		s.removed[side].append(s.boards[side].remove_magic(slot))
 		s.queue_banish_trigger(side,c,"field")
 	s.draw_card(p)
@@ -316,7 +313,7 @@ static func _reinforcements(s: GameState, p: int, source: CardData, left: int) -
 static func _banish_opposing_cards(s: GameState, side: int) -> void:
 	var b := s.boards[side]
 	for slot in b.magic_slots.size():
-		var spell: CardData = b.magic_effect_target(slot)
+		var spell: CardData = b.magic_effect_target(slot,null,true)
 		if spell and spell.card_type in MAGIC:
 			s.removed[side].append(b.remove_magic(slot))
 			s.queue_banish_trigger(side,spell,"field")
@@ -348,8 +345,8 @@ static func _fleet_targets(s: GameState, p: int, pool: Array, left: int) -> Dict
 
 static func _fleet_board(s: GameState, p: int, card: CardData, host: UnitInstance, after: Callable) -> Dictionary:
 	if card not in s.deck[p] or host not in s.boards[p].face_up_units() or not PrintDuel.Stones._can_board(host,card): return {}
+	if not preload("res://core/VehicleGroups.gd").attach(s,host,card): return {}
 	s.deck[p].erase(card)
-	host.mounted_spirits.append(card)
 	return PrintDuel.resolve(after)
 
 static func _fleet_next(s: GameState, p: int, pool: Array, left: int, card: CardData) -> Dictionary:
@@ -391,12 +388,13 @@ static func _discard_matching(s: GameState, p: int, source: CardData) -> Diction
 		out["破坏 · "+_unit_label(u)] = s.leave_field.bind(u,s.graveyard[side],null,false,true)
 	if lost.card_type in MAGIC:
 		for i in b.magic_slots.size():
-			var spell: CardData = b.magic_effect_target(i)
+			var spell: CardData = b.magic_effect_target(i,source,true)
 			if spell and spell.card_type in MAGIC and not spell.is_sanctuary:
-				out["破坏对方魔法%d · %s" % [i+1,spell.card_name]] = _destroy_magic.bind(s,side,i,spell)
-	elif b.formation_slot and b.formation_slot.card_type == lost.card_type:
-		out["破坏对方阵型 · "+b.formation_slot.card_name] = _destroy_formation.bind(s,side)
+				out["破坏对方魔法%d · %s" % [i+1,spell.card_name]] = _destroy_magic.bind(s,side,i,spell,p,source,b.magic_generation[i])
+	elif b.formation_slot and b.formation_slot.card_type == lost.card_type and preload("res://core/Formations.gd").allows_destruction(s,side,1-side):
+		out["破坏对方阵型 · "+b.formation_slot.card_name] = _destroy_formation.bind(s,side,b.formation_generation)
 	return out
 
-static func _destroy_formation(s: GameState, p: int) -> void:
-	if s.boards[p].formation_slot: s.graveyard[p].append(s.boards[p].remove_formation())
+static func _destroy_formation(s: GameState, p: int, generation: int) -> void:
+	if s.boards[p].formation_generation == generation:
+		preload("res://core/Formations.gd").move_by_effect(s,p,1-p,true)

@@ -44,7 +44,7 @@ static func _can_play(s: GameState,p: int,c: CardData) -> bool:
 		and s.active_player_id == p and s.effect_chain.items.is_empty() and qualified(s,p,c)
 
 static func play(s: GameState,p: int,c: CardData) -> Dictionary:
-	var key := "play_formation:%d" % p
+	var key := "formation:%d" % p
 	if not s.has_priority(p) or s.used.has(key) or not _can_play(s,p,c): return {}
 	var command := Runes.Activation.new(s,p,c,key,_can_play.bind(s,p,c),s.resolve_formation.bind(p,c))
 	command.zone_override = "extra_formation"
@@ -148,7 +148,7 @@ static func _strike(s: GameState,p: int,c: CardData,cost: Dictionary,foe: UnitIn
 		var u: UnitInstance = cost.unit.current_target()
 		if u not in s.boards[p].face_up_units() or not u.allows_effect(p,c) or "雷" not in u.card_data.subtypes: return
 		amount = u.card_data.total_cost
-		s.leave_field(u,s.graveyard[p],null,false,true,true,_strike_enemy.bind(s,p,c,amount,foe))
+		s.leave_field(u,s.graveyard[p],null,false,true,p,false,true,_strike_enemy.bind(s,p,c,amount,foe))
 	else:
 		Magic.destroy(s,p,cost,true,p,true,_strike_enemy.bind(s,p,c,amount,foe))
 

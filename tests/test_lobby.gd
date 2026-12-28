@@ -116,6 +116,8 @@ func run() -> void:
 	assert(missing_art.is_empty(), "missing/unloadable art: %s" % ", ".join(missing_art))
 	# Full player AI handoff reaches an opponent attack that opens a manual defense prompt.
 	# The prompt must be above the AI input blocker and accept the in-game response action.
+	# 初级 AI 优先直击。其他难度可能优先击破前排的热盾守卫，根本不进入拦截选择。
+	set_meta("difficulty", 0)
 	var guard_state := GameState.new()
 	guard_state.print_mode = true
 	guard_state.current_turn = 3
@@ -145,7 +147,10 @@ func run() -> void:
 		push_error("AI handoff did not reach the opponent's manual defense prompt")
 		quit(1)
 		return
-	assert(not CombatResolver.defense_candidates(guard_state,incoming_attacker,Enums.TargetType.PLAYER,0).is_empty())
+	if not manual_guard in CombatResolver.defense_candidates(guard_state,incoming_attacker,Enums.TargetType.PLAYER,0):
+		push_error("The manual defense prompt must offer the selected guard before combat resolves")
+		quit(1)
+		return
 	var ai_blocker := arena.get_node_or_null("AITurnBlocker") as Control
 	if ai_blocker == null:
 		push_error("AI blocker missing during opponent attack")

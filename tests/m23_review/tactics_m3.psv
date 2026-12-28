@@ -1,0 +1,63 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M3-12.trade|a=* h=13,07 s=24,11 f=-|skill.a1 skill.a1|法力石2>萤火虫|ok=10 h.sort=G1-11,G1-13 s=G1-24,G1-07 used=0|独立选择石与手牌，第一枚石不动，起动次数已用，未部署战魂
+M3-12.same|a=* h=13 s=13 f=-|skill.a1||ok=0 h=G1-13 s=G1-13|804 同名不替换
+M3-12.blank|a=* s=11 f=-|skill.a1||ok=0 h=- s=G1-11|无手牌不开放替换
+M3-13.fire|a=* s=M2-03,07|skill.a1|防守区3|ok=1 s=G1-07 d3=M2-03 used=0 absent=萤火虫|燧族原特征有效，入防区不占通常部署
+M3-13.ordinary|a=* s=07,13|skill.a1||ok=0 s=G1-07,G1-13|不符原特征
+M3-13.full|a=*,13,07 d=13,07,24 s=M2-03|skill.a1||ok=0 s=M2-03|战区满格不能移动
+M3-15.stop|a=* h=13,M3-41 A=M2-17|skill.a1 skill.a1|对方攻1>王朗|ok=10 A1.stopped=1 h=G1-13,M3-41 absent=杰克|先指定载具，再展示手中武侠，展示后仍在手中
+M3-15.none|a=* h=13 A=13|skill.a1||ok=0 A1.stopped=0 h=G1-13|非武侠手牌不开放起动
+M3-15.return|a=* h=M3-41 A=13|skill.a1 end|对方攻1|ok=11 A1.stopped=0|回合结束清除禁止攻击
+M3-15.snake|a=* h=M1-19 A=13 T=07,13|skill.a1|对方攻1|ok=1 A1.stopped=1 T=G1-13 G=G1-07 h=M1-19|展示飞蛇毒舌触发其印刷规则，手牌不离手
+M3-15.lost|a=* h=M1-19 A=13 T=07,13|skill.a1+back.A1|对方攻1>飞蛇>舍弃对方|ok=11 h=M1-19 H=G1-13 T=G1-13 G=G1-07|303.4.b 手牌整体也为对象，战魂在响应时回手，仍展示并执行武侠规则
+M3-15.lost_hand|a=* h=M1-19,13 A=13 T=07,13|skill.a1+discard.h|对方攻1|ok=11 h=G1-13 g=M1-19 A1.stopped=0 T=G1-07,G1-13 G=-|826.1 手牌中武侠先被舍弃，不能展示，也不能执行后续禁攻
+M3-16.place|a=* h=11,13 f=555|skill.a1|特定法力>防守区2|ok=1 d2=G1-13 h=G1-11 used=0 absent=絮飞|按特定费用一筛选，剩余无属性费用不限
+M3-16.no|a=* h=11|skill.a1||ok=0 h=G1-11|两点特定费用不合格
+M3-16.rainbow|a=* h=11 f=555|deploy.a2||ok=1 a2=G1-11 h=- s.n=3 used=1|三暗石当水二无一，不消耗石
+M3-16.few|a=* h=11 f=55|deploy.a2||ok=0 h=G1-11 s.n=2|变色不补足总量
+M3-16.absent|a=* h=11 f=555|kill.a1 deploy.a2||ok=10 h=G1-11 s.n=3|水莲离场后失去变色
+M3-23.enemy|a=* d=M2-17 A=M2-24,13|skill.a1|对方攻1|ok=1 a1.power=12/4 A1=M2-24 d1=M2-17 absent=对方攻2|按敌方载具七攻取值，战魂不可选
+M3-23.boost|a=* A=M2-24 bonus=A1:2:1|skill.a1|对方攻1|ok=1 a1.power=14/4|取场上现攻九点，并不复制防御
+M3-23.fade|a=* d=M2-24|skill.a1 end|我方防1|ok=11 a1.power=5/4|选择己方载具后回合末复原
+M3-23.no|a=* A=13|skill.a1||ok=0 a1.power=5/4|无载具不开放
+M3-25.take|a=M2-24 w=a1:*|kill.a1|移回手牌|ok=1 h=* g=M2-24 a1=-|乘员可于基础载具破坏时回手
+M3-25.pass|a=M2-24 w=a1:*|kill.a1|不发动|ok=1 h=- g.sort=M2-24,M3-25 a1=-|乘员可以不发动
+M3-25.silenced|a=M2-24 w=a1:* A=M10-20|kill.a1||ok=1 h=- g.sort=M2-24,M3-25 count=0|原种类战魂的乘员失去触发式效果不能回手
+M3-25.banish|a=M2-24 w=a1:*|out.a1||ok=1 h=- r.sort=M2-24,M3-25 count=0|移出不算破坏
+M3-30.boat|h=* f=11 s=15,07|hand.h|必沉号|ok=1 h=G1-15 s=MS-WATER,MS-WATER,*,G1-07 used=0 absent=萤火虫|手牌规则替换原种类载具石，其他石不动
+M3-30.no_water|h=* f=00 s=M2-15|hand.h||ok=0 h=* s.n=3|特定门槛水二不足
+M3-30.no_ship|h=* f=11 s=07|hand.h||ok=0 h=* s.n=3|无本来载具不能替换
+M3-38.tail|a=*,24,13 t=07|skill.a1|我方攻2|ok=1 a1=- t=G1-07,* a2.power=4/4 a2.counters=3 absent=杰克|先回底，再给妖精放三枚加一加一
+M3-38.lost|a=*,24 t=07|skill.a1+back.a2|我方攻2|ok=11 a1=* t=G1-07 h=G1-24|指定对象离场时自身不回底
+M3-38.no|a=*,13 A=24|skill.a1||ok=0 a1=*|不能选对方妖精或不符特征的友军
+M3-44.bug|h=M2-39,13 a=* t=24,07|skill.a1|放置一名虫人>攻击区2|ok=1 a2=M2-39 h=G1-13,G1-24 t=G1-07 used=0 absent=杰克|虫人进场后才抽一
+M3-44.no|h=13 a=* t=24|skill.a1||ok=0 h=G1-13 t=G1-24|没有虫人不能抽牌
+M3-44.full|h=M2-39 a=*,07,13 d=07,13,24 t=24|skill.a1||ok=0 h=M2-39 t=G1-24|无空位不能抽牌
+M3-48.take|a=* t=M3-41,07,13|skill.a1|展示卡组顶>继续>王朗|ok=1 h=M3-41 t=G1-13,G1-07|仅前二张中符合武侠的入手，其余回底
+M3-48.bottom|a=* t=07,13,24|skill.a1|展示卡组顶>继续>杰克|ok=1 h=- t=G1-24,G1-13,G1-07|展示无武侠时仍能决定回底顺序
+M3-48.snake|a=* t=07,M1-19,13 T=07,13|skill.a1|展示卡组顶>继续>飞蛇|ok=1 h=M1-19 t=G1-13,G1-07 T=G1-13 G=G1-07|展示两张中的第二张飞蛇毒舌依旧执行被展示规则
+M3-48.none|a=* t=|skill.a1||ok=0 h=- t=-|空牌库不开放
+M3-55.swap|a=*,M2-39 h=13,M2-40 mark=a2:血红|skill.a1|我方攻2>蹬天|ok=1 a2=M2-40 a2.counters=1 h.sort=G1-13,M2-39 used=0 absent=杰克|场上和手牌虫人替换，保留原位指示物
+M3-55.no|a=*,M2-39 h=13|skill.a1||ok=0 a2=M2-39 h=G1-13|手牌无虫人不开放替换
+M3-55.lost|a=*,M2-39 h=M2-40|skill.a1+back.a2|我方攻2|ok=11 a2=- h=M2-40,M2-39|被指定的虫人在响应时离场，替换失败
+M3-61.rebel|a=* s=M1-75,13|skill.a1 skill.a1 skill.a1|反抗军>我方攻2|ok=110 a2=M1-75 s=G1-13 a2.defend=1 a2.advance=1 a2.pierce=1 a2.resist=3|两个起动分别计次，同时赋予四项能力
+M3-61.alone|a=*,13 A=M1-75 s=13|skill.a1|我方攻2|ok=1 a2.pierce=1 a2.advance=1 a2.resist=3 absent=反抗军 absent=对方攻1|独立使用第二条起动
+M3-61.fade|a=*,13 s=13|skill.a1 end|我方攻2|ok=11 a2.pierce=0 a2.advance=0 a2.resist=0|四个关键词仅当回合有效
+M3-64.group|a=*,M2-24 s=11 m=18 j=a1:M3-40|skill.a1|移出我方场上|ok=1 a1=- a2=- s=- m=- g=- r.sort=G1-11,G1-18,M2-24,M3-40,M3-64|本体、武装、单位、法力石、魔法均移出，当时不返场
+M3-64.gate|a=*,M2-55,13 s=11,07 m=18 r=M2-56 b=M2-115|skill.a1 end|移出我方场上>攻击区2>防守区3>结束放置|ok=11 a2=M2-56 d3=* s=- m=- b=- r.sort=G1-07,G1-11,G1-13,G1-18,M2-115,M2-55|回合结束可从移出区选择新旧虚华，普通战魂留在移出区
+M3-66.copy|a=* R=M2-15,13|skill.a1|对方移出区2|ok=1 a1.power=1/2 R=M2-15,G1-13 absent=奋进号|按敌方移出战魂的战斗力变更，不移动对象，不能选载具
+M3-66.fade|a=* r=13|skill.a1 end|我方移出区1|ok=11 a1.power=0/3 r=G1-13|选择己方移出对象后回合结束复原
+M3-66.none|a=* R=M2-15|skill.a1||ok=0 a1.power=0/3|无战魂不开放
+M3-66.same|a=* R=13 A=13|skill.a1+out.A1|对方移出区1|ok=11 a1.power=0/3 R=G1-13,G1-13|同号张数变化时无法证明同一实物，按共享约定不替代
+M3-112.pull|s=*,MS-EARTH,MS-EARTH A=13,24|sskill.s1|攻击区>攻1>攻2|ok=1 a1=* s=MS-EARTH,MS-EARTH A1=- A2=- D1=G1-13 D2=G1-24|二个目标移动到不同的防守位
+M3-112.one|s=*,MS-EARTH,MS-EARTH A=13,24|sskill.s1|攻击区>攻1>停止|ok=1 a1=* A1=- A2=G1-24 D1=G1-13 D2=-|最多二张可以只选一张
+M3-112.lost|s=*,MS-EARTH,MS-EARTH A=13|sskill.s1+back.A1|攻击区>攻1|ok=11 a1=- s.n=3 D1=- H=G1-13|唯一目标离场连自身也不移动
+M3-112.partial|s=*,MS-EARTH,MS-EARTH A=13,24|sskill.s1+back.A1|攻击区>攻1>攻2|ok=11 a1=* A2=- D2=G1-24 H=G1-13|二个目标仍有一个合法则可继续
+M3-112.none|s=*,MS-EARTH,MS-EARTH A=M2-15|sskill.s1||ok=0 s.n=3 A1=M2-15|至少一张战魂，载具不可选
+M3-112.few|s=*,MS-EARTH A=13|sskill.s1||ok=0 s.n=2 A1=G1-13|合计费用只有二不可起动
+M3-115.sun|a=* A=13,M2-17,M3-47 D=M2-15 t=07,13|draw|真理太阳|ok=1 a1.silent=1 a1.shield=0 A1=- A2=- A3=M3-47 D1=- G.sort=G1-13,M2-15,M2-17 L=23|开始时分别判玩家、战魂、载具及免疫，神圣伤害成立后自身失效
+M3-115.block|a=*,G2-73 A=13 t=07,13|draw|真理太阳|ok=1 a1.silent=1 A1=- G=G1-13 L=30|禁止玩家神圣伤害不保护战魂
+M3-115.still|a=*,G2-73 A=M3-47 t=07,13|draw|真理太阳|ok=1 L=30 A1=M3-47 a1.silent=0 a1.shield=4|各目标均未实际受伤时太阳不失效
+M3-15.show|a=* h=M1-02 A=13|skill.a1|对方攻1>猕猴>授予突袭|ok=1 a1.pierce=1 A1.stopped=1 h=M1-02|手牌武侠的展示规则可以选场上的武侠
+M3-48.both|a=* t=M1-19,M1-19,13 T=07,13,24|skill.a1|展示卡组顶>继续>飞蛇>结束选择|ok=1 h=M1-19 t=G1-13,M1-19 T=G1-24 G=G1-07,G1-13|展示两张同号，其中一张未入手仍按两次分别执行
+M3-33.private|a=* t=M1-19,13,07 T=07,13 f=2220000|skill.a1|检视>飞蛇>杰克|ok=1 h=M1-19,G1-13 t=G1-07 T=G1-07,G1-13 G=-|检视后直接入手没有展示事件

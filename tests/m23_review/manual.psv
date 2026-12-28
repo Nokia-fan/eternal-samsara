@@ -1,0 +1,30 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M2-03.twice|a=*|skill.a1 skill.a1 skill.a1 hit.a1.5|轰巴>轰巴|ok=1101 a1.power=5/1 a1.counters=2 a1.stealth=0 count=2|两次放置永久指示物，本回合防止所有伤害，不获得潜行
+M2-03.after|a=*|skill.a1 end hit.a1.1|轰巴|ok=111 a1.power=4/1 a1.max=2 a1.counters=1|回合结束只失去防止，不撤指示物
+M2-03.lethal|a=* z=a1:1|skill.a1|轰巴|ok=1 a1=- g=*|已有二伤，防御降为二触发破坏，防止不免除已有伤害
+M2-03.unpreventable|a=* A=M2-17|skill.a1 ability_hit.a1.1.A1|轰巴|ok=11 a1.dp=1|剑鱼的不可防止伤害仍穿透
+G2-02.twice|a=*|skill.a1 skill.a1 skill.a1 hit.a1.5|轰巴>轰巴|ok=1101 a1.power=5/1 a1.counters=2 a1.stealth=0 count=2|重印不会从旧逻辑再次获得潜行或第三次起动
+M2-04.odd|a=* A=M3-07 t=07,10|skill.a1 skill.a1|对方攻1|ok=10 g=G1-07 t=G1-10 A1=- G=M3-07 l=30|牌顶一费为奇数，对指定战魂十三伤，舍弃顶而非底
+M2-04.even|a=* A=M3-07 t=10,07|skill.a1|对方攻1|ok=1 g=G1-10 t=G1-07 A1.dp=6 l=27|偶数时改为己方玩家受三点，预选对象不受伤
+M2-04.self|a=* t=07|skill.a1|我方攻1|ok=1 a1=- g=G1-07,*|战魂范围可选自身
+M2-04.no_target|a=* A=M2-17 t=10|skill.a1|我方攻1|l=27 absent=对方攻1|不能选择敌方载具
+M2-04.immune|a=* A=M2-51 t=10|skill.a1|我方攻1|l=27 absent=对方攻1|不提供免疫敌方战魂的对象
+M2-04.empty|a=* t=|skill.a1||ok=0 g=- l=30|没有可舍弃牌时不能发动
+G2-01.even|a=* A=M3-07 t=10,07|skill.a1 skill.a1|对方攻1|ok=10 l=27 A1.dp=6 g=G1-10 t=G1-07|复刻偶数为三伤，使用一次后无旧版菜单
+M2-12.magic|a=* A=M3-07 t=07,10,13|skill.a1|对方攻1>继续>加入手牌|ok=1 h=G1-10 t=G1-13,G1-07 A1.dp=3 count=3|先选公开目标，展示两张取魔法，剩余放底，再冰霜三伤
+M2-12.none|a=* A=M3-07 t=07,13,10|skill.a1|对方攻1>继续>[2]|ok=1 h=- t=G1-10,G1-13,G1-07 A1.dp=6|无魔法仍决定余牌顺序，不执行然后的伤害
+M2-12.short|a=* A=M3-07 t=10|skill.a1|对方攻1>继续>加入手牌|ok=1 h=G1-10 t=- A1.dp=6|展示不足二张时只能完成前半
+M2-12.lost|a=* A=M3-07 t=07,10,13|skill.a1+back.A1|对方攻1>继续>加入手牌|ok=11 H=M3-07 h=G1-10 t=G1-13,G1-07|目标失去仍可执行检视
+M2-15.shot|a=* A=M2-18|skill.a1 skill.a1|对方攻1|ok=10 A1.dp=6 count=1|可以选载具，座头鲸自身防止特殊伤害
+M2-15.standard|a=* A=M3-07|skill.a1 skill.a1|对方攻1|ok=10 A1.dp=3 t.n=12 T.n=6|空载也能用炮，特殊伤害不触发战斗移出
+M2-23.three|a=* A=M3-07|skill.a1 skill.a1 skill.a1 skill.a1|对方玩家>对方攻1>我方玩家|ok=1110 l=29 L=29 A1.dp=5 absent=我方攻1|起动三次，玩家和战魂可选，载具不可选
+M3-01.dual|a=*,M2-14,M2-57|skill.a1 skill.a1 skill.a1|机械>暗属性|ok=110 a1.power=10/10 g=M2-14,M2-57|机械和暗属性起动分开计次
+M3-01.until_end|a=*,M2-14|skill.a1 end|机械|a1.power=4/4 g=M2-14|临时三攻防回合清除
+M3-01.conditions|a=*,13 A=M2-14|skill.a1||ok=0 a2=G1-13 A1=M2-14|不能牺牲对方机械或己方不符合的战魂
+G2-10.dual|a=*,M2-14,M2-57|skill.a1 skill.a1 skill.a1|暗属性>机械|ok=110 a1.power=10/10 g=M2-57,M2-14|复刻不遗漏第二段暗属性起动
+M3-02.separate|a=* A=M3-07,M2-04 D=M2-17 g=M1-98|skill.a1 skill.a1 skill.a1|对方玩家>移出火球术|ok=110 L=27 r=M1-98 g=- A1.dp=2 A2=- G=M2-04 D1.dp=2|独立两项起动，第二项只打对方战魂
+M3-02.single|a=* A=M3-07,M2-17 g=10|skill.a1|对方攻1|ok=1 A1.dp=3 absent=移出火球术 absent=对方攻2|火种不是火球术，不提供第二项，单体伤害不能选载具
+M3-50.natural|a=* A=M2-17|skill.a1 skill.a1|对方攻1|ok=10 A1=- G=M2-17 absent=我方|敌方载具承受自然两点，不能选己方
+M3-50.spirit|a=* A=M3-07|skill.a1|对方攻1|ok=1 A1.dp=4|也可指定敌方战魂
+M3-114.sweep|a=* A=M3-07,M2-17 D=M3-01|skill.a1 skill.a1|全体|ok=10 A1.dp=3 A2=- G=M2-17 D1.dp=4 L=30|对方战魂载具全体三伤，少年怒帝防止，玩家不受伤
+M3-114.enemy_turn|a=M3-07 A=*,M2-03|engage.a1 yield.a skill.A1 resume||ok=1101 A1.dp=6 a1.dp=6 count=0|起动仅限我方回合

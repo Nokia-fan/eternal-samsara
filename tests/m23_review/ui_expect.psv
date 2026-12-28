@@ -1,0 +1,190 @@
+试次|终态判据|交互判据
+M2-01.boost|a1.power=1/2 a2.power=3/1 a3=* a3.power=3/4 A1.power=1/1|absent=不发动
+M2-02.search|a1=* h=M1-100 t.sort=G1-07,G1-13,M1-101|absent=萤火虫 has=展示并加入手牌
+M2-11.recover|a1=* h=G1-13,M2-75 g=M2-76,G1-07|
+M2-36.play|a1=* A1.power=1/7 a1.power=2/3|
+M2-38.restore|a1=* h.n=7 g=- t.n=1 l=30|
+M2-43.magic|a1=* m=G1-18 M=- R=G1-18 G=-|
+M2-47.reveal|a1=* h=M2-50,M2-49 t.sort=G1-07,G1-13,M2-48,M2-51,M2-52|count=4
+M2-49.break|a1=* m=- M=G1-18 g=G1-18 L=27 l=30|
+M2-50.counter|a1=- A1=* used=0 H=- G=M2-93 t.last=G1-07|depth=2
+M2-51.key|a1=* h=M3-95 t.sort=G1-07,M2-94,M2-96|
+M2-52.retrieve|a1=* g=G1-13 G=M2-94 h=M2-93,G1-07 t.n=11|
+M2-53.both|a1=* A1.power=4/3 L=28 m=G1-18 M=G1-18|
+M2-63.banish|a1=* r=G1-13,G1-07 h=G1-24 t=G1-30 g=-|
+M2-64.foe|a1=* R=G1-07,G1-13,G1-24 T.n=3 t.n=12|
+M2-68.vampire|a1=- a2=G1-13 a3=* a3.power=5/5 h=M2-69|absent=杰克
+M2-70.revive|a1=* d2=M2-69 g=M2-60 used=0|
+M2-117.other|a1=* R=G1-13 G=M2-60 g=M2-60|
+M2-119.play|a1=* l=28 h=G1-07 t.n=11|absent=不发动
+M3-17.gear|a1=* h=M2-76 t.sort=G1-07,M2-75|count=2
+M3-19.multi|a1=* h=G1-13,G1-07,G1-24,M2-50 t.sort=G1-07,G1-30,M2-52|
+M3-32.peers|a1.dp=5 a2.dp=2 a3=* a3.dp=3|absent=不发动
+M3-34.plan|a1=* h=M3-99 t.n=8|
+M3-42.attack|a2=* a1.power=3/3 A1.power=1/2|absent=不发动
+M3-43.enemy|a1=* A2.power=0/5 A1.power=1/2|absent=我方攻
+M3-53.ten|a2=* a1.power=1/12 a1.max=12 a2.power=2/3|absent=不发动
+M3-68.opponent|a1=* H=G1-13 R=G1-07 h=- r=-|
+M3-69.heal|a1=* l=24 g.n=3 G.n=1|
+M3-71.play|a1=* A1=G1-07 G=-|count=0
+M3-72.play|a1=* g=M3-71 A1=G1-07 G=-|count=0
+M3-71.reanimate|a1=* g=G1-76 G=G1-07 A1=- used=0|
+M3-72.reanimate|a1=* d1=M3-71 g=G1-76 G=G1-07 A1=- used=0|
+M3-74.bury|a1=* g=M3-95,M2-95,M2-93 t.sort=G1-07,M2-94,M2-96|count=4
+M3-113.draw|a1=* h=G1-30,G1-07 g=G1-13 t=G1-24|absent=不发动
+M3-118.taurus|a3=* a1.power=1/1 a2.power=3/4|
+M3-119.bounce|a1=* H=G1-18 A1=G1-13 M=-|
+M3-121.player|a1=* L=25 l=30|
+M2-114.singers|e=- b=* a1=M2-16 d1=M2-36|
+M2-115.pirates|e=- b=* a1=M2-14 a2=M3-23 a3=M3-26 h=G1-13 t=G1-07,G1-24|
+M2-116.fleet|e=- b=* a1=M2-23 a1.mount=M2-20 a2=M2-24|
+M3-111.armored|e=- b=* a1=M2-03 a2=M3-71|
+M3-07.move|a1=* A1=- d3=G1-13 d3.power=1/2|
+M2-29.active|r=* R=- a1=- A1=*|
+M2-30.active|r=* R=- d1=- D1=*|
+M2-31.active|r=* R=- a1=- A1=*|
+M2-32.active|r=* R=- a1=- A1=*|
+M3-45.active|r=* R=- a1=- D1=*|
+M2-06.leave|a1=- a2=M3-119 d2=M2-05 h=* g=- H=G1-13 G=G1-07|
+M2-07.leave|a1=- a2=M3-119 h=* t=G1-13,G1-24,G1-13,G1-34 g=G1-07,G1-07|
+M2-08.leave|a1=- a2=M3-119 h=* A1=- A2.dp=2 D1.dp=1 G=G1-13|
+M2-09.leave|a1=- a2=M3-119 h=* L=27 l=30|
+M2-10.leave|a1=- a2=- h=* A1=- A2=M2-17 A2.dp=2 g=M3-119 G=G1-13|
+M2-118.effect|a1=- a2=M3-119 h=*,G1-07 t=-|
+M3-09.stone|a1=* d3=M3-08 g=- h=G1-07 s=G1-07 charged=1|
+M3-10.stone|a1=* a1.power=1/6 s=G1-07 charged=1|
+M3-11.stone|a1=* A1.dp=1 s=G1-13 L=30 charged=1|
+M3-20.hero|a1=M2-13 a3=* used=1 h=-|
+M3-21.mermaid|a1=M3-22 d2=* used=1 h=-|
+M3-59.hand|a1=- a2=M3-119 d2=* h=* g=-|
+M3-63.split|a1=- a2=M3-119 a3=M1-75 d3=M1-77 h=* g=-|
+M3-77.stone|m=* marks.1=1 s=G1-07 charged=1|
+M3-58.must|a1=G1-13 a1.attacks=1 L=29 active=0 turn=7|log=请先用
+M2-98.order|a1=G1-13 a2=G1-07 G=* active=0 turn=7|depth=2 log=请先用
+M2-24.exile|a1=* a1.attacks=1 D1=- R=G1-13 G=-|
+M3-29.exile|a1=* a1.attacks=1 D1=- R=M2-17 G=-|
+M2-76.dragon|a1.enchant=* m=- a1.power=5/6 a1.first=1 A1.power=3/4|absent=我方攻2 absent=对方
+M2-81.mount|a1.enchant=* a1.power=4/6 a2.mount=M2-20 a3.mount=- g=G1-13,G1-07 t=G1-30|absent=我方攻3
+M2-83.full|a1.enchant=* a1.power=5/6 a1.first=1 m.n=3 h=G1-07|
+M2-93.shield|a1.power=3/5 a1.enchant=* m=-|absent=我方攻2
+M2-94.spear|a1.enchant=* a1.power=3/5 m=- h=- t=G1-07,G1-13|
+M2-95.gun|d1.enchant=* d1.power=3/5 A1.dp=2|
+M2-100.hero|a2.enchant=* a2.power=4/6|has=我方攻1 absent=我方攻3
+M2-103.possess|a1.enchant=* a1.power=4/5 t.n=11 h=G1-07|absent=我方攻2
+M3-76.regen|a1.enchant=* a1.power=3/4 m=-|
+M3-81.attach|a1.enchant=* a1.power=3/4|absent=我方攻2
+M3-95.flight|a1.enchant=* a1.power=3/5|
+M3-100.enemy|A1.enchant=* a1.enchant=- m=- M=-|
+M3-103.possess|a1.power=2/6 a1.enchant=*|absent=我方攻2
+M3-104.three|a1.enchant=* a1.power=9/9|
+M3-116.great|a1.enchant=* a1.power=14/14|
+M2-58.limit|a1.enchant=M2-103,M3-103,G1-73 h=G1-07,G1-24 t.n=10|count=5
+M2-21.armor|g=M2-83 a2.enchant=M2-81 a2.power=4/6 a3.enchant=- t.n=3|absent=哈柏 absent=我方攻3
+M2-35.both|g=M2-95 a1.arms=M3-40 a1.enchant=M2-83 a1.power=5/8 a1.first=1 h=G1-13|absent=神键
+M2-48.key|a1.enchant=M2-93 a1.power=3/4 h=G1-13,G1-07,G1-24 g=- t=G1-30|
+M3-26.twice|a1.mount=*,G2-29 a1.power=9/9 g=- a2=*|
+M3-39.return|A1=- H=M3-40 a1=*|absent=对方攻2
+M3-74.grave|a2.enchant=G1-72 a2.power=3/6 g=M2-103 h=G1-07|absent=我方攻3
+M2-59.hand|h=- g=- d2=* d2.enchant=G1-72,M2-103 d2.power=6/8 used=0|depth=0 has=碧眼
+M3-08.dual|a1.power=3/2 D1=- g=- G=*|count=0
+M2-05.kill|D1=- G=G1-13,G1-07,G1-13 T.first=G1-24|absent=不发动
+M2-15.pierce|L=25 t.first=G1-13 r=G1-07,G1-24|count=1 has=对方卡组
+M2-19.partial|L=27 R=M2-04 A1.dp=3|has=物理伤害3
+M2-55.block|D1.power=0/1 a2=- h=G1-07|has=不发动
+M2-57.reorder|h=G2-141 t=G1-24,G1-13,G1-07,G1-30 L=25|count=5
+M2-67.pierce|L=28 l=23|absent=不发动
+M2-76.break|L=22 G=M3-85 M=- a1.power=5/6|
+M3-14.stone|L=25 s=G1-13 t=G1-07|has=不发动
+M3-24.free|a1.mount=- a2=M2-04 a3=M2-14 L=24|has=结束解放
+M3-27.mill|L=25 G=G1-07,G1-13,G1-24 T.first=G1-32|has=我方卡组
+M3-28.wash|D1=- R=M3-07 G=-|
+M3-35.token|d1=TOKEN-BATTLE-CHICK d1.power=4/1 L=25|has=不发动
+M3-51.defense|D1.dp=4 D1.max=5 l=25|has=自然伤害5
+M3-57.poison|a1.dp=2 D1=- G=M2-04|
+M3-58.protect|D1.dp=3 A1=G1-07 A1.immune=1|has=免疫对方卡牌效果 absent=不发动
+M3-62.spirit|R=G1-13,G1-10 T=G1-07 G=M3-07|count=3
+M3-103.heal|l=22 L=28 a1.power=2/6|has=不发动
+M3-104.pierce|H=G1-07 R=G1-07 L=23|count=3 absent=萤火虫
+M2-30.attacks|a1.dp=1 D1.dp=2 r=G1-07 g=G1-13|has=不发动
+M2-31.select|L=28 h=M2-84 r=G1-13,M2-29 t=G1-07|
+M2-56.leave_muted|D1=- G=M2-08 a1.dp=1|absent=火焰伤害
+M2-97.defend|H=M2-55 h=G1-13 G=* a1=- D1.dp=6|absent=我方防1
+M2-80.sea|A1.power=0/6 h=G1-13 g=*|absent=我方攻1
+M2-103.attack|a1.power=3/7 D1.power=0/3|
+M2-110.guard|l=26 L=30 G=* a1.dp=4 D1.dp=4|
+M3-41.frost|a1.dp=3 a2.dp=4 A1.dp=4 g=M3-80|
+M3-80.split|D1=- G=M2-04 a1.dp=6 g=*|
+M3-84.pierce|D1=- G=*,G1-13 L=30 a1.dp=2|
+M3-85.activate|m=* a1=G1-13|
+M2-03.twice|a1.power=5/1 g=-|
+M2-04.odd|A1=- G=M3-07 g=G1-07 t=G1-10 l=30|
+M2-12.magic|A1.dp=3 h=G1-10 t=G1-13,G1-07|
+M2-15.standard|A1.dp=3 r=- R=-|
+M2-23.three|l=29 L=29 A1.dp=5|absent=我方攻1
+M3-01.dual|a1.power=10/10 g=M2-14,M2-57|
+M3-02.separate|L=27 r=M1-98 g=- A1.dp=2 A2=- G=M2-04 D1.dp=2|
+M3-50.natural|A1=- G=M2-17|absent=我方攻1
+M3-114.sweep|A1.dp=3 A2=- G=M2-17 D1.dp=4 L=30|
+M2-72.cast|h=- m=* a1=- g=M2-05 D1.dp=3 L=29|
+M2-79.cast|m=* h=- A1.first=0 D1.can_defend=0|
+M2-91.cast|m=* g=M2-08 D1=M3-07|count=1
+M2-92.cast|m=* g=M2-36 h=M2-75 t.n=5|absent=祭魂召唤
+M2-102.dual|h=- m=* d1.power=5/7 L=25|
+M2-112.cast|m=* h=- a1.power=5/5 a2.power=1/2 A1.power=4/5|
+M2-113.cast|m=* h=- a1.power=2/5|
+M3-75.learn|m=* h=- a1.power=5/4 a2.power=4/5 a3=M2-01|
+M3-77.mark|m=* marks.1=0 a1.power=4/3|
+M3-82.field|m=* h=- a1.power=4/4 d2.power=4/7|
+M3-91.move|m=* h=- a1=- d2=G1-13 a2=M2-17|absent=我方攻2
+M3-98.snow|m=* h=- d1.first=1 L=25|absent=我方防2 absent=我方防3
+M3-109.battle|m=* h=- a1=- g=M3-70 D1.dp=4 L=28|absent=不发动
+M2-73.summon|a2=M2-05 g=M2-03,* G=M2-06 used=0|absent=轰巴 absent=鬼火术士
+M2-82.board|d3=M2-22 d3.mount=M3-26 d3.power=5/5 h=- g=M2-20,M2-14,* used=0|absent=基德
+M2-99.group|a1.power=6/6 a2.power=5/6 a3.power=1/1 d1.power=8/8 A1.power=5/5 g=*|
+M2-104.recover|h=M2-58 g=M2-57,M2-103,*|absent=蛮牙 absent=碧眼
+M2-109.other|a3=M2-20 a3.owner=1 g=M2-14,* G=M2-22|absent=基德 absent=海星炮台
+M2-111.hero|a1.power=3/2 a2=M2-01 h=M2-28,M2-13,G1-07,G1-07 g=* t=G1-24 used=0|absent=卡斯托尔 has=剑锋
+M3-88.sword|a2=DF-31 r=M3-40 g=M2-01,*|absent=斗龙校尉
+M3-96.one|h=G1-07,G1-13,G1-24 t=G1-07 g=*|
+M3-102.choose|H=G1-13 G=G1-07 h=- g=*|
+M3-105.target|a1.power=1/2 A1.power=4/12 D1.power=4/4 g=*|absent=对方防1 has=我方攻1
+M3-106.one|A1=- G=M3-07 A2=M2-22 a2=M3-70 g=M3-71,M3-72,* h=-|absent=对方攻2 absent=X=2 absent=X=3
+M2-84.removed|h=G1-13,G1-07 g=* t=G1-24 r.n=5|
+M2-105.removed|a1=M2-61 g=M2-60,* r=M2-104,G1-07 used=0|absent=魔兵—梦刺
+M3-106.two|A1=- A2=- G=G1-13,G1-07 d1=M3-71 g=M3-70,M3-72,*|has=X=1 absent=X=3
+M2-77.leave|g=* r=- d2=M2-08 A1.dp=6|absent=火焰伤害
+M3-90.end|a1=- g=*,M2-118 h=G1-07 t=-|
+M2-75.fire|m=M2-92 h=M2-79 g=* A1=- R=G1-13 G=-|absent=神恩之地 absent=对方攻2
+M2-78.opponent|M=M2-72 G=M2-91 g=* m=M3-75|absent=邪炎峡谷 has=师徒关系
+M2-86.enemy|A1=- D2=M3-07 D2.dp=4 A2=- G=G1-13 D1.dp=2 a1.dp=3 g=*|
+M2-90.enemy|a1=- g=M2-36,* L=27 l=30|absent=对方攻1 absent=我方攻2
+M2-108.spirit|G=M3-07 M=M2-91 A1=- A2=M2-17 g=*|has=安宁树海 absent=对方攻2
+M3-20.magic|g=M3-75 m=M2-91 A1.dp=3|absent=安宁树海 absent=对方攻2
+M3-79.tribe|g=M3-08,* h=G1-07,G1-13,G1-24 t=G1-32 l=25|absent=我方攻2
+M3-83.ship|R=M2-17 G=- g=M2-81,* h=G1-07,G1-13 t=-|absent=萤火虫
+M3-86.feather|h=G1-07 H=G1-13 A1=- A2=M2-17 t=-|absent=对方攻2
+M3-99.battle|A1.enchant=- A1.power=1/2 G=- g=G1-07,M3-100,*|
+M3-110.attack|A1=- G=M2-01 g=* l=21|absent=对方攻2 absent=对方攻3
+M2-101.wolves|a1=G1-64 d3=G1-63 g=* t.n=9 used=0|has=苏格拉提 absent=放置苏格拉提 absent=沉寂噬咬
+M2-106.exile|A1=- R=M3-07 g=* h=M2-60 t=G1-30,G1-24,G1-13,G1-07|absent=对方攻2
+M2-107.magic|h=M2-60 R=M2-91 M=M2-72 m=M3-75 g=*|absent=邪炎峡谷 has=师徒关系
+M3-89.arm|h=M3-40 g=* t=G1-34,G1-30,G1-24,G1-13,G1-07|
+M3-108.vampire|l=26 h=M2-71 g=* t.sort=G1-07,G1-13,M2-60|absent=梦刺
+M2-121.blood|a1.marks=- A1.dp=1 g=*|absent=对方攻2
+M3-94.crystal|A1.marks=- A2.marks=水晶 h=G1-07 t=G1-24 g=*|absent=我方攻1
+M3-94.return|h=- g=G1-07,G1-24,* t=*,G1-13 A1.marks=-|has=对方攻1
+M2-74.both|g=* G=- r=G1-07,G1-13,G1-07 R=G1-24,G1-30|
+M2-87.enemy|g=* G=M2-108 A1=- T=G1-07,G1-13 a1=G1-07|
+M2-88.maximum|s=G1-07,G1-07,G1-13 g=G1-24,M2-17,G1-10,* used=0 charged=0|absent=放置0张 absent=放置4张 absent=墓地5 absent=墓地6
+M2-96.keys|h=M2-93,M3-95,M2-94 g=G1-07,* G=M2-95 A1.dp=3 a1.enchant=- a1.power=0/2|absent=X=4 absent=对方墓地
+M3-78.replace|h=M2-13,M2-01 s=M2-03,M2-14,M2-08,M3-08 g=G1-13,* G=M3-09|absent=X=3 absent=墓地2
+M3-101.both|h=M2-60 r=G1-07 R=G1-13 g=* G=- t=G1-30,G1-07,G1-13,G1-24|
+M3-107.heal|r=G1-07,G1-13,G1-07 g=G1-24,* l=23|has=X=0 absent=X=5
+M2-85.vacate|r=M2-34,G1-13,M2-118 g=* h=G1-24 a3=M2-29 t=G1-30 used=0|absent=法力石 absent=麟蛾
+M2-89.deploy|g=M2-29,M3-53,M3-54,M2-39,* a2=M2-40 s=- L=28|has=碑咒石蜗 absent=黑钻圣甲 absent=苍空飞蝇
+M3-87.insect|h=M2-34 s=M2-36,M2-01,M2-39 marks.1=1 g=* t=G1-24|absent=法力石2 absent=法力石3
+M3-92.amber|h=M3-53,G1-13 s=M2-29,M2-01 t=G1-24 g=* a1=M3-42|has=宝玉战虻 absent=法力石2
+M3-93.elf|h=M3-113 g=* H=G1-07 T=G1-13 a1=-|has=我方攻2 absent=我方攻3
+M3-97.magic|m=- t=M2-102,G1-13,G1-24 G=* g=- h=G1-07 a1.power=5/5|depth=2
+M3-97.stone|s=- t=M3-82,G1-13,G1-24 G=* a1.mount=M2-20|depth=2
+M3-97.enchant|a1=G1-63 a1.enchant=- t=G1-79,G1-07,G1-13 G=* A1=G1-11|depth=2

@@ -96,7 +96,10 @@ func _delayed_cards() -> void:
 	assert(s.queue_chain_effect(0,meeting,"hand","命运的相会",choices.values()[0]))
 	s.pass_response_priority(1)
 	assert(s.pass_response_priority(0))
-	PrintDuel.resolve(s.pop_chain_effect().effect)
+	# 303.4.b。手牌中的战魂和空位在命运的相会结算时选择。
+	var places := PrintDuel.resolve(s.pop_chain_effect().effect)
+	assert(places.size() == 6 and firefly in s.hand[0] and s.boards[0].face_up_units().is_empty())
+	PrintDuel.resolve(places.values()[0])
 	s.finish_chain_resolution()
 	assert(s.boards[0].face_up_units().size() == 1 and s.removed[0].is_empty())
 	s.pass_response_priority(0)

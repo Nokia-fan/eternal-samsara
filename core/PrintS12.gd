@@ -90,7 +90,7 @@ static func _available_copy_count(s:GameState,u:UnitInstance) -> int:
 
 static func _copy_effect_options(s:GameState,u:UnitInstance) -> Dictionary:
 	var out := {}
-	if not s.used.has(_ability_key(u,"copy")):
+	if not _used(s,u,"copy"):
 		for card:CardData in s.removed[u.owner_id]:
 			if _copyable(card) and card.id not in u.s12_copied_effects:
 				out["获得被移出效果 · "+card.card_name] = _copy_effect.bind(s,u,card.id)
@@ -170,12 +170,12 @@ static func _destroy_magic_options(s:GameState,u:UnitInstance,key_id:String) -> 
 	for cost:CardData in s.hand[u.owner_id]:
 		if cost.card_type != Enums.CardType.BATTLE_SPIRIT or "恶魔" not in cost.subtypes: continue
 		var owner := 1-u.owner_id
-		for item: Dictionary in Magic.entries(s,owner):
+		for item: Dictionary in Magic.entries(s,owner,true,u.card_data,true):
 			out["移出恶魔「%s」· 破坏对方魔法 · %s" % [cost.card_name,item.label]] = _exile_destroy_magic.bind(s,u,key_id,cost,owner,item)
 	return out
 
 static func _exile_destroy_magic(s:GameState,u:UnitInstance,key_id:String,cost:CardData,owner:int,item:Dictionary) -> Dictionary:
-	if not u or _used(s,u,key_id) or cost not in s.hand[u.owner_id] or not Magic.present(s,owner,item): return {}
+	if not u or _used(s,u,key_id) or cost not in s.hand[u.owner_id] or not Magic.present(s,owner,item,u.card_data,true): return {}
 	if not s.move_card_to_removed(u.owner_id,cost,"hand"): return {}
 	_mark(s,u,key_id)
 	Magic.destroy(s,owner,item,true)
@@ -210,6 +210,7 @@ static func _targeted_exile_options(s:GameState,u:UnitInstance,key_id:String,dam
 		if not destroy:
 			targets = _field_targets(s,u.owner_id,true,false,false,false,u,true,false)
 		for target_data:Dictionary in targets:
+			if destroy and target_data.kind == "formation" and not preload("res://core/Formations.gd").allows_destruction(s,target_data.owner,u.owner_id): continue
 			var target_card:CardData = target_data.card
 			var action := "破坏" if destroy else "暗伤%d" % damage
 			out["移出恶魔「%s」· %s · %s" % [cost.card_name,action,_target_label(target_data,u.owner_id)]] = _exile_target.bind(s,u,key_id,cost,target_data,damage,destroy)
@@ -271,16 +272,23 @@ static func _banish_target(s:GameState,u:UnitInstance,chosen:Array[Dictionary],t
 
 static func entry_options(s:GameState,u:UnitInstance) -> Dictionary:
 	if not u or "迪亚比露" not in u.card_data.card_name: return {}
-	var p := u.owner_id
+	return _m9_64_options(s,u.owner_id,false)
+
+static func _m9_64_options(s:GameState,p:int,include_decline:bool) -> Dictionary:
 	if s.mana_zone[p].count(Enums.Element.DARK) < 2: return {}
 	for card:CardData in s.graveyard[p]:
-		if card.id == "M9-64": return {"规则触发 · 暗2 · 时空魔界穿梭叭从墓地回手":_recover.bind(s,p,card)}
+		if card.id == "M9-64":
+			var out := {"规则触发 · 暗2 · 时空魔界穿梭叭从墓地回手":_recover.bind(s,p,card)}
+			if include_decline:
+				out["不发动 · 其余时空魔界穿梭叭留在墓地"] = func() -> void: pass
+			return out
 	return {}
 
-static func _recover(s:GameState,p:int,c:CardData) -> void:
+static func _recover(s:GameState,p:int,c:CardData) -> Dictionary:
 	if c in s.graveyard[p] and s.mana_zone[p].count(Enums.Element.DARK) >= 2:
 		s.graveyard[p].erase(c)
 		s.hand[p].append(c)
+	return _m9_64_options(s,p,true)
 
 static func _field_targets(s:GameState,source_owner:int,include_units:bool,include_magic:bool,include_formation:bool,include_stones:bool,source:UnitInstance,spirits_only:bool=false,exclude_source:bool=false) -> Array[Dictionary]:
 	var out:Array[Dictionary] = []
@@ -296,9 +304,11 @@ static func _field_targets(s:GameState,source_owner:int,include_units:bool,inclu
 					if owner != source_owner and unit.immune_to_opponent_battle_spirit_effects(): continue
 					out.append({"kind":"unit","owner":owner,"zone":zone,"slot":slot,"unit":unit,"card":unit.card_data})
 		if include_magic:
-			for item: Dictionary in Magic.entries(s,owner):
-				out.append({"kind":"magic","owner":owner,"slot":item.get("index",-1),"item":item,"card":item.card})
-		if include_formation and board.formation_slot: out.append({"kind":"formation","owner":owner,"slot":0,"card":board.formation_slot})
+			for item: Dictionary in Magic.entries(s,owner,true,source.card_data if source else null,source_owner != owner):
+				out.append({"kind":"magic","owner":owner,"slot":item.get("index",-1),"item":item,"card":item.card,"source":source.card_data if source else null,"opposing":source_owner != owner})
+		if include_formation and board.formation_slot:
+			out.append({"kind":"formation","owner":owner,"slot":0,"card":board.formation_slot,
+				"serial":board.formation_generation,"controller":source_owner})
 		if include_stones:
 			for slot in s.stones[owner].size():
 				var card:CardData = s.stones[owner][slot]
@@ -324,8 +334,8 @@ static func _target_is_on_field(s:GameState,target:Dictionary) -> bool:
 	var board := s.boards[owner]
 	match str(target.kind):
 		"unit": return _unit_is_on_field(s,target.unit)
-		"magic": return Magic.present(s,owner,target.item)
-		"formation": return board.formation_slot == target.card
+		"magic": return Magic.present(s,owner,target.item,target.get("source"),target.get("opposing",false))
+		"formation": return board.formation_slot == target.card and board.formation_generation == target.serial
 		"stone":
 			if not s.can_target_stone(owner,target.serial,target.controller): return false
 			var slot := s.stone_index(owner,target.serial)
@@ -344,22 +354,11 @@ static func _remove_field_card(s:GameState,target:Dictionary,banish:bool) -> boo
 		"unit": return s.leave_field(target.unit,destination,null,false,not banish)
 		"magic": return Magic.banish(s,owner,target.item) if banish else Magic.destroy(s,owner,target.item,true)
 		"formation":
-			var formation:CardData = board.remove_formation()
-			if not formation: return false
-			if banish:
-				s.removed[owner].append(formation)
-				s.queue_banish_trigger(owner,formation,"field")
-			else: s.graveyard[owner].append(formation)
-			return true
+			return preload("res://core/Formations.gd").move_by_effect(s,owner,target.controller,not banish)
 		"stone":
 			var slot := s.stone_index(owner,target.serial)
-			var stone:CardData = s.take_stone(owner,slot)
-			if not stone: return false
-			if banish:
-				s.removed[owner].append(stone)
-				s.queue_banish_trigger(owner,stone,"field")
-			else: s.graveyard[owner].append(stone)
-			return true
+			return s.move_stone_out(owner,slot,"removed" if banish else "grave") != null
+
 	return false
 
 static func _hit(s:GameState,target:UnitInstance,amount:int,source:UnitInstance) -> Dictionary:
@@ -369,8 +368,33 @@ static func _hit(s:GameState,target:UnitInstance,amount:int,source:UnitInstance)
 	if Damage.deal(s,target,amount,source): s.leave_field(target,s.graveyard[target.owner_id],null,false,true)
 	return Damage.choices(s,0)
 
+static func _pending_ability(s:GameState,u:UnitInstance,id:String) -> bool:
+	if not s.effect_chain or s.effect_chain.items.is_empty(): return false
+	var base := id.trim_prefix("copy:")
+	for item: Dictionary in s.effect_chain.items:
+		if item.controller != u.owner_id or item.source_zone != "field": continue
+		if item.source_unit and item.source_unit != u: continue
+		if not item.source_unit and item.card != u.card_data: continue
+		var label := str(item.get("label",""))
+		match base:
+			"copy":
+				if "获得被移出效果" in label: return true
+			"S12-C02":
+				if "移出「" in label and "检视顶" in label: return true
+			"S12-C04":
+				if "对方受到2点暗伤" in label: return true
+			"S12-C05":
+				if "破坏对方魔法" in label: return true
+			"S12-C06":
+				if "自身以外所有战魂" in label: return true
+			"S12-C07":
+				if "暗伤5" in label: return true
+			"S12-C08":
+				if "移出恶魔「" in label and "破坏 ·" in label: return true
+	return false
+
 static func _used(s:GameState,u:UnitInstance,id:String) -> bool:
-	return s.used.has(_ability_key(u,id))
+	return s.used.has(_ability_key(u,id)) or _pending_ability(s,u,id)
 
 static func _ability_key(u:UnitInstance,id:String) -> String:
 	return "s12:%s:%s" % [u.get_instance_id(),id]
@@ -385,7 +409,7 @@ static func _use(s:GameState,u:UnitInstance,id:String,effect:Callable) -> Dictio
 	return result if result is Dictionary else {}
 
 static func _threshold(s:GameState,p:int,dark:int,generic:int) -> bool:
-	return s.mana_zone[p].count(Enums.Element.DARK) >= dark and s.mana_zone[p].size() >= dark+generic
+	return s.mana_zone[p].count(Enums.Element.DARK) >= dark and s.mana_count(p) >= dark+generic
 
 static func _diabiel(card:CardData) -> bool:
 	return card.card_type == Enums.CardType.BATTLE_SPIRIT and ("迪亚比露" in card.card_name or "迪亚波罗" in card.card_name)

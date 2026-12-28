@@ -48,7 +48,7 @@ static func _ready_for(s: GameState, p: int, serial: int, c: CardData, turn: int
 	if index < 0 or index >= s.mana_zone[p].size() or s.stones[p][index] != c: return false
 	var m := s.mana_zone[p]
 	if c.id in MAPS:
-		if s.stones[p].size() < 2 or m.size() < 4: return false
+		if s.stones[p].size() < 2 or s.mana_count(p) < 4: return false
 		return c.primary_element == Enums.Element.NEUTRAL or m.count(c.primary_element) >= 2
 	if c.id == "M9-11": return Enums.Element.WATER in m and int(s.used.get(_key(p,c),0)) < 2
 	return c.id == "G2-100" and not s.used.has(_key(p,c))
@@ -64,10 +64,7 @@ static func choices(s: GameState, p: int, serial: int, c: CardData) -> Dictionar
 			var label := "展示 %s 回卡组底，抽一张牌" % cost.card_name
 			out[label] = Command.new(_draw.bind(s,p,serial,c,turn,cost)).as_callable()
 	elif c.id == "G2-100":
-		for u: UnitInstance in s.boards[p].face_up_units():
-			if not _can_return(s,p,c,u): continue
-			var label := PrintDuel.Stones._label(p,u) + " · 移回手牌"
-			out[label] = Command.new(_return.bind(s,p,serial,c,turn,u)).as_callable()
+		return sword(s,p,c,null,serial)
 	return out
 
 static func _draw(s: GameState, p: int, serial: int, c: CardData, turn: int, cost: CardData) -> void:
@@ -78,15 +75,37 @@ static func _draw(s: GameState, p: int, serial: int, c: CardData, turn: int, cos
 	s.deck[p].append(cost)
 	s.draw_card(p)
 
-static func _can_return(s: GameState, p: int, c: CardData, u: UnitInstance) -> bool:
-	# G2-100 的目标字形在旧数据中为「超级飞❤断」，对应实卡 G2-106「超极飞❤断」。
-	return u in s.boards[p].face_up_units() and u.card_data.id == "G2-106" and u.allows_effect(p,c,true) and not u.cannot_be_moved_by_card_effect_this_turn
+## 209.5、918.1。丝丝美未要求本身位于法力区。三个公开来源共用同一回合次数。
+static func sword(s: GameState, p: int, c: CardData, unit: UnitInstance = null, serial: int = -1) -> Dictionary:
+	if not _sword_ready(s,p,c,unit,serial,s.current_turn): return {}
+	return s.with_effect_scope("rule",p,_sword_choices.bind(s,p,c,unit,serial),false,c)
 
-static func _return(s: GameState, p: int, serial: int, c: CardData, turn: int, u: UnitInstance) -> void:
-	if not _ready_for(s,p,serial,c,turn) or not _can_return(s,p,c,u): return
+static func _sword_ready(s: GameState, p: int, c: CardData, unit: UnitInstance, serial: int, turn: int) -> bool:
+	if not s.print_mode or not s.has_priority(p) or turn != s.current_turn or c.id != "G2-100" or s.used.has(_key(p,c)): return false
+	if serial >= 0: return _ready_for(s,p,serial,c,turn)
+	if unit: return unit.card_data == c and unit.owner_id == p and preload("res://core/M1Units.gd").active(s,unit)
+	return c in s.graveyard[p] and not GameState.Packs.M23.grave_muted(s)
+
+static func _sword_choices(s: GameState, p: int, c: CardData, unit: UnitInstance, serial: int) -> Dictionary:
+	var out := {}
+	const Units := preload("res://core/M1Units.gd")
+	for target: UnitInstance in Units.all_units(s.boards[p]):
+		if not _can_return(s,p,c,target,serial >= 0): continue
+		var action := _return.bind(s,p,serial,c,s.current_turn,unit,target)
+		out[Units.label(p,target)+" · 移回手牌"] = Command.new(s.with_effect_scope.bind("rule",p,action,false,c)).as_callable()
+	return out
+
+static func _can_return(s: GameState, p: int, c: CardData, u: UnitInstance, stone: bool) -> bool:
+	# G2-100 印作「超级飞❤断」，目标实卡 G2-106 题作「超极飞❤断」。
+	return u.owner_id == p and u.card_data.id == "G2-106" and u.allows_effect(p,c,stone,"rule") \
+		and not s.blocks_effect_move(u,p,c) and u in preload("res://core/M1Units.gd").all_units(s.boards[p])
+
+static func _return(s: GameState, p: int, serial: int, c: CardData, turn: int, unit: UnitInstance, u: UnitInstance) -> Dictionary:
+	if not _sword_ready(s,p,c,unit,serial,turn) or not _can_return(s,p,c,u,serial >= 0): return {}
 	s.rule_action_resolved(p)
 	s.used[_key(p,c)] = 1
-	s.leave_field(u,s.hand[p])
+	preload("res://core/M1Units.gd").leave(s,u,s.hand[p],null,false,false,p)
+	return {}
 
 ## 601.6–7。先检验有可放置的同名战魂。非公开的牌库内容不写入选石菜单。
 static func _placements(s: GameState, p: int, c: CardData) -> Dictionary:

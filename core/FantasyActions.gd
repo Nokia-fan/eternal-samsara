@@ -86,7 +86,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var out := {}
 	match c.id:
 		"M8-19":
-			if mana.count(WATER) < 2 or mana.size() < 3: return {}
+			if mana.count(WATER) < 2 or s.mana_count(p) < 3: return {}
 			for receiver: UnitInstance in s.boards[1-p].face_up_units():
 				if not _spirit_target(s,p,c,receiver,1-p): continue
 				var dest := "由敌方%s承受" % _position(receiver)
@@ -95,10 +95,10 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 					if ally == u or not _spirit_target(s,p,c,ally,p): continue
 					out["破坏岳飞 · 我方%s本回合的伤害%s" % [_position(ally),dest]] = _yuefei.bind(s,u,ally,receiver)
 		"M8-20":
-			if mana.count(WATER) >= 2 and mana.size() >= 4 and not s.deck[1-p].is_empty():
+			if mana.count(WATER) >= 2 and s.mana_count(p) >= 4 and not s.deck[1-p].is_empty():
 				out["舍弃对方卡组顶1张 · 若为战魂则免疫、起动及攻击次数各+1"] = _lanling.bind(s,u)
 		"M8-22":
-			if mana.count(WATER) < 2 or mana.size() < 4: return {}
+			if mana.count(WATER) < 2 or s.mana_count(p) < 4: return {}
 			for card: CardData in s.graveyard[p]:
 				if _can_swap(s,u,card):
 					out["替换 · %s（%s）" % [card.card_name,card.id]] = _bianque.bind(s,u,card)
@@ -119,7 +119,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 					out["放置防护墙 · %s区%d" % [side,slot+1]] = _wall.bind(s,u,zone,slot)
 		"M8-57":
 			if p == s.active_player_id or s.hand[1-p].is_empty(): return {}
-			if mana.size() >= s.mana_zone[1-p].size() and (mana.size() < 4 or mana.count(Enums.Element.DARK) < 2): return {}
+			if mana.size() >= s.mana_zone[1-p].size() and (s.mana_count(p) < 4 or mana.count(Enums.Element.DARK) < 2): return {}
 			for target: UnitInstance in s.boards[1-p].face_up_units():
 				if _spirit_target(s,p,c,target,1-p):
 					out["随机舍弃对方手牌1张 · 火焰伤害 → 敌方"+_position(target)] = _tank.bind(s,u,target)
@@ -132,10 +132,10 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 			if not s.deck[p].is_empty():
 				out["舍弃我方卡组顶1张 · 依据牌面选择战魂"] = _discard_own.bind(s,u,c)
 		"M9-10":
-			if mana.count(FIRE) >= 2 and mana.size() >= 4 and not s.deck[p].is_empty():
+			if mana.count(FIRE) >= 2 and s.mana_count(p) >= 4 and not s.deck[p].is_empty():
 				out["舍弃我方卡组顶1张 · 加10攻或免疫对方战魂效果"] = _discard_own.bind(s,u,c)
 		"M9-14":
-			if mana.size() >= 4 and not s.deck[1-p].is_empty():
+			if s.mana_count(p) >= 4 and not s.deck[1-p].is_empty():
 				out["舍弃对方卡组顶1张 · 若为战魂则下次战斗伤害+10"] = _lanling.bind(s,u,c.id)
 		"M12-30":
 			if p == s.active_player_id or mana.count(Enums.Element.EARTH) < 2: return {}
@@ -195,7 +195,7 @@ static func _yuefei(s: GameState, u: UnitInstance, protected: Variant, receiver:
 	if not valid_receiver and not valid_protected: return
 	# 826。破坏自身在结算时发生，若未能破坏，后续承受效果不成立。
 	var after_destroy := DamageRules.redirect.bind(s,protected,receiver) if valid_protected and valid_receiver else Callable()
-	s.leave_field(u,s.graveyard[p],null,false,true,true,after_destroy)
+	s.leave_field(u,s.graveyard[p],null,false,true,p,false,true,after_destroy)
 
 static func _lanling(s: GameState, u: UnitInstance, id: String = "M8-20") -> void:
 	if not _use(s,u,id): return
@@ -282,7 +282,7 @@ static func _tank(s: GameState, u: UnitInstance, target: UnitInstance) -> void:
 static func _can_promote(s: GameState, u: UnitInstance, card: CardData) -> bool:
 	var p := u.owner_id
 	if not s.has_priority(p) or u.effects_suppressed_this_turn or u not in s.boards[p].face_up_units(): return false
-	if s.mana_zone[p].count(FIRE) < 2 or s.mana_zone[p].size() < 4: return false
+	if s.mana_zone[p].count(FIRE) < 2 or s.mana_count(p) < 4: return false
 	if card not in s.extra_deck[p] or card.card_type != SPIRIT or "徐长今" not in card.card_name: return false
 	# 破坏本体会腾出一个战位并解除原本的名称唯一限制。
 	for other: UnitInstance in s.boards[p].face_up_units():
@@ -448,7 +448,7 @@ static func _apartment_options(s: GameState, p: int, slot: int, c: CardData) -> 
 	var host: UnitInstance = b.shield_targets.get(slot)
 	if host not in b.face_up_units() or host.card_data.id != "M8-37": return {}
 	if s.deck[1-p].is_empty() or StoneEntry.deck_immune_to_magic_and_stones(s,1-p): return {}
-	if s.effect_chain.has_pending(c,"",p,"magic"): return {}
+	if s.effect_chain.has_pending(c,"",p,"magic",null,slot): return {}
 	var key := "M8-80:%d:%d:%d" % [p,slot,b.magic_generation[slot]]
 	var seen: Array = s.used.get(key,[])
 	if seen.size() >= 3: return {}
@@ -479,9 +479,9 @@ static func magic_options(s: GameState, p: int, slot: int, c: CardData) -> Dicti
 	if slot < 0 or slot >= b.magic_slots.size() or b.magic_slots[slot] != c: return {}
 	if c.id == "M8-80": return _apartment_options(s,p,slot,c)
 	if c.id != "M10-74": return {}
-	if s.mana_zone[p].count(WATER) < 2 or s.mana_zone[p].size() < 4: return {}
+	if s.mana_zone[p].count(WATER) < 2 or s.mana_count(p) < 4: return {}
 	var key := "M10-74:%d:%d:%d" % [p,slot,b.magic_generation[slot]]
-	if s.used.has(key) or s.effect_chain.has_pending(c,"",p,"magic"): return {}
+	if s.used.has(key) or s.effect_chain.has_pending(c,"",p,"magic",null,slot): return {}
 	var options := {}
 	for target: UnitInstance in b.face_up_units():
 		if _whip_target(s,p,c,target):

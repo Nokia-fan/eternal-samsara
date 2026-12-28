@@ -1,0 +1,92 @@
+试次|终态判据|交互判据
+M2-13.zodiac|a1=* a2=M3-20 a2.dp=4 h=G1-07 g=G1-10|depth=1
+M2-14.ship|a1=* d2=M2-15 h=G1-13 used=0|absent=杰克
+M2-16.song|a1=* d1=G1-15 d1.advance=1|depth=1
+M2-17.swordfish|a1=* a1.power=4/2 a1.mount=M2-16 D1=- G=M2-15 L=30|
+M2-18.whale|a1=* a1.mount=G1-13,G1-14 a2=- a3=-|absent=萤火虫
+M2-20.claw|a1.power=7/7 a1.mount=*,* L=21|
+M2-22.recruit|a1=- h=* g.n=2 t.sort=G1-13,G1-07|
+M2-25.sword|d2=* h=M2-83 g=G1-07 used=0|depth=0
+M2-25.reprint|a3=* h=G2-193 g=G1-07 used=0|depth=0
+M2-26.reveal|a1=* a1.power=6/8 t.sort=M1-01,G1-11,*,G1-13,M1-01|has=四费武侠2张
+M2-27.cloud|d2=* a1=- a3=M2-28 h=G1-13,G1-24 used=0|
+M2-28.earth|a1=* a1.power=3/5 a2.power=4/4 a1.enemy_move_block=1 a2.enemy_move_block=1 a3.enemy_move_block=0|absent=杰克
+M2-33.double|a1=* a2=M2-29 d2=M2-31 r=- used=0|depth=1
+M2-34.return|a1=- a2=* r=- active=1|
+M2-37.advance|d1.advance=1 d1.attacks=1 a1.advance=1 L=29|
+M2-39.trigger|s=- g=*,G1-07 h=- a2=M2-42 L=28 used=0|
+M2-40.trigger|s=- g=G1-07 d2=* a2=M2-42 A1=- G=G1-13|
+M2-41.trigger|s=- g=G1-07 d2=* a2=M2-42 A1=- D1=G1-13|
+M2-42.invoke|s=- g=G1-13,G1-07 a2=* h=- used=0|depth=0
+M2-44.unblock|a1=* a1.dp=4 D1=- G=M2-15|
+M2-45.change|a1=- s=* d3=M1-75 used=0|
+M2-46.invoke|h=G1-15 g=G1-07,* used=0|depth=0
+M2-54.self|a1=- g=* L=27 l=30|
+M2-60.exile|a1=- A1=- r=M2-66 R=- H=*|
+M2-61.exile|a1=- A1=- r=M2-66 R=* l=28 L=30|
+M2-62.exile|a1=- A1=- r=M2-66 R=G1-13,* H=M2-105|absent=杰克
+M2-65.invoke|a1=* a2=- a3=- r.sort=G1-07,G1-13,G1-11 a1.power=6/6 h=- used=0|depth=0
+M2-66.twins|a1=- A1=- r=* R=G1-13 A2=M2-10|
+M2-69.rock|a1=* a2=G1-13 h=M2-108 g=M2-109 t.n=6|absent=Endless
+M2-71.clean|a1=* a2.marks=- g=G1-07 h=-|
+M2-120.invoke|a1=* h=- g=G1-13 t=G1-07,S2-06,M3-07 used=0|depth=0
+M2-120.anchor|a1.enemy_move_block=0 a2.enemy_move_block=1|
+M2-122.return|a1=- h=* g=-|
+M2-10.invoke|a1=* a2=- a3=- g=M2-05,M2-05,M2-05 h=- used=0|
+M2-43.invoke|a3=* s=MS-WATER g.n=3 R=G1-18 h=- used=0|
+M2-47.invoke|a1=- a2=M2-48 h=G1-13,* used=0|
+M2-63.invoke|a2=* g=- r.sort=M2-104,M2-105,G1-13,G1-07 h=G1-24 t=G1-30 used=0|
+M2-64.invoke|a2=* g=- r=M3-66,M3-66 R=G1-07,G1-13,G1-24 T=G1-30 h=- used=0|
+M3-45.invoke|a1=- A1=- H.first=G1-13 r=*|
+M3-53.invoke|a2=* a1.power=1/12 a1.max=12 g=G1-13,G1-07 s=- used=0|
+M3-68.invoke|a1=* r=M3-66 R=G1-07 H=G1-13 used=0|
+M3-24.hidden|a1=* a1.mount=M2-14 a1.power=6/5 h=G1-13 g=M1-75|absent=杰克
+M3-24.open|a1=* a1.mount=M3-23 h=M2-14 g=M1-75|absent=飞断
+M3-29.multiple|a1=* a1.mount=M3-25,M3-26,M3-26 a1.power=10/10 a2=- a3=G1-13 g=-|absent=杰克
+M3-29.choose|a1=* a1.mount=M3-26 a2=M3-25 g=G1-07|depth=1
+M3-03.learn|a1=* a1.first=1 g=M3-41|
+M3-04.destroy|a1=- g.sort=*,G1-10 h=G1-07 m=G1-18 M=- G=G1-18|
+M3-05.hit|a1=- D1=- g=* G=M1-77|
+M3-06.banish|a1=- h=M3-38 g=- r=* t.n=6|absent=双尾火狐
+M3-06.mark|a2.power=2/2 a2.marks=+1/+0 g=G1-24 r=G1-07|
+M3-12.trade|a1=* h.sort=G1-13,G1-11 s=G1-24,G1-07 charged=0|
+M3-13.fire|a2=M2-03 s=G1-07 used=0|absent=萤火虫
+M3-15.stop|A1=M2-17 A1.can_attack=0 h=G1-13,M3-41|absent=杰克
+M3-16.light|a1=* h=G1-11 d2=G1-13 used=0|absent=絮飞
+M3-16.wild|a1=* a2=G1-11 s.n=3 used=1|
+M3-18.blade|a1=- a2=* g.sort=G1-11,M2-76 h=G1-07|
+M3-22.self|a1=- g=- h=*|
+M3-23.captain|a1.power=12/4 A1=M2-24 d1=M2-17|
+M3-25.eel|a1=- g=M2-24 h=* D1=M3-31|
+M3-30.boat|h=G1-15 s=MS-WATER,MS-WATER,*,G1-07 charged=0|depth=0
+M3-31.price|a1=* a1.power=12/6 a1.max=6 s.n=4 l=10|
+M3-33.choose|a1=* h=G1-13,G1-24 t.sort=G1-07,G1-30 s.n=7|
+M3-33.plan|a1=* A1.arms=- g.sort=G1-07,M3-99 R=G1-13,G1-24,G1-07,G1-13,G1-24 T=G1-07|
+M3-36.stop|h=M3-38 g=* t.n=3|absent=双尾火狐
+M3-37.two|g=*,M3-38,M3-36 h.n=2 t.n=1|
+M3-38.tail|a1=- t.last=* a2.power=4/4 a2.marks=+1/+1,+1/+1,+1/+1|absent=杰克
+M3-40.knight|a1=M3-39 a1.power=3/5 a1.m4=1 a1.regen_bonus=3 a1.arms=* D1=-|
+M3-44.bug|a1=* a2=M2-39 h=G1-13,G1-24 used=0|absent=杰克
+M3-46.move|a1=- d2=* L=29|
+M3-47.ward|a1.immune=1 A1.immune=1 A1.dp=4 A2.dp=1 h=G1-07|absent=对方攻1
+M3-48.panda|h=M3-41 t=G1-13,G1-07|
+M3-48.bottom|h=- t=G1-24,G1-13,G1-07|
+M3-49.swap|g=* d1=* s=G1-13 t=G1-07,G1-24 h=-|
+M3-52.grove|a1.power=1/5 a2.power=2/4 a3.power=1/2 A1.power=2/3|
+M3-54.swap|a1=* a2=G1-13 s=G2-82,MS-EARTH,MS-LIGHT|absent=杰克
+M3-55.swap|a1=* a2=M2-40 a2.marks=血红 h.sort=G1-13,M2-39 used=0|absent=杰克
+M3-56.colors|a1.power=4/10 a1.advance=1 a1.piercing=1 a2.immune=1|
+M3-60.crush|a1=- g=* A1=G1-13 D1=- T.sort=G1-07,M3-31,G1-13|
+M3-61.rebel|a2=M1-75 s=G1-13 a2.defense=1 a2.advance=1 a2.piercing=1 a2.resist=3|
+M3-65.mill|r=M2-66 R=* t=G1-24 g=G1-07,G1-13|
+M3-66.copy|a1=* a1.power=1/2 R=M2-15,G1-13|absent=奋进号
+M3-67.copy|a1.first=1 A1=M3-41|
+M3-70.grave|a1.power=6/6 a2.power=4/5 A1.power=1/2|
+M3-73.pounce|a1=- r=M2-66 A1=- A3=* R=- d1.dp=2|
+M3-112.pull|a1=* s=MS-EARTH,MS-EARTH A1=- A2=- D1=G1-13 D2=G1-24|
+M3-117.heal|a1=- d2=* l=29 L=30|
+M3-64.gate|a1=- a2=M2-56 d3=* s=- m=- b=- r.sort=M2-55,G1-13,G1-11,G1-07,G1-18,M2-115|
+M3-64.group|a1=- a2=- s=- m=- g=- r.sort=*,M2-24,M3-40,G1-11,G1-18|
+M3-115.sun|a1=* a1.suppressed=1 a1.shield=0 A1=- A2=- A3=M3-47 D1=- G.sort=G1-13,M2-17,M2-15 L=23 h=G1-07|
+M3-115.block|a1=* a1.suppressed=1 a2=G2-73 A1=- G=G1-13 L=30|
+M3-115.still|L=30 A1=M3-47 a1.suppressed=0 a1.shield=4|absent=失去所有效果

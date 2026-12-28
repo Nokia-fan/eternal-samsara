@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>包装图录 · 映界图志</title>
+<style>
+:root{color-scheme:dark;--gold:#efc482;--sky:#a7deed;--line:#b49c644a;--serif:"Noto Serif CJK SC","Songti SC","STSong","SimSun",serif}
+*{box-sizing:border-box}
+html{scroll-padding-top:80px}
+body{min-height:100vh;margin:0;background:radial-gradient(ellipse 70vw 72vh at 12% 5%,#203250,transparent),#0a111d;color:#fbf1dc;font:16px/1.65 "Noto Sans CJK SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+a{color:inherit;text-decoration:none;touch-action:manipulation}
+a:focus-visible{outline:2px solid var(--sky);outline-offset:4px}
+main,header,nav div,footer{width:min(1840px,94%);margin:auto}
+.brand,header,nav div,h2,footer,.label{display:flex;align-items:center}
+.brand{gap:16px;font:700 clamp(19px,1.5vw,30px)/1.5 var(--serif);letter-spacing:.16em}
+.brand img{width:clamp(42px,3.9vw,80px);aspect-ratio:1;object-fit:contain}
+header{padding:clamp(18px,1.5vw,35px) 0;gap:2vw}
+h1{border-left:1px solid var(--line);margin:0;padding-left:2vw;font:700 clamp(24px,2.15vw,44px)/1.4 var(--serif);letter-spacing:.16em}
+header p{color:var(--gold);margin:0 0 0 auto;font:500 clamp(15px,1.05vw,24px)/1.65 var(--serif);letter-spacing:.1em}
+nav{position:sticky;z-index:2;top:0;background:#0a111df7;border-block:1px solid var(--line)}
+nav div{justify-content:space-between;gap:8px;overflow-x:auto;scrollbar-width:thin}
+nav a{flex:none;color:#e5e6ea;min-width:48px;white-space:nowrap;line-height:54px;font-size:clamp(15px,1.08vw,22px);padding:0 .6em}
+nav a[aria-current=true]{box-shadow:0 -2px var(--gold) inset;color:var(--gold)}
+nav a:hover{color:var(--gold)}
+section{padding:clamp(12px,1.25vw,24px) 0 clamp(18px,1.75vw,36px)}
+section+section{border-top:1px solid var(--line)}
+h2{gap:16px;margin:0 0 1.3vw;font:700 clamp(22px,1.8vw,36px)/1.6 var(--serif);letter-spacing:.12em}
+h2 i{color:var(--gold);font:italic 1.05em/1 Georgia,serif}
+h2 span{font:500 clamp(14px,1.05vw,19px)/1.4 var(--serif);color:#c4ccda;letter-spacing:.04em;margin-left:auto}
+.lineup{display:grid;grid-template-columns:repeat(var(--cols,7),minmax(0,1fr));gap:clamp(18px,1.75vw,35px) 1.5vw}
+#cases .lineup{--cols:4}
+#s7 .lineup,#classic .lineup{--cols:6}
+.product{display:block;min-width:0}
+.product img{display:block;width:100%;aspect-ratio:3/5;object-fit:contain;filter:drop-shadow(0 6px 6px #0005);transition:transform .2s}
+#cases img{aspect-ratio:2200/1640}
+.product:hover img{transform:translateY(-4px)}
+.label{justify-content:center;gap:9px;margin-top:10px;font-size:clamp(13px,1.03vw,21px)}
+.label small{color:var(--gold);font:500 .97em/1.45 Georgia,serif}
+.label b{font:600 1em/1.45 var(--serif)}
+.product:hover .label b{color:var(--sky)}
+.info{margin:0 0 1.4vw;color:#c1c9d6;font-size:clamp(14px,1.02vw,18px)}
+footer{justify-content:space-between;color:#c1c9d6;border-top:1px solid var(--line);padding:24px 0;font-size:14px;gap:1em}
+footer a{color:var(--sky);white-space:nowrap;line-height:48px}
+@media(max-width:1200px){.lineup{--cols:5}.label{flex-direction:column;gap:0;font-size:15px}#cases .lineup{--cols:3}}
+@media(max-width:900px){.lineup{--cols:4}#s7 .lineup,#classic .lineup{--cols:3}#cases .lineup{--cols:2}.label{text-align:center}header p{font-size:14px;letter-spacing:0}}
+@media(max-width:760px){
+ main,header,nav div,footer{width:92%}header{flex-wrap:wrap;gap:12px}header p{margin:0;width:100%}
+ .brand{gap:10px}.brand img{width:34px}h1{padding-left:15px}
+ .lineup{--cols:3;column-gap:3.5vw}nav div{gap:4px}nav a{font-size:14px;padding:0 8px;line-height:48px}
+ h2{gap:8px;font-size:20px;margin-bottom:14px}h2 i{font-size:18px}h2 span{font-size:13px}
+ .info{margin-bottom:14px}.label{font-size:14px}footer{align-items:start}
+}
+@media(max-width:580px){
+ html{scroll-padding-top:110px}
+ nav div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 4px}
+ nav a{padding:0;text-align:center;font-size:clamp(13px,3.7vw,15px)}
+ nav a[aria-current=true]{background:#1b2635}
+}
+@media(max-width:444px){.lineup,#s7 .lineup,#classic .lineup{--cols:2}#cases .lineup{--cols:1}.label{flex-direction:row;gap:6px}}
+@media(prefers-reduced-motion:reduce){.product img{transition:none}.product:hover img{transform:none}}
+</style>
+</head>
+<body id="top">
+<header><a class="brand" href="index.html"><img src="../../assets/illustrations/crests/samsara.webp" alt="">映界图志</a>
+<h1>包装图录</h1><p>项目新绘　/　52 款封绘　·　8 款陈列盒</p></header>
+<nav aria-label="系列导航"><div>@@NAV@@</div></nav>
+<main>@@SECTIONS@@</main>
+<footer><span>选一款包装，查看无字原画、画中角色和实卡依据。画题与商品名称分列。</span><a href="#top">回到页首 ↑</a></footer>
+<script>
+const nav=[...document.querySelectorAll("nav a")];
+const sections=nav.map(a=>document.querySelector(a.hash));
+function activate(){
+ let index=0;
+ const edge=nav[0].closest('nav').offsetHeight+34;
+ for(let n=0;n<sections.length;n++)if(sections[n].getBoundingClientRect().top<=edge)index=n;
+ if(window.innerHeight+scrollY>=document.documentElement.scrollHeight-3)index=sections.length-1;
+ if(nav[index].hasAttribute('aria-current'))return;
+ for(const a of nav)a.removeAttribute("aria-current");
+ const a=nav[index];a.setAttribute("aria-current","true");
+ const row=a.parentElement;
+ row.scrollLeft+=a.getBoundingClientRect().left-row.getBoundingClientRect().left-(row.clientWidth-a.offsetWidth)/2;
+}
+window.addEventListener('scroll',activate,{passive:true});
+window.addEventListener('pageshow',activate);
+</script>
+</body>
+</html>

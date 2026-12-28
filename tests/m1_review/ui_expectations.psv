@@ -1,0 +1,189 @@
+试次|过程与终态判据
+M1-01.lion|1.a1.ap=7 1.G+G1-07 1.h=M1-19 menu~灼刃刀客 pick~飞蛇毒舌
+M1-02.wuxia|1.a1=M1-02 1.a1.piercing=Y 1.A1.dp=1 1.A2.dp=6 1.A3.dp=1 1.h=M1-02
+M1-03.return|g+M1-03 D1.dp=1 L=29 pick~热盾守卫
+M1-04.flash|1.a1=M1-04 1.summoned=N a2=M1-03 summoned=Y h=-
+M1-05.hunt|a1=M1-05 g=M1-118 #t=3 t+M1-09 menu~赤炎奴兽 pick~检视 pick~轰天火龙卷
+M1-05.decline|a1=M1-05 g=- t=M1-20,M1-20,M1-118,M1-09 pick~不发动
+M1-06.damage|a1=M1-06 A1=M1-20 A1.dp=5 G=M1-07 pick~爆锤力士
+M1-07.self|a1=M1-07 l=27 L=30 pick~自己
+M1-08.revive|a1=M1-08 u+M1-09 g=M1-06 G+M1-04 pick~赤炎奴兽
+M1-08.copy|a1=M1-08 d3=M1-09 g=M1-09,M1-06 G+M1-04 pick~墓地3 pick~炎马斥候
+M1-09.remove|g+M1-09 X=M1-04 G!M1-04 L=29
+M1-10.feed|1.g+M1-36 1.a1.ap=8 1.a1.max_dp=8 1.h+G1-07
+M1-10.board|a1.mount=M1-03 a2=- a3=M1-20 pick~搭载
+M1-11.free|a1=M1-11 G+M1-15 #s=0 #g=4 summoned=N
+M1-12.discard|a1=M1-12 u+M1-84 L=26 g!M1-84 pick~建造
+M1-13.spell|X=M1-107 G+M1-10 G+M1-06 A1=- pick~灼刃刀客
+M1-14.shift|a1=M1-14 h=M1-15 L=29 pick~变幻
+M1-15.bounce|x=M1-98 H=M1-07 A2=M1-20 pick~爆锤力士
+M1-16.oracle|a1=M1-16 h=M1-16,M1-45 t=M1-34,M1-06 pick~放回底端
+M1-17.frost|L=27 G+G1-07 h=M1-19 pick~飞蛇毒舌
+M1-18.suppress|a1=M1-18 a1.cannot_be_moved_by_card_effect_this_turn=Y D1.suppressed=Y D1.first=N pick~苍雷
+M1-19.frost|L=28 G+G1-07 h=M1-19 pick~飞蛇毒舌
+M1-20.combat|G+M1-77 g+M1-20 D1=- a1=-
+M1-21.mount|a1=- a2=M1-38 a2.mount=M1-21 a2.ap=6 pick~巨颚
+M1-22.draw|a2=M1-22 h=G1-07 #t=11
+M1-23.empty|g+M1-23 D1=M1-04 D1.dp=2 X=- L=30
+M1-23.remove|1.a1.mount=M1-27 1.a1.ap=5 1.a1.max_dp=4 X=M1-04 G!M1-04 a1.dp=1 L=27
+M1-24.recover|h=M1-23 g=M1-28 #s=0 pick~鱼雷虎鲨
+M1-25.move|A1=M1-23 D2=- D1=M1-20 pick~鱼雷虎鲨
+M1-26.captain|g=M1-29 a2.mount=M1-27 a2.ap=5 a2.max_dp=4 pick~深渊水手
+M1-26.feed|a1=M1-26 g=M1-36 h=G1-07 G=M1-04 pick~锐刺
+M1-27.deckhand|a2=- a1.mount=M1-27 a1.ap=5 a1.max_dp=4 pick~搭载
+M1-28.rescue|1.a1.mount=M1-33 g=M1-28 h+M1-33 h+G1-07 #t=11
+M1-29.combat|1.a1.mount=M1-33 1.a1.ap=6 G+M1-76 L=29
+M1-30.top|a1=M1-30 h=M1-33 #t=4 t+M1-31 pick~雪凌
+M1-31.hand|a1.mount=M1-31 a1.max_dp=6 #s=0 h=- pick~结界
+M1-32.hand|a1.mount=M1-32 a1.ap=5 #s=0 h=- pick~结界
+M1-33.orders|a2.mount=M1-31 a3=- a2.ap=4 a2.max_dp=7 pick~多诺
+M1-34.stone|h=M1-06 g+M1-34 s=M1-27 t=M1-20 pick~回收
+M1-34SP.stone|h=M1-06 g+M1-34SP s=M1-27 t=M1-20 D1.dp=1 pick~回收
+M1-35.stone|g+M1-35 g+M1-06 h=- s=M1-27 t=M1-20 pick~破坏
+M1-36.exit|g+M1-36 h=G1-07 #t=11 pick~抽一张
+M1-37.top|g+M1-37 s=M1-34 t+M1-35 #t=6 pick~检视
+M1-38.stone|a1=M1-38 u+M1-34 s=M1-42,M1-06 t=M1-20 pick~蠊兵
+M1-39.move|A1=- D1=M1-06 L=27 pick~灼刃刀客
+M1-40.bonus|L=26 G=M1-04 A1=- pick~炎马斥候
+M1-41.stone|s=- u+M1-41 G=M1-06 #g=2 summoned=N pick~灼刃刀客
+M1-42.stone|s=- u+M1-42 G=M1-06 D1=M1-77 #g=3 pick~灼刃刀客 menu~不造成伤害
+M1-43.break|g+M1-43 G+M1-86 D1=- a1=-
+M1-43.exchange|h=M1-27 s=M1-20 #cost=1 pick~替换
+M1-44.magic|a1=M1-44 a2=M1-85 m=- s+M1-125 g!M1-125 pick~木灵魔法
+M1-45.modify|g=M1-04 a1=M1-45 a2=- pick~炎马斥候
+M1-46.modify|1.a2.raw=1,4 a2.raw=3,2 active=1 pick~炎马斥候
+M1-47.three|1.#h=1 2.#h=2 h=M1-45,M1-46,M1-44 s=M1-47
+M1-48.three|2.a1.attacks=1 3.a1.attacks=2 a1.attacks=3 L=27 h=M1-02
+M1-49.guard|1.a1.max_dp=5 1.h=M1-49 a1.max_dp=3 active=1
+M1-50.flash|1.summoned=N 2.a1=M1-50 2.a2=M1-03 h=M1-50 a2=M1-03 active=1
+M1-51.guard|1.L=28 1.d1.attacks=1 h=M1-51 d1=- active=1
+M1-52.top|a1=M1-52 h=M1-50 #t=4 t+M1-51 pick~刺痛疾蜂
+M1-52.empty|a1=M1-52 h=- #t=5 t+M1-51 pick~洗牌
+M1-53.magic|M=M1-106 H=M1-125 pick~尖刺藤蔓
+M1-54.move|A1=M1-20 A2=- D2=M1-06 pick~灼刃刀客
+M1-55.bounce|D1=M1-38 D2=- H=M1-06 pick~灼刃刀客
+M1-56.twice|1.a1.ap=5 1.a1.max_dp=5 a1.ap=6 a1.max_dp=6 h=M1-57,M1-52
+M1-57.crew|a1=- h+M1-57 h+M1-50 g=- pick~龙蜓
+M1-58.bonus|1.a2.max_dp=5 1.a1.ap=3 a1.ap=5 a1.max_dp=5 pick~防御力修正
+M1-59.cloud|a2=- d1=M1-59 d1.max_dp=6 pick~迷途悍将
+M1-60.order|d1=M1-60 h=M1-58 t=M1-07,M1-59,M1-04 pick~羽翔 log~羽翔
+M1-60.empty|d1=M1-60 h=- t=M1-59,M1-02,M1-04,M1-07,M1-06 pick~重排
+M1-61.arrow|d1=M1-61 G=M1-06 L=27 pick~灼刃刀客
+M1-62.pair|d1=M1-62 h=M1-39 H=M1-06 pick~灼刃刀客 pick~独角
+M1-63.show|h=M1-02 H=M1-06 a1=M1-63 a1.piercing=Y pick~猕猴
+M1-64.recover|a1=M1-64 h=M1-125 g=M1-22,M1-38 menu~歌姬 menu~巨颚
+M1-65.flash|1.a1=M1-65 1.summoned=N a2=M1-66 summoned=Y
+M1-66.advance|d1=M1-66 d1.attacks=1 d1.shield=1 L=28
+M1-67.player|a1=M1-67 a1.shield=4 a1.dp=1 L=26 pick~对方玩家
+M1-67.dual|D1=M1-67 D1.dp=1 L=27 l=30 pick~己方玩家
+M1-67.unit|a1.dp=1 A1=- G=M1-07 L=30 pick~爆锤力士
+M1-68.enemy|X=M1-03,M1-04,M1-05 T=M1-06 x=- a1.dp=1 pick~对方卡组
+M1-68.own|x=M1-03,M1-04,M1-05 t=M1-06 X=- pick~己方卡组
+M1-69.place|a1=M1-69 d3=M1-66 h=M1-71,M1-05 t=M1-06 summoned=N pick~防守区3
+M1-69.decline|a1=M1-69 h=M1-66 t=M1-05,M1-06 #u=1 pick~不发动
+M1-70.aura|a1.shield=2 a1.dp=1 a2.shield=3 D1.dp=2
+M1-71.recover|a1=M1-71 h=M1-129 g=M1-98,M1-130 menu~邪说消除 pick~异端抹杀
+M1-71.duel|before.D1.shield=8 before.a1.unpreventable=Y g=M1-71 G=M1-73 a1=- D1=-
+M1-72.return|a1=M1-72 g=M1-23 t=M1-08,M1-01,M1-23,M1-04 D1.dp=1 pick~墓地3 pick~墓地2 pick~爆锤力士
+M1-72.search|d3=M1-66 t!M1-66 #t=2 summoned=N pick~防守区3
+M1-73.aura|a1.shield=2 a1.dp=3 a2.shield=8 D1.dp=3
+M1-74.draw|a1.dp=1 a2.shield=6 h=M1-03,M1-04 t=M1-05 pick~抽二
+M1-75.pierce|g+M1-75 D1=M1-76 D1.dp=1
+M1-76.cover|a1=M1-76 a1.dp=3 L=30 l=30 a1.attacks=1
+M1-77.first|before.a2.first=N a2.first=Y pick~灼刃刀客
+M1-78.flying|before.A1.flying=N A1.flying=Y pick~爆锤力士
+M1-79.retreat|1.G=M1-04 2.x=M1-79 x=- d3=M1-79 active=1
+M1-80.pilot|a1=- d3=M1-76 s=M1-80 pick~不破
+M1-81.pilot|u+M1-77 s=M1-79,M1-81 pick~苍雷
+M1-82.pilot|a1=M1-75 #u=6 s=M1-82 pick~飞断
+M1-83.search|a1=M1-83 s+M1-77 #s=3 #t=3 t+M1-83 pick~苍雷
+M1-84.discard|d1=M1-84 g!M1-84 L=26 pick~建造 pick~防守区
+M1-106.shield|m=M1-106 h=M1-19 G+G1-07 pick~甲骨真经 pick~飞蛇
+M1-144.wings|1.f=M1-144 d1.attacks=1 L=before.L-1.d1.ap
+M1-145.holy|1.f=M1-145 f=- x=M1-145 G+M1-76 D1=-
+M1-146.steel|f=M1-146 e=- #u=2
+M1-149.pilot|s=M1-149 u+M1-78 pick~映电
+M1-149.shift|a1=M1-149 h=G1-40 pick~变幻
+M1-150.search|g+M1-150 h=M2-51 t+G2-116 #t=3 pick~菲尼斯
+M1-85.discount|a1=M1-85 h=- M=M1-106 G=M1-135 g=M1-86,M1-89
+M1-85.formation|before.F=M1-145 F=- X=M1-145 G!M1-145
+M1-86.recover|a1=M1-86 m=G2-241 g=M1-135,M1-136
+M1-86.sweep|a1.dp=7 L=25 G+M1-04 G+M1-07 A2.dp=5 A3.dp=6 pick~不灭狂怒
+M1-88.silver|a1.dp=4 L=28 D1=- G+M1-04 A1.dp=1 A2.dp=5 pick~爆锤
+M1-88.stats|a1=- D1=M1-86 D1.stats_suppressed=Y D1.suppressed=N D1.dp=6
+M1-89.bone|a1.ap=6 a1.dp=5 a1.max_dp=6 #a1.marks=2 G+M1-04 L=28
+M1-90.shift|a1=M1-90 h=M1-85 t!M1-90
+M1-91.draw|a1=M1-91 h=G1-63,M1-94 t=M1-95
+M1-92.drain|L=25 l=23 a1.attacks=1
+M1-93.bleed|L=27 l=20 a3=M1-93
+M1-94.mark|A1.marks=血红 A1.ap=4 A1.dp=3 A2.marks=- summoned=N
+M1-95.top|h=M1-94 t=M1-02,M1-93,M1-04,M1-92 pick~血影
+M1-135.blood|m=M1-135 h=M1-92 t=M1-93 a1.ap=6 G+M1-04
+M1-135.heal|m=M1-135 l=19 L=30 a1=M1-07
+M1-34.extra|h=- g+M1-34 x=MS-FIRE s=M1-27 t=M1-20
+M1-34SP.extra|h=- g+M1-34SP x=MS-FIRE s=M1-27 t=M1-20 D1.dp=1
+M1-96.dream|a1=M13-55 d1=M1-96 a2=M1-97 h=- g=- summoned=Y pick~复活恶梦骑士 pick~放置恶梦战马
+M1-96.battle|before.a1.arms=M1-97 before.a1.ap=4 before.D1.dp=3 h=M1-97 a1=- D1=- g=M1-96 G=M1-07 x=- L=28 pick~回手 pick~爆锤
+M1-97.horse|a1=M13-55 a3=M1-97 d2=M1-96 h=- g=- #s=3 pick~放置恶梦战马 pick~复活恶梦骑士
+M1-97.arm|a1.arms=M1-97 a1.ap=4 a1.dp=4 a2.ap=4 a2.dp=3 h=- #s=4 summoned=N pick~专用武装
+M1-97.equip|a1=- a2.arms=M1-97 a2.ap=5 a2.dp=4 g=- h=- pick~灵魂武装
+M1-97.release|a1.arms=- a1.ap=3 a1.dp=3 d3=M1-97 d3.ap=3 d3.dp=3 g=- h=- summoned=N pick~解放武装 pick~防区3
+M1-87.hunt|summoned=N h=- g=G1-79,G1-37,M1-141 d3=M1-87 d3.dp=5 d3.enchant=M1-121 menu~愤怒的爪痕 pick~凝云盾
+M1-104.night|1.m=M1-104 2.a1.enchant=M1-121 2.a1.dp=5 m=M1-104 a1=- g+M1-07 g+M1-121 h=M1-94 t=M1-85
+M1-114.feather|1.h=M1-06,M1-94 h=M1-94 t=M1-86 a1.enchant=M1-114 a1.dp=3 a3=M1-06 a1.special_ward=Y pick~己方攻1
+M1-120.blade|a1.enchant=M1-120 a1.ap=6 a1.dp=3 d2=M1-59 d2.dp=6 a2=- m=- h=-
+M1-121.cloud|a1=- d3=M1-07 d3.enchant=M1-121 d3.dp=5 m=- h=-
+M1-126.root|A1=M1-07 A1.dp=6 A1.enchant=M1-126 before.A1.can_attack=Y A1.can_attack=N a1.dp=3 h=- m=- menu~我方攻1 pick~对方攻1
+M1-131.devout|before.a1.ap=5 before.a1.dp=4 a1.ap=4 a1.dp=3 a1.enchant=M1-131 a1.arms=M1-97 a1.stats_suppressed=Y a1.shield=2 h=-
+M1-139.bat|1.a1.enchant=M1-139 a1=- A1=- g+M1-94 g+M1-139 G+M1-06 pick~血蝠噬夜
+M1-141.choke|1.g=M1-141 1.G=G1-07 g=- h=M1-141 a1=M1-07 G=G1-07 pick~移回手牌
+M1-98.fire|g=M1-98 G=M1-07 a1.dp=3 A1=- h=- L=30 menu~自己 menu~对手 pick~爆锤力士
+M1-98.self|g=M1-98 A1.dp=3 l=27 L=30 pick~自己
+M1-99.flame|g=M1-99 A1.dp=1 a1.dp=3 h=- pick~艾莉嘉
+M1-102.row|g=M1-102 G+M1-07 A2=- A1.dp=4 A3.dp=6 D1.dp=3 pick~对方攻击区
+M1-103.ice|g=M1-103 L=28 H=M1-109 A1.stealth=N pick~禁用魔法
+M1-105.lance|1.A1.dp=4 1.g=M1-105 g=M1-105,M1-112 A1=- X=M1-76 G=- H=-
+M1-109.dive|h=M1-94 t=M1-92 g=M1-109 a1.stealth=N a2.stealth=Y pick~蓝海豚
+M1-110.current|a1=M1-28 A1=- H=M1-38 h=M1-95 t=M1-85 g=M1-110 pick~巨颚
+M1-111.fin|a1=- h=M1-28 g=M1-111 A1.dp=1 pick~银影
+M1-112.own|h=M1-06 a1=- g=M1-112 A1=G1-01 A2=G1-02 pick~灼刃刀客
+M1-113.top|h=- g=M1-113 a1=M1-07 A1=- T=M1-06,M1-85,M1-86 pick~灼刃刀客
+M1-117.eye|1.a1.dp=5 a1.dp=3 a1.enchant=- g=M1-117 t=M1-86,M1-85,M1-121 M=M1-100 pick~凝云盾
+M1-118.tornado|A1=- A2=G1-01 H=M1-07 g=M1-118 l=27 L=30 pick~自己
+M1-122.quake|f=- F=- x=M1-144 X=M1-146 g=M1-122 h=M1-37 t=M1-38
+M1-123.burrow|1.s=MS-EARTH,MS-FIRE,M1-36 1.t=M1-34,M1-42 1.h=- 1.a1=- s=MS-EARTH,MS-FIRE h=M1-36,M1-34 t=M1-42 g=M1-123
+M1-123.borrow|1.s=MS-EARTH,MS-EARTH,MS-WIND,MS-WIND,M1-43 2.s=MS-EARTH,MS-EARTH,MS-WIND,MS-WIND,M1-30 2.d1=M1-43 d1=- h=M1-112,M1-43,M1-39 s=MS-EARTH,MS-EARTH,MS-WIND,MS-WIND,M1-30 t=- g=M1-123
+M1-124.sand|A1=- D1=M1-07 s=MS-EARTH,MS-EARTH,M1-37 h=M1-80,M1-86,M1-38 t=M1-76 g=M1-124 pick~法力石3 pick~防守区1 pick~捕风
+M1-132.power|s=M1-37,M1-80 h=M1-149,M1-77 g=M1-132 t=M1-20 charged=N pick~乌玛
+M1-133.again|a1=M1-75 d2=M1-77 g=M1-80,M1-75,M1-133 h=M1-38 t=M1-37 summoned=N pick~苍雷
+M1-101.flare|h=- g=M1-10,M1-101 d2=M1-04 A1.dp=3 summoned=N pick~X=3 pick~艾莉嘉
+M1-101.vehicle|h=- g=M1-101 a1=M1-10 a1.mount=- A1=- G=M1-85 pick~X=5
+M1-107.mist|a1.mount=M1-27 a1.ap=5 a1.max_dp=4 a2.mount=- h=M1-36 t=M1-39 g=M1-23,M1-16,M1-107 m=- pick~鱼雷虎鲨
+M1-108.tide|g=M1-108 h=M1-27,M1-26 #t=4 t+M1-27 t+M1-24 t+M1-30 t+M1-67 pick~结束选择
+M1-115.dance|h=M1-50,M1-57,M1-07 g=M1-115 a1=- d2=M1-51 summoned=N pick~X=2 pick~爆锤
+M1-115.stone|h=M1-39 s=- g=M1-115 a1=M1-50 summoned=N pick~法力石1
+M1-116.swarm|a1=M1-50 a2=M1-57 d1=M1-59 d1.max_dp=6 A1=- D2=M1-07 A2=G1-01 h=M1-51 g=M1-116 summoned=N pick~确认移动2张 pick~结束放置
+M1-129.counter|g=M1-07 u=- summoned=N h=- G=M1-129 H=M1-67 T=M1-38,M1-27,M1-39,M1-30,M1-07,M1-04 l=30 L=30
+M1-130.counter|l=30 L=30 g=M1-98 G=M1-130 H=M1-67 T=M1-40,M1-07,M1-37,M1-46,M1-51,M1-35
+M1-134.slice|l=30 L=30 g=M1-07 G=M1-134 u=- H=-
+M1-134.shield|l=30 g=M1-134 G=M1-67 D1=- before.D1.shield=3
+M1-136.howl|g=M1-136 G=M1-05 A1.raw=2,1 A2=- A3.raw=6,6 D1.raw=0,1 a1.raw=4,4 d1.raw=3,3
+M1-138.blood|before.A1.marks=血红 A1.marks=- X=M1-106 M=M1-100 h=M1-86 g=M1-138 t=M1-85
+M1-100.flame|m=M1-100 g=M1-07,M1-98 L=29 h=M1-24 t=M1-40
+M1-119.cloud|m=M1-119 d2=M1-59 d2.dp=6 h=M1-121 g=M1-120,M1-58,M1-98
+M1-125.thorn|M=M1-125 G=M1-45 g=M1-07 l=27 L=29
+M1-127.magic|g=M1-127 m=- s+M1-10 #t=2 t!M1-10 charged=N
+M1-127.stone|g=M1-127 s=M1-44,M1-07 #t=2 t!M1-07 charged=N
+M1-137.red|m=M1-137 a1.raw=6,4 a2.raw=3,2 d1.raw=4,3 t=M1-85,M1-06
+M1-137.blue|a1.raw=3,5 t=M1-23,M1-85 m=M1-137
+M1-140.rose|L=28 l=26 h=M1-92 m=M1-140
+M1-142.shock|m=M1-142 A1.raw=4,2 l=27 d1.raw=7,7
+M1-142.back|a1=S12-C02 h=M1-142 g=M1-04 m=- #x=2 x+M1-89 x+M1-87
+M1-143.night|1.a1.ap=3 1.a2.ap=3 1.A1.ap=2 a2.ap=4 A1.ap=3 g=M1-143 m=- d2=M1-97
+M1-128.portal|1.m=M1-128 1.t=- 1.#x=4 h=M1-44 x=M1-07,M1-40,M1-85 g=M1-122 over=N
+M1-128.turn|h=M1-08 t=- x=M1-07,M1-62 over=N active=0
+M1-128.pages|1.#x=53 t=- #x=52 h=M1-52 x!M1-52 pick~移出区49–53 pick~移出区52 over=N
+M1-147.burn|G=M1-06 D1=- A1.raw=6,1 L=26 a1.dp=5 pick~1点火焰 pick~5点火焰
+M1-147.still|L=28 G=M1-21 A1.raw=6,1 a1.dp=5 pick~5点火焰
+M1-148.recover|1.a1=- 1.x+M1-21 1.x+M1-148 a2=M1-148 a2.mount=M1-21 a2.ap=9 x=- pick~结界己方
+M1-148.discount|a1=M1-21 a2=M1-148 h=- #s=6

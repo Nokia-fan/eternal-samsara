@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>M2 与 M3 逐卡复核 · 永恒之轮</title>
+<style>
+:root{
+ --ink:#152e32;--teal:#114b46;--accent:#9b531a;--green:#116557;--quiet:#506169;
+ --paper:#f3f4ef;--line:#d8dfd8;--old:#954824;--ivory:#fffcf5;--light:#e6f1ec;
+ --sans:"Noto Sans CJK SC","Microsoft YaHei","PingFang SC",sans-serif;
+ --title:"Noto Serif CJK SC","Songti SC",serif;--mono:ui-monospace,Consolas,monospace
+}
+*{box-sizing:border-box}html{scroll-padding-top:1rem}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.65 var(--sans);overflow-wrap:anywhere}
+a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:4px}
+a:hover{color:var(--accent)}a,button,input,select{touch-action:manipulation}
+button,input,select{font:inherit;color:inherit;border:1px solid #b9cac4;border-radius:8px;background:white;min-height:44px;padding:8px 12px;min-width:0}
+button,select,summary{cursor:pointer}button:hover,select:hover{border-color:var(--green);background:#f0f7f4}
+:focus-visible{outline:3px solid #c96e24;outline-offset:3px}
+header{background:#102e30;color:#f3f0e7;border-bottom:4px solid #b87948}
+.wrap{width:min(1400px,100%);padding:0 30px;margin:auto}
+.top{display:flex;justify-content:space-between;align-items:center;gap:22px;padding-top:23px;padding-bottom:21px}
+h1,h2,h3,p{margin:0}h1,h2{font-family:var(--title);font-weight:700;line-height:1.4;letter-spacing:.015em}
+h1{font-size:clamp(1.6rem,3vw,2.2rem)}h2{font-size:clamp(1.55rem,2.6vw,2.15rem);margin:7px 0}
+h3{font-size:1.14rem;margin:10px 0}header small{color:#dbc4a6;font-weight:650;letter-spacing:.12em}
+header nav{display:flex;flex-wrap:wrap;gap:10px 20px;justify-content:flex-end}
+header a{color:#ebf4ed}header a:hover{color:#ffd9a7}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;padding-top:20px;padding-bottom:20px}
+.stat{padding:0 18px;border-left:2px solid #b3c9bd}
+.stat b{display:block;font:700 1.6rem/1.35 var(--mono);color:var(--teal)}
+.stat span,.hint,.muted{color:var(--quiet);font-size:.905rem}
+main{display:grid;grid-template-columns:290px minmax(0,1fr);gap:20px;align-items:start}
+.box,aside,.case{background:white;border-radius:13px;border:1px solid var(--line)}
+aside{position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:hidden;display:flex;flex-direction:column}
+.search{display:grid;gap:9px;padding:15px;border-bottom:1px solid var(--line)}
+.search label{font-weight:700}.search input,.search select{width:100%}
+.pair{display:grid;grid-template-columns:86px minmax(0,1fr);gap:7px}
+#count{font-size:.89rem;color:var(--quiet)}#catalog{overflow:auto;padding:5px;scrollbar-width:thin}
+#catalog a{display:grid;grid-template-columns:67px minmax(0,1fr);gap:6px;align-items:start;padding:11px 9px;text-decoration:none;border-radius:8px;min-height:48px}
+#catalog a:hover{background:var(--light)}#catalog a[aria-current]{background:var(--teal);color:white}
+.id{font-family:var(--mono);font-weight:700;font-size:.94rem;white-space:nowrap}
+#catalog .id{font-size:.89rem;padding-top:1px}
+#pick{display:none}
+#content{min-width:0}.controls{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+button:disabled{opacity:.47;cursor:default}.spacer{flex:auto}
+.hero{display:grid;grid-template-columns:minmax(164px,224px) minmax(0,1fr);gap:24px;padding:24px}
+.art{margin:0}.art img{display:block;width:100%;max-height:365px;object-fit:contain;background:#f1f2ee;border-radius:11px}
+.art figcaption{font-size:.86rem;color:var(--quiet);margin-top:7px}
+.tags{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tag,.ok,.changed,.sample{background:var(--light);color:var(--green);font-weight:600;font-size:.8rem;border-radius:6px;padding:3px 8px;display:inline-block}
+.changed,.mid{color:#854513;background:#faf0df}.low{color:#932b27;background:#fbe6e5}
+.sample,.note{background:#f2f4f7;color:#445369}
+.hero .id{color:var(--accent);font-size:1.02rem;margin-right:8px}
+.hero .effect{margin:14px 0 10px;white-space:pre-wrap;font-size:1rem;line-height:1.9}
+.flavor{border-left:2px solid #b89669;color:#79512e;padding:2px 0 2px 13px}
+.links{display:flex;flex-wrap:wrap;gap:7px 18px;margin-top:14px;font-size:.94rem}
+.caution{padding:11px 14px;margin:12px 0 0;border-left:3px solid #bf824b;border-radius:4px;background:#fff5df;color:#6a421b}
+.strip{display:flex;flex-wrap:wrap;gap:7px;margin:17px 0 12px}
+.strip button{background:transparent;border-color:transparent;border-radius:7px;padding:10px 15px;font-weight:600}
+.strip button[aria-pressed=true]{background:var(--teal);color:white}
+.strip button:hover{border-color:var(--teal)}
+.case{margin-bottom:12px;overflow:hidden}.inner{padding:0 18px 15px}
+.case summary{list-style:none;display:flex;align-items:start;gap:10px;padding:16px 18px;min-height:55px}
+.case summary::-webkit-details-marker{display:none}.case summary:before{content:"＋";color:var(--teal);font-weight:bold}
+.case[open] summary:before{content:"－"}.case[open] summary{border-bottom:1px solid var(--line);margin-bottom:10px}
+.case summary:hover{background:#f4f8f5}.case summary b{display:block;font-size:1rem;font-weight:650}
+.case summary small{display:block;margin-bottom:4px;color:var(--quiet)}
+.decisions{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.step{border-radius:6px;border:1px solid var(--line);padding:5px 9px;background:#f5f7f3;max-width:100%}
+.step strong{font-size:.79rem;color:var(--green);margin-right:8px}
+.step.enemy strong{color:var(--accent)}
+.info{padding:16px 20px;margin-bottom:12px}
+.info p+p,.inner p+p{margin-top:.4rem}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 15px;align-items:start;margin:.65rem 0}
+dt{font-weight:600;color:var(--quiet)}dd{margin:0}
+.code,code{font-family:var(--mono);font-size:.88rem;overflow-wrap:anywhere;white-space:pre-wrap}
+.tablewrap{margin:12px 0;overflow:hidden;border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;table-layout:fixed;line-height:1.5;font-size:.9rem}
+th,td{padding:8px 10px;vertical-align:top;text-align:left;white-space:pre-wrap}
+th{background:#eaf0ed;color:#334c4a;font-size:.85rem}tr+tr,tr:first-of-type td{border-top:1px solid var(--line)}
+td:last-child{color:var(--green);font-weight:600}td.diff{background:#fff3e5;color:var(--old)}
+summary .right{margin-left:auto;white-space:nowrap}
+.note{display:block;padding:14px 16px;border-radius:10px;margin:0 0 13px;font-size:.9rem}
+.issues{background:#fffaef;color:#79512e;border-radius:6px;padding:8px 11px;margin:10px 0;font-size:.9rem}
+.issues ul{margin:5px 0;padding-left:1.4em}
+footer{margin-top:32px;border-top:1px solid #ccd7d0}
+footer .wrap{padding-top:18px;padding-bottom:28px;color:var(--quiet);font-size:.93rem}
+@media(max-width:1000px){.wrap{padding-left:18px;padding-right:18px}main{grid-template-columns:248px minmax(0,1fr);gap:13px}
+ .hero{grid-template-columns:minmax(120px,165px) minmax(0,1fr);gap:16px;padding:17px}
+ .stat{padding-left:12px}.controls button{padding:7px 10px}.strip button{padding:9px 10px}}
+@media(max-width:790px){
+ .top{align-items:start;flex-direction:column;gap:11px}header nav{justify-content:start;font-size:.915rem}
+ .stats{grid-template-columns:repeat(2,minmax(0,1fr));padding-top:15px;padding-bottom:15px}
+ .stat b{font-size:1.33rem}.stat span{font-size:.85rem}
+ main{display:block}aside{position:static;max-height:none;margin-bottom:12px}
+ .search{border-bottom:0;padding:12px}#catalog{display:none}#pick{display:block}
+ .hero{grid-template-columns:minmax(126px,180px) minmax(0,1fr)}
+ .controls{gap:7px}.controls .hint{font-size:.825rem}
+ .case summary{padding:12px;gap:6px}.case summary .right{display:none}.inner,.info{padding:12px}
+}
+@media(max-width:520px){
+ .top{padding-top:12px;padding-bottom:11px;gap:6px}.top small{font-size:.7rem}h1{font-size:1.36rem}
+ header nav{font-size:.76rem;gap:7px 11px}.stats{gap:6px;padding-top:10px;padding-bottom:10px}
+ .stat{padding-left:7px}.stat b{font-size:1.05rem}.stat span{font-size:.74rem}
+ .search label{display:none}.search{padding:9px;gap:6px}#count{font-size:.82rem}
+ .wrap{padding-left:12px;padding-right:12px}.hero{display:block;padding:14px}
+ .art{float:right;width:34%;margin:0 0 10px 10px}.art figcaption{font-size:.75rem}
+ .hero .effect{clear:both;padding-top:8px}.hero h2{font-size:1.45rem}
+ .strip{gap:4px;display:grid;grid-template-columns:1fr 1fr}.strip button{font-size:.93rem;padding:8px}
+ .case summary b{font-size:.94rem}th,td{padding:7px 5px;font-size:.81rem}.tablewrap{margin:9px 0}
+ dl{gap:5px 9px}dt{font-size:.88rem}body{font-size:14px}
+ .controls button{font-size:.82rem;min-height:44px}.controls .hint{font-size:.79rem}
+}
+@media print{header nav,aside,.controls,.strip,footer{display:none}main{display:block}.case{break-inside:avoid}}
+</style>
+</head>
+<body>
+<header>
+<div class="wrap top"><div><small>永恒之轮　/　初版与再版对读</small><h1>M2 与 M3 逐卡复核</h1></div>
+<nav aria-label="本地资料">
+<a href="../../docs/cards/m23_review.md">复核说明</a>
+<a href="../../docs/cards/m23_pending.md">待核与边界</a>
+<a href="逐卡汇总.tsv" download>下载汇总表</a>
+<a href="判据与实测.json" download>下载实测记录</a>
+</nav></div>
+</header>
+<div class="wrap stats" id="stats"></div>
+<main class="wrap">
+<aside aria-label="筛选印号">
+<div class="search">
+<label for="q">查找卡片</label>
+<input id="q" placeholder="编号、名称、特征或效果" type="search" autocomplete="off" maxlength="120">
+<div class="pair">
+<select id="series" aria-label="系列"><option value="">全部</option><option>M2</option><option>M3</option></select>
+<select id="filter" aria-label="核对状态">
+<option value="">全部记录</option><option value="changed">旧版试次未达</option>
+<option value="front">卡面或通用行为有差异</option>
+<option value="variant">存在异文</option><option value="open">列有待核范围</option>
+<option value="mid">中或低置信</option><option value="other">有 G2 对照试次</option>
+</select>
+</div>
+<select id="pick" aria-label="选择印号"></select>
+<div id="count" aria-live="polite"></div></div>
+<nav id="catalog" aria-label="印号目录"></nav></aside>
+<div id="content">
+<div class="controls"><button type="button" id="prev">上张</button><button type="button" id="next">下张</button>
+<span id="position" class="hint"></span><span class="spacer"></span><button type="button" id="reset">清空筛选</button></div>
+<article id="hero" class="box hero"></article>
+<nav class="strip" id="tabs" aria-label="核对项目"></nav>
+<section id="panel" aria-label="试次与记录"></section>
+</div>
+</main>
+<footer><div class="wrap">
+旧版与复测版采用相同的开局、动作和判据。多个未达试次可能来自同一处改动，旧版缺少卡号、入口或选项也会记录在内。
+<a href="../../tests/m23_review/README.md">复跑方法与符号表</a>　<a href="../八包逐卡复测/index.html">八包触屏实测</a>
+</div></footer>
+<noscript>请在启用 JavaScript 的本机浏览器打开本页，也可直接查看同目录的逐卡汇总表。</noscript>
+<script id="data" type="application/json">__M23_DATA__</script>
+<script>
+"use strict";
+const {cards,total}=JSON.parse(document.getElementById("data").textContent);
+const $=id=>document.getElementById(id);
+const esc=v=>String(v??"").replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m]));
+const dataById=Object.fromEntries(cards.map(c=>[c.id,c]));
+let visible=cards, current=dataById[decodeURIComponent(location.hash.slice(1))]||cards[0], active="trials";
+const value=x=>x===null?"未注册":x===true?"是":x===false?"否":x===""?"空":typeof x==="object"?JSON.stringify(x):String(x);
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const changed=c=>c.cases.some(t=>!t.other&&!t.prior);
+const changedFront=c=>c.front.some(r=>r[3]!==null&&!same(r[2],r[3]));
+const attr=v=>esc(v).replaceAll("↵","\n");
+const t=(text,kind="tag")=>'<span class="'+kind+'">'+esc(text)+'</span>';
+const link=(path,title)=>'<a href="'+esc(path)+'">'+esc(title)+'</a>';
+function photos(c,short=false){
+ if(!c.picture)return "";
+ if(location.protocol!=="file:")return short?"":esc(c.picture);
+ return c.picture.split(",").map((name,i)=>{
+  const href="/mnt/TheFirst/永轮图鉴v3.3/"+c.id.slice(0,2)+"/"+encodeURIComponent(name);
+  const label=short?(i===0?"v3.3 实拍":"另印 119 SP"):name;
+  return link(href,label);
+ }).join("　");
+}
+const pair=(label,v)=>'<dt>'+esc(label)+'</dt><dd>'+v+'</dd>';
+const code=v=>'<code>'+esc(v)+'</code>';
+const note=s=>'<p class="note">'+s+'</p>';
+const menus={trials:"逐效对照",front:"卡面与通用行为",source:"依据与异文",touch:"触屏方案"};
+const stat=(n,s)=>'<div class="stat"><b>'+n+'</b><span>'+s+'</span></div>';
+$("stats").innerHTML=stat(total.prints,"个印号 · M2 122 张 / M3 120 张")+stat(total.direct,"场本号逐效试次")+stat(total.reprints,"场 G2 对照试次")+stat(total.front,"项卡面与通用行为核验");
+function choose(id,persist=true){
+ if(!dataById[id])return;
+ current=dataById[id];
+ if(persist&&location.hash!=="#"+id)history.replaceState(null,"","#"+id);
+ draw();
+}
+function search(){
+ const q=$("q").value.toLowerCase().trim(),series=$("series").value,f=$("filter").value;
+ visible=cards.filter(c=>{
+  if(series&&!c.id.startsWith(series+"-"))return false;
+  if(q&&![c.id,c.name,c.color,c.traits,c.keywords,c.text,c.flavor,c.reprint,c.proof,c.variant,c.caveat,...c.cases.map(s=>s.id)].join(" ").toLowerCase().includes(q))return false;
+  if(f==="changed")return changed(c);
+  if(f==="front")return changedFront(c);
+  if(f==="variant")return Boolean(c.variant);
+  if(f==="open")return Boolean(c.caveat);
+  if(f==="mid")return c.grade!=="高";
+  if(f==="other")return c.cases.some(k=>k.other);
+  return true;
+ });
+ $("catalog").innerHTML=visible.map(c=>'<a href="#'+c.id+'" data-key="'+c.id+'"><span class="id">'+c.id+'</span><span>'+esc(c.name)+'</span></a>').join("");
+ $("pick").innerHTML=visible.map(c=>'<option value="'+c.id+'">'+c.id+'　'+esc(c.name)+'</option>').join("");
+ $("count").textContent="找到 "+visible.length+" 张，共 "+cards.length+" 张";
+ $("pick").disabled=!visible.length;
+ $("hero").style.display=visible.length?"":"none";
+ $("tabs").style.display=visible.length?"":"none";
+ if(!visible.length){
+  $("panel").innerHTML=note("没有匹配的印号。可以清空筛选，或用名称的一部分检索。");
+  $("position").textContent="";$("prev").disabled=$("next").disabled=true;return;
+ }
+ choose(visible.includes(current)?current.id:visible[0].id);
+}
+function draw(){
+ const c=current,idx=visible.indexOf(c);
+ $("position").textContent=(idx+1)+" / "+visible.length;
+ $("prev").disabled=idx<=0;$("next").disabled=idx>=visible.length-1;
+ $("pick").value=c.id;
+ const old=$("catalog").querySelector("[aria-current]");if(old)old.removeAttribute("aria-current");
+ const selected=$("catalog").querySelector('[data-key="'+c.id+'"]');
+ if(selected){
+  selected.setAttribute("aria-current","page");
+  const p=$("catalog"),a=p.getBoundingClientRect(),b=selected.getBoundingClientRect();
+  if(b.top<a.top||b.bottom>a.bottom)p.scrollTop+=b.top-a.top-(a.height-b.height)/2;
+ }
+ const art="../../archive/"+c.id+".webp",rebuilt=["M3-113","M3-121"].includes(c.id);
+ const cost=c.cost==="-"?"无印刷费用":c.cost;
+ const power=c.attack==="-"?"":"　"+c.attack+" / "+c.defense;
+ const tags='<div class="tags"><span class="id">'+c.id+'</span>'+t(c.category,"sample")+t(c.grade+"置信",c.grade==="高"?"tag":c.grade==="中"?"tag mid":"tag low")+'</div>';
+ $("hero").innerHTML='<figure class="art"><a href="'+art+'"><img src="'+art+'" alt="'+esc(c.name)+' 的本地归档图"></a><figcaption>'+(rebuilt?"重建示意图，不能作原印证据":"点图查看本地归档原图")+'</figcaption></figure>'+
+ '<div>'+tags+'<h2>'+esc(c.name)+'</h2><p><strong>'+esc(c.color)+'　'+esc(cost)+esc(power)+'</strong></p>'+
+ '<p class="hint">石徽 '+esc(c.emblem==="-"?"未印":c.emblem)+(c.traits&&c.traits!=="-"?'　'+esc(c.traits.replaceAll(","," · ")):"")+'</p>'+
+ '<p class="effect">'+attr(c.text)+'</p>'+(c.flavor?'<p class="flavor">'+attr(c.flavor)+'</p>':"")+
+ '<p class="links">'+link("../八包逐卡复测/index.html#"+c.id,"查看本号触屏记录")+' '+photos(c,true)+' '+link("../../tests/m23_review/prints.psv","独立抄件")+'</p>'+
+ (c.caveat?'<p class="caution">'+esc(c.caveat)+'</p>':"")+'</div>';
+ const n=c.cases.filter(t=>!t.other).length;
+ const suffix={trials:n,front:c.front.length,source:null,touch:c.gestures.length};
+ $("tabs").innerHTML=Object.keys(menus).map(key=>'<button type="button" data-tab="'+key+'" aria-pressed="'+(key===active)+'">'+menus[key]+(suffix[key]?" · "+suffix[key]:"")+'</button>').join("");
+ $("panel").innerHTML=active==="source"?source(c):active==="front"?front(c):active==="touch"?touch(c):cases(c);
+}
+function table(rows){
+ return '<div class="tablewrap"><table><thead><tr><th>核验项</th><th>独立预期</th><th>旧版实值</th><th>复测实值</th></tr></thead><tbody>'+rows.map(([k,w,b,a])=>'<tr><td>'+esc(k)+'</td><td>'+esc(value(w))+'</td><td class="'+(!same(w,b)?"diff":"")+'">'+esc(value(b))+'</td><td>'+esc(value(a))+'</td></tr>').join("")+'</tbody></table></div>';
+}
+function front(c){
+ const changes=c.front.filter(r=>r[3]!==null&&!same(r[2],r[3]));
+ const blocks=[...new Set(c.front.map(r=>r[0]))].map(kind=>{
+  const tests=c.front.filter(x=>x[0]===kind);
+  return '<div class="box info"><h3>'+esc(kind)+' · '+tests.length+'</h3>'+table(tests.map(r=>r.slice(1)))+'</div>';
+ });
+ return note((c.id==="M2-106"?"旧版缺少本号，只核到注册检查。":"旧版有 "+changes.length+" 项未达预期。")+"复测版 "+c.front.length+" 项通过。无徽章门槛、护卫等公共检查可能在多张牌上重复出现。")+blocks.join("");
+}
+function details(title,subtitle,content,right,show=false){
+ return '<details class="case" '+(show?"open":"")+'><summary><div><small>'+subtitle+'</small><b>'+title+'</b></div><span class="right">'+right+'</span></summary><div class="inner">'+content+'</div></details>';
+}
+function caseView(x,show){
+ const trace=x.trace.map(([p,k,v])=>'<span class="step '+(p===1?"enemy":"")+'"><strong>'+(p===1?"对方":"我方")+' · '+esc(k)+'</strong>'+esc(v)+'</span>').join("");
+ const body='<dl>'+pair("开局",code(x.setup))+pair("动作",code(x.action))+(x.plan?pair("选择顺序",esc(x.plan.replaceAll(">"," → "))):"")+'</dl>'+
+ (trace?'<div class="decisions">'+trace+'</div>':"")+table(x.checks)+
+ (x.issues.length?'<div class="issues"><strong>旧版记录</strong><ul>'+x.issues.map(i=>'<li>'+esc(i)+'</li>').join("")+'</ul></div>':"")+
+ link("../../tests/m23_review/"+x.group+".psv","查看本组手写试次")+"　"+link("../../tests/m23_review/README.md","符号说明");
+ const sub=code(x.id)+"　"+(x.prior?t("旧版已达","sample"):t("旧版未达","changed"))+" "+t("复测通过");
+ return details(esc(x.reason),sub,body,x.checks.length+" 项",show);
+}
+function cases(c){
+ const own=c.cases.filter(t=>!t.other),extra=c.cases.filter(t=>t.other),diff=own.filter(t=>!t.prior).length;
+ let s=note("本号 "+own.length+" 场，旧版 "+diff+" 场未达预期，复测版全部通过。每场独立重建局面，点击可见实际选项与逐项数值。符号 "+code("*")+" 代本号，大写区域指对方。");
+ s+=own.map((item,i)=>caseView(item,i===0)).join("");
+ if(extra.length)s+='<h3>G2 对照 · '+extra.length+' 场</h3>'+extra.map(x=>caseView(x,false)).join("");
+ return s;
+}
+function source(c){
+ const rows=[pair("印号",code(c.id)),pair("文字依据",esc(c.grade)),pair("王道表",c.sheet?link("../../docs/cards/sources/feishu/王道卡表_原始逐行.json","第 "+c.sheet+" 行"):"缺独立表行")];
+ rows.push(pair("v3.3",c.picture?photos(c):"未取得本号照片"));
+ rows.push(pair("PDF",c.pdf?link("../../docs/cards/sources/feishu/attachments/"+encodeURIComponent(c.pdf),c.pdf):"缺可读文件"));
+ if(c.reprint)rows.push(pair("同版索引",code(c.reprint)+"，保留实物差异"));
+ if(c.proof)rows.push(pair("校订依据",esc(c.proof)));
+ if(c.variant)rows.push(pair("异文",esc(c.variant)));
+ if(c.caveat)rows.push(pair("待核范围",esc(c.caveat)));
+ return '<div class="box info"><h3>证据与版本</h3><dl>'+rows.join("")+'</dl>'+
+ '<p class="hint">高、中、低表示所采用文字与适用版本的依据强度。规则组合与对战覆盖另列。文件编号对调的照片按图底印号归类。</p>'+
+ '<div class="links">'+link("../../tests/m23_review/evidence.psv","全表证据")+link("../../docs/rules/official_adjustments.md","旧官网调整索引")+link("../../docs/rules/whitepaper_1.22_audit.md","白皮书核查")+'</div></div>'+
+ '<div class="box info"><h3>文件校验 · SHA-256</h3><dl>'+pair("归档图",code(c.archive_sha))+(c.picture_sha?pair("v3.3",code(c.picture_sha.replaceAll(",","\n"))):"")+(c.pdf_sha?pair("PDF",code(c.pdf_sha)):"")+'</dl></div>';
+}
+function touch(c){
+ let s=note("本页列出 "+c.gestures.length+" 条定向手势方案及预期，实际战场截图、动作与终态由"+link("../八包逐卡复测/index.html#"+c.id,"八包统一实测页")+"记录。引擎试次另计。");
+ return s+c.gestures.map(([id,start,action,route,why,final,expect],i)=>details(esc(why),code(id),'<dl>'+pair("初盘",code(start))+pair("动作",code(action))+(route?pair("选择",esc(route.replaceAll(">"," → "))):"")+pair("终态",code(final))+(expect?pair("交互",code(expect)):"")+'</dl>',"方案",i===0)).join("");
+}
+$("tabs").addEventListener("click",e=>{if(e.target.dataset.tab){active=e.target.dataset.tab;draw();$("tabs").querySelector("[aria-pressed=true]").focus({preventScroll:true});}});
+$("catalog").addEventListener("click",e=>{const a=e.target.closest("a");if(a&&!e.ctrlKey&&!e.metaKey){e.preventDefault();choose(a.dataset.key);if(window.scrollY>250)$("content").scrollIntoView();}});
+function reset(){for(const key of ["q","series","filter"])$(key).value="";search();}
+$("q").addEventListener("input",search);
+$("series").addEventListener("change",search);
+$("filter").addEventListener("change",search);
+$("pick").addEventListener("change",e=>choose(e.target.value));
+$("reset").onclick=reset;
+$("prev").onclick=()=>choose(visible[visible.indexOf(current)-1]?.id);
+$("next").onclick=()=>choose(visible[visible.indexOf(current)+1]?.id);
+window.addEventListener("hashchange",()=>{const c=dataById[decodeURIComponent(location.hash.slice(1))];if(c){current=c;reset();}});
+search();
+</script>
+</body>
+</html>

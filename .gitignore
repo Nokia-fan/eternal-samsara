@@ -14,6 +14,9 @@ docs/cards/m1/M1.html
 docs/cards/m8/M8.html
 docs/cards/m1/*.translation
 
+# Portable art books duplicate the checked-in artwork and external print scans.
+deliverables/永恒之轮-*.zip
+
 # Large external/reference scan archives (served separately via /archive/ on web)
 archive/
 thumbs/

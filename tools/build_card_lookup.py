@@ -617,12 +617,28 @@ def cost_text(cost: dict) -> str:
     return " ".join(f"{element}{amount}" for element, amount in cost.items())
 
 
+def print_annotations():
+    # Match CardDatabase's precedence when the same ID occurs in two ledgers.
+    text = {}
+    for name in ("flavor_prints", "flavor_extra", "flavor_m1"):
+        text.update(read_json(ROOT / "data" / "cards" / f"{name}.json"))
+    notes = read_json(ROOT / "data" / "cards" / "illustration_notes.json")
+    for cid, item in notes.items():
+        if "empty" in item:
+            text[cid] = ""
+        elif "flavor" in item:
+            text[cid] = item["flavor"]
+    return text, notes
+
+
+def edition_note(info: dict, existing: str = "") -> str:
+    return "\n".join(filter(None, (existing, info.get("empty"), info.get("note"))))
+
+
 def make_card_records(archive_ids: set[str]):
     printed = read_json(ROOT / "data" / "cards" / "prints.json")
     expansion = read_json(ROOT / "data" / "cards" / "expansion.json")
-    flavors = {}
-    for file_name in ("flavor_m1.json", "flavor_extra.json", "flavor_prints.json"):
-        flavors.update(read_json(ROOT / "data" / "cards" / file_name))
+    flavors, notes = print_annotations()
 
     rows = []
     m8_overrides = load_overrides("m8.json")
@@ -682,7 +698,8 @@ def make_card_records(archive_ids: set[str]):
         if ocr:
             ocr_cache[card_id] = ocr
         display_ocr = strip_ocr_noise(ocr) if ocr else ""
-        for old, new in card_fixes.get(card_id, []):
+        # Completed transcriptions have no OCR source to correct.
+        for old, new in (card_fixes.get(card_id, []) if needs_ocr else ()):
             if old not in display_ocr:
                 raise ValueError(f"Card OCR fix source text not found for {card_id}: {old}")
             display_ocr = display_ocr.replace(old, new)
@@ -696,9 +713,8 @@ def make_card_records(archive_ids: set[str]):
                 "traits": ov.get("traits", raw.get("traits") or []),
             }
         final_traits = ov.get("traits") if ("traits" in ov and ov["traits"] is not None) else (raw.get("traits") or [])
-        final_flavor = (
-            ov["flavor"] if ("flavor" in ov and ov["flavor"]) else (flavors.get(card_id) or (parsed["flavor"] if parsed else ""))
-        )
+        info = notes.get(card_id, {})
+        final_flavor = flavors.get(card_id, ov.get("flavor") or (parsed["flavor"] if parsed else ""))
         if needs_ocr:
             text_status = "review" if ov else "ocr"
         elif raw.get("review"):
@@ -725,8 +741,8 @@ def make_card_records(archive_ids: set[str]):
             "parsed_keywords": parsed["keywords"] if parsed else [],
             "parsed_skills": parsed["skills"] if parsed else [],
             "flavor": final_flavor,
-            "flavor_is_auto": bool(not flavors.get(card_id) and not ov.get("flavor") and parsed and parsed["flavor"]),
-            "note": raw.get("note") or "",
+            "flavor_is_auto": bool(card_id not in flavors and not ov.get("flavor") and parsed and parsed["flavor"]),
+            "note": edition_note(info, raw.get("note") or ""),
             "review": raw.get("review") or "",
             "deck_restriction": raw.get("deck_restriction") or "",
             "extra": raw.get("extra", False),
@@ -806,6 +822,11 @@ def detect_element_from_badge(image_path: Path) -> str:
     return "光" if float(mx.mean()) > 0.55 else "无"
 
 
+def clean_wangdao_effect(text: str) -> str:
+    """Remove two literal rich-text prefixes emitted by the early viewer."""
+    return re.sub(r"(?:&ampampquotline-height: quot=>|line-height: 0px>)", "", text).replace("\ufeff", "").strip()
+
+
 def make_scan_records():
     rows = read_json(ROOT / "docs" / "cards" / "pdf_archive.json")
     index_terms = read_json(ROOT / "data" / "cards" / "terms.json")
@@ -865,13 +886,18 @@ def make_scan_records():
 
     output = []
     scan_overrides = load_overrides("scan_skills.json", "scan_names_traits.json", "manual_verified.json")
+    versions = load_overrides("print_versions.json")
+    # A checked bottom line does not verify OCR names, stats, types or rule text.
+    checked_flavor, notes = print_annotations()
     wangdao_path = SOURCE / "wangdao_cards.json"
     wangdao = read_json(wangdao_path) if wangdao_path.is_file() else {}
     for raw in rows:
         card_id = raw["id"]
-        ocr = str(cache.get(card_id, "") or "")
-        terms = str(index_terms.get(card_id, "") or "")
-        card_corrections = corrections.get(card_id, [])
+        # The old OCR cache and search terms can describe a different scan of this number.
+        recovered = notes.get(card_id, {}).get("recovered", False)
+        ocr = "" if recovered else str(cache.get(card_id, "") or "")
+        terms = "" if recovered else str(index_terms.get(card_id, "") or "")
+        card_corrections = [] if recovered else corrections.get(card_id, [])
         for old, new in card_corrections:
             if old not in ocr:
                 raise ValueError(f"OCR correction source text not found for {card_id}: {old}")
@@ -897,8 +923,12 @@ def make_scan_records():
         wd_rarity = ""
         wd_source = False
 
-        # Priority 1: Wangdao 2020-02-17 full card table (authoritative community table, 2,587 exact IDs)
+        # Identical numbers on different prints do not imply identical cards.
+        info = notes.get(card_id, {})
         wd = wangdao.get(card_id.upper()) or wangdao.get(re.sub(r"V\d+$", "", card_id.upper()))
+        if info.get("other_print"):
+            wd = None
+            terms = ""
         if wd:
             wd_source = True
             if wd.get("name"):
@@ -918,15 +948,21 @@ def make_scan_records():
             if isinstance(wd.get("traits"), list):
                 auto_traits = wd["traits"]
             if isinstance(wd.get("keywords"), list):
-                parsed["keywords"] = wd["keywords"]
+                parsed["keywords"] = [clean_wangdao_effect(word) for word in wd["keywords"]]
             if isinstance(wd.get("skills"), list) and wd["skills"]:
-                parsed["skills"] = wd["skills"]
+                parsed["skills"] = [
+                    {**item, "text": clean_wangdao_effect(item["text"])}
+                    for item in wd["skills"]
+                ]
             if wd.get("flavor") is not None:
                 parsed["flavor"] = wd["flavor"]
 
         # Priority 2: Manual per-card overrides (verified directly against local scans)
-        ov = scan_overrides.get(card_id) or {}
+        ov = dict(scan_overrides.get(card_id) or {})
+        ov.update(versions.get(card_id, {}))
         if ov:
+            if "rarity" in ov:
+                wd_rarity = ov["rarity"]
             if "auto_name" in ov and ov["auto_name"] is not None:
                 auto_name = str(ov["auto_name"]).strip()
             if "type" in ov and ov["type"] is not None:
@@ -948,7 +984,14 @@ def make_scan_records():
             if "flavor" in ov and ov["flavor"] is not None:
                 parsed["flavor"] = str(ov["flavor"]).strip()
 
-        is_curated = bool(ov) or wd_source
+        auto_name = info.get("title", auto_name)
+        auto_traits = info.get("traits", auto_traits)
+        if card_id in checked_flavor:
+            parsed["flavor"] = checked_flavor[card_id]
+        # A two-part printed stat such as 3/2 must never become a spreadsheet date.
+        if any(isinstance(n, (int, float)) and n >= 10000 for n in (ap, dp)):
+            raise ValueError(f"Check the printed stats for {card_id}: {ap}, {dp}")
+        is_curated = bool(ov.get("skills")) or wd_source or card_id in scan_overrides
         output.append(
             {
                 "id": card_id,
@@ -964,16 +1007,18 @@ def make_scan_records():
                 "ap": ap,
                 "dp": dp,
                 "stats_is_auto": ap is not None and dp is not None and not is_curated,
+                "printed_stats": ov.get("printed_stats", ""),
+                "note": edition_note(info),
                 "traits": auto_traits,
-                "traits_is_auto": bool(auto_traits) and not is_curated,
+                "traits_is_auto": bool(auto_traits) and not is_curated and "traits" not in info,
                 "parsed_keywords": parsed["keywords"],
                 "parsed_skills": parsed["skills"],
                 "flavor": parsed["flavor"],
-                "flavor_is_auto": bool(parsed["flavor"]) and not is_curated,
+                "flavor_is_auto": bool(parsed["flavor"]) and not is_curated and card_id not in checked_flavor,
                 "section_reviewed": is_curated,
                 "index_terms": terms,
                 "ocr_text": ocr,
-                "ocr_has_card_text": has_card_text or wd_source,
+                "ocr_has_card_text": has_card_text or is_curated,
                 "ocr_has_manual_fixes": bool(card_corrections),
                 "text_status": "review" if is_curated else ("ocr" if has_card_text else "missing"),
                 "image": f"/archive/{card_id}.webp",
@@ -1094,9 +1139,9 @@ def build_unified_catalog(cards: list[dict], scans: list[dict]) -> list[dict]:
             status = "ocr"
 
         if cid == "M1-34":
-            alt_note = "另存在同号 SP 异画（风味：“本小姐才不是‘小强’！”；飞书素材表已登记来源线索，待补原图文件）。"
+            alt_note = "同号 SP 异画另列于 M1-34SP，可按该编号查看异画与卡底小字。"
             prev_note = c.get("note") or ""
-            if "本小姐才不是" not in prev_note:
+            if "M1-34SP" not in prev_note:
                 c["note"] = (prev_note + "\n" + alt_note).strip()
         unified.append(
             {
@@ -1156,12 +1201,12 @@ def build_unified_catalog(cards: list[dict], scans: list[dict]) -> list[dict]:
                 "rarity": s.get("rarity") or "",
                 "ap": s.get("ap"),
                 "dp": s.get("dp"),
-                "printed_stats": "",
+                "printed_stats": s.get("printed_stats") or "",
                 "traits": s.get("traits") or [],
                 "keywords": s.get("parsed_keywords") or [],
                 "skills": skills,
                 "flavor": s.get("flavor") or "",
-                "note": "",
+                "note": s.get("note") or "",
                 "review": "",
                 "deck_restriction": "",
                 "side_limit": "",
@@ -1178,6 +1223,7 @@ def build_unified_catalog(cards: list[dict], scans: list[dict]) -> list[dict]:
     feishu_path = SOURCE / "feishu_missing_cards.json"
     if feishu_path.is_file():
         feishu_rows = read_json(feishu_path)
+        flavors, notes = print_annotations()
         for f in feishu_rows:
             cid = f["id"]
             if cid in seen_ids:
@@ -1187,6 +1233,11 @@ def build_unified_catalog(cards: list[dict], scans: list[dict]) -> list[dict]:
             if img_url and not (ROOT / "archive" / f"{cid}.webp").is_file():
                 img_url = ""
             f_type, f_element, f_rarity, f_traits, f_skills, f_note = normalize_feishu_fields(f)
+            info = notes.get(cid, {})
+            f_traits = info.get("traits", f_traits)
+            f_note = edition_note(info, f_note)
+            title = info.get("title", f.get("name") or cid)
+            flavor = flavors.get(cid, f.get("flavor") or "")
             has_text = bool(f.get("effect_raw") or f_skills or f_traits)
             note_parts = [f_note]
             if f.get("image_kind") == "checker_thumb":
@@ -1198,7 +1249,7 @@ def build_unified_catalog(cards: list[dict], scans: list[dict]) -> list[dict]:
                 {
                     "id": cid,
                     "printed_id": f.get("printed_id") or cid,
-                    "name": f.get("name") or cid,
+                    "name": title,
                     "series": f.get("series") or "",
                     "type": f_type,
                     "element": f_element,
@@ -1210,7 +1261,7 @@ def build_unified_catalog(cards: list[dict], scans: list[dict]) -> list[dict]:
                     "traits": f_traits,
                     "keywords": f.get("keywords") or [],
                     "skills": f_skills,
-                    "flavor": f.get("flavor") or "",
+                    "flavor": flavor,
                     "note": note_text,
                     "review": "",
                     "deck_restriction": "",
@@ -1226,7 +1277,7 @@ def build_unified_catalog(cards: list[dict], scans: list[dict]) -> list[dict]:
                             [
                                 cid,
                                 f.get("printed_id") or "",
-                                f.get("name") or "",
+                                title,
                                 f.get("series") or "",
                                 f.get("series_name") or "",
                                 f_type,
@@ -1236,7 +1287,7 @@ def build_unified_catalog(cards: list[dict], scans: list[dict]) -> list[dict]:
                                 " ".join(f.get("keywords") or []),
                                 " ".join(sk.get("text", "") for sk in f_skills),
                                 f.get("effect_raw") or "",
-                                f.get("flavor") or "",
+                                flavor,
                             ]
                         )
                     ),
@@ -1333,6 +1384,7 @@ def main():
     scans = make_scan_records()
     catalog = build_unified_catalog(cards, scans)
     thumbs_dir = ROOT / "thumbs"
+    revisions = read_json(ROOT / "data" / "cards" / "recovered_images.json")
     slim_catalog = []
     for row in catalog:
         item = dict(row)
@@ -1342,6 +1394,10 @@ def main():
         cid = item["id"]
         if (thumbs_dir / f"{cid}.webp").is_file():
             item["thumb"] = f"/thumbs/{cid}.webp"
+        if cid in revisions:
+            for key in ("image", "original_image", "thumb"):
+                if item.get(key, "").startswith(("/archive/", "/thumbs/")):
+                    item[key] += "?v=" + revisions[cid]
         # Drop empty strings/dicts/lists only where safe for UI defaults
         for k in ("printed_stats", "note", "review", "deck_restriction", "side_limit", "ocr_text", "flavor"):
             if item.get(k) == "":

@@ -1,0 +1,31 @@
+[Unit]
+Description=Eternal Wheel rooms and Godot referee
+After=network.target
+
+[Service]
+DynamicUser=yes
+WorkingDirectory=/opt/wheel-online/current
+StateDirectory=wheel-online
+StateDirectoryMode=0700
+Environment=HOME=/var/lib/wheel-online
+Environment=GODOT=/opt/wheel-online/godot-4.7
+ExecStart=/usr/bin/python3 -B /opt/wheel-online/current/online.py
+Restart=on-failure
+RestartSec=3
+UMask=0077
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+IPAddressDeny=any
+IPAddressAllow=localhost
+MemoryMax=512M
+TasksMax=256
+
+[Install]
+WantedBy=multi-user.target

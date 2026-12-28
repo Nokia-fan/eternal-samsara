@@ -1,0 +1,25 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M2-121.one|h=* a=13 mark=a1:血红 A=M3-07,M2-17|cast.h|血红>对方攻1|ok=1 a1.counters=0 A1.dp=1 g=* count=2 absent.2=对方攻2|先选择我方血红，再指定对方战魂，实际五点伤害
+M2-121.extra|h=* a=13 mark=a1:血红 mark=a1:1:1 A=13|cast.h|+1/+1>对方攻1|ok=1 a1.counters=1 a1.power=1/2 G=G1-13 has.1=血红|同张牌上移除一枚战斗修正，血红留下
+M2-121.dying|h=* a=13 mark=a1:0:2 z=a1:2 A=M3-07|cast.h|+0/+2>对方攻1|ok=1 a1=- g=G1-13,* A1.dp=1|指示物移除成功导致防御归零，不影响已完成的第一段
+M2-121.grave|h=* a=13 mark=a1:血红 A=M3-07|cast.h+back.a1|血红>对方攻1|ok=11 h=G1-13 g=* A1.dp=6|指示物随牌离场消失，不能进行然后的伤害
+M2-121.lost|h=* a=13 mark=a1:血红 A=M3-07|cast.h+back.A1|血红>对方攻1|ok=11 a1.counters=0 H=M3-07 g=*|第二对象先离场，仍然移除己方标记
+M2-121.none|h=* a=13 A=M3-07 mark=A1:血红|cast.h||ok=0 h=* A1.counters=1|仅对方战魂的指示物不可移除
+M2-121.no_spirit|h=* a=13 mark=a1:血红 A=M2-17|cast.h||ok=0 h=* a1.counters=1|没有对方战魂不能发动
+M2-121.magic|h=* m=M3-77 counter=2 A=M3-07|cast.h|霜火>对方攻1|ok=1 marks.1=1 A1.dp=1 g=*|我方圣域的原生指示物也能移除
+M2-121.s3|h=* m=S3-04 counter=3 A=M3-07|cast.h|灵能>对方攻1|ok=1 marks.1=3 A1.dp=1 g=*|先消一枚灵能，魔法使用成功又添一枚
+M2-121.token|h=* a=M3-35 w=a1:M2-11 A=M3-07|battle.a1 cast.h|防守区1>战斗叽>对方攻1|ok=11 d1=- g=* r=- L=25 A1.dp=1 count=3|828.5 代替战魂的指示物属于指示物，移除后不入墓也不触发破坏
+M2-121.stolen|h=* a=M3-08 m=M3-77 counter=1 A=M3-07|cast.h+yield.A+magic.m1|霜火>对方攻1>我方攻1|ok=111 marks.1=0 a1.power=4/3 A1.dp=6|两效果选择同一枚，后入先结移除成功，先入效果失去标记
+M3-94.field|h=* A=M3-07,13 a=13 t=07,24|cast.h|对方攻2|ok=1 h=G1-07 A2.counters=1 A1.counters=0 t=G1-24 g=* absent.1=我方攻1|对方战魂得到一枚水晶而我方抽一张
+M3-94.deck|h=* g=07,*,24 t=13 A=M3-07|cast.h|卡组顶|ok=1 h=- g=G1-07,G1-24,* t=*,G1-13 A1.counters=0 has.1=对方攻1|模式一允许同名水晶回到牌顶，施放中的这张在结算后才入墓
+M3-94.none|h=* g=07 G=*|cast.h||ok=0 h=*|不得选择对方墓地或己方非水晶，另一模式也无目标
+M3-94.lost|h=* A=M3-07 t=07,13|cast.h+back.A1|对方攻1|ok=11 g=* H=M3-07 t=G1-07,G1-13 h=-|唯一指定对象丢失则303.5.b整段失败
+M3-94.protected|h=* A=M2-01 k=A1:M3-81 t=13|cast.h|对方攻1|ok=1 h=G1-13 A1.counters=1|涤石指环保护触发和规则式效果，不保护魔法的使用效果
+M3-94.stone|h=* F=10 t=07,13|cast.h|法力石2|ok=1 h=G1-07 CRYSTALS.s1=0 CRYSTALS.s2=1|水晶指示物置于第二张石
+M3-94.formation|h=* B=M3-111 t=07,13|cast.h|阵型|ok=1 h=G1-07 CRYSTALS.b1=1|阵型是场上卡牌
+M3-94.arm|h=* A=13 J=A1:M3-40 t=07|cast.h|武装|ok=1 h=G1-07 A1.counters=0 CRYSTALS.j1=1|附着武装与其基础卡分开指定
+M3-94.enchant|h=* A=M2-01 K=A1:M3-81 t=07|cast.h|结界1|ok=1 h=G1-07 A1.counters=0 CRYSTALS.k1=1|结界与其基础卡分开指定
+M3-94.magic|h=* M=S3-04,M3-75 t=07|cast.h|魔法区1|ok=1 h=G1-07 CRYSTALS.m1=1 MARKS.1=1|原生灵能与外加水晶独立
+M3-94.sanctuary|h=* M=M3-77|cast.h||ok=0 h=*|不能指定对方圣域放置指示物
+M3-94.grave_locked|h=* A=13 g=*,G2-39 t=07|cast.h|对方攻1|ok=1 h=G1-07 g=*,G2-39,* absent.1=卡组顶|我方墓地黄道封锁其他卡牌移动，仍能选择合法的另一个模式
+M3-94.top_allowed|h=* A=G2-73 g=* t=07|cast.h|卡组顶|ok=1 h=- t=*,G1-07 g=*|仅大天使自身不得返库，不影响水晶化

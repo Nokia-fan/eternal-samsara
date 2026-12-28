@@ -1,0 +1,106 @@
+[
+  {
+    "id": "S7-LIGHT",
+    "code": "S7",
+    "label": "天启降临",
+    "art": "packs/s7_light",
+    "brief": "光属性预组以干扰和控制为主，收录反抗军的萨卡、凯文与两只天启巨手。",
+    "examples": [
+      "S7-01",
+      "S7-02",
+      "S7-03",
+      "S7-04",
+      "S7-11"
+    ],
+    "url": "https://web.archive.org/web/20110829164535/http://www.cncgcg.com/el/card/262145/edit",
+    "accent": "ffda87"
+  },
+  {
+    "id": "S7-FIRE",
+    "code": "S7",
+    "label": "龙域乱斗",
+    "art": "packs/s7_fire",
+    "brief": "火属性预组擅长特殊伤害与快速打击，收录柏骥和他的战龙变形态。",
+    "examples": [
+      "S7-23",
+      "S7-24",
+      "S7-25",
+      "S7-32",
+      "S7-33",
+      "S7-39",
+      "S7-41",
+      "S7-43"
+    ],
+    "url": "https://web.archive.org/web/20110829164541/http://www.cncgcg.com/el/card/262146/edit",
+    "accent": "ff9669"
+  },
+  {
+    "id": "S7-WATER",
+    "code": "S7",
+    "label": "沧蓝宿命",
+    "art": "packs/s7_water",
+    "brief": "水属性预组结合载具与魔法，收录絮飞和两张激流术。",
+    "examples": [
+      "S7-44",
+      "S7-45",
+      "S7-47",
+      "S7-48",
+      "S7-55",
+      "S7-56",
+      "S7-58"
+    ],
+    "url": "https://web.archive.org/web/20110829164714/http://www.cncgcg.com/el/card/262147/edit",
+    "accent": "7cdbff"
+  },
+  {
+    "id": "S7-WIND",
+    "code": "S7",
+    "label": "自由之翼",
+    "art": "packs/s7_wind",
+    "brief": "风属性预组擅长直击与抽滤，收录天行者雨艺和菱光彩蝶小宇。",
+    "examples": [
+      "S7-66",
+      "S7-67",
+      "S7-68",
+      "S7-69",
+      "S7-71",
+      "S7-77",
+      "S7-86"
+    ],
+    "url": "https://web.archive.org/web/20110830050720/http://www.cncgcg.com/el/card/262148/edit",
+    "accent": "b4ec89"
+  },
+  {
+    "id": "S7-EARTH",
+    "code": "S7",
+    "label": "自然绽放",
+    "art": "packs/s7_earth",
+    "brief": "地属性预组注重移动、攻击与防御，木灵一方有铃兰圣女、木棉勇者和红叶刺客。",
+    "examples": [
+      "S7-89",
+      "S7-90",
+      "S7-91",
+      "S7-92"
+    ],
+    "url": "https://web.archive.org/web/20110830050758/http://www.cncgcg.com/el/card/262149/edit",
+    "accent": "eac583"
+  },
+  {
+    "id": "S7-DARK",
+    "code": "S7",
+    "label": "银狼夜曲",
+    "art": "packs/s7_dark",
+    "brief": "暗属性预组收录吸血鬼与狼人，卢梭尔和尼采特都具有银鬃特征。",
+    "examples": [
+      "S7-111",
+      "S7-112",
+      "S7-113",
+      "S7-117",
+      "S7-122",
+      "S7-123",
+      "S7-124"
+    ],
+    "url": "https://web.archive.org/web/20110829164719/http://www.cncgcg.com/el/card/262150/edit",
+    "accent": "ceacfa"
+  }
+]

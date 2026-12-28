@@ -1,0 +1,42 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M2-71.clean|a=*,M2-03,M2-22 h=07,13 A=M2-13 D=M2-51 mark=a1:血红 mark=a2:1:1 mark=a2:1:1 mark=a3:血红 mark=A1:-1:-1 mark=D1:1:1|skill.a1 skill.a1|移除场上所有战魂>萤火虫|ok=10 a1.counters=0 a2.power=3/3 a2.counters=0 a3.counters=1 A1.power=4/5 A1.counters=0 D1.counters=1 h=G1-13 g=G1-07|清除全场普通和修正标记，载具与对方战魂免疫者不受影响，舍弃选择在结算
+M2-71.clean_ward|a=*,M3-54,M2-51 h=07 mark=a2:血红 mark=a3:血红|skill.a1|移除场上所有战魂>萤火虫|ok=1 a2.counters=1 a3.counters=0 g=G1-07|黑钻圣甲免疫双方战魂，己方菲尼斯只免疫对方
+M2-71.clean_lost|a=*,M2-03 h=07 mark=a2:血红|skill.a1+discard.h skill.a1|移除场上所有战魂|ok=110 a2.counters=1 h=- g=G1-07|舍弃并非费用，响应先失去手牌则后段不执行，次数已耗用
+M2-71.clean_empty|a=*,M2-03 mark=a2:血红|skill.a1|移除场上所有战魂|ok=1 a2.counters=1 g=-|手牌个别选择在结算，未舍弃时没有后段效果
+M2-71.clean_lethal|a=*,M2-03 h=07 mark=a2:0:2 z=a2:2|skill.a1|移除场上所有战魂>萤火虫|ok=1 a2=- g=G1-07,M2-03|去除防御指示物后已受三伤的战魂被破坏
+M2-71.clean_alive|a=*,M2-03 h=07 mark=a2:0:2 mark=a2:0:-2 z=a2:2|skill.a1|移除场上所有战魂>萤火虫|ok=1 a2.power=3/2 a2.counters=0 g=G1-07|同时清除正负指示物，中间过程不得误触发破坏
+M2-71.clean_late|a=*,M2-03 h=07 mark=a2:血红|skill.a1+out.a1|移除场上所有战魂>萤火虫|ok=11 a1=- r=* a2.counters=0 g=G1-07|已起动的清除标记不依赖菲斯特继续在场
+M2-71.first|a=* G=68 g=67|skill.a1|对方墓地|ok=1 a1=* a1.first=1 a1.flies=0 a1.cost=6 g=G1-67 G=G1-68 has=我方墓地|未标明谁的墓地，故可取对方墓地黑夜猎人，姓名费用及墓地原状保留
+M2-71.fly|a=* g=67,M3-41,M3-108|skill.a1|我方墓地1|ok=1 a1=* a1.flies=1 a1.first=0 absent=王朗 absent=血族盟约|限吸血鬼战魂，规则文提及吸血鬼的魔法不属于对象
+M2-71.twice|a=* g=M1-94,68 h=07 mark=a1:血红|skill.a1 skill.a1 skill.a1|血影黑骑士>移除场上所有战魂>萤火虫|ok=110 a1.def=1 a1.first=0 a1.counters=0 g=M1-94,G1-68,G1-07 absent.2=菲斯特|复制与清标两项起动1分别计次，不追溯血影黑骑士进场
+M2-71.mute|a=* m=M2-91 g=68|skill.a1|移除场上所有战魂|ok=1 a1.first=0 absent=黑夜猎人|安宁树海让墓地战魂失去全部效果
+M2-71.removed|a=* g=68|skill.a1+banish.g|黑夜猎人|ok=11 r=G1-68 g=- a1.first=0|指定的墓地对象先被移出后，复制结算失败
+M3-03.learn|a=* g=M3-41|skill.a1 skill.a1|王朗>保护我方玩家>我方攻1|ok=11 a1=* a1.first=1 a1.cost=4 a1.power=3/4 g=M3-41|获得墓地王朗的先攻和可独立起动的代受，战斗力不变
+M3-03.protect|a=*,M2-03 g=M3-41 A=M3-07|skill.a1 skill.a1 hit.a2.2 skill.a1|王朗>保护我方攻2>对方攻1|ok=1110 a1.first=1 a2.dp=3 A1.dp=4|获得的代受起动能在实伤路径发挥作用并单独计次
+M3-03.field|a=*,M3-41 A=M3-48 g=07 G=M1-48|skill.a1 out.a2|我方攻2|ok=11 a1.first=1 r=M3-41 absent=佛坪 absent=耗鼠 absent=卧龙|不能取对方场上或墓地的武侠，也不能重复取得自身效果。范本离场后仍保留
+M3-03.enemy|a=* A=M3-41 G=M3-48 g=13|skill.a1||ok=0 a1.first=0 a1.def=0|敌侧两个区域与己墓非武侠均不合格
+M3-03.departs|a=*,M3-41|skill.a1+out.a2 skill.a1|王朗|ok=110 a1.first=0 r=M3-41|复制结算前被指定武侠离场，效果丢失
+M3-03.silence|a=*,M3-41|skill.a1+silence.a2|王朗|ok=11 a1.first=0|指定时合法，结算前失去能力，不能继续取得其印刷能力
+M3-03.expires|a=* g=M3-41|skill.a1 end|王朗|ok=11 a1.first=0 a1.has.M3-41=0 active=1|回合结束时取得的先攻和起动均失效
+M3-67.copy|a=* A=M3-41|skill.a1|对方攻1|ok=1 a1=* a1.first=1 a1.shield=3 a1.trait.兽=0 a1.trait.影=1 a1.cost=5 A1=M3-41|壁影保留原护盾、原特征和原费用，取得对方场上战魂的特殊能力
+M3-67.wrong|a=*,M3-41 A=M2-22,M2-51,M3-54 G=M3-48|skill.a1||ok=0 a1.first=0 a1.def=0|载具、免疫战魂、己方战魂、对方墓地均不能作为壁影对象
+M3-67.extra|a=* A=M2-38|skill.a1|对方攻1|ok=1 a1.def=1 a1.guard_count=5 a1.has.M2-38=1 a1.shield=3|取得五重防守，保留本身护盾
+M3-67.animus|a=* A=M2-03|skill.a1 skill.a1 skill.a1 skill.a1|对方攻1>轰巴>轰巴|ok=1110 a1.power=5/1 a1.counters=2 a1.pierce=1 A1.power=3/3 A1.counters=0|复制轰巴的起动，指示物落在获得者身上，原卡不变
+M2-71.ellen|a=* g=69 H=07,13|skill.a1 skill.a1|侍女艾伦>破坏血影>杰克|ok=11 a1=- H=G1-07 G=G1-13 g=G1-69,*|复制侍女艾伦的起动，支付破坏的费用由菲斯特承担，墓地原卡不动
+M2-71.singer|a=* G=66|skill.a1 skill.a1|舞动月影>防守区2|ok=11 d2=TOKEN-MIMIC d2.power=4/4 a1.pierce=1 G=G1-66|得到对方墓地米高的突袭并可以放置模仿之影
+M2-71.never_enter|a=* g=M2-70,M2-68|skill.a1|冰冷动脉|ok=1 a1.has.M2-70=1 a2=- g=M2-70,M2-68 count=1|获得的进场触发不追溯原来进场
+M2-71.group|a=M2-22 w=a1:* g=68|skill.a1|黑夜猎人|ok=1 has.1=乘员1 a1.passenger_first=1 a1.mount=* g=G1-68|乘员获得的先攻传给载具组群
+M2-71.group_end|a=M2-22 w=a1:* g=68|skill.a1 end|黑夜猎人|ok=11 a1.passenger_first=0 active=1|乘员同样在回合切换时清除得到的效果
+M3-03.wushu|a=* g=M1-01 h=M3-41 A=M2-03|skill.a1 skill.a1|雄狮盟主>敌方攻1>王朗|ok=11 a1.pierce=1 a1.power=6/4 A1.ap=3 h=M3-41|获得雄狮盟主的突袭、展示和取攻击力能力，展示不弃手
+M3-03.turtle|a=* g=M1-17 h=M3-41|skill.a1 skill.a1 hit.a1.3|海龟老仙>对手>王朗|ok=111 L=27 a1.power=3/3 a1.shield=2|获得护盾二和展示武侠对向伤害
+M3-03.mouse|a=* g=M1-48 h=M3-41|skill.a1 skill.a1 battle.a1 battle.a1 battle.a1 battle.a1|耗鼠战鬼>展示武侠>王朗|ok=111110 a1.attacks=3 a1.first=1 L=21|复制先攻与起动后实际攻击三次，第四次非法
+M3-03.heron|a=* g=M1-63|skill.a1|白鹤仙子|ok=1 a1.flies=1 count=1|得到飞翔，进场和被展示都不会追溯
+M3-03.tusk|a=* g=M1-49|skill.a1|河马剑士|ok=1 a1.def=1 a1.power=3/4|得到河马剑士防守，没有进场加防
+M3-03.rabbit|a=* g=M2-26 t=M1-01,11,M2-26,13,M1-01|skill.a1 skill.a1|灵兔侠忍>展示>洗牌|ok=11 a1.first=1 a1.power=7/8 t.n=5|复制灵兔侠忍实际展示顶四，惟前四张内的两张武侠增加攻防
+M3-03.river|a=* g=M3-15 h=M3-41 A=M2-17|skill.a1 skill.a1|白水江>对方攻1>王朗|ok=11 A1.attack=0 h=M3-41|白水江起动可限制载具攻击。得到技能的卧龙展示武侠后保留该牌
+M3-03.monk|a=* g=M3-48 t=M3-41,07,13|skill.a1 skill.a1|佛坪>展示卡组顶>继续>王朗|ok=11 a1.def=1 t=G1-13,G1-07 h=M3-41|佛坪的防守与起动效果同时得到，未选的牌回底
+M3-67.new|a=* A=M3-74|skill.a1|对方攻1|ok=1 a1.m4=1 a1.has.M3-74=1 a1.shield=3|获得魔法抗性九，可以抵御四费魔法
+M3-67.lost|a=* A=M3-41|skill.a1+out.A1|对方攻1|ok=11 a1.first=0 R=M3-41|响应前与结算时各核验一次对方对象
+M3-67.keep|a=* A=M3-41|skill.a1 out.A1|对方攻1|ok=11 a1.first=1 a1.has.M3-41=1 R=M3-41|取得后范本离场不影响先攻及起动
+M3-67.suppress|a=* A=M3-41|skill.a1 silence.a1 skill.a1|对方攻1|ok=110 a1.first=0 a1.shield=0 a1.has.M3-41=0 a1.silent=1|取得后失去所有效果，包括印刷和复制的特殊能力
+M3-67.chain|a=* A=M3-03 g=M3-41|skill.a1 skill.a1 skill.a1|对方攻1>王朗>保护我方玩家>我方攻1|ok=111 a1.has.M3-03=1 a1.first=1 a1.shield=3 a1.trait.武侠=0|从卧龙取得复制效果后再取得本方墓地的王朗效果，原特征不变

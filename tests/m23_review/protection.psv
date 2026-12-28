@@ -1,0 +1,62 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M2-110.face|a=M3-07 H=* F=55000000|engage.a1 yield.a reply.H resume|对方攻1|ok=1111 l=26 L=30 G=* a1.attacks=1|对方战斗中回击魔法，原本对玩家的四点改由来源控制者承受
+M2-110.guard|a=M3-07 D=M2-04 H=* F=55000000|engage.a1.D1 yield.a reply.H resume|对方攻1|ok=1111 l=26 L=30 G=* a1.dp=4 D1.dp=4|对防守战魂的四点转移给攻击方，防守者反击照常
+M2-110.pierce|a=M2-03 D=13 H=* F=55000000|engage.a1.D1 yield.a reply.H resume|对方攻1|ok=1111 l=27 L=30 G=* a1.dp=2 D1.dp=2|转移后的原防守者未受伤，无第二份突袭溢出
+M2-110.counter|a=M3-07 D=M2-04 h=*|cast.h battle.a1.D1|对方防1|ok=11 a1.dp=6 D1=- L=28 l=30|可令对方反击的两点伤害由该方玩家承受
+M2-110.all|a=M3-07 A=M2-04 h=*|cast.h combat_hit.a1.1.A1 combat_hit.a1.2.A1|对方攻1|ok=111 a1.dp=6 L=27|本回合不止下一次，两次命中均转移
+M2-110.special|a=M3-07 A=M2-04 h=*|cast.h ability_hit.a1.2.A1|对方攻1|ok=11 a1.dp=4 L=30|不转移特殊伤害
+M2-110.end|a=M3-07 A=M2-04 h=*|cast.h end combat_hit.a1.2.A1|对方攻1|ok=111 a1.dp=4 L=30|跨回合清除
+M2-110.no_vehicle|a=13 A=M2-17 h=*|cast.h||ok=0 h=* count=0|不得选择对方载具或我方战魂
+M2-110.resist|A=M3-74 h=*|cast.h||ok=0 h=* count=0|对方魔法抗性九免疫合计八
+M2-110.short|A=M2-03 h=* f=5500000|cast.h||ok=0 h=*|差一点合计不能使用
+G2-248.face|a=M3-07 H=* F=55000000|engage.a1 yield.a reply.H resume|对方攻1|ok=1111 l=26 L=30 G=*|重印相同的伤害转移
+M3-41.player|a=* A=M3-07|skill.a1 injure.l.3 injure.l.1|保护我方玩家>对方攻1|ok=111 l=29 A1.dp=3 a1.dp=3 count=2|下一次特殊伤害转给对方战魂，第二次不再转移
+M3-41.friendly|a=*,M3-07|skill.a1 injure.l.2|保护我方玩家>我方攻2|ok=11 l=30 a2.dp=4 a1.dp=3|我方战魂也能替玩家承受
+M3-41.ally|a=*,M2-04 A=M3-07|skill.a1 hit.a2.2 hit.a2.1|保护我方攻2>对方攻1|ok=111 a2.dp=3 A1.dp=4 absent.1=对方攻1 absent.2=我方攻2|可保护我方战魂，不提供同一张战魂代自己承受
+M3-41.actor|a=*,M2-04 A=M3-07|skill.a1 hit.a1.2|保护我方攻1>对方攻1|ok=11 a1.dp=3 A1.dp=4|王朗可以指定自己受到的特殊伤害
+M3-41.limit|a=*,M2-04 A=M3-07|skill.a1 skill.a1 hit.a2.2|保护我方攻2>对方攻1|ok=101 a2.dp=4 A1.dp=4 count=2|每回合只一次，以最终对象入链计数
+M3-41.receiver_deleted|a=*,M2-04 A=M3-07|skill.a1 back.A1 hit.a2.2|保护我方攻2>对方攻1|ok=111 a2.dp=2 H=M3-07|代受者离场后不再转移
+M3-41.source_deleted|a=*,M2-04 A=M3-07|skill.a1 back.a1 hit.a2.2|保护我方攻2>对方攻1|ok=111 a2.dp=4 A1.dp=4 h=*|已成功结算，王朗离场不取消
+M3-41.only_special|a=*,M2-04 A=M3-07|skill.a1 combat_hit.a2.1.A1 hit.a2.2|保护我方攻2>对方攻1|ok=111 a2.dp=3 A1.dp=4|战斗伤害不会提前用掉下一次特殊伤害
+M3-41.immune|a=*,M2-04 A=M2-51,M3-07|skill.a1 hit.a2.2|保护我方攻2>对方攻2|ok=11 a2.dp=4 A2.dp=4 absent.2=对方攻1|不会提供免疫敌方战魂效果的代受者
+M3-41.vehicle|a=*,M2-04 A=M2-17,M3-07|skill.a1 hit.a2.2|保护我方攻2>对方攻2|ok=11 a2.dp=4 A2.dp=4 absent.2=对方攻1|不能选载具承受
+M3-41.shield|a=*,M2-04 A=M2-55|skill.a1 hit.a2.2 hit.a2.1|保护我方攻2>对方攻1|ok=111 a2.dp=3 A1.dp=1|先转移再防止，实际承受者的护盾生效，第一次已使用
+M3-41.end|a=*,M2-04 A=M3-07|skill.a1 end hit.a2.2|保护我方攻2>对方攻1|ok=111 a2.dp=2 A1.dp=6|当回合有效
+M3-41.latest|a=*,M2-04 A=M3-07 h=16|skill.a1 cast.h hit.a2.2 hit.a2.1|保护我方攻2>对方攻1>攻2|ok=1111 a2.dp=3 A1.dp=6 l=28|829.2 后指定的操控者承受优先，旧特殊伤害代受不恢复
+M3-41.reverse|a=*,M2-04 A=M3-07 h=16|cast.h skill.a1 hit.a2.2 hit.a2.1|攻2>保护我方攻2>对方攻1|ok=1111 a2.dp=3 A1.dp=4 l=30|判定本次特殊伤害时王朗后结算，优先转给对方战魂
+M3-80.split|a=M3-07 A=M2-04 h=*|cast.h hit.a1.1 hit.a1.2|对方攻1>我方攻1|ok=111 A1.dp=2 a1.dp=5 g=* count=2|先打对方二，再防己方二，824.2 余量跨伤害累计
+M3-80.preview|a=M3-07 A=M2-04 h=*|cast.h preview_hit.a1.3.1 preview_hit.a1.3.1 hit.a1.3|对方攻1>我方攻1|ok=1111 a1.dp=5|连续预估均不扣防止余量
+M3-80.same|a=M3-07 h=*|cast.h hit.a1.2|我方攻1>我方攻1|ok=11 a1.dp=4 g=*|前后对象允许是同张，但先受二再获得防止
+M3-80.two|a=M3-07 A=M3-07 h=*,*|cast.h cast.h hit.a1.5|对方攻1>我方攻1>对方攻1>我方攻1|ok=111 A1.dp=2 a1.dp=5 g=*,*|824.4 双份防止可叠加
+M3-80.combat|a=M3-07 A=M2-04 h=*|cast.h combat_hit.a1.3.A1|对方攻1>我方攻1|ok=11 A1.dp=2 a1.dp=5|可防止战斗伤害
+M3-80.forced|a=M3-07 A=M2-04 h=*|cast.h force_hit.a1.2.A1 hit.a1.2|对方攻1>我方攻1|ok=111 A1.dp=2 a1.dp=4|不能防止的伤害不会耗掉可用额度
+M3-80.expire|a=M3-07 A=M2-04 h=*|cast.h end hit.a1.2|对方攻1>我方攻1|ok=111 a1.dp=4|跨回合失效
+M3-80.blocked|a=M3-07 A=M2-55 h=*|cast.h hit.a1.2|对方攻1>我方攻1|ok=11 A1.dp=1 a1.dp=4|826.1 二点冰霜被完全防止，不继续赋予防止
+M3-80.vanished|a=M3-07 A=M2-04 h=*|cast.h+back.A1 hit.a1.2|对方攻1>我方攻1|ok=111 H=M2-04 a1.dp=4 g=*|第一对象失效，不继续第二项
+M3-80.lost_second|a=M3-07 A=M2-04 h=*|cast.h+back.a1|对方攻1>我方攻1|ok=11 h=M3-07 A1.dp=2 g=*|303.5 仅第二对象失效，第一项仍须执行
+M3-80.only_vehicle|a=M2-17 A=M2-18 h=*|cast.h||ok=0 h=*|不能以载具为首尾目标
+G2-185.split|a=M3-07 A=M2-04 h=*|cast.h hit.a1.3|对方攻1>我方攻1|ok=11 A1.dp=2 a1.dp=5|重印保留先伤害后防止
+M3-84.direct|a=M3-07 H=* F=110|engage.a1 yield.a reply.H resume|对方攻1|ok=1111 l=30 L=30 G=* a1.attacks=1|直击玩家的四点被完全防止
+M3-84.pierce|a=M2-03 D=13 H=* F=110|engage.a1.D1 yield.a reply.H resume|对方攻1|ok=1111 D1=- G=*,G1-13 L=30 a1.dp=2|战魂承受的三点不变，只防突袭对玩家的一点
+M3-84.card|a=M3-07 D=M2-04 H=* F=110|engage.a1.D1 yield.a reply.H resume|对方攻1|ok=1111 D1=- L=30 a1.dp=4|仅保护我方玩家，战魂照常被击破
+M3-84.own|a=13 A=M2-17 h=*|cast.h||ok=0 h=* count=0|只能指定对方战魂
+M3-84.payment|a=M3-07 H=* F=100|engage.a1||ok=1 L=26 H=* G=-|水属性差一点，不出现魔法响应
+M3-85.cast|h=*|cast.h|魔法区1|ok=1 h=- m=* g=-|持续魔法正常占位
+M3-85.alone|m=* f=11111|magic.m1 injure.l.2|当前1点|ok=11 l=29 m=*|自身也是水属性，五张法力石不计
+M3-85.dual|m=* a=M3-18|magic.m1 injure.l.3|当前2点|ok=11 l=29|双属性战魂只算一张
+M3-85.ceiling|m=* a=M3-18,M2-16,13|magic.m1 injure.l.1 injure.l.3|当前3点|ok=111 l=29|四张水属性按三点计，跨伤害累计
+M3-85.rider|m=* a=M2-17 w=a1:13|magic.m1 injure.l.4|当前3点|ok=11 l=29|水属性载具与乘员各计一张
+M3-85.enchant|m=* a=M2-01 k=a1:M3-81|magic.m1 injure.l.3|当前2点|ok=11 l=29|战魂下的双属性结界按在场水属性牌计
+M3-85.limit|m=*|magic.m1 magic.m1 injure.l.3|当前1点|ok=101 l=28 count=1|同一实体本回合限一次
+M3-85.expire|m=*|magic.m1 end injure.l.2|当前1点|ok=111 l=28|未用完点数不带入下一回合
+M3-85.live|m=* a=13|magic.m1+back.a1 injure.l.3|当前2点|ok=111 h=G1-13 l=28|水属性数量在结算时计算，响应已令其中一张离场
+M3-85.gone|m=* a=13|magic.m1+breakmagic.m1 injure.l.3|当前2点|ok=111 g=* l=28|来源已离场仍可结算，按剩余一张水属性防止
+M3-85.unique|m=* h=*|cast.h||ok=0 h=* m=*|场上唯一禁止重复部署
+M3-41.frost|a=*,M2-04 A=M3-07 h=M3-80|skill.a1 cast.h hit.a1.1|保护我方攻2>对方攻1>冰霜伤害2_·_我方攻2>我方攻1|ok=111 a1.dp=2 a2.dp=4 A1.dp=4 g=M3-80|王朗令冰霜改由对方战魂承受，未完成原指定伤害，不给首张战魂防止
+M3-41.renamed|a=*,M2-11 A=M3-07 h=M2-12 f=111000|skill.a1 shift.a hit.a2.2|保护我方攻2>对方攻1>变幻|ok=111 a2=M2-12 a2.dp=6 A1.dp=4|804.4 变幻后仍保留已结算的特殊伤害转移
+M3-41.return|a=*,M2-04 A=M3-07 h=M2-04|skill.a1 back.a2 deploy.a2 hit.a2.2|保护我方攻2>对方攻1|ok=1111 a2=M2-04 a2.dp=2 A1.dp=6|同名牌重新占原位不继承保护
+M3-80.renamed|a=M2-11 A=M3-07 h=*,M2-12 f=111000|cast.h shift.a hit.a1.2|对方攻1>我方攻1>变幻|ok=111 a1=M2-12 a1.dp=6 A1.dp=4|已结算的防止随变幻继承
+M3-85.mix|m=*,M1-106 h=M2-26|magic.m1 magic.m2 injure.l.6|当前2点>甲骨真经>展示|ok=111 l=29 h=M2-26|824.4 与甲骨真经的三点防止累计
+M3-85.redeploy|m=* h=*|magic.m1 breakmagic.m1 cast.h magic.m1 injure.l.3|当前1点>魔法区1>当前1点|ok=11111 g=* m=* l=29|同一位置新的实体拥有独立起动次数，两份已结算的防止相加
+M2-110.instant|a=M3-07 H=* F=55000000|engage.a1 yield.a reply.H|对方攻1|ok=111 phase=COMBAT_SUB G=* L=30 l=30|施放与战斗伤害分步处理，不在魔法结算时直接扣除生命
+M3-84.expire|a=13 A=M3-07 h=*|cast.h end yield.A yield.a battle.A1|对方攻1|ok=11111 active=1 l=26 L=30|若在自己回合预先使用，不能阻止次回合对方的攻击

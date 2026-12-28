@@ -6,6 +6,8 @@ const StoneAction = preload("res://core/StoneAction.gd")
 const Attachments = preload("res://core/StoneAttachments.gd")
 const Legacy = preload("res://core/LegacyStoneActions.gd")
 const Rules = preload("res://core/StoneRules.gd")
+const Sand := preload("res://core/M1Earth.gd")
+const Units := preload("res://core/M1Units.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
@@ -70,7 +72,7 @@ static func actions(s: GameState, p: int, i: int) -> Dictionary:
 				choices["%s 回卡组底 · 此卡本回合%s" % [cost.card_name,grant]] = _self_boost.bind(s,p,serial,c,cost)
 			_append_actions(options,s,p,serial,c,self_key,choices)
 	var b := s.boards[p]
-	if serial in b.shield_stones.values() and s.mana_zone[p].size() >= 6 and b.allows_unit(c):
+	if serial in b.shield_stones.values() and s.mana_count(p) >= 6 and b.allows_unit(c):
 		var slot := b.shield_stones.find_key(serial) as int
 		var heart: CardData = b.magic_slots[slot]
 		var heart_key := "heart_%d_%d" % [p,serial]
@@ -86,6 +88,9 @@ static func actions(s: GameState, p: int, i: int) -> Dictionary:
 
 static func _append_actions(out: Dictionary, s: GameState, p: int, serial: int, card: CardData, key: String, choices: Dictionary) -> void:
 	for label: String in choices:
+		if EffectChain.awaiting_targets(choices[label]):
+			out[label] = choices[label]
+			continue
 		var command := StoneAction.new(s,p,serial,card,key,choices[label])
 		if card.id == "ST3-07": command.pay_cost = _destroy.bind(s,p,serial)
 		out[label] = command.as_callable()
@@ -96,7 +101,7 @@ static func hint(s: GameState, p: int, i: int) -> String:
 	if not _available(s,p,i): return "当前没有起动优先权。"
 	if s.used.has("stone_self_%d" % s.stone_id(p,i)): return "本回合已起动自身修正。"
 	if s.used.has(_key(p,s.stone_id(p,i),c)): return "本回合已起动。"
-	if c.id in ["M1-41","G2-86"]: return "需要墓地至少 2 张「甲系」卡和一个空战区格。"
+	if c.id in ["M1-41","G2-86"]: return "需要墓地至少 2 张「甲系」卡、一个空战区格和场上的战魂目标。"
 	if c.id in ["M1-42","G2-85"]: return "需要墓地至少 3 张「沙怒」卡和一个空战区格。"
 	if c.id == "P1-26": return "需要墓地有一张「三国」载具。"
 	if c.id == "P3-S34": return "需要己方战区有一张「策士」战魂。"
@@ -117,20 +122,26 @@ static func _actions(s: GameState, p: int, serial: int, c: CardData) -> Dictiona
 	var b := s.boards[p]
 	if c.id in MOVE_TO_FIELD:
 		if not _move_ready(s,p,c): return {}
+		var sand := Units.key(c) in ["M1-41","M1-42"]
+		if c.id == "M3-112" and _pull_targets(s,p,[]).is_empty(): return {}
+		if sand and Units.key(c) == "M1-41" and _sand_candidates(s,p,c).is_empty(): return {}
 		for z: Enums.ZoneType in [ATK,DEF]:
 			if c.id == "M4-41" and z != DEF: continue
 			for slot in 3:
 				if b.is_slot_empty(z,slot):
 					var label := "%s区  %d" % ["攻击" if z == ATK else "防守",slot+1]
-					out[label] = _move.bind(s,p,serial,c,z,slot)
+					if sand: out[label] = EffectChain.preselect(_sand_targets.bind(s,p,serial,c,z,slot,label))
+					elif c.id == "M3-112":
+						out[label] = EffectChain.preselect(_pull.bind(s,p,serial,c,z,slot,[]))
+					else: out[label] = _move.bind(s,p,serial,c,z,slot)
 	elif c.id in REPLACE_STONE:
-		if m.count(EARTH) >= 2:
+		if m.count(EARTH) >= 2 and PrintDuel.M1Spells.Field.can_search(s,p):
 			out["破坏此石 · 检索战魂或载具放进法力区"] = _replace.bind(s,p,serial)
 	elif c.id in SWAP:
 		var carriage := c.id == "M10-35"
 		if c.id == "M8-36":
 			if s.mana_count(p,WIND) < 2: return {}
-		elif s.mana_count(p,WIND if carriage else EARTH) < 2 or m.size() < (4 if carriage else 3): return {}
+		elif s.mana_count(p,WIND if carriage else EARTH) < 2 or s.mana_count(p) < (4 if carriage else 3): return {}
 		for u: UnitInstance in b.face_up_units():
 			if not _can_swap(b,p,c,u): continue
 			out["替换 · " + _label(p,u)] = _swap.bind(s,p,serial,c,u)
@@ -141,7 +152,7 @@ static func _actions(s: GameState, p: int, serial: int, c: CardData) -> Dictiona
 			"M9-16","M9-21","S8-07","S8-73","S8-73v1":
 				return Attachments.choices(s,p,serial,c)
 			"M7-21","GT-59","M8-35","P2-72":
-				if c.id in ["M7-21","GT-59"] and (m.count(EARTH) < 2 or m.size() < 3): return {}
+				if c.id in ["M7-21","GT-59"] and (m.count(EARTH) < 2 or s.mana_count(p) < 3): return {}
 				if c.id == "M8-35" and s.mana_count(p,WIND) < 2: return {}
 				for side: int in [p,1-p]:
 					for target: UnitInstance in s.boards[side].face_up_units():
@@ -149,7 +160,7 @@ static func _actions(s: GameState, p: int, serial: int, c: CardData) -> Dictiona
 						if not bonus.is_empty():
 							out[_label(p,target)+" · "+bonus] = _grant.bind(s,p,c,target)
 			"S12-A04":
-				if m.size() >= 4 and not s.deck[p].is_empty():
+				if s.mana_count(p) >= 4 and not s.deck[p].is_empty():
 					out["移出牌库顶 1 张 · 若为魔法，大力神本回合变为 12/12"] = _lion.bind(s,p)
 			"M6-16":
 				if _count_trait(s.stones[p],"遗迹兽") < 3: return {}
@@ -189,7 +200,7 @@ static func _actions(s: GameState, p: int, serial: int, c: CardData) -> Dictiona
 					if u.card_data.card_type != SPIRIT: continue
 					if ("策士" if strategist else "遗迹兽") not in u.card_data.subtypes: continue
 					if not strategist and u.card_data.total_cost > 5: continue
-					out["破坏"+_label(p,u)] = _sacrifice.bind(s,p,u,strategist)
+					out["破坏"+_label(p,u)] = _sacrifice.bind(s,p,u,strategist,c)
 			"M4-73":
 				if m.count(LIGHT) < 1: return {}
 				for side: int in [1-p,p]:
@@ -202,18 +213,15 @@ static func _actions(s: GameState, p: int, serial: int, c: CardData) -> Dictiona
 					for u: UnitInstance in s.boards[side].face_up_units():
 						if u.card_data.card_type == SPIRIT and u.can_receive_stat_modifiers() and u.allows_effect(p,c,true):
 							out[_label(p,u)+" · 本回合 -2/+0"] = PrintDuel._m1_apply_temp_stats.bind(s,u,-2,0)
-			"P1-27","P1-30","M3-82","G2-189":
-				if c.id == "P1-27" and (m.count(WATER) < 2 or m.size() < 4): return {}
+			"M3-82","G2-189":
+				return PrintDuel.M23Spells.Continuous.passengers(s,p,c)
+			"P1-27","P1-30":
+				if c.id == "P1-27" and (m.count(WATER) < 2 or s.mana_count(p) < 4): return {}
 				for host: UnitInstance in b.face_up_units():
 					if host.card_data.card_type != VEHICLE: continue
-					if c.id in ["P1-27","P1-30"]:
-						if _can_board(host,c): out["搭载至"+_label(p,host)] = _board.bind(s,p,serial,c,host)
-					elif not host.mounted_spirits.is_empty():
-						for idx in host.mounted_spirits.size():
-							var rider: CardData = host.mounted_spirits[idx]
-							out["%s · 乘员%d %s 本回合 +3/+3" % [_label(p,host),idx+1,rider.card_name]] = _rider_boost.bind(s,p,host,idx,rider)
+					if _can_board(host,c): out["搭载至"+_label(p,host)] = _board.bind(s,p,serial,c,host)
 			"SP-111","GG2015-06":
-				if m.count(WATER) < 2 or m.size() < 4: return {}
+				if m.count(WATER) < 2 or s.mana_count(p) < 4: return {}
 				if c.id == "GG2015-06" and s.mana_count(p,WIND,2) < 2: return {}
 				for ally: UnitInstance in b.face_up_units():
 					if ally.card_data.card_type != SPIRIT or not ally.can_receive_stat_modifiers() or not ally.allows_effect(p,c,true): continue
@@ -250,24 +258,47 @@ static func _move_ready(s: GameState, p: int, c: CardData) -> bool:
 		"M1-41","G2-86": return _count_trait(s.graveyard[p],"甲系") >= 2
 		"M1-42","G2-85": return _count_trait(s.graveyard[p],"沙怒") >= 3
 		"M4-39": return m.count(EARTH) >= 2 and s.hand[p].size() <= 1
-		"M3-112": return m.count(EARTH) >= 2 and m.size() >= 3
-		"M5-68": return m.count(Enums.Element.DARK) >= 2 and m.size() >= 5 and _has_fairy(s,p)
-		"P2-52": return m.count(LIGHT) >= 2 and m.size() >= 4 and s.player_hp[p] <= 15
+		"M3-112": return m.count(EARTH) >= 2 and s.mana_count(p) >= 3
+		"M5-68": return m.count(Enums.Element.DARK) >= 2 and s.mana_count(p) >= 5 and _has_fairy(s,p)
+		"P2-52": return m.count(LIGHT) >= 2 and s.mana_count(p) >= 4 and s.player_hp[p] <= 15
 		"M6-37":
-			if s.mana_count(p,WIND) < 2 or m.size() < 5: return false
+			if s.mana_count(p,WIND) < 2 or s.mana_count(p) < 5: return false
 			for ally: UnitInstance in s.boards[p].face_up_units():
 				if ally.card_data.card_type == SPIRIT and ally.card_data.total_cost >= 5 and "童话" in ally.card_data.subtypes:
 					return true
 	return false
 
-static func _move(s: GameState, p: int, serial: int, c: CardData, zone: Enums.ZoneType, slot: int, heart: CardData = null) -> Dictionary:
+static func _sand_candidates(s: GameState, p: int, c: CardData) -> Array[UnitInstance]:
+	var eligible: Array[UnitInstance] = []
+	for side: int in [1-p,p]:
+		for target: UnitInstance in Units.all_units(s.boards[side]):
+			if Sand.fits(s,p,c,target): eligible.append(target)
+	return eligible
+
+## 303.2.b、826.3。选位不支付次数，伤害对象选定后才交出可以入链的灵石命令。
+static func _sand_targets(s: GameState, p: int, serial: int, c: CardData, zone: Enums.ZoneType, slot: int, label: String) -> Dictionary:
+	if not _available(s,p,s.stone_index(p,serial)) or s.used.has(_key(p,serial,c)): return {}
+	if not _move_ready(s,p,c) or not s.boards[p].is_slot_empty(zone,slot): return {}
+	var choices := {}
+	var big := Units.key(c) == "M1-42"
+	for target: UnitInstance in _sand_candidates(s,p,c):
+		var title := "%s · %d点物理伤害 · %s" % [_label(p,target),30 if big else 3,label]
+		if choices.has(title): title += " · 乘员%d" % choices.size()
+		choices[title] = _move.bind(s,p,serial,c,zone,slot,null,target)
+	if big: choices["不造成伤害 · "+label] = _move.bind(s,p,serial,c,zone,slot)
+	var out := {}
+	_append_actions(out,s,p,serial,c,_key(p,serial,c),choices)
+	return out
+
+static func _move(s: GameState, p: int, serial: int, c: CardData, zone: Enums.ZoneType, slot: int, heart: CardData = null, victim: UnitInstance = null) -> Dictionary:
 	var i := s.stone_index(p,serial)
 	if i < 0 or s.stones[p][i] != c or not s.boards[p].allows_unit(c): return {}
+	if victim:
+		victim = victim.current_target()
+		if not Sand.fits(s,p,c,victim): return {}
 	if not heart and c.id in ["M5-68","KS-59"] and not _has_fairy(s,p,c.id == "KS-59"): return {}
-	var u := UnitInstance.new(c,p,slot,zone)
-	u.entered_turn = s.current_turn
-	if not s.boards[p].place_unit(u,zone,slot): return {}
-	s.take_stone(p,i,u)
+	var u := s.stone_to_unit(p,serial,zone,slot)
+	if not u: return {}
 	if heart:
 		if heart.id == "M8-99": PrintDuel._put_top_into_mana(s,p)
 		return {}
@@ -275,14 +306,9 @@ static func _move(s: GameState, p: int, serial: int, c: CardData, zone: Enums.Zo
 		"M4-41":
 			s.returning_stones.append(u)
 		"M1-41","G2-86","M1-42","G2-85":
-			var lizard := c.id in ["M1-42","G2-85"]
-			var choices := PrintDuel.damage_options(s,p,30 if lizard else 3,false,true,true,lizard,false)
-			if lizard and not choices.is_empty():
-				choices["不造成伤害"] = func() -> void: pass
-			return choices
+			return Sand.strike(s,u,victim)
 		"M4-39","P2-52":
-			if not s.deck[p].is_empty(): s.add_stone(p,s.deck[p].pop_front())
-		"M3-112": return _force_defense(s,p,2)
+			if not s.deck[p].is_empty(): s.add_stone(p,s.deck[p].pop_front(),false,false,"deck")
 		"M5-68":
 			return {"检视牌库 · 舍弃一张战魂":_discard_options.bind(s,p,1), "不检视":_skip}
 		"KS-59":
@@ -360,29 +386,57 @@ static func _roar(s: GameState, p: int, serial: int, selected: Array) -> void:
 	if valid.is_empty() or not _destroy(s,p,serial): return
 	for target: UnitInstance in valid: s.leave_field(target,s.hand[target.owner_id])
 
-static func _force_defense(s: GameState, p: int, left: int) -> Dictionary:
-	var opts := {}
-	if left <= 0: return opts
-	for target: UnitInstance in s.boards[1-p].get_attack_units(false):
-		if target.card_data.card_type != SPIRIT or target.cannot_be_moved_by_card_effect_this_turn: continue
+## 303.2、826.3、832。最多二张至少需有一张可移动的战魂。先预选，再以同一灵石命令入链。
+static func _pull_targets(s: GameState,p: int,chosen: Array) -> Dictionary:
+	var options := {}
+	var board := s.boards[1-p]
+	for u: UnitInstance in board.get_attack_units(false):
+		if u.card_data.card_type != SPIRIT or s.blocks_effect_move(u,p) or not u.allows_effect(p,null,true): continue
+		if chosen.any(func(item: Dictionary) -> bool: return item.unit == u): continue
 		for slot in 3:
-			if s.boards[1-p].is_slot_empty(DEF,slot):
-				opts[_label(p,target)+" → 防守区%d" % (slot+1)] = _move_enemy.bind(s,p,target,slot,left)
-	if left < 2 and not opts.is_empty(): opts["停止移动"] = func() -> void: pass
-	return opts
+			if not board.is_slot_empty(DEF,slot): continue
+			if chosen.any(func(item: Dictionary) -> bool: return item.slot == slot): continue
+			options[_label(p,u)+" → 防守区%d"%(slot+1)] = {"unit":u,"slot":slot}
+	return options
 
-static func _move_enemy(s: GameState, p: int, target: UnitInstance, slot: int, left: int) -> Dictionary:
-	if not s.move_unit(target,DEF,slot): return {}
-	return _force_defense(s,p,left-1)
+static func _pull(s: GameState,p: int,serial: int,c: CardData,zone: Enums.ZoneType,slot: int,chosen: Array) -> Dictionary:
+	var i := s.stone_index(p,serial)
+	if not _available(s,p,i) or s.stones[p][i] != c or s.used.has(_key(p,serial,c)): return {}
+	if not _move_ready(s,p,c) or not s.boards[p].is_slot_empty(zone,slot): return {}
+	var options := {}
+	var targets := _pull_targets(s,p,chosen)
+	if chosen.size() == 1: options["停止移动 · 确认一张"] = _shark.bind(s,p,serial,c,zone,slot,chosen)
+	for label: String in targets:
+		var next := chosen+[targets[label]]
+		if next.size() == 2 or _pull_targets(s,p,next).is_empty():
+			options[label] = _shark.bind(s,p,serial,c,zone,slot,next)
+		else:
+			options[label] = EffectChain.preselect(_pull.bind(s,p,serial,c,zone,slot,next))
+	var out := {}
+	_append_actions(out,s,p,serial,c,_key(p,serial,c),options)
+	return out
+
+static func _shark(s: GameState,p: int,serial: int,c: CardData,zone: Enums.ZoneType,slot: int,chosen: Array) -> void:
+	var i := s.stone_index(p,serial)
+	if i < 0 or s.stones[p][i] != c: return
+	var valid := []
+	var targets := _pull_targets(s,p,[]).values()
+	for item: Dictionary in chosen:
+		var move := {"unit":item.unit.current_target(),"slot":item.slot}
+		if move in targets: valid.append(move)
+	if valid.is_empty() or not s.stone_to_unit(p,serial,zone,slot): return
+	for move: Dictionary in valid:
+		if move in _pull_targets(s,p,[]).values(): s.move_unit(move.unit,DEF,move.slot)
 
 static func _destroy(s: GameState, p: int, serial: int) -> bool:
-	var card := s.take_stone(p,s.stone_index(p,serial))
-	if not card: return false
-	s.graveyard[p].append(card)
-	return true
+	return s.move_stone_out(p,s.stone_index(p,serial),"grave") != null
 
 static func _replace(s: GameState, p: int, serial: int) -> Dictionary:
 	if not _destroy(s,p,serial): return {}
+	return renew_search(s,p)
+
+static func renew_search(s: GameState,p: int) -> Dictionary:
+	if not PrintDuel.M1Spells.Field.can_search(s,p): return {}
 	var opts := {}
 	for card: CardData in s.deck[p]:
 		if card.card_type in [SPIRIT,VEHICLE]:
@@ -393,7 +447,7 @@ static func _replace(s: GameState, p: int, serial: int) -> Dictionary:
 static func _deck_stone(s: GameState, p: int, card: CardData) -> void:
 	if card not in s.deck[p]: return
 	s.deck[p].erase(card)
-	s.add_stone(p,card)
+	s.add_stone(p,card,false,false,"deck")
 	s.deck[p].shuffle()
 
 static func _can_swap(b: BoardState, p: int, card: CardData, u: UnitInstance) -> bool:
@@ -415,11 +469,7 @@ static func _swap(s: GameState, p: int, serial: int, card: CardData, target: Uni
 	var i := s.stone_index(p,serial)
 	var board := s.boards[p]
 	if i < 0 or s.stones[p][i] != card or target not in board.face_up_units() or not _can_swap(board,p,card,target): return
-	var old := target.card_data
-	# 804。交换全部完成后再检查武装门槛，避免暂时少一张石造成误判。
-	s.take_stone(p,i,null,true)
-	s.add_stone(p,old,false,true)
-	replace_print(s,target,card)
+	if not s.swap_stone_unit(p,serial,target): return
 	if card.id == "M8-36":
 		target.temporary_immunity_cost = 6
 		s.used["M8-36:activate:%d" % target.get_instance_id()] = true
@@ -439,7 +489,11 @@ static func replace_print(s: GameState, target: UnitInstance, card: CardData) ->
 		if board.shield_targets[slot] != target: continue
 		var traits := CardEffectRuntime._parse_enchant_traits(board.magic_slots[slot].effect_text)
 		if not traits.is_empty() and not traits.any(func(tag: String) -> bool: return tag in card.subtypes):
-			s.send_magic_to_grave(p,board.remove_magic(slot))
+			s.send_magic_to_grave(p,board.remove_magic(slot),false,false)
+	if not target.attached_enchantments.is_empty():
+		var prior := target.attached_enchantments
+		target.attached_enchantments = []
+		GameState.Packs.inherit_enchants(s,target,prior)
 	target.has_attacked_this_turn = target.attacks_performed_this_turn >= target.get_max_attacks_per_turn()
 
 static func _bottom(s: GameState, p: int, dead: CardData, draw: bool) -> Dictionary:
@@ -455,19 +509,19 @@ static func _thunder(s: GameState, p: int, serial: int, target: UnitInstance) ->
 	if not target.allows_effect(p,null,true) or target not in s.boards[target.owner_id].face_up_units() or not _destroy(s,p,serial): return
 	PrintDuel._hit(s,target,3,false)
 
-static func _sacrifice(s: GameState, p: int, target: UnitInstance, strategist: bool) -> Dictionary:
+static func _sacrifice(s: GameState, p: int, target: UnitInstance, strategist: bool, source: CardData) -> Dictionary:
 	if target not in s.boards[p].face_up_units(): return {}
 	s.leave_field(target,s.graveyard[p],null,false,true)
 	if not strategist: return _buff_options(s,p,3)
 	var opts := {}
-	for item: Dictionary in FieldMagic.entries(s,1-p):
+	for item: Dictionary in FieldMagic.entries(s,1-p,true,source,true):
 		if item.card.magic_resist > 0: continue
-		opts["破坏对方魔法 · "+item.label] = FieldMagic.destroy.bind(s,1-p,item,true)
+		opts["破坏对方魔法 · "+item.label] = FieldMagic.destroy_target.bind(s,1-p,item,p,source,true)
 	if not opts.is_empty(): opts["不破坏对方魔法"] = func() -> void: pass
 	return opts
 
 static func _destroy_magic(s: GameState, p: int, i: int, c: CardData) -> void:
-	if s.boards[p].magic_effect_target(i) == c:
+	if s.boards[p].magic_effect_target(i,null,true) == c:
 		s.send_magic_to_grave(p,s.boards[p].remove_magic(i),true)
 
 static func _buff_options(s: GameState, p: int, amount: int) -> Dictionary:
@@ -483,12 +537,7 @@ static func _exile_buff(s: GameState, p: int, c: CardData, zone: String) -> Dict
 	return _buff_options(s,p,2)
 
 static func _can_board(host: UnitInstance, c: CardData) -> bool:
-	var tag := host.card_data.boarding_trait
-	return host.mounted_spirits.size() < host.card_data.boarding_capacity and (tag.is_empty() or tag in c.subtypes)
-
-static func _rider_boost(s: GameState, p: int, host: UnitInstance, idx: int, rider: CardData) -> void:
-	if host not in s.boards[p].face_up_units() or idx >= host.mounted_spirits.size() or host.mounted_spirits[idx] != rider: return
-	host.rider_bonuses[idx] = int(host.rider_bonuses.get(idx,0))+3
+	return preload("res://core/VehicleGroups.gd").matches(host,c)
 
 static func _beans(s: GameState, p: int, serial: int) -> void:
 	if not _destroy(s,p,serial): return
@@ -508,7 +557,8 @@ static func _board(s: GameState, p: int, serial: int, c: CardData, host: UnitIns
 	if host not in s.boards[p].face_up_units() or not _can_board(host,c): return
 	var i := s.stone_index(p,serial)
 	if i >= 0 and s.stones[p][i] == c:
-		host.mounted_spirits.append(s.take_stone(p,i))
+		if Units.Groups.attach(s,host,c,null,s.stone_owner(p,i)):
+			s.take_stone(p,i,Units.Groups.passenger(host,host.mounted_spirits.size()-1))
 
 static func _set_stats(s: GameState, u: UnitInstance, value: int) -> void:
 	if u not in s.boards[u.owner_id].face_up_units() or not u.can_receive_stat_modifiers(): return
@@ -554,7 +604,7 @@ static func _star_exile(s: GameState, p: int, zone: String, card: CardData, skil
 
 static func _monkey(s: GameState, p: int) -> Dictionary:
 	for i in range(s.stones[p].size()-1,-1,-1):
-		s.graveyard[p].append(s.take_stone(p,i))
+		s.move_stone_out(p,i,"grave")
 	for card: CardData in s.deck[p]:
 		if card.id != "P2-01" and card.card_name != "齐天大圣—孙悟空": continue
 		var options := PrintDuel.placement_options(s,p,card,s.deck[p],false,_rebuild.bind(s,p))
@@ -564,7 +614,7 @@ static func _monkey(s: GameState, p: int) -> Dictionary:
 
 static func _rebuild(s: GameState, p: int) -> void:
 	s.deck[p].shuffle()
-	for i in mini(5,s.deck[p].size()): s.add_stone(p,s.deck[p].pop_front())
+	for i in mini(5,s.deck[p].size()): s.add_stone(p,s.deck[p].pop_front(),false,false,"deck")
 
 static func _last_stand(s: GameState, p: int, slot: int, magic: CardData) -> Dictionary:
 	if s.boards[p].magic_slots[slot] != magic: return {}

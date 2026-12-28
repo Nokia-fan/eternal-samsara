@@ -1,0 +1,80 @@
+extends "res://tests/test_feedback_ui.gd"
+
+## 真实触屏，不直接调用施放方法。每个窗口都在按键之后检查手牌、连锁或战位。
+const Trial := preload("res://tests/m23_review/trial.gd")
+
+func current(id: String,setup: String) -> GameState:
+	var state := Trial.setup(id,setup)
+	arena.game_state = state
+	arena.ai_opponent_toggle.button_pressed = false
+	arena.log_text.clear()
+	arena._refresh_ui()
+	await frame()
+	await frame()
+	return state
+
+func use_formation(id: String,setup: String) -> GameState:
+	var s := await current(id,setup)
+	assert("可布阵" in arena.pile_buttons[2].accessibility_name)
+	await press(arena.pile_buttons[2],true)
+	var pile := arena.get_node("PileView")
+	var use := button(pile,"使用阵型")
+	assert(use.get_global_rect().end.y <= arena.size.y and use.name == "UseFormation")
+	await capture(id+"-extra-"+str(root.size.x))
+	await press(use,true)
+	await press(button(arena.get_node("EffectPicker"),"使用阵型"),true)
+	assert(s.effect_chain.items.size()==1 and s.extra_deck[0].is_empty() and not s.boards[0].formation_slot)
+	assert(s.effect_chain.items[0].source_zone == "extra")
+	await both_pass()
+	assert(s.boards[0].formation_slot==card(id) and not s.effect_chain.is_open and not arena.effect_choice_open)
+	return s
+
+func run() -> void:
+	CardDatabase.initialize()
+	GameSettings.set_val("auto_pass_empty",false,false)
+	GameSettings.set_val("mana_rule_mode",DuelRules.MODERN,false)
+	arena = load("res://scenes/DuelArena.tscn").instantiate()
+	root.add_child(arena)
+	await frame()
+	arena._close_opening_panel()
+	var s := await current("M2-114","e=* a=M2-16")
+	await press(arena.pile_buttons[2],true)
+	var pile := arena.get_node("PileView")
+	assert("尚未满足" in pile.find_child("ActionReason",true,false).text)
+	await press(button(pile,"返回对局"),true)
+	assert(s.extra_deck[0] == [card("M2-114")])
+	s = await use_formation("M2-115","e=* a=M2-14,M3-23,M3-26 h=13 t=07,24")
+	await press(arena.foundations[0].get_node("FieldPreview"),true)
+	assert(arena.inspected_card==card("M2-115"))
+	await capture("M2-115-activate")
+	await press(button(arena.activation_panel,"抽一张再舍弃"),true)
+	assert(s.effect_chain.items.size()==1 and s.hand[0].size()==1)
+	await both_pass()
+	assert(s.hand[0] == [card("G1-13"),card("G1-07")])
+	await capture("M2-115-discard")
+	await press(button(arena.get_node("EffectPicker"),"萤火虫"),true)
+	assert(s.hand[0] == [card("G1-13")] and s.graveyard[0] == [card("G1-07")])
+	await frame()
+	s = await current("M2-114","h=07 E=* A=M2-16,M2-36")
+	await press(arena.hand_container.get_child(0),true)
+	await press(arena.p0_atk_slots[0],true)
+	assert(s.response_player == 1 and s.effect_chain.items.size()==1)
+	await press(button(arena.get_node("InstantResponse"),"瞬间阵型"),true)
+	await press(button(arena.get_node("EffectPicker"),"使用阵型"),true)
+	assert(s.effect_chain.items.size()==2 and s.extra_deck[1].is_empty())
+	await capture("M2-114-reply")
+	await pass_priority(0)
+	await pass_priority(1)
+	await frame()
+	assert(s.boards[1].formation_slot == card("M2-114") and s.boards[0].attack_slots[0].card_data == card("G1-07"))
+	assert(not s.effect_chain.is_open)
+	if DisplayServer.get_name() != "headless":
+		root.size = Vector2i(844,390)
+		await create_timer(0.25).timeout
+		await frame()
+		await use_formation("M3-111","e=* a=M2-03,M3-71")
+		await capture("M3-111-table")
+	arena.queue_free()
+	await frame()
+	print("M23_FORMATION_UI_PASS 额外卡组、失效条件、起动先抽后弃、瞬间响应及双控")
+	quit()

@@ -7,10 +7,7 @@ const COVER := "ness_cover"
 static func offer(s: GameState, hit: DamageResolver.Hit, controller: int, resume: Callable) -> bool:
 	if hit.decided or not s.print_mode or s.is_game_over or hit.amount <= 0: return false
 	var p: int = hit.target if hit.target is int else hit.target.owner_id
-	if hit.target is int:
-		if s.effect_chain.is_resolving and s.player_immune_to(p,s.effect_chain.current_controller): return false
-		if not hit.unpreventable and (s.prevents_player_damage(p) or s.used.has("M13-27:next:%d" % p)): return false
-	elif hit.target not in s.boards[p].face_up_units(): return false
+	if hit.target is UnitInstance and hit.target not in s.boards[p].face_up_units(): return false
 	var event := {"kind":EVENT,"owner_id":p,"hit":hit,"resume":resume}
 	if controller == 1-p and not hit.unpreventable:
 		var sources := _guards(s,p,hit)
@@ -102,6 +99,9 @@ static func _knights(s: GameState,p: int,arm: CardData) -> Array[Dictionary]:
 	for pile: Array in [s.hand[p],s.graveyard[p]]:
 		for c: CardData in pile:
 			if c.card_type != Enums.CardType.BATTLE_SPIRIT or c.total_cost > 5 or "圆桌骑士" not in c.subtypes: continue
+			var from_hand := is_same(pile,s.hand[p])
+			if not s.can_enter_from(p,c,"hand" if from_hand else "graveyard"): continue
+			if not from_hand and not s.can_move_grave(p,c,"field",p): continue
 			if not b.allows_unit(c) or not UnitInstance.new(c,p,0,Enums.ZoneType.ATTACK_ZONE).allows_enchant(p,arm): continue
 			result.append({"card":c,"pile":pile})
 	return result
@@ -142,7 +142,7 @@ static func _equip(s: GameState,event: Dictionary,amount: int) -> void:
 			if not s.boards[p].place_unit(host,event.zone,event.slot): break
 			item.pile.erase(item.card)
 			s.hand[p].erase(event.arm)
-			PrintDuel.attach_arm(host,event.arm,s)
+			PrintDuel.attach_arm(host,event.arm,p,null,s)
 			PrintDuel.queue_placement_entry(s,host)
 			hit.decided = false
 			hit.assumed += amount

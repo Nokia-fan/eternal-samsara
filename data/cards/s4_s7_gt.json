@@ -2075,7 +2075,7 @@
     "dp": null,
     "traits": [],
     "effect": "持续\n触发 对方战魂攻击时，对对方玩家或对方场上的一张战魂造成1点火焰伤害。",
-    "flavor": "山火燎原，燃烧林地。",
+    "flavor": "别玩火。",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
@@ -2260,7 +2260,7 @@
       "魔使"
     ],
     "effect": "场上唯一 突袭 3暗2无变化『迪亚比露』\n触发 此卡进场的场合，场上所有特征『魔使』以外的战魂本回合得到攻击力-1和防御力-1。然后，对我方玩家造成2点黑暗伤害。\n规则 此卡的变幻效果不受『一回合只能使用一次』的限制。",
-    "flavor": "",
+    "flavor": "恶梦，这一定是恶梦…",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
@@ -2282,7 +2282,7 @@
       "恶魔"
     ],
     "effect": "场上唯一 突袭 暗4无3变幻「迪亚比露」\n触发 暗4无3→此卡攻击时，把场上三张卡牌移出游戏。\n自动 此卡免疫魔法的效果。",
-    "flavor": "",
+    "flavor": "魔神觉醒，世界毁灭。",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
@@ -2326,7 +2326,7 @@
       "天启"
     ],
     "effect": "场上唯一 闪现 瞬间 突袭 防守\n自动 此卡免疫对方的战魂效果。",
-    "flavor": "出拳！还要更快！",
+    "flavor": "出拳还要更快！",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
@@ -2467,7 +2467,7 @@
       "银鬃"
     ],
     "effect": "场上唯一 瞬间 魔法抗性（3）\n起动1 把此卡移回手牌。",
-    "flavor": "我···我一定行！",
+    "flavor": "我…我一定行！",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
@@ -2534,7 +2534,7 @@
       "恶魔"
     ],
     "effect": "触发 此卡从场上送往墓地时，把我方卡组底的一张牌加入手牌。",
-    "flavor": "",
+    "flavor": "我……我只是一个路过的宝箱。",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
@@ -2626,7 +2626,7 @@
       "豪杰"
     ],
     "effect": "场上唯一 突袭 先攻 [火1][无2]变幻『柏骥』\n自动 此卡不能被魔法的效果移动。\n触发 此卡破坏战魂时，可以对一位玩家造成5点火焰伤害。",
-    "flavor": "神轰一变空遗恨，家伙未拔身已伤！",
+    "flavor": "解鼎一变空遗恨，家仇未报身已陷！",
     "data_status": "verified",
     "extra": false,
     "has_image": true,
@@ -2691,7 +2691,7 @@
       "昆虫"
     ],
     "effect": "瞬间\n触发 若此卡使用进场，于回合结束时抽一张牌。",
-    "flavor": "十四期福利真多······",
+    "flavor": "星星之火化身而成的昆虫，常在夜空中飞舞。",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
@@ -2711,7 +2711,7 @@
     "dp": null,
     "traits": [],
     "effect": "瞬间对场上的一张战魂或者对方玩家造成1点火焰伤害，抽一张牌。",
-    "flavor": "",
+    "flavor": "尽！管！来！",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
@@ -2867,7 +2867,7 @@
       "玄术"
     ],
     "effect": "瞬间\n把一个白龙指示物（战魂、水属性、攻4防4、特征：龙）放置进场。",
-    "flavor": "激瀑白龙卧。",
+    "flavor": "海底白龙卧。",
     "data_status": "verified",
     "extra": false,
     "has_image": true,
@@ -2958,7 +2958,7 @@
       "战士"
     ],
     "effect": "场上唯一 瞬间 飞翔\n规则 从手牌舍弃此卡，然后，防止我方场上一张特征『天行者』的战魂本回合将受到的所有伤害。",
-    "flavor": "为什么总有人说我赖皮呢？",
+    "flavor": "为什么总有人说我赖皮呢？？？",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
@@ -3007,7 +3007,7 @@
       "战士"
     ],
     "effect": "场上唯一 突袭 防守\n触发 若此卡移动战区，此卡本回合得到+3/+0。",
-    "flavor": "在我面前你连被瞧一眼的价值都没有！",
+    "flavor": "在我面前你连被瞧一眼的价值都没有。",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
@@ -3170,7 +3170,7 @@
       "战士"
     ],
     "effect": "场上唯一 突袭 先攻\n自动 此卡在我方回合可以进行二次攻击。\n自动 防止此卡将受到的所有特殊伤害。",
-    "flavor": "我，猎戈利······",
+    "flavor": "我，猎戈利……",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,

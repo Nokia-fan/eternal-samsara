@@ -145,28 +145,29 @@ static func magic_options(s: GameState, p: int, slot: int, c: CardData, check_pr
 
 static func _sacrifice_target(s: GameState, source: UnitInstance, u: UnitInstance) -> bool:
 	var p := source.owner_id
-	return u in s.boards[p].face_up_units() and u.card_data.card_type == SPIRIT and u.allows_effect(p,source.card_data)
+	return u.owner_id == p and preload("res://core/M23Actions.gd").affects(s,p,source.card_data,u)
 
 static func cruel_choices(s: GameState, source: UnitInstance) -> Dictionary:
 	var p := source.owner_id
-	var key := "cruel:%d" % source.get_instance_id()
-	if s.used.has(key) or source not in s.boards[p].face_up_units(): return {}
 	var out := {}
-	for u: UnitInstance in s.boards[p].face_up_units(true):
+	var members := preload("res://core/M1Units.gd")
+	if not preload("res://core/M23Actions.gd").active(s,source): return {}
+	for u: UnitInstance in members.all_units(s.boards[p],true):
 		if not _sacrifice_target(s,source,u): continue
-		var valid := func() -> bool:
-			return source in s.boards[p].face_up_units() and not source.effects_suppressed_this_turn and _sacrifice_target(s,source,u)
+		var place := _position(u) if u in s.boards[p].face_up_units() else preload("res://core/M23Actions.gd").place_label(p,u,s)
 		for recipient: int in [1-p,p]:
-			var label := "破坏%s · %s玩家受神圣伤害（当前护盾%d）" % [_position(u),"对方" if recipient != p else "我方",s.boards[p].shield_value_for(u)]
-			out[label] = Activation.new(s,p,source.card_data,key,valid,_sacrifice.bind(s,source,u,recipient),source).command()
-	return out
+			if s.player_immune_to(recipient,p): continue
+			var label := "破坏%s · %s玩家受神圣伤害（当前护盾%d）" % [place,"对方" if recipient != p else "我方",s.boards[p].shield_value_for(u)]
+			out[label] = _sacrifice.bind(s,source,u,recipient)
+	return preload("res://core/ActivatedEffect.gd").wrap(s,p,"cruel:%d" % source.get_instance_id(),out,1,
+		preload("res://core/M23Actions.gd").active.bind(s,source),Callable(),source)
 
 static func _sacrifice(s: GameState, source: UnitInstance, u: UnitInstance, recipient: int) -> void:
 	u = u.current_target()
 	if not _sacrifice_target(s,source,u): return
 	var value := s.boards[u.owner_id].shield_value_for(u)
-	s.leave_field(u,s.graveyard[u.owner_id],source,false,true)
-	s.apply_damage_to_player(recipient,value,false,source.owner_id)
+	if not preload("res://core/M1Units.gd").leave(s,u,s.graveyard[u.owner_id],source,true): return
+	s.apply_damage_to_player(recipient,value,false,source.owner_id,false,true)
 
 static func broken_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 	var out := {}
@@ -186,7 +187,7 @@ static func has_combat_action(s: GameState, p: int) -> bool:
 		var spell: CardData = b.magic_slots[i]
 		if spell and not magic_options(s,p,i,spell,false).is_empty(): return true
 	for u: UnitInstance in b.face_up_units():
-		if u.card_data.id == "M2-54" and not u.effects_suppressed_this_turn and not cruel_choices(s,u).is_empty(): return true
+		if u.card_data.id in ["M2-54","G2-127"] and not u.effects_suppressed_this_turn and not cruel_choices(s,u).is_empty(): return true
 	for c: CardData in s.extra_deck[p]:
 		if c.id in PrintDuel.Angels.IDS and PrintDuel.Angels.available(s,p,c,false): return true
 	return false

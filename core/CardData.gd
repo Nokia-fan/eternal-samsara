@@ -9,6 +9,10 @@ const XUANWU_KUN := "GG2015-02"
 @export var card_name: String = ""
 @export var card_type: Enums.CardType = Enums.CardType.BATTLE_SPIRIT
 @export var primary_element: Enums.Element = Enums.Element.FIRE
+## 白皮书 203.3–4 与 206.6.e。底边第二种属性和左下法力石徽章分别记录。
+## 没有单独标示徽章的牌沿用主属性。不能把两种卡牌属性同时当作两点法力。
+@export var secondary_element: int = -1
+@export var stone_emblem: int = -1
 @export var rarity: String = "C"
 
 ## 法力门槛：场上所需法力石总数量
@@ -118,6 +122,18 @@ func _init(
 @export var art_source: String = "" ## "" = 内嵌资源，archive = 从 archive/<id>.webp 按需加载
 @export var has_archive_art: bool = false
 @export var reprint_of: String = "" ## 若为同名复刻卡，记录对应的核心卡号（如 M1-05）
+
+func has_element(color: int) -> bool:
+	return color == primary_element or (secondary_element >= 0 and color == secondary_element)
+
+@export var has_stone_emblem := true
+
+## -1 在实体法力石位置占位，不产生法力，也不是无属性法力。
+func produced_mana() -> int:
+	return int(stone_element()) if has_stone_emblem else -1
+
+func stone_element() -> Enums.Element:
+	return (stone_emblem as Enums.Element) if stone_emblem >= 0 else primary_element
 
 static func is_print_id(code: String) -> bool:
 	return (

@@ -1,0 +1,38 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M2-30.player|a=* g=07,13 G=13|engage.a1 resume|杰克|ok=11 L=28 g=G1-07 r=G1-13 G=G1-13 R=- count=1 absent=对方墓地|503.6、813.1 直接攻击也经过发生战斗步骤，只能移出我方墓地的一张
+M2-30.attacks|a=* D=M2-04 g=07,13|engage.a1.D1 resume|萤火虫|ok=11 a1.dp=1 D1.dp=2 r=G1-07 g=G1-13 owner=0|发生战斗的攻击方先选墓牌再结算战斗伤害
+M2-30.defends|a=M3-07 D=* G=07,13|engage.a1.D1 resume|杰克|ok=11 a1.dp=4 D1=- G=G1-07,* R=G1-13 owner=1|被攻击者也能触发，在本身被击破进墓前移出旧墓牌
+M2-30.before_damage|a=M3-07 D=* G=07,13|engage.a1.D1|杰克|ok=1 phase=COMBAT_SUB a1.dp=6 D1.dp=3 G=G1-07 R=G1-13|查验自由时机二已处理旧墓牌，战斗伤害仍未发生
+M2-30.decline|a=* g=07|engage.a1 resume|不发动|ok=11 L=28 g=G1-07 r=- count=1|可以不移出
+M2-30.silence|a=* g=07|silence.a1 battle.a1||ok=11 L=28 g=G1-07 r=- count=0|失效后不触发
+M2-30.empty|a=* G=07|battle.a1||ok=1 L=28 G=G1-07 r=- count=0|己方无墓牌，无可行选择
+M2-30.rule|a=* g=M2-61 f=5|engage.a1 resume|移出我方墓地>对方玩家|L=26 g=- r=M2-61 events=*,M2-61|移出的魔兵继续触发一暗规则，先黑暗二点再战斗二点
+M2-31.select|a=* t=13,M2-84,M2-29,07|engage.a1 resume|展示顶三张>继续>加入手牌|ok=11 L=28 h=M2-84 r=G1-13,M2-29 t=G1-07 has=嫣红|只要特征嫣红即可选择，包括魔法，余下两张依序移出
+M2-31.none|a=* t=13,07,24,M2-29|engage.a1 resume|展示顶三张>继续|ok=11 h=- r=G1-13,G1-07,G1-24 t=M2-29 absent=加入手牌|第四张即便嫣红也不在候选，前三张全部移出
+M2-31.short|a=* t=13,M2-29|engage.a1 resume|展示顶三张>继续>加入手牌|ok=11 h=M2-29 r=G1-13 t=-|不足三张时处理已有牌
+M2-31.defends|a=M3-07 D=* T=13,M2-29,07|engage.a1.D1 resume|展示顶三张>继续>加入手牌|ok=11 D1=- G=* H=M2-29 R=G1-13,G1-07 owner=1|攻防时双方控制者区分
+M2-31.decline|a=* t=13,M2-29,07|engage.a1 resume|不发动|ok=11 h=- r=- t=G1-13,M2-29,G1-07 count=1|拒绝后不得提前展示
+M2-56.suppress|a=* D=M3-07|battle.a1.D1||ok=1 D1.dp=2 D1.silent=1 a1.dp=1|发生战斗的战魂失去效果，圣菲利亚的护盾防止所有反击
+M2-56.counter|a=M3-07 D=*|battle.a1.D1||ok=1 a1.dp=2 a1.silent=1 D1.dp=1|反击方的圣菲利亚同样触发
+M2-56.expire|a=M3-07 D=*|battle.a1.D1 end||ok=11 a1.silent=0 active=1|只持续至回合结束
+M2-56.vehicle|a=* D=M2-18|battle.a1.D1||ok=1 D1.dp=2 D1.silent=0|战斗对方为载具不影响效果
+M2-56.immune|a=* D=M2-51|battle.a1.D1||ok=1 D1=- a1.dp=1|菲尼斯免疫对方战魂效果，没有取消圣菲利亚的护盾
+M2-56.mute_first|a=* D=M3-08|battle.a1.D1||D1=- a1.dp=1 count=0|失去特殊能力，不给防守者提前结算先攻
+M2-56.leave_muted|a=* D=M2-08|battle.a1.D1||D1=- G=M2-08 count=0|600.4、816.2 被失效者送墓不再触发离场伤害
+M2-56.no_suppress|a=* D=M3-07|silence.a1 battle.a1.D1||D1.dp=2 D1.silent=0 a1=- g=*|圣菲利亚自己先失效，不触发失效也不再有护盾
+G2-126.suppress|a=* D=M3-07|battle.a1.D1||D1.dp=2 D1.silent=1 a1.dp=1|同名复刻相同触发
+M2-56.ring|a=* D=M3-18 K=D1:M3-81|battle.a1.D1||ok=1 D1.dp=3 D1.silent=0 a1.dp=1|免疫触发的指环确实阻止失效
+M2-97.action|h=* t=M2-55,07,13,24,30,18 a=13 A=07|cast.h||ok=0 h=* g=- t.n=6|303.2、812 操作阶段没有攻击中战魂，不可仅为检视使用
+M2-97.attack|h=* t=M2-55,07,13,24,30,18,32 a=13 D=M3-07|engage.a1.D1 reply.h resume|我方攻1>继续>加入手牌>[5]>[4]>[3]>[2]|ok=111 h=M2-55,G1-13 g=* a1=- D1.dp=6 t=G1-32,G1-18,G1-30,G1-24,G1-13,G1-07 absent.1=对方防1|攻击方对己方攻击者施放，先选择目标，检视六张取一张虚华，余下逆序放底后使其回手
+M2-97.defend|H=* F=400 T=M2-55,07,13,24,30,18 a=13 D=M3-07|engage.a1.D1 yield.a reply.H resume|对方攻1>继续>加入手牌>[1]>[2]>[3]>[4]|ok=1111 H=M2-55 h=G1-13 G=* a1=- D1.dp=6 absent.1=我方防1|防守方响应，只能令对方攻击者回手
+M2-97.vehicle|H=* F=400 T=M2-55,07,13,24,30,18 a=M2-17 w=a1:M3-30|engage.a1 yield.a reply.H resume|对方攻1>继续>加入手牌>[1]>[2]>[3]>[4]|ok=1111 h.sort=M2-17,M3-30 H=M2-55 G=* L=30|载具也是攻击对象，移回手牌时按802.4带回乘员
+M2-97.none|H=* F=400 T=07,13,24,30,18,32 a=13|engage.a1 yield.a reply.H resume|对方攻1>继续>[6]>[5]>[4]>[3]>[2]|ok=1111 H=- h=G1-07 G=* L=29 a1=G1-13 T=G1-32,G1-18,G1-30,G1-24,G1-13,G1-07|没有虚华仍完成放底，826.1 不执行回手
+M2-97.short|H=* F=400 T=M2-55,13 a=13|engage.a1 yield.a reply.H resume|对方攻1>继续>加入手牌|ok=1111 H=M2-55 h=G1-07 G=* T=G1-13 L=29 a1=G1-13|未检视足六张仍处理已有牌，826.1 不执行回手
+M2-97.immune|H=* F=400 T=M2-55,07,13,24,30,18 a=01|engage.a1 yield.a reply.H||ok=100 phase=ACTION H=* G=- h=- a1=G1-01 count=0|G1-01 不能被魔法效果移动
+M2-97.ward|H=* F=400 T=M2-55,07,13,24,30,18 a=M3-74|engage.a1 yield.a reply.H||ok=100 phase=ACTION H=* G=- h=- a1=M3-74 count=0|抗性九的狼王不受合计三点魔法影响
+G2-218.defense|h=* t=M2-55,07,13,24,30,18 a=13 D=M3-07|engage.a1.D1 reply.h|对方防1>继续>加入手牌>[1]>[2]>[3]>[4]|ok=11 h=M2-55 g=* a1=G1-13 D1=- H=M3-07 has.1=我方攻1|重印的战斗中范围同时允许攻击和被攻击的战魂
+G2-218.no_defense|h=* t=M2-55,07,13,24,30,18 a=13 A=M3-07|engage.a1 reply.h resume|我方攻1>继续>加入手牌>[1]>[2]>[3]>[4]|ok=111 h=M2-55,G1-13 g=* A1=M3-07 L=30 absent.1=对方攻1|直击玩家时不允许选择未参战的对方战魂
+M2-97.immune2|H=* F=400 T=M2-55,07,13,24,30,18 a=02|engage.a1 yield.a reply.H||ok=100 phase=ACTION H=* G=- h=- a1=G1-02 count=0|G1-02 也不能被魔法移动
+M2-97.ally|h=* t=M2-55,07,13,24,30,18 a=01|engage.a1 reply.h||ok=10 phase=ACTION h=* g=- a1=G1-01 count=0|G1-01 的魔法移动免疫也限制己方魔法
+M2-97.muted|H=* F=400 T=M2-55,07,13,24,30,18 a=01|silence.a1 engage.a1 yield.a reply.H resume|对方攻1>继续>加入手牌>[1]>[2]>[3]>[4]|ok=11111 h=G1-01 H=M2-55 G=* a1=- L=30|G1-01 本回合失去效果时恢复合法移动
+M2-97.lost|H=* F=400 T=M2-55,07,13,24,30,18 a=13|engage.a1 yield.a reply.H+out.a1 resume|对方攻1>继续>加入手牌>[1]>[2]>[3]>[4]|ok=11111 H=M2-55 h=- r=G1-13 G=* L=30|303.4–5 原战斗牌已移出只丢失该对象，仍能检视我方卡组并取虚华

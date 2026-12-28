@@ -47,7 +47,9 @@ func _hand_controls() -> void:
 		await press(arena.hand_container.get_child(i),true)
 		assert(arena.inspected_card == s.hand[0][i])
 		assert(arena.btn_hand_to_mana.is_visible_in_tree() and arena.btn_direct_attack.is_visible_in_tree())
-		assert(not arena.btn_charge_mana.is_visible_in_tree() and arena.btn_direct_attack.text == "施放魔法")
+		# 火球术需两火。门槛不足时原位解释原因，不能误导为可施放。
+		var expected := "查看原因" if s.hand[0][i].id == "M1-98" else "施放魔法"
+		assert(not arena.btn_charge_mana.is_visible_in_tree() and arena.btn_direct_attack.text == expected)
 		if i == 0:
 			left = arena.btn_hand_to_mana.get_global_rect()
 			right = arena.btn_direct_attack.get_global_rect()
@@ -59,6 +61,11 @@ func _hand_controls() -> void:
 			assert(left.is_equal_approx(arena.btn_hand_to_mana.get_global_rect()))
 			assert(right.is_equal_approx(arena.btn_direct_attack.get_global_rect()))
 			if i == 1: await capture("rune-%d" % root.size.x)
+	s.mana_zone[0].append_array([Enums.Element.FIRE,Enums.Element.FIRE])
+	await press(arena.hand_container.get_child(0),true)
+	await press(arena.hand_container.get_child(4),true)
+	assert(arena.inspected_card == card("M1-98") and arena.btn_direct_attack.text == "施放魔法")
+	assert(arena.btn_direct_attack.is_visible_in_tree() and right.is_equal_approx(arena.btn_direct_attack.get_global_rect()))
 	await press(arena.get_node("SidePanel/Toolbar/BtnBattleLog"),true)
 
 func _cast_and_activate() -> void:

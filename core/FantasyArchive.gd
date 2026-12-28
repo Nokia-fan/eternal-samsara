@@ -42,7 +42,7 @@ static func _can_place(s: GameState, p: int, c: CardData, zone: String) -> bool:
 			if u.card_data.card_type == SPIRIT and "F·R" in u.card_data.card_name: return true
 		return false
 	if c.id == "SP-97" and s.active_player_id == p: return false
-	return c.id in ["M12-28","SP-97"] and s.mana_zone[p].count(Enums.Element.EARTH) >= 2 and s.mana_zone[p].size() >= 3
+	return c.id in ["M12-28","SP-97"] and s.mana_zone[p].count(Enums.Element.EARTH) >= 2 and s.mana_count(p) >= 3
 
 static func zone_options(s: GameState, p: int, c: CardData, zone: String) -> Dictionary:
 	if not c or not _can_place(s,p,c,zone): return {}
@@ -101,12 +101,12 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 	if c.id in ["M9-27","M11-13","M11-16","M13-02","M13-42"] and not b.attack_slots.has(null) and not b.defense_slots.has(null): return {}
 	match c.id:
 		"M9-27":
-			if mana.size() >= s.mana_zone[1-p].size() and (mana.count(Enums.Element.EARTH) < 2 or mana.size() < 4): return {}
+			if mana.size() >= s.mana_zone[1-p].size() and (mana.count(Enums.Element.EARTH) < 2 or s.mana_count(p) < 4): return {}
 			for target: CardData in s.extra_deck[p]:
 				if "亚历山大" in target.card_name and b.allows_unit(target):
 					options["从额外放置"+_name(target)] = _alexander.bind(s,u,target)
 		"M11-13","M11-16":
-			if s.mana_count(p,Enums.Element.WIND) < 2 or mana.size() < 4: return {}
+			if s.mana_count(p,Enums.Element.WIND) < 2 or s.mana_count(p) < 4: return {}
 			var targets := {}
 			if c.id == "M11-13":
 				for card: CardData in s.hand[p]:
@@ -133,7 +133,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 				if _matches(s,p,card,"亡灵") and card.attack_power >= 6:
 					options["从己方墓地放置 · "+_name(card)] = _hela.bind(s,u,card)
 		"M13-42":
-			if mana.count(Enums.Element.LIGHT) < 2 or mana.size() < 4: return {}
+			if mana.count(Enums.Element.LIGHT) < 2 or s.mana_count(p) < 4: return {}
 			var has_hand := false
 			for plant: CardData in s.hand[p]:
 				if _matches(s,p,plant,"植物"):
@@ -232,7 +232,7 @@ static func _lucifer_options(s: GameState, u: UnitInstance, dead: CardData, out:
 	for owner: int in [1-p,p]:
 		var board := s.boards[owner]
 		for slot in board.magic_slots.size():
-			var magic: CardData = board.magic_effect_target(slot)
+			var magic: CardData = board.magic_effect_target(slot,u.card_data,owner != p)
 			if not magic or magic.card_type not in MAGIC: continue
 			var action := "并破坏%s魔法%d · %s" % ["己方" if p == owner else "对方",slot+1,magic.card_name]
 			out[label+action] = _lucifer.bind(s,u,dead,owner,slot,board.magic_generation[slot])
@@ -254,5 +254,5 @@ static func _exile_draw(s: GameState, p: int, card: CardData, zone: String, owne
 	if not s.move_card_to_removed(p,card,zone): return
 	if not s.draw_card(p) or slot < 0: return
 	var b := s.boards[owner]
-	if b.magic_generation[slot] == generation and b.magic_effect_target(slot):
+	if b.magic_generation[slot] == generation and b.magic_effect_target(slot,null,owner != p):
 		s.send_magic_to_grave(owner,b.remove_magic(slot))

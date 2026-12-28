@@ -1,7 +1,7 @@
 extends RefCounted
 
 ## 卡组和手牌是非公开区域。303.4.b 在连锁结算时才提供选牌，检视与展示分开。
-const IDS := ["S11-C00","G1-52","G1-77","G1-78","M3-96","S9-111","FH-104"]
+const IDS := ["S11-C00","G1-52","G1-77","G1-78","M3-96","G2-219","S9-111","FH-104"]
 const Magic := preload("res://core/FieldMagic.gd")
 const LABELS := {
 	"S11-C00":"展示四张不同名的符文魔法加入手牌，洗牌",
@@ -9,6 +9,7 @@ const LABELS := {
 	"G1-77":"我方受3点黑暗伤害，抽2张",
 	"G1-78":"舍弃卡组顶2张，然后抽1张",
 	"M3-96":"结算时手牌不足2张抽2张，否则抽1张",
+	"G2-219":"结算时手牌不足2张抽2张，否则抽1张",
 	"S9-111":"舍弃其余全部手牌（至少2张），检索一张入手，洗牌",
 	"FH-104":"按我方天使数量选择抽牌数，再少弃一张"
 }
@@ -22,17 +23,11 @@ static func angel_count(s: GameState, p: int) -> int:
 static func blocked(s: GameState, p: int, c: CardData) -> String:
 	if c.is_round_unique and s.used.has("ru_%d_%s" % [p,c.card_name]): return "本回合已经使用过同名牌"
 	if c.id == "FH-104" and angel_count(s,p) == 0: return "需要我方场上有特征为「天使」的战魂"
-	var remaining := s.hand[p].size() - int(not s.effect_chain.is_resolving)
-	if c.id == "S9-111" and remaining < 2: return "除这张牌外还需要至少2张手牌"
 	return ""
 
 static func choices(s: GameState, p: int, c: CardData) -> Dictionary:
 	if not PrintDuel.Spells.legal(s,p,c) or not blocked(s,p,c).is_empty(): return {}
 	return {LABELS[c.id]:_cast.bind(s,p,c)}
-
-static func _draw(s: GameState, p: int, n: int) -> void:
-	for i in n:
-		if not s.draw_card(p): break
 
 static func _cast(s: GameState, p: int, c: CardData) -> Dictionary:
 	if not PrintDuel.Spells.legal(s,p,c): return {}
@@ -43,15 +38,15 @@ static func _cast(s: GameState, p: int, c: CardData) -> Dictionary:
 	match c.id:
 		"G1-77":
 			s.apply_damage_to_player(p,3,false,p)
-			_draw(s,p,2)
+			follow = s.draw_then(p,2)
 		"G1-78":
 			# 826.1 只有先完整舍弃两张，才执行「然后」的抽牌。
 			var discarded := 0
 			for i in 2:
 				if not s.deck[p].is_empty() and s.discard_card(p,s.deck[p][0],"deck"): discarded += 1
-			if discarded == 2: _draw(s,p,1)
-		"M3-96":
-			_draw(s,p,1 if s.hand[p].size() >= 2 else 2)
+			if discarded == 2: follow = s.draw_then(p,1)
+		"M3-96","G2-219":
+			follow = s.draw_then(p,1 if s.hand[p].size() >= 2 else 2)
 		"S11-C00":
 			follow = _search(s,p,{},4)
 		"S9-111":
@@ -69,7 +64,7 @@ static func _cast(s: GameState, p: int, c: CardData) -> Dictionary:
 ## 305.2 最后一个选择完成后才送墓。旧按钮不能重复领取后续步骤。
 static func _finish(s: GameState, p: int, c: CardData, choices_left: Dictionary) -> Dictionary:
 	if choices_left.is_empty() or s.is_game_over:
-		s.send_magic_to_grave(p,c)
+		s.send_spell_to_grave(p,c)
 		return {}
 	var out := {}
 	for label: String in choices_left:
@@ -114,14 +109,19 @@ static func _take_top(s: GameState, p: int, top: Array, index: int) -> Dictionar
 	if top.size() < 2 or top[0] == top[1]:
 		s.deck[p].append_array(top)
 		return {}
+	# 同名异号不能互相覆盖。只有会混淆时才补印号。
+	var left: String = top[0].card_name
+	var right: String = top[1].card_name
+	if left == right:
+		left += "（%s）" % top[0].id
+		right += "（%s）" % top[1].id
 	return {
-		"检视 · 依次放回底部 · %s → %s" % [top[0].card_name,top[1].card_name]:s.deck[p].append_array.bind(top),
-		"检视 · 依次放回底部 · %s → %s" % [top[1].card_name,top[0].card_name]:s.deck[p].append_array.bind([top[1],top[0]])
+		"检视 · 依次放回底部 · %s → %s" % [left,right]:s.deck[p].append_array.bind(top),
+		"检视 · 依次放回底部 · %s → %s" % [right,left]:s.deck[p].append_array.bind([top[1],top[0]])
 	}
 
 static func _grace(s: GameState, p: int, x: int) -> Dictionary:
-	_draw(s,p,x)
-	return _discard(s,p,x-1)
+	return s.draw_then(p,x,_discard.bind(s,p,x-1))
 
 static func _discard(s: GameState, p: int, left: int) -> Dictionary:
 	var out := {}

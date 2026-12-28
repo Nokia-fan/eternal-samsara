@@ -30,10 +30,11 @@ static func on_reveal(s: GameState, u: UnitInstance) -> void:
 
 ## 关索是额外战魂，不能套用潜穴吞食对额外魔法的限制。
 static func on_entry(s: GameState, u: UnitInstance) -> void:
+	preload("res://core/ExtraMagicEvents.gd").entered(s,u)
 	if not u.face_down and u.card_data.id == "P1-39": _guan_suo(s,u.owner_id)
 
 static func _guan_suo(s: GameState, p: int) -> void:
-	if s.mana_zone[p].size() >= 4 and s.mana_count(p,Enums.Element.WIND) >= 2:
+	if s.mana_count(p) >= 4 and s.mana_count(p,Enums.Element.WIND) >= 2:
 		_queue(s,p,"P3-S19")
 
 static func _queue(s: GameState, p: int, id: String) -> void:
@@ -108,14 +109,14 @@ static func _can_summon(s: GameState,event: Dictionary) -> bool:
 	var p: int = event.owner_id
 	var u: UnitInstance = event.unit
 	return s.active_player_id != p and s.mana_zone[p].size() >= 4 and s.mana_count(p,Enums.Element.WATER) >= 2 \
-		and event.card in s.extra_deck[p] and s.boards[p].allows_unit(event.card) and s.can_exile_grave(p) \
+		and event.card in s.extra_deck[p] and s.can_enter_from(p,event.card,"extra") and s.boards[p].allows_unit(event.card) and s.can_exile_grave(p) \
 		and u in s.boards[p].face_up_units() and not u.is_destroyed() and not s.blocks_effect_move(u,p)
 
 static func _dragon_costs(s: GameState,event: Dictionary) -> Dictionary:
 	var options := {}
 	if not _can_summon(s,event): return options
 	for cost: CardData in s.graveyard[event.owner_id]:
-		if "超能力" in cost.subtypes:
+		if "超能力" in cost.subtypes and s.can_move_grave(event.owner_id,cost,"removed",event.owner_id):
 			options["移出洛克·内斯和墓地的" + cost.card_name] = _dragon_slots.bind(s,event,cost)
 	if not options.is_empty(): options["不发动 · 保留洛克·内斯"] = _pass
 	return options
@@ -157,7 +158,7 @@ static func dragon_entry(s: GameState,u: UnitInstance) -> Dictionary:
 
 static func _destroy(s: GameState,u: UnitInstance,target: UnitInstance) -> void:
 	if not _can_destroy(s,u,target) or PrintDuel.FantasyEvents.triggers_blocked(s,u): return
-	s.leave_field(target,s.graveyard[target.owner_id],u,false,true,true,_heal.bind(weakref(s),u.owner_id))
+	s.leave_field(target,s.graveyard[target.owner_id],u,false,true,u.owner_id,false,true,_heal.bind(weakref(s),u.owner_id))
 
 static func _heal(duel: WeakRef,p: int) -> void:
 	var s := duel.get_ref() as GameState

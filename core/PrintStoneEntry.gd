@@ -49,8 +49,9 @@ static func choices(s: GameState, p: int, c: CardData, played: bool, from_stone:
 	var magic_entry := not from_stone and is_device(c)
 	if has_search(c):
 		if (from_stone or c.card_type in MAGIC) and deck_immune_to_magic_and_stones(s,p): return {}
-		if c.id in ["SP-52","G2-81","P2-34"] and m.count(EARTH) < 2: return {}
-		if c.id == "P2-34" and m.size() < 3: return {}
+		if c.id == "G2-81" and not preload("res://core/M23Effects.gd").meets(s,p,{EARTH:2}): return {}
+		if c.id in ["SP-52","P2-34"] and m.count(EARTH) < 2: return {}
+		if c.id == "P2-34" and s.mana_count(p) < 3: return {}
 		if c.id in ["P2-34","G2-81"] and s.boards[p].sea_replaces_magic: return {}
 		var top := int(SEARCH_TOP.get(c.id,10))
 		var label := "检视牌库顶 %d 张" % top if top else "检视牌库"
@@ -66,7 +67,7 @@ static func choices(s: GameState, p: int, c: CardData, played: bool, from_stone:
 		var count := 1 if c.id == "M11-24" else (2 if c.id == "P2-96" else 3)
 		options["灵石进场 · 抽 %d 张牌" % count] = _draw.bind(s,p,count)
 	elif c.id in ["P3-S04","P1-06"]:
-		if m.size() < 4 or m.count(FIRE) < 2: return {}
+		if s.mana_count(p) < 4 or m.count(FIRE) < 2: return {}
 		for ally: CardData in hand:
 			if ally.card_type != SPIRIT: continue
 			if c.id == "P3-S04" and "策士" not in ally.subtypes: continue
@@ -75,7 +76,7 @@ static func choices(s: GameState, p: int, c: CardData, played: bool, from_stone:
 			if c.id == "P3-S04" and ally.has_ambush:
 				options.merge(PrintDuel.placement_options(s,p,ally,s.hand[p],true,s.draw_card.bind(p)))
 	elif c.id in ["M5-52","M14-46"]:
-		if m.count(EARTH) < 2 or m.size() < (5 if c.id == "M5-52" else 4): return {}
+		if m.count(EARTH) < 2 or s.mana_count(p) < (5 if c.id == "M5-52" else 4): return {}
 		options = _revive(s,p,c.id == "M5-52",false)
 	elif c.id == "P2-17":
 		for dead: CardData in s.graveyard[p]:
@@ -89,7 +90,7 @@ static func choices(s: GameState, p: int, c: CardData, played: bool, from_stone:
 			if cost.card_type in MAGIC and "星武技" in cost.subtypes:
 				options["展示并放到卡组底 · "+cost.card_name] = _return_and_search.bind(s,p,c,cost)
 	elif c.id == "P2-33":
-		if m.size() < 3 or m.count(EARTH) < 2: return {}
+		if s.mana_count(p) < 3 or m.count(EARTH) < 2: return {}
 		options = _magic_options(s,p,c,hand)
 	elif c.id == "M7-22":
 		if m.count(DARK) < 2 or m.count(EARTH) < 2: return {}
@@ -113,8 +114,7 @@ static func choices(s: GameState, p: int, c: CardData, played: bool, from_stone:
 	return options
 
 static func _draw(s: GameState, p: int, count: int) -> void:
-	for i in count:
-		if not s.draw_card(p): return
+	s.draw_batch(p,count)
 
 static func _discard_draw(s: GameState, p: int, c: CardData) -> void:
 	if s.discard_card(p,c): s.draw_card(p)
@@ -141,10 +141,9 @@ static func _start_search(s: GameState, p: int, c: CardData, top: int, from_ston
 static func _matches(source: CardData, candidate: CardData) -> bool:
 	var name := candidate.card_name
 	var traits := candidate.subtypes
-	var element := candidate.primary_element
 	var kind := candidate.card_type
 	match source.id:
-		"P1-103": return kind == SPIRIT and element == Enums.Element.WATER and "三国" in traits and "武将" in traits
+		"P1-103": return kind == SPIRIT and candidate.has_element(Enums.Element.WATER) and "三国" in traits and "武将" in traits
 		"M8-01": return "河图" in traits
 		"M8-02": return "星继者" in traits and "轩辕星轮" not in name
 		"M9-12": return "星武技" in traits or "诸葛静" in name
@@ -155,17 +154,21 @@ static func _matches(source: CardData, candidate: CardData) -> bool:
 		"SP-52": return name == "传承之心"
 		"SP-127": return kind == SPIRIT and ("星武装机" in traits or "爆裂星武" in traits)
 		"SP-50": return kind in MAGIC and "贯索" in candidate.dedicated_target_name
-		"M7-15": return kind in MAGIC and element == Enums.Element.WATER and "魔法剑" in traits
+		"M7-15": return kind in MAGIC and candidate.has_element(Enums.Element.WATER) and "魔法剑" in traits
 		"M7-32": return "童话" in traits
 		"M8-42": return kind in MAGIC and "星武技" in traits
-		"M9-01": return kind in MAGIC and "星武技" in traits and element == FIRE
+		"M9-01": return kind in MAGIC and "星武技" in traits and candidate.has_element(FIRE)
 		"P3-X21": return kind in MAGIC and "西游" in traits and candidate.is_sanctuary
 		"SP-17": return kind == SPIRIT and "四灵" in traits
 	if not is_device(source): return false
 	var colors: String = FANTASY_ELEMENTS[source.id]
 	# SP-136 印刷为「幻具战灵」，在确认官方勘误前按原文匹配。
 	var tag := "幻具战灵" if source.id == "SP-136" else "幻典战灵"
-	return tag in traits and (colors == "全部" or "火水风地光暗无"[element] in colors)
+	if tag not in traits: return false
+	if colors == "全部": return true
+	for color in 7:
+		if "火水风地光暗无"[color] in colors and candidate.has_element(color): return true
+	return false
 
 static func _pick(s: GameState, p: int, source: CardData, pool: Array, left: int, names: Array = []) -> Dictionary:
 	var options := {}
@@ -183,7 +186,7 @@ static func _pick(s: GameState, p: int, source: CardData, pool: Array, left: int
 	# 832、833。「可以」在开始前决定，开始检视且有合法对象时至少选一张。
 	elif not names.is_empty() and (is_device(source) or source.id in ["M5-66","M5-66v1","SP-50","M7-32"]):
 		options["结束检视并洗牌"] = _finish.bind(s,p,source)
-	return options
+	return preload("res://core/M23Actions.gd").once(options) if is_device(source) else options
 
 static func _choose(s: GameState, p: int, source: CardData, pool: Array, left: int, picked: CardData, names: Array) -> Dictionary:
 	if picked not in pool or picked not in s.deck[p] or left < 1: return {}
@@ -231,7 +234,8 @@ static func _magic_options(s: GameState, p: int, source: CardData, pool: Array) 
 		if source.id == "G2-81":
 			if spell.card_name != "末地虫巢": continue
 		elif "西游" not in spell.subtypes or spell.primary_element != EARTH: continue
-		if spell.is_sanctuary and board.has_sanctuary(): continue
+		if source.id != "P2-33" and not s.can_enter_from(p,spell,"deck"): continue
+		if spell.is_sanctuary and not board.sanctuary_available(): continue
 		if spell.is_unique_on_field and board.has_magic_named(spell.card_name): continue
 		if not spell.unique_group.is_empty() and board.has_card_name_containing(spell.unique_group,true): continue
 		out["放进魔法区 · "+spell.card_name] = _place_magic.bind(s,p,source,spell)
@@ -240,7 +244,9 @@ static func _magic_options(s: GameState, p: int, source: CardData, pool: Array) 
 static func _place_magic(s: GameState, p: int, source: CardData, spell: CardData) -> void:
 	var pile := s.hand[p] if source.id == "P2-33" else s.deck[p]
 	var board := s.boards[p]
-	if spell not in pile or not board.add_magic(spell): return
+	if spell not in pile or _magic_options(s,p,source,[spell]).is_empty() or not board.add_magic(spell):
+		if source.id == "G2-81": pile.shuffle()
+		return
 	pile.erase(spell)
 	if source.id == "G2-81": pile.shuffle()
 	if source.id == "P2-33": _draw(s,p,2)

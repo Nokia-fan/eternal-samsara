@@ -3,12 +3,15 @@ extends ColorRect
 ## 《永恒之轮》游戏内规则帮助（依据《规则白皮书 1.22》整理）
 
 const UIThemeRef := preload("res://core/UITheme.gd")
+const DialogFrame := preload("res://scenes/DialogFrame.gd")
+
+var _frame := DialogFrame.new()
 
 static func open(parent: Node) -> ColorRect:
 	var existing := parent.get_node_or_null("RulesHelpOverlay") as ColorRect
-	if existing:
-		existing.queue_free()
-	var dlg := (load("res://scenes/RulesHelpDialog.gd") as GDScript).new() as ColorRect
+	if existing and not existing.is_queued_for_deletion():
+		return existing
+	var dlg := new()
 	dlg.name = "RulesHelpOverlay"
 	parent.add_child(dlg)
 	return dlg
@@ -19,32 +22,27 @@ func _ready() -> void:
 	z_index = 65
 	UIThemeRef.apply_to(self)
 
-	var center := CenterContainer.new()
-	center.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	add_child(center)
-
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(1040, 720)
-	panel.theme_type_variation = "CardPanel"
-	center.add_child(panel)
+	add_child(_frame)
+	_frame.close_requested.connect(queue_free)
+	var panel := _frame.panel
 
 	var root := VBoxContainer.new()
 	root.add_theme_constant_override("separation", 12)
 	panel.add_child(root)
 
 	var header := HBoxContainer.new()
+	header.add_theme_constant_override("separation", 16)
 	root.add_child(header)
 	var title := Label.new()
-	title.text = "《永恒之轮》规则帮助 · 白皮书 1.22 速查"
+	title.text = "规则帮助   ·   白皮书 1.22 与项目操作速查"
 	title.size_flags_horizontal = SIZE_EXPAND_FILL
-	title.add_theme_font_size_override("font_size", 26)
+	title.add_theme_font_size_override("font_size", 32)
+	title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title.add_theme_color_override("font_color", UIThemeRef.get_palette().accent_bright)
 	header.add_child(title)
 	var close_btn := Button.new()
 	close_btn.text = "关闭"
 	close_btn.theme_type_variation = "Primary"
-	close_btn.custom_minimum_size = Vector2(100, 40)
-	close_btn.pressed.connect(func() -> void: queue_free())
 	header.add_child(close_btn)
 
 	root.add_child(HSeparator.new())
@@ -148,29 +146,85 @@ func _ready() -> void:
 	))
 	tabs.set_tab_title(3, "载具 / 武装 / 命运之海 / 连锁")
 
-	gui_input.connect(func(ev: InputEvent) -> void:
-		if ev is InputEventMouseButton and ev.pressed and ev.button_index == MOUSE_BUTTON_LEFT:
-			if not panel.get_global_rect().has_point(ev.global_position):
-				queue_free()
-	)
+	_frame.install(tabs, close_btn, header)
+
 
 func _tab_text(bbcode: String) -> Control:
+	var page := HBoxContainer.new()
+	page.add_theme_constant_override("separation", 22)
+	var links := VBoxContainer.new()
+	links.custom_minimum_size.x = 332
+	links.add_theme_constant_override("separation", 12)
+	page.add_child(links)
+	var navigation := ButtonGroup.new()
+
 	var scroll := ScrollContainer.new()
+	scroll.name = "Sections"
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.scroll_deadzone = 12
 	scroll.size_flags_horizontal = SIZE_EXPAND_FILL
-	scroll.size_flags_vertical = SIZE_EXPAND_FILL
+	scroll.get_v_scroll_bar().custom_minimum_size.x = 20
+	page.add_child(scroll)
+
 	var margin := MarginContainer.new()
 	margin.size_flags_horizontal = SIZE_EXPAND_FILL
-	margin.add_theme_constant_override("margin_left", 20)
-	margin.add_theme_constant_override("margin_right", 20)
-	margin.add_theme_constant_override("margin_top", 16)
-	margin.add_theme_constant_override("margin_bottom", 16)
+	margin.add_theme_constant_override("margin_right", 38)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 24)
 	scroll.add_child(margin)
-	var rtl := RichTextLabel.new()
-	rtl.bbcode_enabled = true
-	rtl.fit_content = true
-	rtl.size_flags_horizontal = SIZE_EXPAND_FILL
-	rtl.add_theme_font_size_override("normal_font_size", 16)
-	rtl.add_theme_font_size_override("bold_font_size", 17)
-	rtl.text = bbcode
-	margin.add_child(rtl)
-	return scroll
+	var sections := VBoxContainer.new()
+	sections.add_theme_constant_override("separation", 32)
+	sections.size_flags_horizontal = SIZE_EXPAND_FILL
+	margin.add_child(sections)
+	for block: String in bbcode.split("\n\n", false):
+		var section := VBoxContainer.new()
+		section.add_theme_constant_override("separation", 12)
+		sections.add_child(section)
+
+		# 从既有规则标题提取目录，正文保留原条款和 BBCode。
+		var title := block.get_slice("\n", 0).trim_prefix("[b]").trim_suffix("[/b]")
+		var heading := Label.new()
+		heading.text = title
+		heading.add_theme_font_size_override("font_size", 30)
+		heading.add_theme_color_override("font_color", UIThemeRef.get_palette().accent_bright)
+		section.add_child(heading)
+		var text := RichTextLabel.new()
+		text.bbcode_enabled = true
+		text.fit_content = true
+		text.scroll_active = false
+		text.mouse_filter = MOUSE_FILTER_IGNORE
+		text.add_theme_font_size_override("normal_font_size", 25)
+		text.add_theme_font_size_override("bold_font_size", 26)
+		text.add_theme_constant_override("line_separation", 8)
+		text.add_theme_color_override("default_color", UIThemeRef.get_palette().text)
+		text.text = block.substr(block.find("\n") + 1)
+		section.add_child(text)
+
+		var link := Button.new()
+		link.text = title.get_slice("（", 0)
+		link.accessibility_name = title
+		link.toggle_mode = true
+		link.button_group = navigation
+		link.button_pressed = links.get_child_count() == 0
+		link.add_theme_font_size_override("font_size", 25)
+		link.custom_minimum_size.y = _frame.row_height
+		link.pressed.connect(func() -> void:
+			scroll.scroll_vertical = roundi(section.position.y)
+			# 末两节可能落在同一屏，保留读者主动点选的节题。
+			link.button_pressed = true
+		)
+		links.add_child(link)
+	scroll.get_v_scroll_bar().value_changed.connect(func(value: float) -> void:
+		var selected := 0
+		var bar := scroll.get_v_scroll_bar()
+		if value > 0.0 and value >= bar.max_value - bar.page - 1.0:
+			selected = sections.get_child_count() - 1
+		else:
+			for section: Control in sections.get_children():
+				if section.position.y > value + 1.0:
+					break
+				selected = section.get_index()
+		if selected >= 0:
+			(links.get_child(selected) as Button).button_pressed = true
+	)
+	return page

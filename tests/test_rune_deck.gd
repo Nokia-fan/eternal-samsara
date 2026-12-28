@@ -184,7 +184,11 @@ func _unlimited_magic() -> void:
 	assert(Magic.overview(s,0).spells[0].card.id == "M14-70")
 	s.mana_zone[0] = [Enums.Element.WIND,Enums.Element.WIND,N,N]
 	var back := hand(s,"M1-117")
-	assert(back.size() == 5)
+	# 五张可指定的独立魔法，加己方挂在对方身上的结界。圣域仍不能选。
+	assert(back.size() == 6)
+	assert(pick(back,"己方结界于对方攻1").is_valid())
+	for title: String in back:
+		assert(card("M14-70").card_name not in title)
 	var stale := pick(back,"己方5")
 	assert(b.remove_magic(4) == charm and b.add_magic(charm))
 	PrintDuel.resolve(stale)
@@ -496,10 +500,17 @@ func _draw_and_search() -> void:
 	assert(s.is_game_over and s.hand[0].is_empty())
 	s = state()
 	var expensive := card("S9-111")
-	assert(hand(s,"S9-111").is_empty())
-	s.hand[0].append(card("S11-C06"))
-	assert(PrintDuel.player_choices(s,0,expensive,null).is_empty())
-	s.hand[0].append(card("S11-C07"))
+	# 826.4：宣言时不要求提前满足「然后」前的 2 张手牌；结算时不足 2 张则不舍弃、不检索直接送墓。
+	assert(not hand(s,"S9-111").is_empty())
+	s = state()
+	cast(s,"S9-111")
+	assert(s.hand[0].is_empty() and s.graveyard[0] == [expensive])
+	s = state()
+	s.hand[0] = [card("S11-C06")]
+	cast(s,"S9-111")
+	assert(s.hand[0] == [card("S11-C06")] and s.graveyard[0] == [expensive])
+	s = state()
+	s.hand[0] = [expensive,card("S11-C06"),card("S11-C07")]
 	var choose := step(PrintDuel.player_choices(s,0,expensive,null))
 	assert(choose.size() == 6 and s.hand[0].is_empty() and s.graveyard[0].size() == 2)
 	step(choose,"魅惑")

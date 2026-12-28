@@ -1,0 +1,67 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M2-01.boost|h=* a=13,07 A=07|deploy.a3|我方攻2|ok=1 a1.power=1/2 a2.power=3/1 a3.power=3/4 A1.power=1/1 absent=不发动|只抬己方指定一张战魂的攻击力，不影响同名对手
+M2-01.effect|g=* a=13|place.d1|我方攻1|d1=* a1.power=3/2 used=0|若进场含效果放置，不占通常部署
+M2-02.search|h=* t=M1-101,07,13,M1-100|deploy.a1|检视>炎狱火海|h=M1-100 t.sort=G1-07,G1-13,M1-101 absent=萤火虫 has=展示并加入手牌|全卡组可选两种指定名称且必须洗牌，试取第四张
+M2-02.decline|h=* t=13,M1-101,07|deploy.a1|不发动|t=G1-13,M1-101,G1-07 h=- count=1|不发动不得泄露、移动或洗牌
+M2-11.recover|h=*,13,07 g=M2-75,M2-76|deploy.a1|移回>萤火虫|h=G1-13,M2-75 g=M2-76,G1-07|指定墓地玄术再舍弃一张手牌，玄兵不合格
+M2-11.empty|h=* g=M2-75|deploy.a1||count=0 h=- g=M2-75|无额外手牌不能支付前段，不能免费回手
+M2-36.play|h=* A=13|deploy.a1|对方攻1|A1.power=1/7 a1.power=2/3|使用进场允许选择对方战魂
+M2-36.put|g=* A=13|place.a1||count=0 A1.power=1/2 a1.power=2/3|效果放置不会触发使用进场
+M2-38.restore|h=* g=07,13,24 t=30,34,06,49,11 l=2|deploy.a1|墓地洗入|h.n=7 g=- t.n=1 l=30 over=-|使用进场先洗回墓地再治疗抽七，法力石仍保留
+M2-38.placed|g=*,07 l=2|place.a1||count=0 g=G1-07 h=- l=2|非使用进场无洗牌及治疗
+M2-38.exhaust|h=* g=07 t=13,24 l=2|deploy.a1|墓地洗入|h.n=3 g=- t.n=0 l=30 over=1|先治疗再抽到牌库不足，按103.2判负
+M2-43.magic|h=* m=18 M=18|deploy.a1|对方魔法区1|m=G1-18 M=- R=G1-18 G=-|同名不同场，移出对方场上魔法而非破坏
+M2-43.protected|h=* M=M2-91|deploy.a1||count=0 M=M2-91 R=-|安宁树海免疫战魂效果
+M2-47.reveal|h=* t=M2-48,07,M2-49,13,M2-50,M2-52,M2-51|deploy.a1|展示>继续>遣使>近卫|h=M2-50,M2-49 t.sort=G1-07,G1-13,M2-48,M2-51,M2-52 count=4|展示顶六，任选两张神眷，保留第七张和未选项
+M2-47.one|h=* t=M2-48,07,M2-49,13,M2-50,M2-52|deploy.a1|展示>继续>遣使>结束选择|h=M2-50 t.n=5 absent.3=结束选择 has.4=结束选择|832.1 至少先取一张，随后可停止
+M2-47.decline|h=* t=M2-48,07,M2-49,13,M2-50,M2-52|deploy.a1|不发动|h=- t.n=6 count=1|可整体拒绝，不展示牌顶
+M2-49.break|h=* m=18 M=18|deploy.a1|我方魔法区1>对方玩家|m=- M=G1-18 g=G1-18 L=27 l=30|先破坏自己的魔法再打指定玩家
+M2-49.onlyfoe|h=* M=18|deploy.a1||count=0 M=G1-18 L=30|仅有对方场上魔法不符合
+M2-50.counter|h=07 H=*,M2-93 F=4|deploy.a1+reply.H|攻击区_1>移回卡组底>神键|ok=11 a1=- A1=* used=0 H=- G=M2-93 t.last=G1-07 queue=0|瞬间响应一费战魂，同号实拍无效并移回卡组底
+G2-119.counter|h=07 H=*,M2-93 F=4|deploy.a1+reply.H|攻击区_1>移出游戏>神键|ok=11 a1=- A1=* used=0 H=- G=M2-93 r=G1-07 queue=0|复刻版按移出处理
+M2-50.cap|h=M2-01 H=*,M2-93 F=4|deploy.a1+reply.H|攻击区_1>我方攻1|ok=11 a1=M2-01 A1=* H=M2-93 t.n=12|四费战魂不合格，保留神键
+M2-50.nokey|h=07 H=*,13 F=4|deploy.a1+reply.H|攻击区_1|ok=11 a1=G1-07 A1=* H=G1-13 used=1|非神键不得支付
+M2-51.key|h=* t=07,M2-94,M2-96,M3-95|deploy.a1|检视>神键—羽|h=M3-95 t.sort=G1-07,M2-94,M2-96 a1.spirit=0 a1.ally=1|名称中含神键不等于有该特征，且只免疫对方战魂
+M2-52.retrieve|h=* g=13,M2-93 G=M2-94|deploy.a1|神键—盾|g=G1-13 G=M2-94 h=M2-93,G1-07 t.n=11|我方墓地神键先回手再另抽一张
+M2-52.skip|h=* g=M2-93|deploy.a1|不发动|g=M2-93 h=- t.n=12|卡面写可以，允许放弃
+M2-53.both|h=* m=18 M=18 A=M2-25|deploy.a1|对方攻1>对方玩家|A1.power=4/3 L=28 m=G1-18 M=G1-18|两方各一张魔法，玩家与指定战魂各受二
+M2-53.one|h=* m=18 A=07|deploy.a1|对方攻1>我方玩家|A1=- G=G1-07 l=29 L=30|一张魔法，玩家可选我方，敌方一防因伤害退场
+M2-63.banish|h=* t=13,07,24,30|deploy.a1|移出我方|r=G1-13,G1-07 h=G1-24 t=G1-30 g=-|先移出顶二再抽第三张
+M2-63.short|h=* t=13|deploy.a1|移出我方|r=G1-13 h=- t=- over=-|前段不足二张，826.2 不继续抽牌
+M2-64.foe|h=*|deploy.a1|对方卡组|R=G1-07,G1-13,G1-24 T.n=3 t.n=12|选对方卡组，保留我方牌顶
+M2-64.own|h=*|deploy.a1|我方卡组|r=G1-07,G1-24,G1-13 T.n=6 t.n=9|也可选我方卡组
+M2-68.vampire|h=* a=M2-69,13|deploy.a3|我方攻1|h=M2-69 a1=- a2=G1-13 a3.power=5/5 absent=杰克|回手另一张吸血鬼后自身加二
+M2-68.self|h=* a=13|deploy.a2|我方攻2|h=* a2=- a1.power=1/2|未排除此卡，可选择自身但已离场无法得到加值
+M2-70.revive|h=* g=M2-69,M2-60|deploy.a1|防守区2|a1=* d2=M2-69 g=M2-60 used=0|闪现与墓地放置均不计通常使用次数
+M2-70.unique|h=* g=M2-69 a=M2-69|deploy.a2||count=0 a1=M2-69 g=M2-69|已有同名场上唯一时无效
+M2-117.other|h=* G=13,M2-60 g=M2-60|deploy.a1|对方墓地|R=G1-13 G=M2-60 g=M2-60|进场可移出对方墓地非暗牌
+M2-119.play|h=* l=26|deploy.a1|治疗|a1=* l=28 h=G1-07 t.n=11 absent=不发动|水地双色，使用进场固定治疗二抽一
+M2-119.put|g=* l=26|place.a1||a1=* l=26 h=- count=0|效果放置不触发使用进场
+M3-17.gear|h=* t=07,M2-75,M2-76|deploy.a1|检视>龙骨枪|h=M2-76 t.sort=G1-07,M2-75 count=2|玄兵和玄术都可选，取后者以外另一类
+M3-19.multi|h=* t=07,13,24,30,M2-50,M2-52,07|deploy.a1|检视>继续>杰克>萤火虫>小妖精>遣使|h=G1-13,G1-07,G1-24,M2-50 t.sort=G1-07,G1-30,M2-52|只检视顶六，可取四张各自费用不超过二
+M3-19.some|h=* t=07,13,24,30,M2-50,M2-52,07|deploy.a1|检视>继续>遣使>结束选择|h=M2-50 t.n=6 absent.3=结束选择 has.4=结束选择|833.1 任意张至少取一张，之后可在仍有可选牌时停止
+M3-32.peers|h=* a=M2-25,13|deploy.a3 hit.a1.3 hit.a2.1 hit.a3.1|防止|a1.dp=5 a2.dp=1 a3.dp=2|飞马同伴受保护，非飞马同伴和来源本身照常受伤
+M3-34.plan|h=* t=13,07,13,07,24,30,M2-14,M3-99,M2-17|deploy.a1|检视>继续>计|h=M3-99 t.n=8|第八张计和机械均合格，九张起不得查看
+M3-42.attack|h=* a=07 A=13|deploy.a2|我方攻1|a1.power=3/3 A1.power=1/2 absent=不发动|强制选择己方一张，本回合攻防各加二
+M3-43.enemy|h=* A=13,M2-25|deploy.a1|对方攻2|A2.power=0/5 A1.power=1/2 absent=我方攻|只改敌方指定战魂攻击
+M3-43.immune|h=* A=M2-51,M3-54|deploy.a1||A1.power=3/3 A2.power=4/4 count=0|菲尼斯、黑钻圣甲均排除对方战魂效果
+M3-53.ten|h=* a=13|deploy.a2|我方攻1|a1.power=1/12 a1.max=12 a2.power=2/3 absent=不发动|加十防御且同步上限
+M3-68.opponent|h=* H=13,07|deploy.a1|对方选择>萤火虫|owner=1 H=G1-13 R=G1-07 h=- r=-|移出由对方自己选，选择窗口归对方
+M3-68.empty|h=*|deploy.a1||count=0 H=- R=-|无手牌时没有空选择
+M3-69.heal|h=* g=*,*,M3-71 G=* l=20|deploy.a1|治疗|l=24 g.n=3 G.n=1|只按我方墓地两张不朽者治疗四
+M3-69.empty|h=* g=M3-71 G=* l=20|deploy.a1||l=20|对方墓地和同类亡灵不计
+M3-71.effect|g=* A=07,M2-17 f=5|place.a1|对方攻1|G=G1-07 A1=- A2=M2-17 used=0|卡牌效果进场且暗一，破坏战魂不含载具
+M3-71.play|h=* A=07|deploy.a1||A1=G1-07 G=- count=0|使用进场不触发
+M3-71.no_dark|g=* A=07 f=0|place.a1||A1=G1-07 count=0|效果放置但法力缺暗
+M3-72.effect|g=*,M3-71,M3-119 f=55 A=07|place.a1|防守区2>对方攻1|d2=M3-71 g=M3-119 A1=- G=G1-07 used=0|暗二放置暗战骸，接续第二区的无头骑士进场
+M3-72.play|h=* g=M3-71 A=07|deploy.a1||g=M3-71 A1=G1-07 count=0|使用进场不触发
+M3-74.bury|h=* t=M2-93,M2-94,M2-95,M3-95,M2-96,07|deploy.a1|检视>神键—羽>神键—铳>神键—盾|g=M3-95,M2-95,M2-93 t.sort=G1-07,M2-94,M2-96 count=4|检视可选三张结界舍弃，第四张保留
+M3-74.one|h=* t=M2-93,M2-94,M2-95|deploy.a1|检视>神键—盾>结束选择|g=M2-93 t.n=2 absent.2=结束选择 has.3=结束选择|832.1 最多三张，须先舍弃一张才可停止
+M3-74.decline|h=* t=M2-93,M2-94,M2-95|deploy.a1|不发动|g=- t=M2-93,M2-94,M2-95 count=1|可以整段不发动，牌库顺序保留
+M3-113.draw|h=*,30 t=07,13,24|deploy.a1|抽二张>杰克|h=G1-30,G1-07 g=G1-13 t=G1-24 absent=不发动|先抽二再舍弃，允许舍弃刚抽到的第二张
+M3-113.put|g=* h=30 t=07,13,24|place.a1||h=G1-30 g=- t.n=3 count=0|效果放置不抽牌
+M3-118.taurus|h=* a=07,13|deploy.a3|我方攻2|a1.power=1/1 a1.magic=1 a2.power=3/4 a2.magic=0 a2.spirit=1|只有指定战魂加二并禁对方魔法指定，仍可被战魂指定
+M3-119.bounce|h=* f=20000 A=13 M=18|deploy.a1|对方魔法区1|H=G1-18 A1=G1-13 M=-|火一满足后，可在双方战魂和魔法中选对方魔法回手
+M3-119.no_fire|h=* f=22222 A=13 M=18|deploy.a1||H=- M=G1-18 A1=G1-13 count=0|五风足以出牌但没有火一
+M3-121.unit|h=* a=M2-25 z=a1:1 l=20|deploy.a2|我方攻1|a1.dp=4 l=20|斗中受伤以外的战魂可治疗，治三不改玩家
+M3-121.player|h=* L=22|deploy.a1|对方玩家|L=25 l=30|可选择对方玩家

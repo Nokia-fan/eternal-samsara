@@ -85,6 +85,8 @@ class ServiceTests(unittest.TestCase):
         self.assertEqual(check["status"], 204)
         row = self.service.db.execute("SELECT id,rev FROM players ORDER BY rowid LIMIT 1").fetchone()
         account_id, rev = row
+        self.assertTrue(dict(check["headers"]).get("X-Wheel-Player") == account_id)
+        self.assertNotIn("X-Wheel-Player", dict(self.request("GET", "/check")["headers"]))
         saved = self.post("/wheel/save", {"id": account_id, "rev": rev, "album": {"M1-01": 2}}, cookie_a)
         self.assertEqual(saved["status"], 204)
         self.assertEqual(self.service.db.execute("SELECT album FROM players WHERE id=?", (account_id,)).fetchone()[0], '{"M1-01": 2}')

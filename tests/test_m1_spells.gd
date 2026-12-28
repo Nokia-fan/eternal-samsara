@@ -93,6 +93,13 @@ func run() -> void:
 	assert(s.has_summoned_spirit_this_turn and not s.graveyard[0].has(card(77)))
 	arena._on_slot_clicked(arena.p0_atk_slots[0])
 	arena._on_slot_clicked(arena.p1_def_slots[0])
+	# 苍雷已经从墓地进场，可在交战的自由时机二起动。双方让过后才造成战斗伤害。
+	for player in [0,1]:
+		await process_frame
+		assert(s.response_player == player and s.player_hp[1] == 30)
+		choose("让过优先权")
+	await process_frame
+	assert(s.pending_combat.is_empty())
 	assert(s.player_hp[1]==28) # 4 攻突袭击破 2 防，溢出两点。
 	assert(s.removed[1]==[card(9)] and not s.graveyard[1].has(card(9)))
 	arena._show_pile(0,true)
@@ -130,7 +137,9 @@ func run() -> void:
 	s.deck[0] = [card(9),card(75)]
 	s.deck[1] = [card(3)]
 	var shaman := place(5,0,DEF,2)
-	var search := PrintDuel.entry_options(s,shaman)
+	var inspect := PrintDuel.entry_options(s,shaman)
+	assert(inspect.size()==2 and inspect.keys()[-1].begins_with("不发动"))
+	var search := PrintDuel.resolve(inspect.values()[0])
 	assert(search.size()==1)
 	PrintDuel.resolve(search.values()[0])
 	assert(s.deck[0]==[card(75)] and s.graveyard[0]==[card(9)])
@@ -138,7 +147,9 @@ func run() -> void:
 	var ally := place(7,0,ATK,1)
 	place(7,1,DEF,1)
 	var buff := PrintDuel.activation_options(s,thunder)
-	PrintDuel.resolve(buff["己方攻2 · " + ally.card_data.card_name])
+	var allies := buff.keys().filter(func(label: String) -> bool: return ("己方攻2 · "+ally.card_data.card_name) in label)
+	assert(allies.size() == 1)
+	PrintDuel.resolve(buff[allies[0]])
 	assert(ally.strikes_first() and PrintDuel.activation_options(s,thunder).is_empty())
 	var combat := CombatResolver.resolve_combat(s,ally,Enums.TargetType.DEFENSE_ZONE,1)
 	assert(combat.success and combat.defender_destroyed and not combat.attacker_destroyed)

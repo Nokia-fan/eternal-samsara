@@ -3,7 +3,6 @@ extends SceneTree
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const Damage = preload("res://core/DamageResolver.gd")
-const Spells = preload("res://core/PrintSpells.gd")
 
 func _init() -> void:
 	_run.call_deferred()
@@ -43,8 +42,10 @@ func _test_m1_01_buff_and_piercing() -> void:
 	var options := PrintDuel.activation_options(s,chief)
 	assert(options.size() == 1)
 	var follow := PrintDuel.resolve(options.values()[0])
+	assert(follow.size() == 1 and not chief.temporary_piercing and chief.current_ap == 3)
+	follow = PrintDuel.resolve(follow.values()[0])
 	assert(chief.current_ap == 6 and chief.temporary_ap_bonus == 3)
-	assert(s.used.has(chief) and PrintDuel.activation_options(s,chief).is_empty())
+	assert(int(s.used.get("M1-01:lion:%d" % chief.get_instance_id(),0)) == 1 and PrintDuel.activation_options(s,chief).is_empty())
 	var piercing_labels: Array[String] = []
 	for label: String in follow.keys():
 		if label.contains("雄狮盟主"): piercing_labels.append(label)
@@ -69,7 +70,7 @@ func _test_m1_02_entry_damage() -> void:
 	var shown := CardDatabase.get_card("M1-01")
 	s.hand[0] = [shown]
 	var options := PrintDuel.entry_options(s,monkey)
-	assert(options.size() == 1)
+	assert(options.size() == 2 and options.keys()[-1].begins_with("不发动"))
 	var follow := PrintDuel.resolve(options.values()[0])
 	assert(durable_enemy.current_dp == 1)
 	assert(not s.boards[1].attack_slots.has(fragile_enemy))
@@ -125,7 +126,18 @@ func _test_m1_03_damage_triggers() -> void:
 
 	var spell := _state()
 	var spell_guard := _unit(spell,"M1-03",0,DEF,0)
-	var spell_options := Spells._burn(spell,1,0,[spell_guard])
+	spell.active_player_id = 1
+	var lava := CardDatabase.get_card("M1-102")
+	spell.hand[1] = [lava]
+	spell.mana_zone[1] = [Enums.Element.FIRE,Enums.Element.FIRE,Enums.Element.WATER,Enums.Element.WATER]
+	var burn := PrintDuel.player_choices(spell,1,lava,null)
+	assert(burn.size() == 1 and "对方防守区" in burn.keys()[0])
+	assert(spell.queue_chain_effect(1,lava,"hand",burn.keys()[0],burn.values()[0]))
+	assert(not spell.pass_response_priority(0) and spell.pass_response_priority(1))
+	PrintDuel.resolve(spell.pop_chain_effect().effect)
+	spell.finish_chain_resolution()
+	var spell_options := PrintDuel.damage_trigger_options(spell,0)
+	assert(spell.hand[1].is_empty() and spell.graveyard[1] == [lava])
 	assert(spell.boards[0].defense_slots[0] == null)
 	assert(spell.graveyard[0].has(spell_guard.card_data) and spell_options.size() == 3)
 
@@ -138,7 +150,9 @@ func _test_m1_04_to_07() -> void:
 	var fire_b := CardDatabase.get_card("M1-02")
 	var water := CardDatabase.get_card("M8-72")
 	s.deck[0] = [fire_a,water,fire_b]
-	var search := PrintDuel.entry_options(s,shaman)
+	var inspect := PrintDuel.entry_options(s,shaman)
+	assert(inspect.size() == 2 and inspect.keys()[-1].begins_with("不发动"))
+	var search := PrintDuel.resolve(inspect.values()[0])
 	assert(search.size() == 2)
 	var fire_key := ""
 	for label: String in search.keys():
@@ -150,19 +164,21 @@ func _test_m1_04_to_07() -> void:
 	var empty_fire := _state()
 	var no_fire_shaman := _unit(empty_fire,"M1-05",0,ATK,0)
 	empty_fire.deck[0] = [water]
-	assert(PrintDuel.entry_options(empty_fire,no_fire_shaman).is_empty())
+	var no_fire_inspect := PrintDuel.entry_options(empty_fire,no_fire_shaman)
+	assert(no_fire_inspect.keys() == inspect.keys())
+	assert(PrintDuel.resolve(no_fire_inspect.values()[0]).is_empty() and empty_fire.deck[0] == [water])
 
 	var damage := _state()
 	var blade := _unit(damage,"M1-06",0,ATK,0)
 	var victim := _unit(damage,"M1-04",1,DEF,0)
 	var victims := PrintDuel.entry_options(damage,blade)
-	assert(victims.size() == 2)
+	assert(victims.size() == 3 and victims.keys()[-1].begins_with("不发动"))
 	for label: String in victims.keys():
 		if label.contains(victim.card_data.card_name): PrintDuel.resolve(victims[label])
 	assert(damage.graveyard[1].has(victim.card_data))
 	var player_burner := _unit(damage,"M1-07",0,ATK,1)
 	var player_options := PrintDuel.entry_options(damage,player_burner)
-	assert(player_options.size() == 2)
+	assert(player_options.size() == 3 and player_options.keys()[-1].begins_with("不发动"))
 	for label: String in player_options.keys():
 		if label.begins_with("对手"): PrintDuel.resolve(player_options[label])
 	assert(damage.player_hp[1] == 27)
@@ -189,7 +205,7 @@ func _test_m1_11_special_deploy_and_entry_damage() -> void:
 	unresolved.hand[0] = [giant]
 	unresolved.mana_zone[0] = [Enums.Element.FIRE,Enums.Element.FIRE,Enums.Element.FIRE,Enums.Element.FIRE,Enums.Element.FIRE]
 	assert(giant != null and giant.card_type == Enums.CardType.VEHICLE and giant.boarding_trait == "燧族")
-	assert(giant.boarding_capacity == 1 and "待核" in PrintDuel.support(giant))
+	assert(giant.boarding_capacity == 1 and "组群本回合 +2/+2" in PrintDuel.support(giant))
 	assert(ActionValidator.can_play_card(unresolved,0,giant,ATK,0) == Enums.ActionResult.SUCCESS)
 	assert(ActionValidator.can_play_card(unresolved,0,giant,ATK,0,true) == Enums.ActionResult.FAIL_INVALID_TARGET)
 
@@ -205,7 +221,7 @@ func _test_m1_11_special_deploy_and_entry_damage() -> void:
 	assert(PrintDuel.deploy(s,0,general,ATK,0,true))
 	var general_unit: UnitInstance = s.boards[0].attack_slots[0]
 	var options := PrintDuel.entry_options(s,general_unit)
-	assert(options.size() == 3)
+	assert(options.size() == 4 and options.keys()[-1].begins_with("不发动"))
 	var enemy_target := ""
 	var ally_target := ""
 	for label: String in options:
@@ -250,12 +266,15 @@ func _test_m1_12_to_15() -> void:
 	var dragon := _unit(s,"M1-12",0,ATK,0)
 	var discarded := CardDatabase.get_card("M1-01")
 	s.hand[0] = [discarded]
-	var discard_options := PrintDuel.entry_options(s,dragon)
-	assert(discard_options.size() == 1)
-	var player_options := PrintDuel.resolve(discard_options.values()[0])
-	assert(s.hand[0].is_empty() and s.graveyard[0].has(discarded) and player_options.size() == 2)
+	var player_options := PrintDuel.entry_options(s,dragon)
+	assert(player_options.size() == 3 and player_options.keys()[-1].begins_with("不发动"))
+	var discard_options := {}
 	for label: String in player_options:
-		if label.begins_with("对手"): PrintDuel.resolve(player_options[label])
+		if label.begins_with("对手"): discard_options = PrintDuel.resolve(player_options[label])
+	assert(discard_options.size() == 1)
+	assert(s.hand[0] == [discarded] and s.player_hp[1] == 30)
+	PrintDuel.resolve(discard_options.values()[0])
+	assert(s.hand[0].is_empty() and s.graveyard[0].has(discarded))
 	assert(s.player_hp[1] == 26)
 
 	var promoted := _state()
@@ -274,6 +293,7 @@ func _test_m1_12_to_15() -> void:
 		if label.contains(enemy_magic.card_name): remove_enemy_magic = label
 	assert(not remove_enemy_magic.is_empty())
 	var battle_targets := PrintDuel.resolve(activation[remove_enemy_magic])
+	assert(promoted.graveyard[1].has(enemy_magic) and promoted.removed[1].is_empty())
 	assert(battle_targets.size() == 3)
 	var damage_enemy := ""
 	for label: String in battle_targets:
@@ -282,7 +302,8 @@ func _test_m1_12_to_15() -> void:
 	assert(not damage_enemy.is_empty() and battle_targets.keys().any(func(label: String) -> bool: return label.contains(ally_target.card_data.card_name)))
 	PrintDuel.resolve(battle_targets[damage_enemy])
 	assert(not promoted.boards[1].defense_slots.has(target) and promoted.removed[1].has(enemy_magic))
-	assert(promoted.graveyard[0].has(own_magic) and promoted.used.has(ascended_dragon))
+	assert(promoted.graveyard[0].has(own_magic) and int(promoted.used.get("M1-13:dragon:%d" % ascended_dragon.get_instance_id(),0)) == 1)
+	assert(PrintDuel.activation_options(promoted,ascended_dragon).is_empty())
 
 	var swordsman_state := _state()
 	var swordsman := _unit(swordsman_state,"M1-15",0,ATK,0)
@@ -308,13 +329,13 @@ func _test_m1_12_to_15() -> void:
 	PrintDuel.resolve(return_targets[return_enemy])
 	assert(swordsman_state.hand[1].has(enemy_unit.card_data))
 	assert(swordsman_state.removed[0].has(own_spell) and swordsman_state.graveyard[1].has(enemy_spell))
-	assert(swordsman_state.used.has(swordsman))
+	assert(int(swordsman_state.used.get("M1-15:dragon:%d" % swordsman.get_instance_id(),0)) == 1)
 
 	var instant := _state()
 	var low_sword := _unit(instant,"M1-14",0,ATK,0)
 	assert(low_sword.card_data.is_instant)
 	var single_player_target := PrintDuel.entry_options(instant,low_sword)
-	assert(single_player_target.size() == 2)
+	assert(single_player_target.size() == 3 and single_player_target.keys()[-1].begins_with("不发动"))
 	for label: String in single_player_target:
 		if label.begins_with("对手"): PrintDuel.resolve(single_player_target[label])
 	assert(instant.player_hp[1] == 29)

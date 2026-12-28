@@ -29,16 +29,14 @@ func _extra(arena: DuelArena) -> Array[String]:
 
 func _filters(builder: DeckBuilder) -> void:
 	builder.filter_type = Enums.CardType.MANA_STONE
-	for pack: String in builder.PLAYABLE_SERIES_ORDER + ["", "扩展实卡"]:
+	for pack: String in builder.PLAYABLE_SERIES_ORDER + [""]:
 		var index := builder.indexed.find(pack)
 		assert(index >= 0, pack)
 		builder.series.select(index)
 		for id: String in STONES:
 			assert(builder._matches_filter(CardDatabase.get_card(id)), pack + " " + id)
 		assert(not builder._matches_filter(CardDatabase.get_card("EL-G1-MS-001")))
-	builder.series.select(builder.indexed.find("EL-G1"))
-	assert(builder._matches_filter(CardDatabase.get_card("EL-G1-MS-001")))
-	assert(not builder._matches_filter(CardDatabase.get_card("MS-FIRE")))
+	assert(not builder.indexed.has("EL-G1"))
 	builder.filter_type = -1
 	builder.series.select(builder.indexed.find("EL"))
 	assert(builder._matches_filter(CardDatabase.get_card("EL-01")))

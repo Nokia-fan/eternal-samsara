@@ -8,10 +8,13 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import reviewed_prints
 CATALOG_SRC = ROOT / "docs/cards/lookup/dist/catalog.json"
 PRINTS_PATH = ROOT / "data/cards/prints.json"
 EXPANSION_PATH = ROOT / "data/cards/expansion.json"
@@ -103,7 +106,8 @@ def main() -> None:
             core_by_name[r["name"]] = r
 
     exported: list[dict] = []
-    reprints: dict[str, str] = {}
+    prior = json.loads(OUT_REPRINTS.read_text(encoding="utf-8")) if OUT_REPRINTS.is_file() else {}
+    reprints = {cid: origin for cid, origin in prior.items() if not cid.startswith(("G1-", "G2-"))}
     seen_ids: set[str] = set()
 
     for card in catalog:
@@ -162,6 +166,7 @@ def main() -> None:
             row["reprint_of"] = reprints[cid]
         exported.append(row)
 
+    reviewed_prints.apply(exported, "g1g2", reprints)
     exported.sort(key=card_sort_key)
 
     OUT_G1G2.write_text(
@@ -177,7 +182,7 @@ def main() -> None:
     print("By series:", dict(Counter(r["series"] for r in exported)))
     print("By type:", dict(Counter(r["type"] for r in exported)))
     print(f"With archive WebP: {sum(1 for r in exported if r.get('has_image'))} / {len(exported)}")
-    print(f"Reprints mapped: {len(reprints)} -> {OUT_REPRINTS}")
+    print(f"Reprints mapped in all packs: {len(reprints)} -> {OUT_REPRINTS}")
 
 
 if __name__ == "__main__":

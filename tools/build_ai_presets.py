@@ -60,7 +60,7 @@ def load_cards() -> dict[str, dict]:
             if not has_img:
                 continue
             eff = str(c.get("effect") or "")
-            # M10-98 实卡从额外放置的描述与构筑栏冲突。预组只选有明确入口的支援。
+            # M10-98 归入额外卡组，预组仍只选有明确发动入口的支援。
             if cid == "M10-98":
                 continue
             hdr = eff.split("\n")[0] if eff else ""

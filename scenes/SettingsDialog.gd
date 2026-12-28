@@ -5,6 +5,8 @@ const UIThemeRef := preload("res://core/UITheme.gd")
 const GameSettingsRef := preload("res://core/GameSettings.gd")
 const CardDatabaseRef := preload("res://data/cards/CardDatabase.gd")
 const ScanArtRef := preload("res://scenes/ScanArt.gd")
+const IllustrationRef := preload("res://scenes/Illustration.gd")
+const PrintShowcase := preload("res://scenes/PrintShowcase.gd")
 const DialogFrame := preload("res://scenes/DialogFrame.gd")
 
 var _frame := DialogFrame.new()
@@ -82,6 +84,7 @@ func _ready() -> void:
 
 	tabs.add_child(_build_gameplay_tab())
 	tabs.set_tab_title(1, "对局与操作")
+	_refresh_duel_card_style()
 
 	tabs.add_child(_build_audio_storage_tab())
 	tabs.set_tab_title(2, "音频与缓存")
@@ -111,6 +114,7 @@ func _ready() -> void:
 		_status_label.text = "已恢复默认设置 · %s" % UIThemeRef.get_palette().name
 		_refresh_theme_cards()
 		_refresh_duel_rules()
+		_refresh_duel_card_style()
 		(find_child("Speed", true, false) as OptionButton).select(0)
 		(find_child("Difficulty", true, false) as OptionButton).select(int(GameSettingsRef.get_val("default_difficulty")))
 		for toggle: CheckButton in _panel.find_children("*", "CheckButton", true, false):
@@ -122,7 +126,7 @@ func _ready() -> void:
 	)
 	footer.add_child(reset_btn)
 
-	_frame.install(tabs, close_btn)
+	_frame.install(tabs, close_btn, header)
 
 func _scroll(content: Control) -> ScrollContainer:
 	var scroll := ScrollContainer.new()
@@ -144,7 +148,7 @@ func _build_theme_tab() -> Control:
 		margin.add_theme_constant_override("margin_" + side, 10)
 	var grid := GridContainer.new()
 	grid.name = "ThemeGrid"
-	grid.columns = 3
+	grid.columns = 4
 	grid.size_flags_horizontal = SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 14)
@@ -167,15 +171,11 @@ func _build_theme_tab() -> Control:
 		# 代表卡小图
 		var art_box := TextureRect.new()
 		art_box.name = "SampleCard"
-		art_box.custom_minimum_size = Vector2(178, 200)
+		art_box.custom_minimum_size = Vector2(114, 180)
 		art_box.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art_box.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		hbox.add_child(art_box)
-		var sample_card := CardDatabaseRef.get_card(str(pal.sample_card))
-		if sample_card:
-			art_box.texture = CardDatabaseRef.get_art_texture(sample_card)
-		if not art_box.texture:
-			ScanArtRef.render(art_box, str(pal.sample_card), true)
+		PrintShowcase.render_card(art_box, str(pal.sample_card), true)
 
 		# 文本与色板
 		var info := VBoxContainer.new()
@@ -185,6 +185,14 @@ func _build_theme_tab() -> Control:
 
 		var top_row := HBoxContainer.new()
 		info.add_child(top_row)
+		var crest := TextureRect.new()
+		crest.name = "Crest"
+		crest.custom_minimum_size = Vector2(60, 60)
+		crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		top_row.add_child(crest)
+		IllustrationRef.show_on(crest, "crests/" + tid)
+
 		var name_lbl := Label.new()
 		name_lbl.text = str(pal.name)
 		name_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -194,6 +202,7 @@ func _build_theme_tab() -> Control:
 
 		var fac_lbl := Label.new()
 		fac_lbl.text = str(pal.faction)
+		fac_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		fac_lbl.add_theme_font_size_override("font_size", 20)
 		fac_lbl.add_theme_color_override("font_color", pal.secondary)
 		info.add_child(fac_lbl)
@@ -213,7 +222,7 @@ func _build_theme_tab() -> Control:
 
 		for swatch_col: Color in [pal.bg_deep, pal.btn_bg, pal.accent, pal.secondary]:
 			var sw := ColorRect.new()
-			sw.custom_minimum_size = Vector2(32, 16)
+			sw.custom_minimum_size = Vector2(22, 15)
 			sw.size_flags_vertical = SIZE_SHRINK_CENTER
 			sw.color = swatch_col
 			bottom_row.add_child(sw)
@@ -309,6 +318,40 @@ func _refresh_duel_rules() -> void:
 		_rule_buttons[mode].theme_type_variation = "Primary" if selected else "Ghost"
 	_rule_summary.text = rules.summary() + "\n法力来源 · " + rules.mana_source + "（每回合一次）"
 
+func _add_duel_card_style(parent: VBoxContainer) -> void:
+	var title := Label.new()
+	title.text = "战魂样式"
+	parent.add_child(title)
+	var row := HBoxContainer.new()
+	row.name = "DuelCardStyle"
+	row.add_theme_constant_override("separation", 10)
+	parent.add_child(row)
+	var group := ButtonGroup.new()
+	for full_cards: bool in [false, true]:
+		var button := Button.new()
+		button.name = "FullCards" if full_cards else "SlotArtwork"
+		button.text = "横竖整卡" if full_cards else "满格插画"
+		button.add_theme_font_size_override("font_size", 23)
+		button.size_flags_horizontal = SIZE_EXPAND_FILL
+		button.custom_minimum_size.y = _frame.row_height
+		button.toggle_mode = true
+		button.button_group = group
+		button.pressed.connect(_select_duel_card_style.bind(full_cards))
+		row.add_child(button)
+
+func _select_duel_card_style(full_cards: bool) -> void:
+	GameSettingsRef.set_val("duel_full_cards", full_cards)
+	_refresh_duel_card_style()
+	_status_label.text = "战魂样式 · %s" % ("横竖整卡" if full_cards else "满格插画")
+
+func _refresh_duel_card_style() -> void:
+	var row := find_child("DuelCardStyle", true, false)
+	var full_cards := bool(GameSettingsRef.get_val("duel_full_cards", false))
+	for button: Button in row.get_children():
+		var selected := (button.name == "FullCards") == full_cards
+		button.set_pressed_no_signal(selected)
+		button.theme_type_variation = "Primary" if selected else "Ghost"
+
 func _build_gameplay_tab() -> Control:
 	var box := VBoxContainer.new()
 	box.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -331,6 +374,7 @@ func _build_gameplay_tab() -> Control:
 	_section(box, "对局规则（下局生效）")
 	_add_duel_rules(box)
 	_section(toggles, "战场显示")
+	_add_duel_card_style(toggles)
 	_add_toggle(toggles, "duel_tilt", "45° 视角", "开启后倾斜显示战场，关闭后恢复平铺。切换会立即生效。")
 	_add_toggle(toggles, "show_combat_preview", "战斗伤害预估", "选择攻击目标时，显示双方伤害和预计击破结果。")
 
@@ -436,7 +480,8 @@ func _build_audio_storage_tab() -> Control:
 	clear_btn.add_theme_font_size_override("font_size", 24)
 	clear_btn.pressed.connect(func() -> void:
 		ScanArtRef.clear_caches()
-		_status_label.text = "已清理卡图缓存"
+		IllustrationRef.clear_cache()
+		_status_label.text = "已清理卡图与插画缓存"
 	)
 	cache_row.add_child(clear_btn)
 

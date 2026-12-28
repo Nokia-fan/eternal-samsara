@@ -5,6 +5,8 @@ const Shift := preload("res://core/PrintShift.gd")
 const FIRE := Enums.Element.FIRE
 const ANY := Enums.Element.NEUTRAL
 const MAGIC := Enums.CardType.CONTINUOUS_SPELL
+const Enchants := preload("res://core/M23Enchants.gd")
+const FieldMagic := preload("res://core/FieldMagic.gd")
 
 func run() -> void:
 	CardDatabase.initialize()
@@ -24,12 +26,29 @@ func prepare(p: int, previous: String, incoming: String, active: int = -1) -> Ga
 	var s := state(p if active < 0 else active)
 	s.hand[p] = [c(incoming)]
 	if c(previous).card_type == MAGIC:
-		assert(s.boards[p].place_magic(c(previous),0))
-		if "古尔达雷" in c(previous).card_name:
-			s.boards[p].shield_targets[0] = unit(s,p,"M1-21")
+		if Enchants.blade(c(previous)):
+			var wielder := unit(s,p,"M1-21")
+			assert(Enchants.fits(s,p,c(previous),wielder))
+			Enchants.attach(s,p,c(previous),wielder)
+		else:
+			assert(s.boards[p].place_magic(c(previous),0))
 	else:
 		unit(s,p,previous)
 	return s
+
+func enchantment_on(s: GameState,p: int,card: CardData,host: UnitInstance) -> bool:
+	for item: Dictionary in FieldMagic.entries(s,p,false):
+		if item.card != card: continue
+		if item.zone == "enchant" and item.host == host: return true
+		if item.zone == "magic" and s.boards[p].shield_targets.get(item.index) == host: return true
+	return false
+
+func shifted_card_on_field(s: GameState,p: int,card: CardData) -> bool:
+	var board := s.boards[p]
+	if Enchants.blade(card):
+		return enchantment_on(s,p,card,board.attack_slots[0])
+	if card.card_type == MAGIC: return board.magic_slots[0] == card
+	return board.attack_slots[0] != null and board.attack_slots[0].card_data == card
 
 # 行动菜单和响应菜单走各自的实际入口。响应必须是手牌的立即规则。
 func menu(s: GameState,p: int,card: CardData) -> Dictionary:
@@ -136,7 +155,10 @@ func inheritance(p: int) -> void:
 	assert(target.current_dp == target.max_dp and s.used.has("banish_at_end_%d" % target.get_instance_id()))
 	apply_one(menu(s,p,c("M3-73")))
 	assert(s.boards[p].attack_slots[0].card_data == c("M3-73"))
-	TurnSteps.end_turn(s)
+	s.next_turn()
+	s.pass_response_priority(p)
+	s.pass_response_priority(1-p)
+	# 梦境刺客被移出后可选择回场。先查移出本身，不替玩家选择后续规则效果。
 	check(p,"艾伦变幻后仍在回合结束移出",c("M3-73") in s.removed[p] and c("M14-29") in s.hand[p],s.removed[p].size())
 	# 804.6 两版罗尼亚都具备神眷。结界仍合法且只加一次。
 	s = prepare(p,"M2-53","M1-93")
@@ -144,10 +166,10 @@ func inheritance(p: int) -> void:
 	assert(queue(s,p,"M2-93",play(s,p,"M2-93")))
 	settle(s)
 	var board := s.boards[p]
-	assert(board.shield_targets.get(0) == board.attack_slots[0] and board.magic_slots[0] == c("M2-93"))
+	assert(enchantment_on(s,p,c("M2-93"),board.attack_slots[0]))
 	apply_one(menu(s,p,c("M1-93")))
 	current = board.attack_slots[0]
-	var kept: bool = current.card_data == c("M1-93") and board.shield_targets.get(0) == current and board.magic_slots[0] == c("M2-93")
+	var kept := current.card_data == c("M1-93") and enchantment_on(s,p,c("M2-93"),current)
 	check(p,"罗尼亚继承神键盾及一次加成",kept and current.max_dp == current.card_data.defense_power+1 and c("M2-93") not in s.graveyard[p],board.magic_count())
 	# 804.3 降低防御力后，继承的伤害足以破坏新形态。
 	s = prepare(p,"G1-57","M1-91")
@@ -177,8 +199,7 @@ func examples(p: int) -> void:
 			var magic := incoming.card_type == MAGIC
 			if magic: s.deck[p].append(c(pair[0]))
 			var follow: Dictionary = apply_one(opts) if opts.size() == 1 else {}
-			var result: CardData = s.boards[p].magic_slots[0] if magic else s.boards[p].attack_slots[0].card_data
-			var ok := result == incoming and s.hand[p] == [c(pair[0])] and s.has_priority(p) and s.shift_used(p)
+			var ok := shifted_card_on_field(s,p,incoming) and s.hand[p] == [c(pair[0])] and s.has_priority(p) and s.shift_used(p)
 			check(p,label+(" 对方回合" if response else " 己方行动"),ok,opts.size())
 			if ok and incoming.id in ["M8-69","M8-72"]:
 				check(p,label+" 变幻不触发使用进场检索",follow.is_empty(),follow.keys())
@@ -231,8 +252,7 @@ func catalog() -> int:
 					continue
 				var mana := s.mana_zone[p].duplicate()
 				apply_one(opts)
-				var board := s.boards[p]
-				var placed: bool = board.magic_slots[0] == card if card.card_type == MAGIC else board.attack_slots[0] != null and board.attack_slots[0].card_data == card
+				var placed := shifted_card_on_field(s,p,card)
 				var returned := s.removed[p] if from_removed or host.is_extra_deck else s.hand[p]
 				var source := s.removed[p] if from_removed else s.hand[p]
 				if not placed or host not in returned or card in source or not s.shift_used(p) or not s.has_priority(p) or mana != s.mana_zone[p]:

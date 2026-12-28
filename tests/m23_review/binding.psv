@@ -1,0 +1,38 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M2-21.armor|a=*,M2-22,M2-17 g=M2-81,M2-83 t=13,07,24|skill.a1|铁壳>我方攻2>不发动|ok=1 g=M2-83 a2.enchant=M2-81 a2.power=4/6 a3.enchant=- t.n=3 absent=哈柏 absent=我方攻3|墓地结界仍检查基础卡，铁壳只可选黑潮载具
+M2-21.fish|a=*,M2-17 g=19,M2-81 t=07|skill.a1|仿生迷彩>我方攻2|ok=1 a2.enchant=G1-19 h=G1-07 g=M2-81|海底人载具可选旧版仿生迷彩，进场仍抽一
+M2-21.once|a=*,M2-22,M2-24 g=M2-81,M2-81|skill.a1 skill.a1|墓地1>我方攻2>不发动|ok=10 g=M2-81 a2.enchant=M2-81 a3.enchant=-|一次起动上限
+M2-21.lock|a=*,M2-22 g=M2-81 d=G2-39|skill.a1||ok=0 g=M2-81 a2.enchant=-|不可移动墓地时不能以这张魔法起动
+M2-21.lost|a=*,M2-22 g=M2-81 H=M3-119 F=20000|skill.a1+reply.H|铁壳>我方攻2>防守区>对方攻1|ok=11 a1=- h=* a2.enchant=M2-81|起动后坚甲上将被移回手牌，已起动效果仍按原对象结算
+M2-35.both|h=* g=M2-83,M3-40,M2-95 t=07,13|deploy.a1|哈柏>Annwyn>卡组底|ok=1 g=M2-95 a1.arm=M3-40 a1.enchant=M2-83 a1.power=5/8 a1.first=1 h=G1-13 absent=神键|两项独立触发均接受，墓地圣剑进场再取底牌
+M2-35.armfirst|h=* g=37,M3-40|deploy.a1|Annwyn>虎牙|a1.arm=M3-40 a1.enchant=G1-37 a1.power=5/8 g=-|先装武装后取旧版战士结界
+M2-35.decline|h=* g=37,M3-40|deploy.a1|不发动_·_结界魔法>Annwyn|a1.arm=M3-40 a1.enchant=- g=G1-37 a1.power=3/6|放弃魔法不影响武装结界
+M2-35.noarm|h=* g=37,M3-40|deploy.a1|虎牙>不发动|a1.arm=- a1.enchant=G1-37 g=M3-40 a1.power=5/6|放弃武装不影响魔法结界
+M2-35.invalid|h=* g=M2-95,13|deploy.a1||a1.arm=- a1.enchant=- g=M2-95,G1-13 count=0|神眷限定与普通战魂均不是合法对象
+M2-48.key|h=*,M2-93,13 t=07,24,30|deploy.a1|神键—盾|ok=1 a1.enchant=M2-93 a1.power=3/4 h=G1-13,G1-07,G1-24 g=- t=G1-30|从手牌结界一次再抽二，不查神键使用费用
+M2-48.decline|h=*,M2-94 t=07,24,30|deploy.a1|不发动|a1.enchant=- h=M2-94 t.n=3|没有结界不能白抽二
+M2-48.name|h=*,M2-96 t=07,24,30|deploy.a1||count=0 h=M2-96 t.n=3|标题含神键但无神键特征不合格
+M2-48.full|h=*,M3-95 m=18,18,18 t=07,13|deploy.a1|神键—羽|m.n=3 a1.flies=1 a1.enchant=M3-95 h=G1-07,G1-13|魔法位全满仍能附着
+M3-26.once|h=* g=* a=M2-22,M2-17|deploy.a3|我方攻1|a1.mount=* a1.power=5/5 a3=* g=- absent=我方攻2|只可搭载在允许黑潮战魂的载具
+M3-26.twice|h=* g=*,G2-29 a=M2-24|deploy.a2|M3-26>G2-29|a1.mount=*,G2-29 a1.power=9/9 g=- a2=*|从墓地结界仍为进场，再次触发复刻
+M3-26.mute|h=* g=*,G2-29 a=M2-24 M=M2-91|deploy.a2|M3-26|a1.mount=* g=G2-29 count=1|墓地失效不影响手牌首张，只压制来自墓地的战魂进场
+M3-26.capacity|h=* g=* a=M2-22 w=a1:M2-20,M2-20|deploy.a2||a1.mount=M2-20,M2-20 g=* count=0|已满载不能继续结界
+M3-39.base|h=* A=M3-40,13|deploy.a1|对方攻1|ok=1 A1=- H=M3-40 a1=* absent=对方攻2|场上单独的灵魂武装战魂也能选
+M3-39.gear|h=* A=M2-03 J=A1:M3-40|deploy.a1|武装1|ok=1 A1=M2-03 H=M3-40 A1.power=3/3 A1.arm=-|对方武装回手，基础卡保留且减去加成
+M3-39.own|h=* a=M2-03 j=a1:M3-40|deploy.a2|武装1|ok=1 a1=M2-03 h=M3-40 a1.power=3/3 a1.arm=-|我方武装同样可回手
+M3-39.decline|h=* A=M3-40|deploy.a1|不发动|A1=M3-40 H=-|允许放弃
+M3-74.grave|a=*,M2-58,13 g=72,M2-103 t=07|skill.a1|蛮牙>我方攻2>抽一张|ok=1 a2.enchant=G1-72 a2.power=3/6 g=M2-103 h=G1-07 absent=我方攻3|灵魂结界仍需银鬃基础卡，墓地进场引发苏格拉提
+M3-74.field|a=*,M2-58 k=a2:M2-103 t=07|skill.a1|场上>我方攻1|ok=1 a1.enchant=M2-103 a1.power=3/7 a2.enchant=- a2.power=3/4 h=- t=G1-07 absent=结界于我方攻2|换宿主不是进场，不得重复抽牌
+M3-74.limit|a=*,M2-122 g=72,73,M3-103,M2-103|skill.a1 skill.a1 skill.a1 skill.a1|蛮牙>我方攻2>烈爪>我方攻2>灰瞳>我方攻2|ok=1110 a2.enchant=G1-72,G1-73,M3-103 a2.power=5/5 g=M2-103|同一个别来源三次上限
+M3-74.illegal|a=*,13 g=M2-83,M3-40|skill.a1||ok=0 a1.enchant=- count=0|武装及其他结界都不是灵魂魔法
+M3-74.copied|a=83,M2-58 A=* g=M2-103,M3-103 t=07,13|skill.a1 skill.a1|获得王>碧眼>我方攻2>抽一张|ok=11 a1=G1-83 a2.enchant=M2-103 h=G1-07 g=M3-103|摩根复制狼王后按实际来源起动
+G2-145.copied|a=83,M2-58 A=* g=72 t=07|skill.a1 skill.a1|获得王>蛮牙>我方攻2>抽一张|ok=11 a1=G1-83 a2.enchant=G1-72 h=G1-07|摩根复制再版狼王同样可用
+M3-74.s7|a=* g=S7-123|skill.a1|烈爪>我方攻1|ok=1 a1.enchant=S7-123 a1.power=4/6 a1.first=1|S7 同文灵魂兼容
+M2-59.hand|h=* g=72,M2-103 f=55000|hand.h|蛮牙>碧眼>防守区2|ok=1 h=- g=- d2=* d2.enchant=G1-72,M2-103 d2.power=6/8 used=0 count=3|暗二无三规则放置后结界两张，不能被过早的自毁打断
+M2-59.mixed|h=* a=M2-58 k=a1:73 g=M3-103 f=55000 t=07,13|hand.h|场上>灰瞳>攻击区2>抽一张|ok=1 h=G1-07 a1.enchant=- a1.power=3/4 a2.enchant=G1-73,M3-103 a2.power=7/5 t=G1-13|场上和墓地各一，只有墓地一张算新进场
+M2-59.double|h=* g=72,72 f=55000|hand.h|墓地2>墓地1>攻击区1|ok=1 a1.enchant=G1-72,G1-72 a1.power=5/9 h=- g=-|相同编号的两份实体可以一起结界
+M2-59.single|h=* g=72 f=55000|hand.h||ok=0 h=* g=G1-72 count=0|同一份实体不能选两次
+M2-59.unique|h=* g=74,74 f=55000|hand.h||ok=0 h=* g=G1-74,G1-74|两个场上唯一同名灵魂不能同时进场
+M2-59.short|h=* g=72,73 f=50000|hand.h||ok=0 h=* g=G1-72,G1-73|总费达标但暗差一
+M2-59.empty|h=* g=72 f=55500000|deploy.a1|没有结界|ok=1 a1=- g=G1-72,* h=- used=1|通常使用进场没有结界时自毁
+G2-147.hand|h=* g=72,73 f=55000|hand.h|蛮牙>烈爪>攻击区1|ok=1 a1=* a1.enchant=G1-72,G1-73 a1.power=7/7 used=0|复刻死神即刻规则结界

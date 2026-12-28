@@ -1,5 +1,7 @@
 extends SceneTree
 
+const Inventory := preload("res://tests/PrintInventory.gd")
+
 func _init() -> void:
 	CardDatabase.initialize()
 	var decks := DeckManager.get_preset_decks()
@@ -13,17 +15,26 @@ func _init() -> void:
 			for n in 8:
 				seed(381+n)
 				var s := GameState.new()
-				PrintDuel.start(s,decks[preset].main)
+				var rival := PrintDuel.start(s,decks[preset].main)
+				var initial := Inventory.capture(s)
+				for owner in 2:
+					var expected: Array = (decks[preset].main if owner == 0 else decks[rival].main).duplicate()
+					assert(expected.size() == 51)
+					if owner == 1: expected.append_array(decks[rival].extra)
+					var physical := {}
+					for id: String in expected: physical[id] = int(physical.get(id,0))+1
+					assert(physical == initial[owner],Inventory.difference(physical,initial[owner]))
 				for player in 2:
 					s.choose_opening_hand(player,BattleAI.wants_opening_redraw(s.hand[player]))
 				TurnSteps.pass_start(s)
 				while not s.is_game_over and s.current_turn<140:
 					var p := s.active_player_id
 					BattleAI.take_ai_turn(s,p,level if p==0 else 1)
+					var now := Inventory.capture(s)
 					for side in 2:
-						var board: BoardState = s.boards[side]
-						var total: int = s.hand[side].size()+s.deck[side].size()+s.graveyard[side].size()+s.removed[side].size()+s.stones[side].size()+board.get_guard_units().size()+board.get_attack_units().size()+board.magic_slots.size()-board.magic_slots.count(null)
-						assert(total==51 and s.stones[side].size()==s.mana_zone[side].size())
+						assert(now[side] == initial[side],"%s 对局%d 回合%d %s" % [preset,n,s.current_turn,Inventory.difference(initial[side],now[side])])
+						assert(s.stones[side].size()+s.free_mana_count[side] == s.mana_zone[side].size())
+
 					if not s.is_game_over:
 						TurnSteps.end_turn(s)
 						TurnSteps.pass_start(s)

@@ -24,7 +24,7 @@ func display(elements: Array, free: int, available: bool) -> void:
 	for e in _counts.size():
 		if _counts[e]:
 			summary.append("%s %d" % [NAMES[e],_counts[e]])
-	count_label.text = "法力  %d" % elements.size()
+	count_label.text = "法力  %d" % (elements.size()-elements.count(-1))
 	if available:
 		count_label.text += "   ·   可起动"
 	count_label.add_theme_color_override("font_color",Style.CYAN if available else Style.LIGHT)

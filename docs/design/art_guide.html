@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>映界图志 · 永恒之轮</title>
+<style>
+:root{color-scheme:dark;--ivory:#fbf0d7;--muted:#b9c1c8;--gold:#f1cc88;--bronze:#907249;--line:#9f8a633d;--bg:#0b111b;--panel:#111c29;--blue:#98dae7;--serif:"Noto Serif CJK SC","Songti SC","Source Han Serif SC","STSong","SimSun",serif}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth;scroll-padding-top:82px}
+body{margin:0;background:radial-gradient(ellipse at 18% 24%,#21314d70,transparent 54%),var(--bg);color:var(--ivory);font:16px/1.68 "Noto Sans CJK SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+button,input,select{font:inherit;color:inherit;background:none;border:none}
+button,a{touch-action:manipulation;cursor:pointer}
+button{padding:0}
+a{color:var(--blue);text-underline-offset:4px}
+:focus-visible{outline:2px solid #baf2ff;outline-offset:3px}
+button:disabled{opacity:.38;cursor:default}
+button:hover:not(:disabled),a:hover{color:#fff4cf}
+[hidden]{display:none!important}
+h1,h2,h3,p,figure{margin:0}
+h1,h2,h3{font-family:var(--serif);line-height:1.28}
+main,.mast{width:min(1720px,94%);margin:auto}
+header{background:#0b111bf7;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:9}
+.mast,.brand,.tools,.subnav,.toolbar,.controls,.bar,.footer,.menu,.railhead{display:flex;align-items:center}
+.mast,.toolbar,.railhead,.footer,.bar{justify-content:space-between;gap:12px}
+.mast{min-height:72px}
+.brand{gap:16px;text-align:left;font-family:var(--serif)}
+.brand b{font-size:24px;letter-spacing:.24em}
+.brand span{color:var(--gold);letter-spacing:.25em;font-size:17px;padding-left:22px;border-left:1px solid var(--bronze)}
+.seal{width:42px;height:42px;object-fit:contain}
+.tools{gap:24px}.tools button,.tools a{color:var(--muted);text-decoration:none;line-height:48px;white-space:nowrap}
+.tools a:first-child{color:var(--gold)}
+.eyebrow{font-size:13px;letter-spacing:.17em;color:var(--gold);font-weight:600}
+#selected{padding:30px 0 40px;display:grid;grid-template-columns:minmax(0,1.68fr) minmax(355px,1fr);gap:clamp(24px,3.4vw,60px)}
+#selected>*,.page,.rail,.note{min-width:0}
+.plate{height:clamp(425px,59vh,840px);display:grid;place-content:stretch;position:relative;background:radial-gradient(ellipse at center,#243855,#101a27 65%,#08101a);border:1px solid #b4976259;isolation:isolate;overflow:hidden;box-shadow:0 16px 40px #05091566}
+.plate:before,.plate:after{content:"";position:absolute;pointer-events:none;inset:12% auto auto 50%;height:75%;aspect-ratio:1;border:1px solid #e8c37f18;border-radius:100%;transform:translateX(-50%);z-index:-2}
+.plate:after{transform:translateX(-50%) scale(1.2)}
+#openImage{width:100%;height:100%;min-height:0;cursor:zoom-in}
+#openImage img{width:100%;height:100%;display:block;object-fit:contain}
+.zoomHint{position:absolute;bottom:14px;right:14px;width:40px;height:40px;border:1px solid #f1d89999;background:#0c1723b8;border-radius:50%;font-size:25px;line-height:38px;color:var(--ivory);pointer-events:none}
+#openImage:hover .zoomHint{background:#080f1c}
+.stamp{position:absolute;top:13px;left:13px;z-index:1;pointer-events:none;color:#fff4d8;font-size:12px;padding:4px 9px;background:#060d17bd;letter-spacing:.1em}
+.toolbar{padding:12px 0;flex-wrap:wrap}
+.controls{gap:8px;flex-wrap:wrap}
+.pill,.arrow,.close,.action{min-height:46px;border:1px solid var(--line);background:#182535aa;padding:7px 16px;border-radius:5px}
+.pill[aria-pressed=true],.pill:hover,.action:hover{border-color:#bb985e;color:var(--gold);background:#49392455}
+.arrow,.close{min-width:48px;line-height:1;font-size:25px;min-height:48px}
+#position{font-size:14px;letter-spacing:.07em;color:var(--muted);font-variant-numeric:tabular-nums}
+#caption h1{font-size:clamp(32px,3vw,56px);font-weight:700;letter-spacing:.055em;margin:10px 0 12px;text-wrap:balance}
+#caption .lede{font-size:16px;color:var(--muted);line-height:1.85;white-space:pre-line}
+#caption .sub{font-size:15px;color:var(--gold);margin:9px 0}
+#copy{min-height:150px}
+.subnav{margin:18px 0 14px;border-bottom:1px solid var(--line);gap:clamp(12px,2vw,30px);overflow:auto}
+.subnav button{min-height:49px;color:var(--muted);flex-shrink:0;border-bottom:2px solid transparent}
+.subnav button[aria-pressed=true]{color:var(--gold);border-color:var(--gold)}
+.text{color:#e1e4e7;font-size:clamp(16px,1.1vw,20px);white-space:pre-line;line-height:1.95;overflow-wrap:anywhere}
+.note{color:var(--gold);background:#a4844212;padding:13px 16px;border-left:2px solid var(--bronze);margin-top:16px;font-size:15px;line-height:1.8;overflow-wrap:anywhere}
+.castRow{position:relative;padding:12px 0 15px;border-bottom:1px solid var(--line)}
+.castRow:first-child{padding-top:0}
+.castRow strong{font-family:var(--serif);font-size:20px;color:var(--ivory)}
+.castRow .where{font-size:14px;color:var(--gold);margin-top:3px}
+.castRow p,.refnote{margin-top:5px;color:#cdd6de;font-size:15px}
+.badge{display:inline-block;font-size:12px;letter-spacing:.06em;color:var(--gold);border:1px solid #ceb16f70;padding:1px 6px;margin-right:8px;vertical-align:2px}
+.idLink{color:var(--blue);margin-left:12px;border-bottom:1px dotted;font:14px/1.8 ui-monospace,monospace}
+.refs a{display:block;padding:10px 0;font-size:14px}
+.refs{margin-top:13px;border-top:1px solid var(--line)}
+.railhead{margin-top:4px;justify-content:flex-start}
+.railhead .controls{margin-left:auto}
+.railhead .arrow{border:0;font-size:24px;background:transparent;width:48px;padding:0}
+#related{--n:7;--gap:13px;scrollbar-width:thin;scrollbar-color:var(--bronze) transparent}
+@media(max-width:1250px){#related{--n:6}}
+@media(max-width:1040px){#related{--n:5}}
+@media(max-width:875px){#related{--n:4}}
+@media(max-width:760px){#related{--n:6}}
+@media(max-width:550px){#related{--n:5;--gap:10px}}
+@media(max-width:435px){#related{--n:4}}
+.railhead h3{font-size:18px}.railhead span{font-size:13px;color:var(--muted)}
+#related{display:flex;gap:var(--gap);overflow:auto;scroll-snap-type:x mandatory;padding:10px 1px 9px}
+.minicard{display:flex;flex-direction:column;align-items:center;flex:0 0 calc((100% - (var(--n) - 1)*var(--gap))/var(--n));min-width:0;scroll-snap-align:start;font:13px/1.55 ui-monospace,monospace;color:#e7d8bf;gap:7px}
+.minicard img{width:100%;aspect-ratio:5/7;object-fit:contain;transition:transform .22s}
+.minicard:hover img{transform:translateY(-4px)}
+#menu{padding:30px 0 12px;border-top:1px solid var(--line)}
+#menu h2{font-size:clamp(24px,2.1vw,40px);letter-spacing:.09em}
+#menu .small{font-size:14px;color:var(--muted);margin-top:6px}
+.menu{gap:9px;flex-wrap:wrap;margin:20px 0 12px}
+.editions{display:flex;align-items:center;flex-wrap:wrap;gap:0 1.4em;margin-top:5px}
+.editions a{min-height:48px;display:inline-flex;align-items:center;text-decoration:none;font-size:15px}
+.editions a:hover{text-decoration:underline}
+.searchBox{border:1px solid #ab94636b;min-height:49px;background:#172636;display:flex;align-items:center;border-radius:4px;padding-left:15px;gap:6px;width:min(100%,355px);color:var(--gold)}
+.searchBox::before{content:"";width:18px;height:18px;flex:none;background:radial-gradient(circle at 7px 7px,transparent 5px,currentColor 5.5px 6.6px,transparent 7px),linear-gradient(45deg,transparent 40%,currentColor 44% 56%,transparent 60%) right bottom / 7px 7px no-repeat}
+.searchBox:focus-within{outline:2px solid #baf2ff;outline-offset:1px}
+.searchBox input:focus{outline:0}
+input{min-width:0;min-height:46px;flex:1;color:var(--ivory);padding:0 8px;width:100%}
+input::placeholder{color:#a8b4bc}
+#grid{display:grid;gap:22px 18px;grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr));padding-bottom:44px}
+#grid[data-group=产品]{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+#grid .tile{display:block;background:#101c2a;border:1px solid #48586672;text-align:left;overflow:hidden;min-width:0;transition:border-color .23s,transform .23s}
+.tile .figure{display:block;height:clamp(158px,13vw,255px);background:radial-gradient(#263c56,#0b1624);overflow:hidden}
+.tile img{width:100%;height:100%;display:block;object-fit:contain}
+#grid[data-group=产品] .figure{height:clamp(245px,22vw,340px);padding:12px 4px}
+#grid .tile:hover{border-color:var(--gold);transform:translateY(-3px)}
+#grid .tile[aria-current=true]{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold)}
+.tile .desc{display:block;padding:11px 14px 14px}
+.tile .desc b{font:700 18px/1.6 var(--serif);display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile small{display:block;font-size:12px;color:var(--gold);letter-spacing:.07em}
+#result{min-height:34px;color:var(--muted);font-size:14px}
+.footer{padding:24px 0 40px;border-top:1px solid var(--line);font-size:14px;color:var(--muted)}
+dialog{width:min(1160px,95%);height:min(93dvh,975px);background:var(--bg);color:var(--ivory);border:1px solid #bea36f91;padding:0;overscroll-behavior:contain}
+dialog::backdrop{background:#020508e6}
+dialog[open]{display:flex;flex-direction:column}
+body:has(dialog[open]){overflow:hidden}
+.dhead{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 18px;background:#132131;border-bottom:1px solid var(--line)}
+.dhead h2{font-size:21px;overflow-wrap:anywhere}
+.dbody{padding:20px;overflow:auto;flex:1}
+#detail .dbody{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:24px}
+#detail .cardArt{height:100%;max-height:74vh;min-height:0}
+.cardArt img{width:100%;height:100%;object-fit:contain;cursor:zoom-in}
+#details h2{font-size:clamp(26px,2.3vw,42px);margin:10px 0}
+#details .text{font:500 clamp(18px,1.4vw,24px)/1.9 var(--serif)}
+#detail .toolbar{justify-content:center}
+#railLabel{min-height:48px;font-size:14px;color:var(--blue);text-underline-offset:5px}
+#railLabel:hover{text-decoration:underline}
+#detail.compare{width:min(1500px,96%)}
+#detail.compare .dbody{grid-template-columns:minmax(0,1fr) minmax(0,1.62fr);align-items:start;gap:18px 24px}
+#detail.compare .cardArt{grid-row:span 2;position:sticky;top:0;height:calc(min(93dvh,975px) - 190px)}
+#detail.compare .pair{min-width:0;display:grid;gap:10px}
+#detail.compare .pair button{display:block;cursor:zoom-in}
+#detail.compare .pair img{display:block;width:100%;max-height:min(49dvh,max(36dvh,93dvh - 430px));object-fit:contain}
+#detail.compare .pair p{line-height:1.8;color:#e6e6e6}
+#detail.compare .pair b{color:var(--gold);margin-right:.8em}
+#detail.compare #details{border-top:1px solid var(--line);padding-top:12px;min-width:0}
+#detail.compare #details h2{font-size:clamp(21px,1.8vw,28px);margin:4px 0}
+#detail.compare #details .text{font-size:18px;line-height:1.7}
+#detail.compare.portrait .dbody{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(260px,.84fr);align-items:center}
+#detail.compare.portrait .cardArt{grid-row:auto}
+#detail.compare.portrait .pair img{max-height:57dvh}
+#detail.compare.portrait #details{border:0}
+#zoom{width:100%;height:100%;max-width:100%;max-height:100%;border:0;background:#060b13}
+#zoom .dbody{padding:0;display:grid;place-items:center;scrollbar-color:#675a42 #0c1520}
+#zoom img{display:block;width:100%;height:100%;min-height:0;object-fit:contain;cursor:zoom-in}
+#zoom .enlarged{display:block;cursor:grab;touch-action:pan-x pan-y pinch-zoom}
+#zoom .enlarged img{min-width:100%;min-height:100%;width:auto;height:auto;max-width:none;cursor:grab}
+#registry .actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px 20px;border-bottom:1px solid var(--line)}
+select{min-height:48px;background:#192b3d;border-radius:4px;padding:4px 8px}
+.listrow{display:grid;grid-template-columns:54px 94px minmax(140px,1fr) minmax(160px,1.8fr) 100px;gap:12px;align-items:center;text-align:left;color:#e4e7e8;border-bottom:1px solid var(--line);width:100%;padding:12px 4px;min-height:54px;font-size:15px;overflow-wrap:anywhere}
+.listrow img{display:block;width:54px;height:74px;object-fit:contain;border-radius:3px}
+.listrow small{color:var(--blue)}
+#printResults .note{margin:0 0 12px}
+#printResults .note a{white-space:nowrap}
+.refs .pill{margin-top:12px}
+.listrow b{color:var(--gold)}
+.listrow:hover{background:#233449}
+.listrow span{color:var(--muted)}
+#origins .dbody{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.banner{display:grid;grid-template-columns:105px minmax(0,1fr);gap:16px;align-items:start;border-bottom:1px solid var(--line);padding-bottom:18px}
+.banner img{width:100%}
+.banner p{font-size:15px;color:var(--muted);margin:7px 0}
+.banner a{font-size:14px;margin-right:14px;display:inline-block;min-height:40px}
+.numeral{font-family:var(--serif);color:var(--gold)}
+.enter{animation:enter .32s ease-out}
+@keyframes enter{from{opacity:.25;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(max-width:980px){
+  #detail.compare.portrait .dbody{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #detail.compare.portrait #details{grid-column:1/-1}
+  #selected{grid-template-columns:minmax(0,1.35fr) minmax(314px,1fr);gap:20px}
+  .mast{min-height:62px}.brand{gap:9px}.brand b{font-size:21px}.brand span{font-size:15px;padding-left:14px}
+  .tools{gap:15px;font-size:15px}.pill{padding:7px 12px}.controls{gap:5px}
+  .plate{height:clamp(330px,52vh,720px)}.controls .arrow{min-width:45px}
+  #origins .dbody{grid-template-columns:1fr}
+}
+@media(max-width:760px){
+  html{scroll-padding-top:63px}
+  main,.mast{width:93%}.mast{min-height:56px}.seal{width:31px;height:31px}
+  .tools{gap:13px;font-size:14px}.brand b{letter-spacing:.08em;font-size:19px}.brand span{display:none}
+  #selected{display:flex;flex-direction:column;gap:12px;padding:14px 0 26px}
+  .plate{height:auto;aspect-ratio:16/9}
+  .plate.portrait{aspect-ratio:4/5;max-height:63svh}
+  .plate.case{aspect-ratio:1.35}
+  .plate .stamp{display:none}
+  .toolbar{gap:6px;padding:8px 0}
+  .pill{font-size:15px;min-height:48px}
+  #caption h1{font-size:30px;margin:6px 0}
+  #caption .lede{font-size:15px}.subnav{gap:22px;margin:10px 0}
+  .minicard{font-size:12px}
+  #menu .bar,.footer{align-items:flex-start;flex-direction:column}
+  #grid,#grid[data-group=产品]{grid-template-columns:1fr 1fr;gap:12px 10px}
+  .tile .figure{height:33vw}#grid[data-group=产品] .figure{height:57vw}
+  .tile .desc{padding:8px}.tile .desc b{font-size:16px}.tile small{font-size:12px}
+  .searchBox{width:100%}.menu{gap:6px;margin:12px 0}
+  dialog{width:100%;max-width:100%;height:100dvh;max-height:100dvh;border:0}
+  .dhead,.dbody{padding:12px 14px}.dhead h2{font-size:19px}
+  #detail .dbody{display:block}#detail .cardArt{height:47vh;display:block;width:100%;margin:0 0 15px}
+  #detail.compare{width:100%}
+  #detail.compare .cardArt{position:static;height:clamp(190px,34svh,350px)}
+  #detail.compare .pair img,#detail.compare.portrait .pair img{max-height:34svh}
+  #detail.compare #details{margin-top:12px}
+  #detail.compare .dbody{padding:12px}
+  .railhead{gap:5px}.railhead .controls{flex-wrap:nowrap}
+  #railLabel{font-size:13px}
+  #detail .toolbar{border-top:1px solid var(--line)}
+  #registry .actions{padding:8px 12px;gap:6px}
+  .listrow{grid-template-columns:54px minmax(0,1fr) auto;gap:3px 10px;font-size:14px}
+  .listrow img{grid-row:1/4}
+  .listrow strong{grid-column:2/-1;grid-row:2}
+  .listrow span{grid-column:2/-1;grid-row:3}
+  .listrow small{grid-row:1;grid-column:3}
+  .banner{grid-template-columns:84px minmax(0,1fr);gap:10px}
+  .banner p{font-size:14px}
+  #zoom .dhead h2{max-width:35%;font-size:15px}
+  .dhead .controls a{font-size:14px}
+}
+@media(max-width:420px){
+  .tools{gap:10px}.tools a:first-child{display:none}
+  .editions{gap:0 .8em}.editions a{font-size:14px}
+  .brand b{font-size:18px}.controls .pill{padding:6px 10px}
+  #position{font-size:13px;letter-spacing:0}.toolbar .controls{gap:5px}.subnav{gap:14px}
+}
+@media(max-width:365px){
+  #detail .dhead{padding:8px 10px}#detail .dhead h2{font-size:17px}
+  #detail .dhead .pill{font-size:14px;padding-inline:8px}
+  .railhead h3{font-size:16px}#railLabel{font-size:12px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header>
+<div class="mast"><button class="brand" id="home"><img class="seal" src="../../assets/illustrations/crests/samsara.webp" alt=""><b>永恒之轮</b><span>映界图志</span></button>
+<nav class="tools" aria-label="画册导航"><a href="#selected">鉴赏</a><a href="#menu">目录</a><button id="toOrigins">官网题图</button><button id="toRegistry">查卡文</button></nav></div>
+</header>
+<main>
+<section id="selected" aria-label="插画鉴赏">
+<div class="sheet">
+<figure id="stage" class="plate"><button id="openImage" title="放大图片" aria-label="放大图片"><img id="art" alt=""><span class="zoomHint" aria-hidden="true">＋</span></button></figure>
+<div class="toolbar"><div id="views" class="controls"></div>
+<div class="controls"><button class="arrow" id="prev" aria-label="上一幅">‹</button><span id="position"></span><button class="arrow" id="next" aria-label="下一幅">›</button></div></div>
+<div id="rail"><div class="railhead"><h3>对读原卡</h3><button id="railLabel"></button><div id="turnRail" class="controls"><button id="railBack" class="arrow" aria-label="前一组原卡">‹</button><button id="railMore" class="arrow" aria-label="后一组原卡">›</button></div></div><div id="related"></div></div>
+</div>
+<article class="page" id="page"><div id="caption" aria-live="polite"></div>
+<nav class="subnav" id="sections" aria-label="画面资料"></nav>
+<div id="copy"></div><div id="links" class="refs"></div></article>
+</section>
+<section id="menu">
+<div class="bar"><div><h2>图志目录</h2><p class="small" id="counts"></p></div>
+<label class="searchBox"><input id="query" placeholder="搜画题、角色、卡号或系列" type="search" aria-label="搜画题、角色、卡号或系列"></label></div>
+<nav class="editions" aria-label="专题目录"><a href="萨卡篇.html">萨卡篇六幅 ›</a><a href="造型对照.html">造型对照 ›</a><a href="包装图录.html">包装图录 ›</a></nav>
+<div class="menu" id="filters"></div><p id="result" aria-live="polite"></p><div id="grid"></div>
+</section>
+<div class="footer"><p>插画与包装为数字项目创作。故事根据可查资料改写，存疑处随图标注。网页存档需联网查看。</p><a href="#selected">回到鉴赏 ↑</a></div>
+</main>
+<dialog id="origins" aria-labelledby="originsTitle">
+<div class="dhead"><h2 id="originsTitle">旧官网的九幅题图</h2><button class="close" aria-label="关闭">×</button></div>
+<div class="dbody" id="bannerList"></div>
+</dialog>
+<dialog id="registry" aria-labelledby="registryTitle">
+<div class="dhead"><h2 id="registryTitle">卡底校读</h2><button class="close" aria-label="关闭">×</button></div>
+<div class="actions"><label class="searchBox"><input type="search" id="printQuery" placeholder="搜卡号、卡名、小字" aria-label="搜卡号、卡名、小字"></label>
+<select id="status" aria-label="按校读状态筛选"></select><span class="eyebrow" id="matches"></span></div>
+<div class="dbody" id="printResults"></div>
+</dialog>
+<dialog id="detail" aria-labelledby="detailTitle">
+<div class="dhead"><h2 id="detailTitle">原卡与小字</h2><div class="controls"><button id="pairToggle" class="pill" hidden>同屏对照</button><button class="close" aria-label="关闭">×</button></div></div>
+<div class="dbody"><button class="cardArt" id="cardZoom" aria-label="查看原卡大图"><img id="cardImg" alt=""></button>
+<section class="pair" id="pair" hidden><button id="pairZoom" aria-label="查看作品大图"><img id="pairArt" alt=""></button><div id="pairNote"></div></section>
+<div id="details"></div></div>
+<div class="toolbar"><button class="arrow" id="cardPrev" aria-label="上一张卡">‹</button><span id="cardNumber"></span><button class="arrow" id="cardNext" aria-label="下一张卡">›</button></div>
+</dialog>
+<dialog id="zoom" aria-labelledby="zoomTitle">
+<div class="dhead"><h2 id="zoomTitle"></h2><div class="controls"><a id="raw" target="_blank" rel="noopener">打开原图</a><button class="pill" id="zoomToggle">放大</button><button class="close" aria-label="关闭">×</button></div></div>
+<div class="dbody" id="zoomSpace"><img id="large" alt=""></div>
+</dialog>
+<script type="application/json" id="payload">@@BOOK@@</script>
+<script>
+"use strict";
+const {items,cards,banners,sources,totals,lite}=JSON.parse(document.getElementById("payload").textContent);
+const $=id=>document.getElementById(id);
+const escapeHTML=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const tpl=(s,...v)=>s.reduce((r,p,i)=>r+p+(i<v.length?escapeHTML(v[i]):""),"");
+const path={
+ art:k=>lite?path.thumb(k):"../../docs/design/art_sources/"+k+".png",
+ thumb:k=>"../../assets/illustrations/"+k+".webp",
+ pack:k=>(lite?"previews/":"../包装图录/")+items[k].pack.file,
+ print:id=>"../../archive/"+id+".webp"
+};
+function pill(text,fn,selected=false){
+ const b=document.createElement("button"); b.className="pill";b.textContent=text;
+ b.onclick=fn;b.setAttribute("aria-pressed",selected);return b;
+}
+function anchor(url,title){
+ const a=document.createElement("a");a.href=url;a.innerText=title+" ↗";a.target="_blank";a.rel="noopener noreferrer";return a;
+}
+function credit(c){
+ const row=document.createElement("div");row.className="castRow";
+ row.innerHTML=tpl`<span class="badge">${c.kind}</span><strong>${c.who}</strong>`;
+ if(c.id){const b=document.createElement("button");b.className="idLink";b.textContent=c.id;b.onclick=()=>read(c.id,items[active].related,true);row.append(b)}
+ row.insertAdjacentHTML("beforeend",tpl`<div class="where">${c.where}</div><p>${c.detail}</p>`);
+ return row;
+}
+const all=Object.keys(items);
+const groups={"全部":all,"故事":all.filter(k=>items[k].page.id),"萨卡篇":all.filter(k=>items[k].page.section==="萨卡篇"),
+ "产品":all.filter(k=>items[k].pack.file),
+ "盒绘":all.filter(k=>k.startsWith("boxes/")),"大厅":all.filter(k=>k.startsWith("heroes/")),
+ "场景":all.filter(k=>k.startsWith("realms/")),"章节":all.filter(k=>k.startsWith("chapters/")),"徽记":all.filter(k=>k.startsWith("crests/"))};
+groups.产品.sort((a,b)=> {
+ function code(k){return " M S P G".split(" ").indexOf(items[k].pack.code[0])}
+ const rank=k=>k.startsWith("boxes/")?6:/^[MSPG]\d/.test(items[k].pack.code)?code(k):5;
+ return rank(a)-rank(b)||a.localeCompare(b,"en",{numeric:true});
+});
+let active="stories/dijie",tab="",category="全部",matches=all,mode="art",cardPool=[],card="",current="";
+const storyShelf=()=>category==="故事"||category==="萨卡篇";
+
+const searchText=Object.fromEntries(all.map(k=>[k,JSON.stringify([k,items[k],items[k].related.map(t=>cards[t].title)]).toLowerCase()]));
+const normalize=s=>s.toLowerCase().trim().split(/\s+/).filter(Boolean);
+function showArt(view){
+ mode=view;
+ const item=items[active],pack=mode==="pack";
+ current=pack?path.pack(active):path.art(active);
+ $("stage").className="plate"+(active.startsWith("boxes/")?" case":item.dims[1]>item.dims[0]||active.startsWith("crests/")?" portrait":"");
+ $("art").alt=item.title+(pack?" · 包装":" · 原画");
+ $("art").src=current;
+ $("art").classList.remove("enter");void $("art").offsetWidth;$("art").classList.add("enter");
+ $("views").replaceChildren();
+ if(item.pack.file){
+  $("views").append(pill("原画",()=>showArt("art"),!pack),pill(item.pack.lid?"陈列盒":"包装",()=>showArt("pack"),pack));
+ }else{
+  $("views").append(pill("放大原画",()=>zoom(current,item.title)));
+ }
+}
+const unique=a=>Array.from(new Set(a));
+function showDetails(section){
+ const x=items[active],page=x.page,prod=x.pack;
+ const labels=[];
+ if(page.id)labels.push("故事");
+ labels.push("画中所见");
+ if(prod.file)labels.push("包装");
+ labels.push("复核");
+ tab=labels.includes(section)?section:labels[0];
+ $("sections").replaceChildren(...labels.map(label=>{
+  const b=pill(label,()=>{showDetails(label);if(label==="包装")showArt("pack");else if(label==="故事")showArt("art")},label===tab);b.className="";return b;
+ }));
+ if(page.id&&prod.file){
+  $("caption").querySelector("h1").textContent=tab==="故事"?page.title:prod.title;
+  $("caption").querySelector(".lede").textContent=tab==="故事"?page.source:prod.group;
+ }
+ const area=$("copy");area.replaceChildren();
+ if(tab==="故事"){
+  area.innerHTML=tpl`<div class="text">${page.body}</div><p class="note">${page.note}</p>`;
+ }else if(tab==="画中所见"){
+  area.append(...x.cast.map(credit));
+ }else if(tab==="包装"){
+  area.innerHTML=tpl`<div class="text">${prod.brief}</div><p class="note">${prod.group}　·　${prod.width} × ${prod.height} px<br>${x.projectTitle?"项目画题。":""}${prod.preview?"供欣赏的包装方案。":""}${prod.note||"参照原卡重新创作。关联卡只供画面对读。"}</p>`;
+  if(prod.lid){const join=prod.lid===active,b=pill(join?"查看三盒拼图":"查看盒顶原画",()=>zoom(path.art(prod.lid),(join?"拼图":"盒顶")+" · "+items[prod.lid].title));b.style.marginTop="12px";area.append(b)}
+ }else{
+  area.innerHTML=tpl`<p class="text">${x.check}</p><p class="note">原画　${x.dims.join(" × ")} px<br>取景方位均从观者视角描述。构图、同框关系和光效属于项目创作。</p>`;
+ }
+ $("links").replaceChildren(...x.refs.map(id=>anchor(sources[id].archive,sources[id].title)));
+ if(active.endsWith("/phantom")){
+  const people=document.createElement("button");
+  people.className="pill";people.textContent="翻阅 F·R 人物卡";
+  people.onclick=()=>{
+   $("printQuery").value="F·R—";$("status").selectedIndex=0;
+   openRegistry(false);
+  };
+  $("links").prepend(people);
+ }
+ if(prod.file){
+  const link=document.createElement("a");
+  link.href="包装图录.html";link.textContent="按系列浏览全部包装 ›";$("links").prepend(link);
+ }
+ if(x.sheet){
+  const link=document.createElement("a");
+  link.href="造型对照.html#"+x.sheet;link.className="sheet-link";
+  link.textContent="查看三张原卡与造型对照 ›";$("links").prepend(link);
+ }
+ if(prod.url&&!x.refs.some(k=>sources[k].archive===prod.url))$("links").append(anchor(prod.url,"查看当年公告或卡表"));
+ if(x.chapters.length){
+  const note=document.createElement("p");note.className="note";
+  note.textContent="官坛列出了这组篇名。故事依据晋江同目连载改写，尚未逐字核对官坛分帖。";
+  $("links").append(note);
+  for(const n of x.chapters)$("links").append(anchor("https://wap.jjwxc.net/book2/1023791/"+n,"晋江连载 · 第 "+n+" 回"));
+ }
+ $("links").hidden=!$("links").children.length;
+}
+function select(k,focus=false,section="",view="art"){
+ if(!Object.hasOwn(items,k))return;
+ active=k;
+ const item=items[k],prod=item.pack,page=item.page;
+ const heading=(section==="故事"||!prod.file||(!section&&page.id))&&page.title?page.title:item.title;
+ const tags=unique([prod.code||item.theme||page.section,item.category,item.projectTitle?"项目画题":""].filter(Boolean));
+ const dek=(page.id&&(section==="故事"||!prod.file))?page.source:(prod.file?prod.group:item.cast[0].who);
+ $("caption").innerHTML=tpl`<div class="eyebrow">${tags.join("　/　")}</div><h1>${heading}</h1><div class="lede">${dek}</div>`;
+ document.title=heading+" · 映界图志";
+ showArt(view);showDetails(section);
+ $("rail").hidden=!item.related.length;
+ $("related").replaceChildren(...item.related.map(id=>{
+  const b=document.createElement("button");b.className="minicard";b.title=cards[id].title;
+  b.innerHTML=tpl`<img alt="${cards[id].title}" src="${path.print(id)}">${id}`;
+  b.onclick=()=>read(id,item.related);return b;
+ }));
+ $("railLabel").textContent=item.related.length+" 张 · 同屏对照";
+ $("related").scrollLeft=0;requestAnimationFrame(updateRail);
+ updateCounter();
+ if(focus){
+  const prefix=category==="萨卡篇"&&groups.萨卡篇.includes(k)?"saka/":view==="pack"?"package/":"";
+  try{history.replaceState(null,"","#"+prefix+k)}catch(e){}
+  $("selected").scrollIntoView({block:"start"});
+ }
+}
+function updateRail(){
+ const box=$("related");
+ $("turnRail").hidden=box.scrollWidth<=box.clientWidth+1;
+ $("railBack").disabled=box.scrollLeft<=2;
+ $("railMore").disabled=box.scrollWidth-box.clientWidth-box.scrollLeft<=2;
+}
+$("railBack").onclick=()=>$("related").scrollBy({left:-$("related").clientWidth});
+$("railMore").onclick=()=>$("related").scrollBy({left:$("related").clientWidth});
+$("related").onscroll=updateRail;
+new ResizeObserver(updateRail).observe($("related"));
+function updateCounter(){
+ const list=matches.includes(active)?matches:all,pos=list.indexOf(active);
+ $("position").textContent=String(pos+1).padStart(2,"0")+" / "+list.length;
+ $("prev").disabled=$("next").disabled=list.length===1;
+ document.querySelectorAll(".tile").forEach(tile=>tile.setAttribute("aria-current",tile.dataset.key===active));
+}
+function slide(d){
+ const list=matches.includes(active)?matches:all;
+ const k=list[(list.indexOf(active)+d+list.length)%list.length];
+ const view=mode==="pack"&&items[k].pack.file?"pack":"art";
+ const section=storyShelf()?"故事":tab==="故事"&&items[k].pack.file?"画中所见":tab;
+ select(k,true,section,view);
+}
+function filter(){
+ const terms=normalize($("query").value);
+ matches=groups[category].filter(k=>terms.every(t=>searchText[k].includes(t)));
+ $("grid").dataset.group=category;
+ $("result").textContent=matches.length?matches.length+" 幅"+(terms.length?"匹配":""):"没有匹配的画。可以试试「地劫」或「M10-52」。";
+ $("grid").replaceChildren(...matches.map(k=>{
+  const b=document.createElement("button");b.className="tile";b.dataset.key=k;
+  const item=items[k],prod=item.pack,story=storyShelf();
+  const title=story?item.page.title:item.title;
+  const packaged=category==="产品"||category==="盒绘";
+  const image=packaged?"previews/"+prod.file.replace(".png",".webp"):path.thumb(k);
+  const tag=story?item.page.section:unique([prod.code||item.theme,item.category].filter(Boolean)).join("　/　");
+  b.innerHTML=tpl`<span class="figure"><img loading="lazy" decoding="async" src="${image}" alt=""></span><span class="desc"><small>${tag}</small><b>${title}</b></span>`;
+  b.onclick=()=>select(k,true,story?"故事":packaged?"包装":prod.file?"画中所见":"",packaged?"pack":"art");return b;
+ }));
+ updateCounter();
+}
+function changeGroup(name){
+ category=name;
+ $("filters").replaceChildren(...Object.keys(groups).map(s=>pill(s==="产品"?"包装与盒绘":s,()=>changeGroup(s),s===name)));
+ filter();
+}
+function pairMode(show){
+ const item=items[active],available=cardPool===item.related;
+ const enabled=available&&show;
+ $("pairToggle").hidden=!available;
+ $("pairToggle").textContent=enabled?"只看实卡":"同屏对照";
+ $("detail").classList.toggle("compare",enabled);
+ $("detail").classList.toggle("portrait",enabled&&item.dims[0]<=item.dims[1]);
+ $("pair").hidden=!enabled;
+ $("detailTitle").textContent=enabled?"实卡与新绘":"原卡与小字";
+ if(enabled){
+  const entries=item.cast.filter(c=>c.id===card);
+  $("pairArt").src=current;$("pairArt").alt=$("art").alt;
+  const note=$("pairNote");note.replaceChildren();
+  const tag=document.createElement("div");tag.className="eyebrow";tag.textContent=$("art").alt;note.append(tag);
+  for(const entry of entries){
+   const p=document.createElement("p"),b=document.createElement("b");
+   b.textContent=entry.where+" · "+entry.who;p.append(b,entry.detail);note.append(p);
+  }
+  if(!entries.length){
+   const p=document.createElement("p");p.textContent="这张卡提供相关线索。画中身份以「画中所见」标注为准。";note.append(p);
+  }
+ }
+ $("detail").querySelector(".dbody").scrollTop=0;
+}
+function read(id,pool,compare=false){
+ if(!cards[id])return;
+ card=id;cardPool=pool;
+ const row=cards[card],pic=$("cardImg");
+ pic.src=path.print(card);pic.alt=row.title;
+ const title=row.title||card;
+ $("details").innerHTML=tpl`<div class="eyebrow">${id}　·　${row.status}</div><h2>${title}</h2>`;
+ if(row.text)$("details").insertAdjacentHTML("beforeend",tpl`<div class="text">${row.text}</div>`);
+ if(row.note)$("details").insertAdjacentHTML("beforeend",tpl`<p class="note">${row.note}</p>`);
+ if(row.source)$("details").insertAdjacentHTML("beforeend",tpl`<p class="refnote">图档　${row.source}</p>`);
+ const associations=all.filter(k=>items[k].related.includes(id));
+ if(associations.length){
+  const row=document.createElement("div");row.className="menu";
+  for(const k of associations)row.append(pill(items[k].title,()=>{
+   document.querySelectorAll("dialog[open]").forEach(d=>d.close());select(k,true,"画中所见");
+  }));
+  $("details").append(row);
+ }
+ $("cardNumber").textContent=(pool.indexOf(card)+1)+" / "+pool.length;
+ $("cardPrev").disabled=$("cardNext").disabled=pool.length<2;
+ pairMode(compare);
+ if(!$("detail").open)$("detail").showModal();
+ $("detail").querySelector(".dbody").scrollTop=0;
+}
+function turn(step){read(cardPool[(cardPool.indexOf(card)+step+cardPool.length)%cardPool.length],cardPool,!$("pair").hidden)}
+function zoom(url,title){
+ $("large").src=url;$("large").alt=title;
+ $("zoomTitle").textContent=title;$("raw").href=url;
+ $("zoomSpace").classList.remove("enlarged");$("zoomToggle").textContent="放大";
+ $("zoom").showModal();
+}
+function magnify(e){
+ const space=$("zoomSpace"),r=space.getBoundingClientRect();
+ const p=e.target===$("large")?[e.offsetX/Math.max(1,$("large").clientWidth),e.offsetY/Math.max(1,$("large").clientHeight)]:[.5,.5];
+ const enabled=space.classList.toggle("enlarged");
+ $("zoomToggle").textContent=enabled?"全图":"放大";
+ $("large").style.width=enabled?Math.round(Math.max(r.width*1.8,$("large").naturalWidth))+"px":"";
+ space.scrollLeft=p[0]*space.scrollWidth-r.width/2;space.scrollTop=p[1]*space.scrollHeight-r.height/2;
+}
+let pan=null,dragged=false;
+$("zoomSpace").onpointerdown=e=>{
+ dragged=false;const area=$("zoomSpace");
+ if(e.pointerType!=="mouse"||!area.classList.contains("enlarged"))return;
+ pan={x:e.clientX,y:e.clientY,l:area.scrollLeft,t:area.scrollTop};
+ e.target.setPointerCapture(e.pointerId);
+};
+$("zoomSpace").onpointermove=e=>{
+ if(!pan)return;
+ const x=e.clientX-pan.x,y=e.clientY-pan.y;
+ if(!dragged&&Math.hypot(x,y)<5)return;
+ dragged=true;$("zoomSpace").scrollLeft=pan.l-x;$("zoomSpace").scrollTop=pan.t-y;
+};
+$("zoomSpace").onlostpointercapture=$("zoomSpace").onpointerup=$("zoomSpace").onpointercancel=()=>{pan=null};
+$("large").draggable=false;
+$("large").onclick=e=>{if(!dragged)magnify(e)};
+$("zoomToggle").onclick=magnify;
+$("zoom").onclose=()=>{$("large").style.width="";$("large").removeAttribute("src");pan=null};
+function registry(){
+ const terms=normalize($("printQuery").value).map(t=>/^(fr|f[.·]r)$/.test(t)?"f·r—":t);
+ const readers=terms.includes("f·r—");
+ const ids=Object.keys(cards).filter(k=>{
+  const row=cards[k];
+  if($("status").value!=="所有状态"&&row.status!==$("status").value)return false;
+  return terms.every(t=>t==="f·r—"?row.title.startsWith("F·R—"):[k,row.title,row.text,row.note].join(" ").toLowerCase().includes(t));
+ });
+ if(readers)ids.sort((a,b)=>a.localeCompare(b,"en",{numeric:true}));
+ $("matches").textContent=ids.length+" 张";
+ $("printResults").replaceChildren(...ids.map(k=>{
+  const b=document.createElement("button"),row=cards[k];b.className="listrow";
+  b.innerHTML=tpl`<img loading="lazy" decoding="async" alt="" src="${path.print(k)}"><b>${k}</b><strong>${row.title}</strong><span>${row.text||row.note||""}</span><small>${row.status}</small>`;
+  b.onclick=()=>read(k,ids);return b;
+ }));
+ if(readers||!ids.length){
+  const intro=document.createElement("p");intro.className="note";
+  if(!ids.length)intro.textContent="没有匹配的卡。试试其他卡名、编号或校读状态。";
+  else {
+   intro.textContent="收录 15 张系列人物卡、2 张无编号纪念图。十六人登岛的名单待核。";
+   intro.append(" ",anchor(sources.world6.archive,"官网原文"));
+  }
+  $("printResults").prepend(intro);
+ }
+ $("printResults").scrollTop=0;
+}
+function openRegistry(focusSearch){
+ registry();$("registry").showModal();
+ if(focusSearch)$("printQuery").focus();
+}
+function origins(){
+ if(!$("bannerList").children.length){
+  const group=Object.values(banners).map(x=>x.id);
+  for(const [key,info] of Object.entries(banners)){
+   const row=document.createElement("article");row.className="banner";
+   const pic=document.createElement("button");
+   pic.innerHTML=tpl`<img src="${path.print(info.id)}" alt="${info.title}"><small>${info.id}</small>`;
+   pic.onclick=()=>read(info.id,group);
+   const copy=document.createElement("div");
+   copy.innerHTML=tpl`<div class="eyebrow">${info.section}</div><h3>${info.title}</h3><p>${info.detail}</p>`;
+   copy.append(anchor(sources[info.ref].archive,"官网题图"),anchor(sources[key].archive,"存档正文"));
+   if(info.related.length){
+    const controls=document.createElement("div");controls.className="controls";
+    for(const id of info.related)controls.append(pill(id,()=>read(id,[info.id,...info.related])));
+    copy.append(controls);
+   }
+   row.append(pic,copy);$("bannerList").append(row);
+  }
+ }
+ $("origins").showModal();
+}
+$("prev").onclick=()=>slide(-1);$("next").onclick=()=>slide(1);
+$("cardPrev").onclick=()=>turn(-1);$("cardNext").onclick=()=>turn(1);
+$("home").onclick=()=>{$("query").value="";changeGroup("全部");select("stories/dijie",true)};
+$("toRegistry").onclick=()=>openRegistry(true);
+$("toOrigins").onclick=origins;
+$("query").oninput=filter;$("printQuery").oninput=registry;$("status").onchange=registry;
+$("openImage").onclick=()=>zoom(current,$("art").alt);
+$("cardZoom").onclick=()=>zoom(path.print(card),card+"　"+cards[card].title);
+$("railLabel").onclick=()=>read(items[active].related[0],items[active].related,true);
+$("pairZoom").onclick=()=>zoom(current,$("art").alt);
+$("pairToggle").onclick=()=>pairMode($("pair").hidden);
+document.querySelectorAll("dialog").forEach(d=>{
+ d.querySelector(".close").onclick=()=>d.close();
+ d.addEventListener("click",e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close()});
+});
+document.addEventListener("keydown",e=>{
+ if(e.isComposing||e.ctrlKey||e.altKey||e.metaKey||/INPUT|SELECT|TEXTAREA/.test(e.target.tagName))return;
+ const delta=e.key==="ArrowRight"?1:e.key==="ArrowLeft"?-1:0;
+ if(!delta||$("zoom").open)return;
+ if($("detail").open){turn(delta);e.preventDefault()}
+ else if(!document.querySelector("dialog[open]")){slide(delta);e.preventDefault()}
+});
+for(const name of ["所有状态",...unique(Object.values(cards).map(r=>r.status))])$("status").add(new Option(name,name));
+$("counts").textContent=totals.paintings+" 幅新绘　/　"+totals.stories+" 篇故事　/　"+totals.packages+" 款包装　/　"+totals.reviewed_prints+" 张卡底校读";
+function init(first=false){
+ const hash=location.hash.slice(1),key=hash.replace(/^(saka|package)\//,"");
+ const saka=hash.startsWith("saka/")&&groups.萨卡篇.includes(key);
+ const pack=hash.startsWith("package/")&&groups.产品.includes(key);
+ if(!first&&!Object.hasOwn(items,key))return;
+ $("query").value="";
+ changeGroup(saka?"萨卡篇":pack?"产品":"全部");
+ select(Object.hasOwn(items,key)?key:"stories/dijie",false,saka?"故事":pack?"包装":"",pack?"pack":"art");
+}
+if(lite){
+ document.querySelector(".brand span").textContent="映界图志 · 轻量版";
+ $("counts").textContent+="　/　轻量版 · 原卡保留原尺寸";
+}
+window.addEventListener("hashchange",()=>init());
+init(true);
+</script>
+</body>
+</html>

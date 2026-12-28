@@ -109,6 +109,7 @@ static func _hit(s: GameState,p: int,q: int,n: int,draw: bool) -> void:
 	if draw and not s.is_game_over: s.draw_card(p)
 
 static func arrive(s: GameState,p: int,c: CardData) -> void:
+	preload("res://core/HeresyKnight.gd").magic_entered(s,p,c)
 	if not s or p<0 or not s.print_mode or not c or not Rules.magic_active(s,c): return
 	if Units.key(c)=="M1-142": s.queue_card_event(p,c,_shock)
 	if Units.key(c)=="M1-128": preload("res://core/M1Portal.gd").arrive(s,p,c)

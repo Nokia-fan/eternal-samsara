@@ -41,9 +41,10 @@ const SHIPS := {
 }
 
 static func handles(card: CardData) -> bool:
-	return card != null and (FUSIONS.has(card.id) or SHIPS.has(card.id))
+	return card != null and (FUSIONS.has(card.id) or SHIPS.has(card.id) or card.id == "M11-46")
 
 static func options(s: GameState, p: int, card: CardData) -> Dictionary:
+	if card and card.id == "M11-46": return preload("res://core/Sinfi.gd").extra_options(s,p,card)
 	if not _available(s,p,card): return {}
 	if SHIPS.has(card.id): return _ship_options(s,p,card)
 	return _fusion_options(s,p,card)

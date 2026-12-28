@@ -896,6 +896,7 @@ static func entry_options(s: GameState,u: UnitInstance,played: bool = true) -> D
 static func _build_entry_options(s: GameState,u: UnitInstance,played: bool = true) -> Dictionary:
 	if not u or u.face_down: return {}
 	if FantasyEvents.triggers_blocked(s,u): return {}
+	if u.card_data.id == "M11-44": return preload("res://core/HeresyKnight.gd").entry(s,u)
 	if u.card_data.id == "M14-19": return ExtraRules.dragon_entry(s,u)
 	if preload("res://core/HazelSpirit.gd").handles(u.card_data): return preload("res://core/HazelSpirit.gd").options(s,u)
 	if u.card_data.id == "SP-162": return preload("res://core/DiyCao.gd").entry_options(s,u)
@@ -1054,6 +1055,7 @@ static func _build_activation_options(s: GameState,u: UnitInstance) -> Dictionar
 	if u.has_skill("SP-165"):
 		options.merge(preload("res://core/DiyLuBu.gd").activation_options(s,u))
 	options.merge(preload("res://core/StarLodgeSkills.gd").options(s,u))
+	options.merge(preload("res://core/Sinfi.gd").options(s,u))
 	options.merge(M1Units.abilities(s,u))
 	options.merge(M23Units.abilities(s,u))
 	options.merge(preload("res://core/G2Effects.gd").abilities(s,u))

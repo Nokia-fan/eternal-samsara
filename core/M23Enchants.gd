@@ -69,6 +69,7 @@ static func attach(s: GameState,p: int,c: CardData,u: UnitInstance) -> void:
 
 static func arrived(s: GameState,p: int,c: CardData) -> void:
 	if s.is_game_over: return
+	preload("res://core/HeresyKnight.gd").magic_entered(s,p,c)
 	if PrintDuel.M1Spells.Enchants.handles(c): PrintDuel.M1Spells.Enchants.arrived(s,p,c)
 	if R.sid(c) in ["M2-81","M2-83"] and not Costs.muted(s):
 		s.queue_card_event(p,c,_on_arrival)

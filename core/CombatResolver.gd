@@ -92,6 +92,7 @@ class CombatHits:
 	var attacker_dp: int
 	var defender_dp: int
 	var early_lethal := false
+	var piercing := false
 	var marks: Dictionary
 
 static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: UnitInstance,
@@ -134,9 +135,15 @@ static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: 
 				piercing = true
 	elif target_type != Enums.TargetType.DEFENSE_ZONE:
 		piercing = false
-	var excess := maxi(0,attack_damage-hits.defender_dp) if piercing and not Fantasy.david_blocks(game_state,attacker,spent) else 0
-	hits.pierce = Damage.hit(game_state,defender.owner_id,excess,attacker,true,consume,false,spent)
+	hits.piercing = piercing and not Fantasy.david_blocks(game_state,attacker,spent)
+	if not consume: _pierce(game_state,attacker,defender,hits,false)
 	return hits
+
+## 903 从战魂实际承受的伤害计算溢出，不能提前消耗玩家的防伤。
+static func _pierce(s: GameState,attacker: UnitInstance,defender: UnitInstance,hits: CombatHits,consume: bool) -> void:
+	if hits.pierce: return
+	var excess := maxi(0,hits.attack.received_by(defender)-hits.defender_dp) if hits.piercing else 0
+	hits.pierce = Damage.hit(s,defender.owner_id,excess,attacker,true,consume,false,hits.marks)
 
 static func defense_candidates(game_state: GameState, attacker: UnitInstance, target_type: Enums.TargetType, target_slot: int) -> Array[UnitInstance]:
 	if not game_state.print_mode or attacker == null:
@@ -351,8 +358,8 @@ static func _finish_exchange(game_state: GameState,attacker: UnitInstance,defend
 	if hits.early_lethal and damage_to_defender < hits.defender_dp:
 		hits.early_lethal = false
 		hits.counter = Damage.hit(game_state,attacker,_combat_power(game_state,defender,true,0,hits.marks),defender,true,true,false,hits.marks)
-	if damage_to_defender <= hits.defender_dp: hits.pierce.amount = 0
 	if PrintDuel.DamageWindow.offer(game_state,hits.counter,opponent_id,resume): return
+	_pierce(game_state,attacker,defender,hits,true)
 	if PrintDuel.DamageWindow.offer(game_state,hits.pierce,attacker.owner_id,resume): return
 	var player_damage := hits.attack.received_by(opponent_id) + hits.pierce.received_by(opponent_id)
 	if damage_to_defender >= hits.defender_dp: player_damage += Fantasy.destruction_damage(game_state,attacker,defender)

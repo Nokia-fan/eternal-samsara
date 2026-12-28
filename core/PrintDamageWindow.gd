@@ -23,6 +23,9 @@ static func offer(s: GameState, hit: DamageResolver.Hit, controller: int, resume
 				event.arm = arm
 				event.card = arm
 				break
+	if hit.target is UnitInstance and controller == 1-p and _can_share(s,hit):
+		event.card = hit.target.card_data
+		event.nettle = true
 	if _can_mill(s,hit):
 		event.card = hit.target.card_data
 		event.mill = true
@@ -54,6 +57,8 @@ static func choices(s: GameState,event: Dictionary) -> Dictionary:
 		return options
 	var hit: DamageResolver.Hit = event.hit
 	var name: String = "我方玩家" if hit.target is int else hit.target.card_data.card_name
+	if event.has("nettle") and _can_share(s,hit):
+		options["荨麻 · 对方承受 4 点，荨麻承受 %d 点" % (hit.amount-4)] = _share.bind(s,event)
 	if event.has("mill") and _can_mill(s,hit):
 		options["程咬金 · 舍弃对方卡组顶一张牌"] = _mill.bind(s,event)
 	if event.has("arm"):
@@ -165,3 +170,17 @@ static func _mill(s: GameState,event: Dictionary) -> void:
 				hit.amount = 0
 			s.draw_card(p)
 	if not s.is_game_over: event.resume.call(s)
+
+## M14-24 固定四点，和永生之鞘的「最多四点」分别判断。
+static func _can_share(s: GameState,hit: DamageResolver.Hit) -> bool:
+	var u: UnitInstance = hit.target
+	return not hit.self_used and hit.amount >= 4 and u.card_data.id == "M14-24" \
+		and u in s.boards[u.owner_id].face_up_units() and not PrintDuel.FantasyDamage.non_keyword_suppressed(s,u)
+
+static func _share(s: GameState,event: Dictionary) -> void:
+	var hit: DamageResolver.Hit = event.hit
+	if _can_share(s,hit):
+		hit.assumed += 4
+		hit.amount -= 4
+	hit.self_used = true
+	event.resume.call(s)

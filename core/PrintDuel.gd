@@ -768,7 +768,7 @@ static func damage_options(s: GameState,p: int,amount: int,players: bool,units: 
 				if owner != p and u.immune_to_opponent_battle_spirit_effects(): continue
 				if skip_prevented and board.prevents_special_damage(u): continue
 				var title := "%s%s%d · %s" % ["己方" if owner == p else "敌方","攻" if u.current_zone == Enums.ZoneType.ATTACK_ZONE else "防",u.slot_index+1,u.card_data.card_name]
-				result[title] = _hit.bind(s,u,amount,true,source)
+				result[title] = _hit.bind(s,u,amount,true,source,p)
 	return result
 
 static func _discard_fire(s: GameState,p: int,c: CardData) -> void:

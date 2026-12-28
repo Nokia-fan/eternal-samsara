@@ -77,6 +77,7 @@ func run() -> void:
 		cheng(p)
 		wolf(p)
 		xiahou(p)
+		nettle(p)
 	print("PASS 双座伤害时点")
 	quit()
 
@@ -174,3 +175,37 @@ func xiahou(p: int) -> void:
 	u.effects_suppressed_this_turn = false
 	DamageResolver.deal(s,u,1,foe)
 	assert(u.current_dp==4 and u.immune_to_opponent_effects() and u.get_max_attacks_per_turn()==2)
+
+func nettle(p: int) -> void:
+	var q := 1-p
+	for mode: String in ["three","four","five","pass","own","sealed","combat","overflow","unpreventable","backup","effect"]:
+		var s := state(q)
+		var flower := unit(s,p,"M14-24")
+		var foe := unit(s,q,"M1-77")
+		if mode=="sealed": flower.effects_suppressed_this_turn = true
+		if mode=="backup": unit(s,p,"M14-18",1).face_down = true
+		if mode=="unpreventable": foe.temporary_unpreventable = true
+		var report := {}
+		var amount := 3 if mode=="three" else (4 if mode=="four" else 5)
+		if mode in ["combat","overflow"]:
+			if mode=="overflow": foe.current_ap = 16
+			report = CombatResolver.resolve_combat(s,foe,ATTACK,0,null,false)
+			assert(report.success)
+		elif mode=="effect":
+			var opts := PrintDuel.damage_options(s,q,5,false,true,false)
+			PrintDuel.resolve(opts.values()[0])
+		else:
+			DamageResolver.deal(s,flower,amount,unit(s,p,"M1-04",1) if mode=="own" else foe)
+		if mode in ["three","own","sealed"]:
+			assert(s.pending_leave_triggers.is_empty() and s.player_hp[q]==30 and flower.current_dp==10-amount,mode)
+			continue
+		assert(flower.current_dp==10 and s.player_hp[q]==30)
+		pick(s,p,"不发动" if mode=="pass" else "荨麻 · 对方承受 4 点")
+		if mode=="backup": pick(s,p,"翻开")
+		assert(s.player_hp[q]==(30 if mode=="pass" else 26) and s.pending_leave_triggers.is_empty(),mode)
+		if mode=="overflow":
+			assert(report.defender_destroyed and report.piercing_damage_dealt==2 and s.player_hp[p]==28)
+		else:
+			var remaining := 5 if mode=="pass" else (0 if mode=="backup" else amount-4)
+			assert(flower.current_dp==10-remaining,mode)
+			if mode=="combat": assert(report.damage_to_defender==1 and report.damage_to_attacking_player==4)

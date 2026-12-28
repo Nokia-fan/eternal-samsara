@@ -1,5 +1,7 @@
 # 永恒之轮项目交接
 
+2026-12-29 已合入 #9 构筑限制和 #10 核查清单。游戏双站与裁判 ca78db6b13 对应源码 9c92c5e。SP-146 飞翔与先攻随结界存在，风一时加 2/2。火尖枪限二，三套预组已调整。双席、112 套预组及 36 局回归通过。[核查原表](docs/rules/official_adjustments_audit.md)仍有未处理条目，暗影魔龙暂缓。
+
 2026-12-29 游戏双站与联机裁判已发布 7b4f8594ca（源码 90ee66b），公共卡查两入口 20261229-art6。[六张高清图](docs/cards/repair6.md)及缩略图已用公网和回环核验。GT-153、GT-174 已转入主卡池。M11-45 辛菲特利保留，M11-46 为额外暴熊，旧主卡组若用此编号指代邪道骑士应改选 M11-44。双席专项、36 局及浏览器构筑和联机通过，M 盘裁判启动易超时，复测使用 Linux 临时盘。记录在 .runtime/m11-fix-cloud/核验。
 
 2026-12-28 23:47 星宿版之后，密语和个人空间网页更新为 f0ca37b29b，裁判保留 66fae393a6。公开卡查主域与 8463 共用 20261228-art27。[27 张修复卡图](docs/cards/repair27.md)均已核印，AS-97 和 GT-170 保留横版。后续网页构建需沿用 recovered_images.json，并从最新 archive、thumbs 生成 web_direct.json。发布与回退见 server66 手册，构建在 .runtime/repair27/ss/src，入口和包在 .runtime/repair27/payload。

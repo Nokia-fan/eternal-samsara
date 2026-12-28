@@ -69,7 +69,7 @@ func _run() -> void:
 	duplicated[48] = "QX-05"
 	duplicated[49] = "SP-163"
 	var copies := DeckManager.validate_deck(duplicated, [])
-	assert(copies.errors.any(func(message: String) -> bool: return "乱世奸雄" in message and "同名" in message))
+	assert(not copies.is_legal and copies.errors.any(func(message: String) -> bool: return "乱世奸雄" in message and "合计最多 3 张" in message))
 
 	var builder := Builder.instantiate() as DeckBuilder
 	root.add_child(builder)

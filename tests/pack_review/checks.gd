@@ -136,7 +136,7 @@ func eagles() -> void:
 	choose(PrintDuel.activation_options(s,u),"飞翔")
 	check("起动减一攻并获飞翔",[3,true],[u.current_ap,u.temporary_flying])
 	check("同一实例不能重复起动",false,contains_choice(PrintDuel.activation_options(s,u),"飞翔"))
-	check("项目护卫规则保留",true,ActionValidator.can_declare_attack(s,u,PLAYER,-1)!=OK_PLAY,"版本")
+	check("获得飞翔后可以越过护卫直击玩家",OK_PLAY,ActionValidator.can_declare_attack(s,u,PLAYER,-1),"904.2")
 	var ally: UnitInstance = s.boards[0].attack_slots[1]
 	check("鸟特殊伤害减一，战斗伤害照常",[1,2],[DMG.adjusted_amount(s,ally,2),DMG.adjusted_amount(s,ally,2,null,true)])
 	check("非鸟没有减免",2,DMG.adjusted_amount(s,s.boards[0].attack_slots[2],2))

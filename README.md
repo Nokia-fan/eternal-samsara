@@ -235,3 +235,5 @@ godot scenes/DeckBuilder.tscn
 - [伤害前选择](core/PrintDamageWindow.gd) · [防伤与后续结算](docs/rules/priority_audit.md#防伤选择后的结算顺序) · [洛克·内斯](tests/test_loch_ness.gd) · [双席伤害时点](tests/test_damage_timing.gd)
 
 - [法力之印](docs/rules/tcg_core_rules.md#法力之印) · [构筑与双席投影](tests/test_mana_seal.gd) · [AI 实卡响应](tests/test_mana_seal_ai.gd)
+
+- [凌操与关羽](docs/rules/three_feedback.md) · [三国回归](tests/test_three_feedback.gd) · [信风](docs/rules/trade_wind.md) · [弃牌回归](tests/test_trade_wind.gd) · [飞翔目标](tests/test_flight_ui.gd) · [精灵之枪](tests/test_pegasus_lance.gd)

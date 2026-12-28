@@ -1423,14 +1423,17 @@ func _explain_missing_mana(card: CardData, mana_zone: Array) -> String:
 	return "；".join(missing)
 
 func _update_guard_highlights() -> void:
-	var p1_has_guard: bool = game_state.boards[1].has_guard_units()
 	for slot in p1_def_slots:
 		if slot.occupying_unit != null:
 			slot.update_visuals("GUARD_ACTIVE")
 		else:
 			slot.update_visuals("NORMAL")
 	
-	btn_direct_attack.visible = (not p1_has_guard and selected_attacker_slot != null)
+	if selected_attacker_slot and selected_attacker_slot.occupying_unit:
+		var attacker: UnitInstance = selected_attacker_slot.occupying_unit
+		btn_direct_attack.visible = CombatResolver.preview_attack(game_state,attacker,Enums.TargetType.PLAYER,0).success
+	else:
+		btn_direct_attack.hide()
 	_sync_player_attack_target()
 
 func _sync_player_attack_target() -> void:
@@ -1450,7 +1453,7 @@ func _sync_player_attack_target() -> void:
 		if ready:
 			dmg = int(check.damage_dealt)
 		else:
-			guard_blocked = not game_state.boards[1].get_guard_units().is_empty()
+			guard_blocked = check.error_code == Enums.ActionResult.FAIL_GUARD_BLOCKED
 	_hero_target_btn.disabled = not ready
 	var hint := "护卫保护中" if guard_blocked else ""
 	if ready: hint = "直击  −%d" % dmg if _show_damage else "可直击"
@@ -2554,7 +2557,7 @@ func play_story_showcase() -> void:
 	_refresh_ui()
 	await get_tree().create_timer(2.5).timeout
 	
-	_show_story_dialogue("【规则解说 · 护卫屏障】", "防守区已部署单位！对手绝对禁止直接攻击我方攻击区与玩家本体！", "#55ff55")
+	_show_story_dialogue("【规则解说 · 护卫屏障】", "防守区护卫保护攻击区。普通攻击须先打护卫，飞翔可以越过护卫攻击玩家。", "#55ff55")
 	await get_tree().create_timer(2.2).timeout
 	
 	# 结束回合移交对手

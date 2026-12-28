@@ -78,6 +78,13 @@ static func refresh(s: GameState) -> void:
 		var birds := not muted and in_slot(s,p,"S1-04")
 		var rocks := not muted and in_slot(s,p,"S2-05")
 		var wei := not muted and preload("res://core/DiyWei.gd").active(s,p)
+		var lance: CardData
+		if not muted:
+			for slot: int in board.shield_targets:
+				var magic: CardData = board.magic_slots[slot]
+				if magic and magic.id == "S11-A03":
+					lance = magic
+					break
 		var saka := 0
 		var heroes := 0
 		var units := board.face_up_units()
@@ -126,6 +133,8 @@ static func refresh(s: GameState) -> void:
 							member.enchanted_regeneration += 2
 						if entry.card.id == "G1-73": bonus.x += 2
 				if c.card_type == SPIRIT:
+					if lance and "飞马" in c.subtypes and member.allows_effect(p,lance,false,"automatic"):
+						bonus += Vector2i.ONE
 					if birds and "鸟" in c.subtypes: bonus.x += 1
 					if rocks and "岩石" in c.subtypes and u.current_zone == R.DEF:
 						member.rock_defense = true

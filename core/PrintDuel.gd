@@ -382,6 +382,8 @@ static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,ind
 static func _build_zone_activation_options(s:GameState,p:int,c:CardData,zone:String,index:int = -1) -> Dictionary:
 	if c == null or p < 0 or p > 1: return {}
 	if zone == "graveyard" and GameState.Packs.M23.grave_muted(s): return {}
+	if zone == "graveyard" and c.id == Exchange.GUAN: return Exchange.guan_choices(s,p,c)
+	if zone == "hand" and c.id == Exchange.LING: return Exchange.ling_choices(s,p,c)
 	if c.id == "GG-02" and zone == "graveyard": return GraveRules.erika(s,p,c,null)
 	if c.id in GraveRules.IDS: return GraveRules.choices(s,p,c,zone)
 	if c.id == "QX-37" and zone in ["hand","graveyard"]:
@@ -566,6 +568,11 @@ static func _build_leave_options(s: GameState) -> Dictionary:
 		return _banish_trigger_options(s,trigger)
 	if str(trigger.get("kind","unit")) == "discard":
 		return _m1_84_discard_options(s,trigger)
+	if trigger.get("kind") == "lance_return":
+		var choices := {"不发动 · 精灵之枪":_return_lance.bind(s,p,card,false)}
+		if card in s.graveyard[p] and s.can_move_grave(p,card,"hand",p):
+			choices["移回手牌 · 精灵之枪"] = _return_lance.bind(s,p,card,true)
+		return _event_options(s,trigger,choices)
 	if str(trigger.get("kind","unit")) == "magic_leave":
 		var ml_opts := {"不发动 · %s" % card.card_name:_skip_leave_trigger.bind(s,card)}
 		ml_opts.merge(EffectRuntime.leave_options(s, card, p))
@@ -654,6 +661,12 @@ static func _draw_banish_trigger(s:GameState,trigger:Dictionary,amount:int) -> v
 	if s.pending_leave_triggers.is_empty() or not is_same(s.pending_leave_triggers[0],trigger): return
 	s.pending_leave_triggers.pop_front()
 	s.draw_batch(trigger.owner_id,amount)
+
+static func _return_lance(s: GameState,p: int,card: CardData,take: bool) -> void:
+	if not take or card not in s.graveyard[p] or not s.can_move_grave(p,card,"hand",p): return
+	s.graveyard[p].erase(card)
+	s.hand[p].append(card)
+	preload("res://core/ExtraMagicEvents.gd").departed(s,p,card)
 
 static func _skip_leave_trigger(s: GameState,card: CardData) -> void:
 	if not s.pending_leave_triggers.is_empty() and s.pending_leave_triggers[0].card == card:
@@ -1080,6 +1093,9 @@ static func _build_activation_options(s: GameState,u: UnitInstance) -> Dictionar
 	# 左慈的立即替换与组群内已有的武装解放并存。
 	if u.card_data.id == Exchange.ZUO:
 		options.merge(Exchange.zuo_choices(s,u))
+		return options
+	if u.card_data.id == Exchange.GUAN:
+		options.merge(Exchange.guan_choices(s,p,u.card_data,u))
 		return options
 	if FantasyReader.handles(u.card_data):
 		options.merge(FantasyReader.activation_options(s,u))

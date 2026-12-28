@@ -3,8 +3,103 @@ extends RefCounted
 ## 209.5、304.1.e、804。进场只登记时点，结算到它时才查看手牌和墓地。
 const SUN := "P3-S09"
 const ZUO := "SP-113"
+const LING := "M13-19"
+const GUAN := "M14-25"
+const PARTS := ["M14-26","M14-27"]
+const BLADE := "M14-28"
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 const Rules := preload("res://core/StoneRules.gd")
+
+static func _mana(s: GameState,p: int,element: Enums.Element) -> bool:
+	return s.has_priority(p) and s.mana_count(p) >= 4 and s.mana_count(p,element) >= 2
+
+static func _ling_target(s: GameState,p: int,c: CardData,u: UnitInstance) -> bool:
+	return _mana(s,p,Enums.Element.WATER) and not s.used.has("ling:%d" % p) and c in s.hand[p] \
+		and u in s.boards[p].face_up_units() and is_spirit(u.card_data) and u.current_ap >= 3 \
+		and not s.blocks_effect_move(u,p,c) and u.allows_effect(p,c,false,"rule") and s.boards[p].allows_unit(c)
+
+static func ling_choices(s: GameState,p: int,c: CardData) -> Dictionary:
+	var choices := {}
+	for u: UnitInstance in s.boards[p].face_up_units():
+		if not _ling_target(s,p,c,u): continue
+		var zone := "攻" if u.current_zone == Enums.ZoneType.ATTACK_ZONE else "防"
+		var label := "规则 · 水2无2 · 凌操替换%s%d %s" % [zone,u.slot_index+1,u.card_data.card_name]
+		choices[label] = Rules.Command.new(_ling_swap.bind(s,p,c,u,s.current_turn)).as_callable()
+	return choices
+
+static func _ling_swap(s: GameState,p: int,c: CardData,u: UnitInstance,turn: int) -> void:
+	if s.current_turn != turn or not _ling_target(s,p,c,u): return
+	var old := u.card_data
+	s.hand[p].erase(c)
+	if old.is_extra_deck:
+		var owner := u.true_owner()
+		s.removed[owner].append(old)
+		s.queue_banish_trigger(owner,old,"field")
+	else:
+		s.hand[u.true_owner()].append(old)
+	s.used["ling:%d" % p] = true
+	PrintDuel.Stones.replace_print(s,u,c)
+	u.original_owner_id = p
+	u.entered_turn = s.current_turn
+	s.rule_action_resolved(p)
+	PrintDuel.queue_placement_entry(s,u)
+	if u.is_destroyed(): s.leave_field(u,s.graveyard[p])
+
+static func guan_choices(s: GameState,p: int,c: CardData,host: UnitInstance = null) -> Dictionary:
+	if not _mana(s,p,Enums.Element.WIND): return {}
+	if host:
+		if not _guan_host(s,p,c,host): return {}
+	elif c not in s.graveyard[p] or not s.can_exile_grave(p,p) or not s.can_move_grave(p,c): return {}
+	var blade := CardDatabase.get_card(BLADE)
+	if not s.boards[p].allows_unit(blade): return {}
+	var choices := {}
+	var materials := {}
+	for u: UnitInstance in s.boards[p].face_up_units():
+		if u.card_data.id in PARTS and _guan_host(s,p,c,u):
+			var zone := "攻" if u.current_zone == Enums.ZoneType.ATTACK_ZONE else "防"
+			materials["场上%s%d %s" % [zone,u.slot_index+1,u.card_data.card_name]] = [u.card_data,u]
+	for part: CardData in s.graveyard[p]:
+		if part.id in PARTS and s.can_exile_grave(p,p) and s.can_move_grave(p,part): materials["墓地 "+part.card_name] = [part,null]
+	for label: String in materials:
+		var part: CardData = materials[label][0]
+		var unit: UnitInstance = materials[label][1]
+		for pile_name: String in ["手牌","卡组"]:
+			var pile := s.hand[p] if pile_name == "手牌" else s.deck[p]
+			if (pile_name == "手牌" and blade not in pile) or not s.can_enter_from(p,blade,"hand" if pile_name == "手牌" else "deck"): continue
+			for zone: Enums.ZoneType in [Enums.ZoneType.ATTACK_ZONE,Enums.ZoneType.DEFENSE_ZONE]:
+				for slot in 3:
+					if not _guan_slot(s,p,host,unit,zone,slot): continue
+					var title := "风2无2 · 移出关羽与%s · %s%s" % [label,pile_name,PrintDuel.placement_label(blade,zone,slot)]
+					choices[title] = Rules.Command.new(_guan_place.bind(s,p,c,host,part,unit,blade,pile_name,zone,slot,s.current_turn)).as_callable()
+	return choices
+
+static func _guan_host(s: GameState,p: int,c: CardData,u: UnitInstance) -> bool:
+	return u in s.boards[p].face_up_units() and not s.blocks_effect_move(u,p,c) and u.allows_effect(p,c,false,"rule")
+
+static func _guan_slot(s: GameState,p: int,host: UnitInstance,part: UnitInstance,zone: Enums.ZoneType,slot: int) -> bool:
+	if s.boards[p].is_slot_empty(zone,slot): return true
+	for unit: UnitInstance in [host,part]:
+		if unit and unit.current_zone == zone and unit.slot_index == slot: return true
+	return false
+
+static func _guan_place(s: GameState,p: int,c: CardData,host: UnitInstance,part: CardData,unit: UnitInstance,blade: CardData,pile_name: String,zone: Enums.ZoneType,slot: int,turn: int) -> void:
+	if s.current_turn != turn or not _mana(s,p,Enums.Element.WIND): return
+	var pile := s.hand[p] if pile_name == "手牌" else s.deck[p]
+	if (pile_name == "手牌" and blade not in pile) or not s.boards[p].allows_unit(blade) or not _guan_slot(s,p,host,unit,zone,slot): return
+	if not s.can_enter_from(p,blade,"hand" if pile_name == "手牌" else "deck"): return
+	for pair: Array in [[c,host],[part,unit]]:
+		var material: CardData = pair[0]
+		var target: UnitInstance = pair[1]
+		if target:
+			if target.card_data != material or not _guan_host(s,p,c,target): return
+		elif material not in s.graveyard[p] or not s.can_exile_grave(p,p) or not s.can_move_grave(p,material): return
+	for pair: Array in [[c,host],[part,unit]]:
+		var target: UnitInstance = pair[1]
+		if target: s.leave_field(target,s.removed[p],null,false,false,p)
+		else: s.move_card_to_removed(p,pair[0],"graveyard")
+	PrintDuel._place_by_effect(s,p,blade,pile,zone,slot,false,Callable())
+	if pile_name == "卡组": pile.shuffle()
+	s.rule_action_resolved(p)
 
 static func is_spirit(c: CardData) -> bool:
 	return c != null and c.card_type == SPIRIT and "三国" in c.subtypes

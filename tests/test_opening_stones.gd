@@ -598,7 +598,9 @@ func test_riders_and_stone_bonuses() -> void:
 	guard.face_down = true
 	pick(PrintDuel.stone_options(beans,0,0))
 	assert(fairy.temporary_flying and beans.graveyard[0] == [card("M5-41")])
-	assert(ActionValidator.can_declare_attack(beans,fairy,Enums.TargetType.PLAYER,-1) == Enums.ActionResult.FAIL_GUARD_BLOCKED)
+	assert(ActionValidator.can_declare_attack(beans,fairy,Enums.TargetType.PLAYER,-1) == Enums.ActionResult.SUCCESS)
+	put(beans,"M1-07",1,ATK,0)
+	assert(ActionValidator.can_declare_attack(beans,fairy,Enums.TargetType.ATTACK_ZONE,0) == Enums.ActionResult.FAIL_GUARD_BLOCKED)
 	var defense := state()
 	for id: String in ["M3-112","MS-EARTH","MS-EARTH"]: defense.add_stone(0,card(id))
 	for i in 2: put(defense,"M1-07",1,ATK,i)

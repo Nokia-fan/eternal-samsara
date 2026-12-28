@@ -170,10 +170,10 @@ static func can_declare_attack(
 	
 	var opponent_id: int = game_state.get_opponent_id(attacker.owner_id)
 	var opponent_board: BoardState = game_state.boards[opponent_id]
-	# 实卡练习局的护卫优先约定同样适用于盖放防守位，旧版演练保留原有词条。
-	if game_state.print_mode and opponent_board.has_guard_units() and target_type in [Enums.TargetType.PLAYER,Enums.TargetType.ATTACK_ZONE]:
+	# 904.2 飞翔只开放玩家目标，实卡有护卫时攻击区仍受保护。
+	if game_state.print_mode and opponent_board.has_guard_units() and target_type == Enums.TargetType.ATTACK_ZONE:
 		return Enums.ActionResult.FAIL_GUARD_BLOCKED
-	
+
 	# 【飞翔】关键字：无视防守区护卫屏障，直接穿透攻击玩家本体！
 	var has_flying := attacker.flies() or preload("res://core/VehicleGroups.gd").rider_keyword(attacker,&"has_flying")
 	if has_flying and target_type == Enums.TargetType.PLAYER:
@@ -188,7 +188,7 @@ static func can_declare_attack(
 			return Enums.ActionResult.FAIL_INVALID_TARGET
 		return Enums.ActionResult.SUCCESS
 	
-	# 【核心护卫铁律】只要防守区存在存活单位，禁止直击玩家，禁止攻击攻击区！
+	# 其余攻击受护卫拦截。
 	if opponent_board.has_guard_units():
 		if target_type == Enums.TargetType.PLAYER or target_type == Enums.TargetType.ATTACK_ZONE:
 			return Enums.ActionResult.FAIL_GUARD_BLOCKED

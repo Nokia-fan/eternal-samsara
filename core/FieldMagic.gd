@@ -128,7 +128,7 @@ static func destroy(s: GameState, p: int, item: Dictionary, by_activation: bool 
 	if allow_save and s.print_mode and present(s,p,item) and preload("res://core/PrintDestruction.gd").offer_magic(s,p,item,by_activation,controller,after_destroy): return false
 	if not _detach(s,p,item): return false
 	s.send_magic_to_grave(p,item.card,by_activation)
-	if s.print_mode and not GameState.Packs.M23.handles(item.card) and not preload("res://core/EarlyRules.gd").handles(item.card) and item.card.art_source == "archive" and CardEffectRuntime.has_trigger(item.card,"ON_LEAVE"):
+	if s.print_mode and item.card.id != "S11-A03" and not GameState.Packs.M23.handles(item.card) and not preload("res://core/EarlyRules.gd").handles(item.card) and item.card.art_source == "archive" and CardEffectRuntime.has_trigger(item.card,"ON_LEAVE"):
 		s.pending_leave_triggers.append({"kind":"magic_leave","owner_id":p,"card":item.card})
 	if after_destroy.is_valid(): after_destroy.call()
 	return true

@@ -1396,7 +1396,7 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 				continue
 			var shield := board.remove_magic(slot)
 			send_magic_to_grave(p,shield)
-			if print_mode and not Packs.M23.handles(shield) and shield.art_source == "archive" and preload("res://core/CardEffectRuntime.gd").has_trigger(shield, "ON_LEAVE"):
+			if print_mode and shield.id != "S11-A03" and not Packs.M23.handles(shield) and shield.art_source == "archive" and preload("res://core/CardEffectRuntime.gd").has_trigger(shield, "ON_LEAVE"):
 				pending_leave_triggers.append({"kind":"magic_leave","owner_id":p,"card":shield})
 	if not unit.attached_arms.is_empty():
 		var arms := unit.attached_arms.duplicate()
@@ -1483,10 +1483,12 @@ func send_spell_to_grave(p: int,c: CardData) -> void:
 func send_magic_to_grave(owner_id: int,card: CardData,by_activation: bool = false,destroyed: bool = true,zone: String = "magic") -> void:
 	if not card: return
 	# 蒲公英公主与心灵绞杀只回收刚移到墓地的那张牌。多份同名魔法不能借用旧副本替代。
-	if print_mode and zone == "magic" and ("木灵" in card.subtypes or card.id == "M1-141") and card in graveyard[owner_id]:
+	if print_mode and zone == "magic" and ("木灵" in card.subtypes or card.id in ["M1-141","S11-A03"]) and card in graveyard[owner_id]:
 		card = card.duplicate() as CardData
 	graveyard[owner_id].append(card)
 	record_grave(owner_id,card,zone,destroyed)
+	if print_mode and zone == "magic" and card.id == "S11-A03":
+		pending_leave_triggers.append({"kind":"lance_return","owner_id":owner_id,"card":card})
 
 	if print_mode and by_activation and card.id == "M6-92" and not boards[owner_id].face_up_units().is_empty():
 		pending_leave_triggers.append({"kind":"magic_broken","owner_id":owner_id,"card":card})

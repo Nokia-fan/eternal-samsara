@@ -1,9 +1,17 @@
 extends RefCounted
 
 ## 卡组和手牌是非公开区域。303.4.b 在连锁结算时才提供选牌，检视与展示分开。
-const IDS := ["S11-C00","G1-52","G1-77","G1-78","M3-96","G2-219","S9-111","FH-104"]
+const TRADE_WIND := ["G1-25","WD-88","S11-A18","S8-87","S9-69","ST2-48","S7-86"]
+const IDS := ["S11-C00","G1-52","G1-77","G1-78","M3-96","G2-219","S9-111","FH-104"] + TRADE_WIND
 const Magic := preload("res://core/FieldMagic.gd")
 const LABELS := {
+	"G1-25":"抽二张，然后选择舍弃一张手牌",
+	"WD-88":"抽二张，然后选择舍弃一张手牌",
+	"S11-A18":"抽二张，然后选择舍弃一张手牌",
+	"S8-87":"抽二张，然后选择舍弃一张手牌",
+	"S9-69":"抽二张，然后选择舍弃一张手牌",
+	"ST2-48":"抽二张，然后选择舍弃一张手牌",
+	"S7-86":"抽二张，然后选择舍弃一张手牌",
 	"S11-C00":"展示四张不同名的符文魔法加入手牌，洗牌",
 	"G1-52":"检视顶三张，选一张入手，其余排回卡组底",
 	"G1-77":"我方受3点黑暗伤害，抽2张",
@@ -34,6 +42,8 @@ static func _cast(s: GameState, p: int, c: CardData) -> Dictionary:
 	if not s.effect_chain.is_resolving and not blocked(s,p,c).is_empty(): return {}
 	s.consume_play_source(p,c)
 	if c.is_round_unique: s.used["ru_%d_%s" % [p,c.card_name]] = true
+	if c.id in TRADE_WIND:
+		return _finish(s,p,c,s.draw_then(p,2,_trade_wind_discard.bind(s,p)))
 	var follow := {}
 	match c.id:
 		"G1-77":
@@ -122,6 +132,14 @@ static func _take_top(s: GameState, p: int, top: Array, index: int) -> Dictionar
 
 static func _grace(s: GameState, p: int, x: int) -> Dictionary:
 	return s.draw_then(p,x,_discard.bind(s,p,x-1))
+
+static func _trade_wind_discard(s: GameState, p: int) -> Dictionary:
+	var choices := {}
+	for index in s.hand[p].size():
+		var card: CardData = s.hand[p][index]
+		var label := EffectChain.private_detail("舍弃一张手牌","手牌%d · %s" % [index+1,card.card_name])
+		choices[label] = s.discard_card.bind(p,card,"hand",index)
+	return choices
 
 static func _discard(s: GameState, p: int, left: int) -> Dictionary:
 	var out := {}

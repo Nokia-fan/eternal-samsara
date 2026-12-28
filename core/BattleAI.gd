@@ -288,8 +288,9 @@ static func _execute_ai_combat(game_state: GameState, p: int, opp_id: int, logs:
 		if game_state.print_mode and ((not game_state.boards[p].in_attack_zone(attacker) and not ActionValidator.has_advance(game_state,attacker)) or game_state.current_turn == 1): continue
 		var opp_board: BoardState = game_state.boards[opp_id]
 		
-		# 1. 对手防守区存在护卫：必须且只能攻击防守区
-		if opp_board.has_guard_units():
+		var direct := CombatResolver.preview_attack(game_state,attacker,Enums.TargetType.PLAYER,0)
+		# 攻击玩家受阻时，选择防守区目标。
+		if not direct.success and opp_board.has_guard_units():
 			# 挑选最优目标：优先攻击自身能一击击破的防守单位
 			var target_idx: int = -1
 			for def_idx in range(3):
@@ -319,9 +320,8 @@ static func _execute_ai_combat(game_state: GameState, p: int, opp_id: int, logs:
 						logs.append("   ☠️ 敌方护卫【%s】被击破！" % def_target.card_data.card_name)
 					if report.attacker_destroyed:
 						logs.append("   ☠️ 己方单位【%s】阵亡进墓！" % attacker.card_data.card_name)
-		else:
-			# 2. 对手防守区全空：绝佳打脸斩杀时机！
-			logs.append("🔥 [AI直击] 敌方防线全空！【%s】直接攻击玩家本体！" % attacker.card_data.card_name)
+		elif direct.success:
+			logs.append("🔥 [AI直击]【%s】直接攻击玩家本体！" % attacker.card_data.card_name)
 			var report: Dictionary = CombatResolver.resolve_combat(
 				game_state, attacker, Enums.TargetType.PLAYER, 0
 			)

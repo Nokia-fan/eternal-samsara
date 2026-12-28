@@ -154,7 +154,7 @@ func inspect_print(c: CardData, row: PackedStringArray) -> void:
 	check("能否从防守区宣言直击","进击" in kw,ActionValidator.can_declare_attack(defense,guard,PLAYER,-1)==OK_PLAY,"战斗","920.2")
 	var wall := F.scene(code,"a=* D=07")
 	var attacker: UnitInstance = wall.boards[0].attack_slots[0]
-	check("对方有防守区护卫，能否直接攻击玩家",false,ActionValidator.can_declare_attack(wall,attacker,PLAYER,-1)==OK_PLAY,"战斗","项目护卫规则")
+	check("对方有防守区护卫，能否直接攻击玩家","飞翔" in kw,ActionValidator.can_declare_attack(wall,attacker,PLAYER,-1)==OK_PLAY,"战斗","904.2")
 	if "防守" in kw:
 		var def := F.scene(code,"a=07 A=*")
 		var candidate: UnitInstance = def.boards[1].attack_slots[0]

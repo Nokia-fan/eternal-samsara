@@ -387,6 +387,9 @@ func _refresh_inspector_actions(card: CardData, zone: String, owner_id: int = 0)
 		Choices.on_list_tap(button, func() -> void:
 			if effect_choice_open: return
 			var preserve_details := inspected_card == card
+			if zone == "extra" and card.card_type == Enums.CardType.FORMATION:
+				_queue_chain_callable(card,str(option),options[option],owner_id,"extra_formation",preserve_details)
+				return
 			var chain_action := zone not in ["hand","extra"] and card.id != "S12-C01" and not EffectChain.is_immediate_rule(options[option])
 			if chain_action:
 				_queue_chain_callable(card,str(option),options[option],0,zone,preserve_details)
@@ -460,6 +463,9 @@ func _cycle_field(side: int) -> void:
 	if active:
 		inspected_zone = "field"
 		_preview(active,side)
+		var options := _zone_activation_options(active,"formation",side)
+		if not options.is_empty() and not effect_choice_open:
+			_choose_effect(active,options,true,Callable(),false,null,false,true,side,"formation")
 		return
 	field_samples[side] += 1
 	if field_samples[side] >= FIELD_ART.size():
@@ -1143,7 +1149,7 @@ func _refresh_wing_panels(schedule_triggers: bool = true) -> void:
 			var caption := ""
 			if k == PileButton.Kind.EXTRA and _may_use_extra(p):
 				for card: CardData in pile:
-					if card.id in PrintDuel.Angels.IDS and PrintDuel.Angels.available(game_state,p,card):
+					if (card.id in PrintDuel.Angels.IDS and PrintDuel.Angels.available(game_state,p,card)) or (card.card_type == Enums.CardType.FORMATION and not _zone_activation_options(card,"extra",p).is_empty()):
 						caption = "可放置"
 						break
 			pile_buttons[p*3+k].display(pile.size(),caption)
@@ -1160,9 +1166,11 @@ func _refresh_wing_panels(schedule_triggers: bool = true) -> void:
 		var caption := "阵型预览 ›"
 		if shown:
 			caption = ("" if form else "试看·") + shown.card_name
+		if form and not _zone_activation_options(form,"formation",p).is_empty():
+			caption = "起动 · "+form.card_name
 		var button := foundations[p].get_node("FieldPreview") as PileButton
 		button.display(game_state.deck[p].size(),caption)
-		button.tooltip_text = "查看场上阵型" if form else "循环试看三张阵型背景，再点恢复。只改变画面。"
+		button.tooltip_text = "查看或起动场上阵型" if form else "循环试看三张阵型背景，再点恢复。只改变画面。"
 	if schedule_triggers and game_state.print_mode and not game_state.is_game_over and not game_state.normal_actions_blocked() and not game_state.pending_leave_triggers.is_empty() and not game_state.effect_chain.is_resolving and not effect_choice_open and not leave_trigger_window_open:
 		call_deferred("_resolve_leave_trigger_window")
 
@@ -2831,6 +2839,9 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 			action_list.add_child(action)
 			Choices.on_list_tap(action, func() -> void:
 				layer.queue_free()
+				if source_zone == "extra" and card.card_type == Enums.CardType.FORMATION:
+					_queue_chain_callable(card,str(option),options[option],p,"extra_formation")
+					return
 				var follow: Dictionary = PrintDuel.resolve(options[option])
 				_add_log(card.card_name + " · " + str(option))
 				_resolve_zone_action_followup(card,follow)

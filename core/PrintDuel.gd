@@ -1,6 +1,7 @@
 class_name PrintDuel
 extends RefCounted
 
+const Formation := preload("res://core/PrintFormation.gd")
 const GraveRules := preload("res://core/PrintGraveRules.gd")
 const Arms := preload("res://core/PrintArms.gd")
 const TurnUnits := preload("res://core/PrintTurnUnits.gd")
@@ -308,6 +309,8 @@ static func _camel_used(s: GameState,p: int) -> void:
 ## 起动来源菜单；hand 只给替代部署/起动，不含普通魔法施放。
 static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,index:int = -1) -> Dictionary:
 	if c == null or p < 0 or p > 1: return {}
+	if zone == "formation": return Formation.actions(s,p,c)
+	if zone in ["extra","extra_deck"] and c.card_type == Enums.CardType.FORMATION: return Formation.play(s,p,c)
 	if c.id in GraveRules.IDS: return GraveRules.choices(s,p,c,zone)
 	if c.id == "QX-37" and zone in ["hand","graveyard"]:
 		if not _camel_ready(s,p): return {}

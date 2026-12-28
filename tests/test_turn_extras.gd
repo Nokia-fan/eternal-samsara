@@ -23,6 +23,7 @@ func run() -> void:
 		theater(p)
 		arthur(p)
 		valkyrie(p)
+		formations(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -622,3 +623,52 @@ func valkyrie(p: int) -> void:
 	PrintDuel.attach_arm(knight,c("AS-05"))
 	assert("舍弃" not in str(PrintDuel.activation_options(full,knight).keys()))
 	assert(full.hand[p] == [discard] and full.graveyard[p] == [hammer])
+
+func formations(p: int) -> void:
+	for id: String in PrintDuel.Formation.IDS:
+		var s := state(p)
+		var form := c(id)
+		var b := s.boards[p]
+		s.extra_deck[p] = [form]
+		assert(PrintDuel.zone_activation_options(s,p,form,"extra").is_empty())
+		formation_setup(s,p,form)
+		var old := c("M1-144")
+		b.deploy_formation(old)
+		var opts := PrintDuel.zone_activation_options(s,p,form,"extra")
+		assert(opts.size() == 1,id)
+		assert(s.queue_chain_effect(p,form,"extra_formation",opts.keys()[0],opts.values()[0]))
+		assert(s.extra_deck[p].is_empty() and b.formation_slot == old and s.response_player == 1-p)
+		settle(s)
+		assert(b.formation_slot == form and old in s.extra_deck[p] and old not in s.graveyard[p])
+		s.extra_deck[p].append(form)
+		assert(PrintDuel.zone_activation_options(s,p,form,"extra").is_empty())
+		var ally: UnitInstance = b.attack_slots[0]
+		ally.face_down = true
+		assert(PrintDuel.Formation.actions(s,p,form).is_empty() and b.formation_slot == form)
+		ally.face_down = false
+		var enemy: UnitInstance = s.boards[1-p].attack_slots[0]
+		opts = PrintDuel.Formation.actions(s,p,form)
+		if id in PrintDuel.Formation.SHOT:
+			assert(s.begin_priority_window(p))
+			var response := Responses.activated_effect_options(s,p)
+			assert(response.any(func(item: Dictionary) -> bool: return item.source == "formation" and item.card == form))
+			var hit := fire(s,p,form,"formation",opts,null,"对方")
+			assert(hit.is_empty() and form in s.removed[p] and not b.formation_slot and enemy.card_data in s.graveyard[1-p])
+		elif id in PrintDuel.Formation.SUPPLY:
+			s.hand[p] = [c("M1-08")]
+			for i in 2:
+				var discard := fire(s,p,form,"formation",PrintDuel.Formation.actions(s,p,form))
+				assert(s.hand[p].size() == 2 and discard.size() == 2)
+				PrintDuel.resolve(discard.values()[1])
+				finish(s)
+			assert(s.hand[p].size() == 1 and s.graveyard[p].size() == 2)
+			assert(PrintDuel.Formation.actions(s,p,form).is_empty())
+			continue
+		elif id == "WD-104":
+			var hp := enemy.current_dp
+			var hidden := unit(s,1-p,"M1-04",1)
+			hidden.face_down = true
+			fire(s,p,form,"formation",opts)
+			assert(enemy.current_dp == hp-1 and hidden.current_dp == hidden.card_data.defense_power)
+		finish(s)
+		assert(PrintDuel.Formation.actions(s,p,form).is_empty())

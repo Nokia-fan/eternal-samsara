@@ -596,3 +596,11 @@ func test_groups(p: int) -> void:
 				if id == "M12-69": ok = ok and a == d and d.attached_enchantments.size() == 1
 				if id == "SP-144": ok = ok and d.mounted_spirits.is_empty() and a.card_data == c("M4-40")
 			check(p,"组群保护 "+id,ok,options.size())
+
+func formation_setup(s: GameState,p: int,card: CardData) -> void:
+	unit(s,1-p,"M1-08")
+	if card.id in PrintDuel.Formation.SUPPLY:
+		for slot in 3: unit(s,p,"M1-27",slot)
+	else:
+		unit(s,p,"M1-21")
+		unit(s,p,"M1-79",0,DEF)

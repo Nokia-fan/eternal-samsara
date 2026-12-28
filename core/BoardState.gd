@@ -25,6 +25,7 @@ var _magic_serial := 0
 
 ## 阵型区（1 个专属阵型槽位）
 var formation_slot: CardData = null
+var formation_generation := 0
 
 func _init() -> void:
 	attack_slots = [null, null, null]
@@ -161,10 +162,11 @@ func remove_magic(slot: int) -> CardData:
 	magic_slots[slot] = null
 	return removed
 
-## 展开阵型 (替换已有阵型，旧阵型送墓)
+## 展开阵型 (替换已有阵型，旧阵型返回额外卡组)
 func deploy_formation(card: CardData) -> CardData:
 	if sea_replaces_magic: return card
 	var old_formation: CardData = formation_slot
+	formation_generation += 1
 	formation_slot = card
 	return old_formation
 

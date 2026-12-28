@@ -63,6 +63,11 @@ static func activated_effect_options(s:GameState,p:int) -> Array[Dictionary]:
 		if choices.is_empty(): continue
 		var source_label := "%s · %s区%d" % [unit.card_data.card_name,"攻" if unit.current_zone == ATK else "防",unit.slot_index+1]
 		result.append({"card":unit.card_data,"source":"field","source_unit":unit,"label":source_label+" · 起动效果","options":choices,"source_label":source_label})
+	var form := s.boards[p].formation_slot
+	if form:
+		var options := Duel.Formation.actions(s,p,form)
+		if not options.is_empty():
+			result.append({"card":form,"source":"formation","label":form.card_name+" · 起动阵型","options":options})
 	for slot in s.boards[p].magic_slots.size():
 		var card:CardData = s.boards[p].magic_slots[slot]
 		if not card or s.effect_chain.has_pending(card,"",p,"magic"): continue

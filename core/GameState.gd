@@ -117,6 +117,7 @@ func queue_chain_effect(player: int, card: Variant, source_zone: String, label: 
 	var covered := effect.get_object() is EffectChainModel.CoveredPlay
 	if source_zone in ["hand","hand_stone"] and (not card is CardData or card not in hand[player]): return false
 	if source_zone == "hand_stone" and not can_place_mana(player): return false
+	if source_zone == "extra_formation" and (not card is CardData or card not in extra_deck[player] or card.card_type != Enums.CardType.FORMATION): return false
 	if source_zone == "extra_stone" and (not card is CardData or not can_use_extra_stone(player,card)): return false
 	if source_zone == "hand":
 		if not permits_card(player,card,covered): return false
@@ -140,6 +141,7 @@ func queue_chain_effect(player: int, card: Variant, source_zone: String, label: 
 		return false
 	# 入链成功后才移出一张。取消、失去优先权和连锁已满都不影响手牌。
 	if source_zone in ["hand","hand_stone"]: hand[player].erase(card)
+	if source_zone == "extra_formation": extra_deck[player].erase(card)
 	response_player = effect_chain.priority_player
 	return true
 
@@ -163,9 +165,17 @@ func pop_chain_effect() -> Dictionary:
 	if not effect_chain or not effect_chain.is_resolving: return {}
 	complete_chain_card()
 	var item := effect_chain.pop_top()
-	if item.get("source_zone","") in ["hand","hand_stone"]:
+	if item.get("source_zone","") in ["hand","hand_stone","extra_formation"]:
 		_resolving_play = item
 	return item
+
+## 206.5.e–h。条件仅约束使用和起动，响应中失去条件仍会进场。
+func resolve_formation(p: int,c: CardData) -> void:
+	if _resolving_play.get("source_zone") != "extra_formation" or _resolving_play.controller != p or _resolving_play.card != c: return
+	if boards[p].sea_replaces_magic or _hand_play_succeeded: return
+	var old := boards[p].deploy_formation(c)
+	if old: extra_deck[p].append(old)
+	_hand_play_succeeded = true
 
 ## 仅供通常使用/施放查询。展示、变幻、舍弃和手牌费用始终只读 hand。
 func has_play_source(player: int, card: CardData, as_stone: bool = false) -> bool:
@@ -211,7 +221,7 @@ func finish_chain_resolution() -> void:
 	if effect_chain:
 		# 对局在连锁中途结束时，仍需回收尚未弹出的使用中副本。
 		for link: Dictionary in effect_chain.items:
-			if link.source_zone in ["hand","hand_stone"]: graveyard[link.controller].append(link.card)
+			if link.source_zone in ["hand","hand_stone","extra_formation"]: graveyard[link.controller].append(link.card)
 		effect_chain.finish()
 	response_player = -1
 	if not is_game_over and (is_turn_window() or has_valid_combat_target()):

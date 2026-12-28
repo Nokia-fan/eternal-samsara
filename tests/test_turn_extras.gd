@@ -25,6 +25,7 @@ func run() -> void:
 		valkyrie(p)
 		formations(p)
 		erika(p)
+		mage(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -721,3 +722,43 @@ func erika(p: int) -> void:
 		assert(card in s.removed[p] and s.removed[p].count(c("M1-98")) == 1 and c("KS-96") in s.removed[q])
 		assert(victim.current_dp == 2 and weak.card_data in s.graveyard[q] and safe.current_dp == 2 and s.player_hp[q] == 28)
 		s.finish_chain_resolution()
+
+func mage(p: int) -> void:
+	var q := 1-p
+	for kind: String in ["战魂","魔法","阵型","法力石","失效"]:
+		var s := state(p)
+		var actor := unit(s,p,"M4-68")
+		var target := unit(s,q,"M1-79")
+		var expensive := unit(s,q,"M8-13",1)
+		var hidden := unit(s,q,"M1-04",2)
+		hidden.face_down = true
+		s.boards[q].deploy_formation(c("M1-145"))
+		assert(s.boards[q].add_magic(c("KS-96")))
+		s.hand[p] = [c("M1-04")]
+		assert(PrintDuel.activation_options(s,actor).is_empty())
+		s.hand[p].append(c("M1-04"))
+		s.mana_zone[p] = [Enums.Element.DARK]
+		assert(PrintDuel.activation_options(s,actor).is_empty())
+		s.mana_zone[p].append(Enums.Element.DARK)
+		var opts := PrintDuel.activation_options(s,actor)
+		assert("对方攻2" not in str(opts.keys()) and "对方攻3" not in str(opts.keys()))
+		var key := "对方攻1" if kind in ["战魂","失效"] else "对方"+kind
+		var label := ""
+		for title: String in opts:
+			if key in title:
+				label = title
+				break
+		assert(label != "" and s.queue_chain_effect(p,actor.card_data,"field",label,opts[label],false,actor),kind)
+		assert(s.hand[p].size() == 2)
+		if kind == "失效":
+			s.leave_field(target,s.hand[q])
+			unit(s,q,"M1-79")
+		settle(s)
+		assert(s.hand[p].size() == (2 if kind == "失效" else 0))
+		assert(expensive in s.boards[q].face_up_units())
+		match kind:
+			"战魂": assert(target.card_data in s.graveyard[q])
+			"失效": assert(s.boards[q].attack_slots[0] != null)
+			"魔法": assert(c("KS-96") in s.graveyard[q])
+			"阵型": assert(c("M1-145") in s.removed[q])
+			"法力石": assert(s.stones[q].size() == 17)

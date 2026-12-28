@@ -13,7 +13,7 @@ func run() -> void:
 			var line := "此效果只能在%s回合中%s。" % ["我方" if own else "对方",verb]
 			assert(Runtime.allows_turn_text(line,own) and not Runtime.allows_turn_text(line,not own))
 	assert(Runtime.allows_turn_text("此效果一回合只能使用一次。",false))
-	# 尚无可执行起动入口，单独核对卡文的回合限制，不将其计入实卡结算通过数。
+	# 除实际操作外，保留四张牌的卡文时机检查。
 	for id: String in ["M4-68","ST3-08","FH-81","SX-02"]:
 		for p in 2:
 			assert(Runtime.permits_timing(state(p),p,c(id),"ACTIVATE",0),id)
@@ -59,7 +59,7 @@ func run() -> void:
 			print("%s %s %s %s %s %s" % [result,card.id,kind,match_text.get_string(),card.card_name,example])
 			totals[result] = int(totals.get(result,0))+1
 	print("回合检查 ",totals)
-	quit(1 if totals.has("越界") or int(totals.get("通过",0)) < 166 else 0)
+	quit(1 if totals.has("越界") or int(totals.get("通过",0)) < 167 else 0)
 
 func probe(card: CardData,p: int,own: bool,kind: String,index: int,count: int) -> Dictionary:
 	var s := state(p if own else 1-p)

@@ -5,7 +5,8 @@ const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 const GRAVE_ENCHANTS := {"KS-113":"KS-96","KS-45":"KS-96","MR-26":"QX-83","QX-36":"QX-86"}
-const IDS := ["FH-62","ST2-17","MR-18","FH-22","AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
+const Field := preload("res://core/PrintS12.gd")
+const IDS := ["M4-68","FH-62","ST2-17","MR-18","FH-22","AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
 
 static func _valid(s: GameState,u: UnitInstance,own: bool) -> bool:
 	var p := u.owner_id
@@ -47,6 +48,7 @@ static func options(s: GameState,u: UnitInstance) -> Dictionary:
 			return commands(s,u,out,true,"equip",_can_equip.bind(s,u,magic))
 		return {}
 	match c.id:
+		"M4-68": return _mage(s,u)
 		"FH-62": return _valkyrie_options(s,u)
 		"ST2-17":
 			if _dedicated_ready(s,u):
@@ -301,3 +303,51 @@ static func _chariot_target(s: GameState,u: UnitInstance,target: UnitInstance) -
 static func _chariot(s: GameState,u: UnitInstance,target: UnitInstance) -> void:
 	var victim := target.current_target()
 	if _chariot_target(s,u,victim): s.leave_field(victim,s.stones[victim.owner_id])
+
+# 303.2、303.4、826。起动时固定破坏对象，结算时才选手牌，舍弃不属于箭头前费用。
+static func _mage_target(s: GameState,p: int,c: CardData,item: Dictionary) -> bool:
+	if item.kind == "unit":
+		var target: UnitInstance = item.unit.current_target()
+		return target in s.boards[target.owner_id].face_up_units() and target.card_data.total_cost <= 5 \
+			and target.allows_effect(p,c) and (target.owner_id == p or not target.immune_to_opponent_battle_spirit_effects())
+	if not Field._target_is_on_field(s,item): return false
+	if item.kind == "formation": return s.boards[item.owner].formation_generation == item.generation
+	# 206.6.d 法力石的原卡费用已经失去，不能按原战魂的费用筛选。
+	return item.kind == "stone" or item.card.total_cost <= 5
+
+static func _mage_ready(s: GameState,u: UnitInstance,item: Dictionary) -> bool:
+	var p := u.owner_id
+	return _valid(s,u,true) and s.mana_count(p,Enums.Element.DARK) >= 2 and s.hand[p].size() >= 2 and _mage_target(s,p,u.card_data,item)
+
+static func _mage(s: GameState,u: UnitInstance) -> Dictionary:
+	var p := u.owner_id
+	var out := {}
+	if s.hand[p].size() < 2 or s.mana_count(p,Enums.Element.DARK) < 2: return out
+	for item: Dictionary in Field._field_targets(s,p,true,true,true,true,u):
+		if item.kind == "formation": item.generation = s.boards[item.owner].formation_generation
+		if not _mage_target(s,p,u.card_data,item): continue
+		var label := "舍弃两张手牌 · 破坏"+Field._target_label(item,p)
+		out.merge(commands(s,u,{label:_mage_discard.bind(s,p,u,item,null)},true,"mage",_mage_ready.bind(s,u,item)))
+	return out
+
+static func _mage_discard(s: GameState,p: int,u: UnitInstance,item: Dictionary,first: CardData) -> Dictionary:
+	if not _mage_target(s,p,u.card_data,item): return {}
+	var pool := s.hand[p].duplicate()
+	if first:
+		if first not in pool: return {}
+		pool.erase(first)
+	var out := {}
+	for card: CardData in pool:
+		var label := "舍弃第%d张 · %s · %s" % [2 if first else 1,card.card_name,card.id]
+		out[label] = _mage_destroy.bind(s,p,u,item,first,card) if first else _mage_discard.bind(s,p,u,item,card)
+	if first and pool.is_empty(): s.discard_card(p,first)
+	return out
+
+static func _mage_destroy(s: GameState,p: int,u: UnitInstance,item: Dictionary,first: CardData,second: CardData) -> void:
+	if not s.discard_card(p,first) or not s.discard_card(p,second) or not _mage_target(s,p,u.card_data,item): return
+	match item.kind:
+		"unit":
+			var target: UnitInstance = item.unit.current_target()
+			s.leave_field(target,s.graveyard[target.owner_id],u,false,true)
+		"formation": Field._remove_field_card(s,item,true)
+		_: Field._remove_field_card(s,item,false)

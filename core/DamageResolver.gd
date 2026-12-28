@@ -12,6 +12,7 @@ const FantasyHits := preload("res://core/FantasyHits.gd")
 class Hit:
 	var target: Variant
 	var amount := 0
+	var decided := false
 	var prevented := 0
 	var unpreventable := false
 	var combat := false
@@ -80,28 +81,36 @@ static func adjusted_amount(s: GameState,u: UnitInstance,amount: int,source: Uni
 	return hit(s,u,amount,source,combat).received_by(u)
 
 ## 非战斗玩家伤害仍经 GameState 入口。岳飞指定的承受者已离场则回到原结算。
-static func redirect_player_damage(s: GameState,p: int,amount: int,unpreventable: bool = false) -> bool:
+static func redirect_player_damage(s: GameState,p: int,amount: int,unpreventable: bool = false,controller: int = -1) -> bool:
 	if not Fantasy.receiver(s,p): return false
 	var result := hit(s,p,amount,null,false,true,unpreventable)
 	if result.target is int: return false
-	apply_hit(s,p,result)
+	apply_hit(s,p,result,null,false,controller)
 	return true
 
 static func deal_natural(s: GameState,u: UnitInstance,amount: int,source: UnitInstance = null) -> bool:
 	return deal(s,u,amount,source,true)
 
 static func deal(s: GameState,u: UnitInstance,amount: int,source: UnitInstance = null,
-		natural: bool = false,combat: bool = false) -> bool:
+		natural: bool = false,combat: bool = false,controller: int = -1) -> bool:
 	if s.is_game_over or not u or u.face_down: return false
 	if amount <= 0 or u.is_destroyed(): return u.is_destroyed()
-	return apply_hit(s,u,hit(s,u,amount,source,combat,true),source,natural)
+	return apply_hit(s,u,hit(s,u,amount,source,combat,true),source,natural,controller)
 
 ## 只向原受击者的调用者返回击破。代受者的退场在这里处理。
-static func apply_hit(s: GameState, original: Variant, result: Hit, source: UnitInstance = null, natural: bool = false) -> bool:
+static func _resume_hit(s: GameState, original: Variant, result: Hit, source: UnitInstance, natural: bool, controller: int) -> void:
+	if apply_hit(s,original,result,source,natural,controller) and original is UnitInstance:
+		s.leave_field(original,s.graveyard[original.owner_id],source,false,true)
+
+static func apply_hit(s: GameState, original: Variant, result: Hit, source: UnitInstance = null, natural: bool = false, controller: int = -1) -> bool:
 	if s.is_game_over: return false
+	if source: controller = source.owner_id
+	elif controller < 0 and s.effect_chain.is_resolving: controller = s.effect_chain.current_controller
+	if not result.combat and PrintDuel.DamageWindow.offer(s,result,controller,_resume_hit.bind(original,result,source,natural,controller)):
+		return false
 	if result.target is int:
 		var before := s.player_hp[result.target]
-		s.apply_damage_to_player(result.target,result.amount,result.unpreventable,source.owner_id if source else -1)
+		s.receive_player_damage(result.target,result.amount,result.unpreventable,controller)
 		if s.player_hp[result.target] < before:
 			FantasyHits.dealt(s,source,result.target,result.combat,result.spent)
 		return false

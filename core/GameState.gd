@@ -640,8 +640,21 @@ func apply_damage_to_player(player_id: int, amount: int, unpreventable: bool = f
 	if is_game_over or amount <= 0:
 		return
 	if print_mode and effect_chain.is_resolving and player_immune_to(player_id,effect_chain.current_controller): return
-	if print_mode and preload("res://core/DamageResolver.gd").redirect_player_damage(self,player_id,amount,unpreventable):
+	if source_owner < 0 and effect_chain.is_resolving: source_owner = effect_chain.current_controller
+	if print_mode:
+		if DamageResolver.redirect_player_damage(self,player_id,amount,unpreventable,source_owner): return
+		var hit := DamageResolver.Hit.new()
+		hit.target = player_id
+		hit.amount = amount
+		hit.unpreventable = unpreventable
+		DamageResolver.apply_hit(self,player_id,hit,null,false,source_owner)
 		return
+	receive_player_damage(player_id,amount,unpreventable,source_owner)
+
+## 承受对象和伤害已确定，不再重复转移或询问。
+func receive_player_damage(player_id: int, amount: int, unpreventable: bool, source_owner: int) -> void:
+	if is_game_over or amount <= 0: return
+	if print_mode and effect_chain.is_resolving and player_immune_to(player_id,effect_chain.current_controller): return
 	if not unpreventable and (prevents_player_damage(player_id) or used.erase("M13-27:next:%d" % player_id)):
 		return
 	player_hp[player_id] = max(0, player_hp[player_id] - amount)
@@ -649,7 +662,6 @@ func apply_damage_to_player(player_id: int, amount: int, unpreventable: bool = f
 		trigger_loss(player_id, "生命值归零")
 		return
 	# 生命之泉只响应对方卡牌造成的实际伤害。此时不查看、抽取或移动盖牌。
-	if source_owner < 0 and effect_chain.is_resolving: source_owner = effect_chain.current_controller
 	if source_owner == 1-player_id and destiny_sea_active[player_id] and not destiny_sea[player_id].is_empty():
 		pending_leave_triggers.append({"kind":"sea","owner_id":player_id,"card":CardDatabase.get_card("M11-80")})
 

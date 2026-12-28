@@ -37,7 +37,7 @@ static func reveal(s: GameState, u: UnitInstance) -> void:
 	u.face_down = false
 	# 三国演义只看翻开的身份，不依赖自身是否有翻开效果、满足法力或已有目标。
 	PrintDuel.ExtraRules.on_reveal(s,u)
-	if "翻开" in u.card_data.effect_text:
+	if u.card_data.id != "M14-18" and "翻开" in u.card_data.effect_text:
 		s.pending_leave_triggers.append({"kind":"flip","owner_id":u.owner_id,"card":u.card_data,"unit":u})
 
 static func _can_cover(s: GameState, u: UnitInstance) -> bool:

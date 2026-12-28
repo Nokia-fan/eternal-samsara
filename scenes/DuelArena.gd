@@ -1736,7 +1736,7 @@ func _combat_responses() -> Dictionary:
 	return report
 
 func _settle_combat_protection() -> void:
-	if not game_state.pending_leave_triggers.is_empty() and game_state.pending_leave_triggers[0].get("kind") == CombatResolver.Destruction.EVENT:
+	if not game_state.pending_leave_triggers.is_empty() and game_state.pending_leave_triggers[0].get("kind") in [CombatResolver.Destruction.EVENT,PrintDuel.DamageWindow.EVENT]:
 		await _resolve_leave_trigger_window()
 
 func _resolve_player_attack(attacker_slot: BoardSlot,kind: Enums.TargetType,slot: int) -> void:
@@ -2586,7 +2586,7 @@ func _resolve_leave_trigger_window() -> void:
 		var owner: int = trigger.owner_id
 		var sea_entry: bool = trigger.get("kind") == "unit_enter" and game_state.used.has("sea_entry:%d" % trigger.unit.get_instance_id())
 		var kingdom_entry: bool = trigger.get("kind") == "unit_enter" and PrintDuel.Exchange.is_spirit(trigger.card)
-		var manual_window: bool = game_state.is_turn_window() or game_state.current_phase == Enums.Phase.END_EFFECTS or sea_entry or kingdom_entry or trigger.get("kind") in ["flip","extra_rule","burrow_attack","zone","sea","sea_place","sun_exchange","fantasy_hit","magic_broken","axe_hand","prevent_destruction"]
+		var manual_window: bool = game_state.is_turn_window() or game_state.current_phase == Enums.Phase.END_EFFECTS or sea_entry or kingdom_entry or trigger.get("kind") in [PrintDuel.DamageWindow.EVENT,PrintDuel.DamageWindow.COVER,"flip","extra_rule","burrow_attack","zone","sea","sea_place","sun_exchange","fantasy_hit","magic_broken","axe_hand","prevent_destruction"]
 		if owner != 0 and (not manual_window or _is_ai_priority_player(owner)):
 			PrintDuel.resolve_ai_leave_trigger(game_state)
 			if game_state.is_game_over or (not game_state.pending_leave_triggers.is_empty() and is_same(game_state.pending_leave_triggers[0],trigger)): break

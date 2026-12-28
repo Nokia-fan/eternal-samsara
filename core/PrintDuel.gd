@@ -1,6 +1,7 @@
 class_name PrintDuel
 extends RefCounted
 
+const DamageWindow := preload("res://core/PrintDamageWindow.gd")
 const Formation := preload("res://core/PrintFormation.gd")
 const GraveRules := preload("res://core/PrintGraveRules.gd")
 const Arms := preload("res://core/PrintArms.gd")
@@ -386,9 +387,9 @@ static func _stone(s: GameState,p: int,c: CardData) -> void:
 	s.add_stone(p,c)
 	s.deck[p].shuffle()
 
-static func _hit(s: GameState,u: UnitInstance,damage: int,drain_triggers: bool = true,source: UnitInstance = null) -> Dictionary:
+static func _hit(s: GameState,u: UnitInstance,damage: int,drain_triggers: bool = true,source: UnitInstance = null,controller: int = -1) -> Dictionary:
 	if not u or u.face_down or u.immune_to_card_effects(): return {}
-	if Damage.deal(s,u,damage,source):
+	if Damage.deal(s,u,damage,source,false,false,controller):
 		s.leave_field(u,s.graveyard[u.owner_id],source,false,true)
 	return Damage.choices(s,0) if drain_triggers else {}
 
@@ -440,6 +441,8 @@ static func leave_trigger_options(s: GameState) -> Dictionary:
 	var trigger: Dictionary = s.pending_leave_triggers[0]
 	var p: int = trigger.owner_id
 	var card: CardData = trigger.card
+	if trigger.get("kind") in [DamageWindow.EVENT,DamageWindow.COVER]:
+		return _event_options(s,trigger,DamageWindow.choices(s,trigger))
 	if trigger.get("kind") == "prevent_destruction":
 		return _event_options(s,trigger,preload("res://core/PrintDestruction.gd").choices(s,trigger))
 	if trigger.get("kind") in ["axe_end","axe_hand"]:
@@ -1740,7 +1743,7 @@ static func cast(s: GameState, p: int, c: CardData, u: UnitInstance = null, vict
 	var owner := u.owner_id
 	if c.id in [FIRE,"M1-99","M1-105"]:
 		if c.id == "M1-105": s.exile_on_leave[u] = true
-		_hit(s,u,5 if c.id == "M1-99" else 3)
+		_hit(s,u,5 if c.id == "M1-99" else 3,true,null,p)
 	elif c.id == "M1-113": s.leave_field(u,s.deck[owner],null,true)
 	else: s.leave_field(u,s.hand[owner])
 	if c.id == "M1-118": s.apply_damage_to_player(victim,3,false,p)

@@ -37,8 +37,18 @@ func _init() -> void:
 	defense_slots = [null, null, null]
 	formation_slot = null
 
+## ST3-08 效果只改变战区用途，保留槽位地址、入场时间、移动与攻击记录。
+var defense_is_attack := false
+
+func in_attack_zone(u: UnitInstance) -> bool:
+	return u.current_zone == Enums.ZoneType.ATTACK_ZONE or (defense_is_attack and u.current_zone == Enums.ZoneType.DEFENSE_ZONE)
+
+func convert_defense() -> void:
+	defense_is_attack = true
+
 ## 核心护卫查询：防守区是否存在至少一个存活单位
 func has_guard_units() -> bool:
+	if defense_is_attack: return false
 	for unit in defense_slots:
 		if unit != null and not unit.is_destroyed():
 			return true
@@ -46,6 +56,7 @@ func has_guard_units() -> bool:
 
 ## 获取所有防守区存活单位
 func get_guard_units(include_face_down: bool = true) -> Array:
+	if defense_is_attack: return []
 	var result: Array = []
 	for unit in defense_slots:
 		if unit != null and not unit.is_destroyed() and (include_face_down or not unit.face_down):
@@ -55,7 +66,7 @@ func get_guard_units(include_face_down: bool = true) -> Array:
 ## 获取所有攻击区存活单位
 func get_attack_units(include_face_down: bool = true) -> Array:
 	var result: Array = []
-	for unit in attack_slots:
+	for unit in (attack_slots + defense_slots if defense_is_attack else attack_slots):
 		if unit != null and not unit.is_destroyed() and (include_face_down or not unit.face_down):
 			result.append(unit)
 	return result

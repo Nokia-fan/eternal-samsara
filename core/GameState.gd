@@ -419,7 +419,7 @@ func has_attacking_unit() -> bool:
 	if current_phase != Enums.Phase.COMBAT_SUB or pending_combat.is_empty() or is_game_over: return false
 	var attacker: UnitInstance = pending_combat.attacker
 	if not can_join_combat(attacker) or not attacker.can_attack(): return false
-	return attacker.current_zone == Enums.ZoneType.ATTACK_ZONE or ActionValidator.has_advance(self,attacker)
+	return boards[active_player_id].in_attack_zone(attacker) or ActionValidator.has_advance(self,attacker)
 
 ## 503.7.b–d 原目标失效时先结清栈，随后直接退回选择攻击对象。
 func has_valid_combat_target() -> bool:
@@ -1053,31 +1053,46 @@ func heal_by_magic(p: int, amount: int) -> void:
 	player_hp[p] = mini(30,player_hp[p]+amount)
 
 ## 扣减生命值并判定胜负
-func apply_damage_to_player(player_id: int, amount: int, unpreventable: bool = false, source_owner: int = -1, adjusted: bool = false, divine: bool = false) -> void:
+func apply_damage_to_player(player_id: int, amount: int, unpreventable: bool = false, source_owner: int = -1, adjusted: bool = false, divine: bool = false, after: Callable = Callable()) -> void:
+	if not _apply_player_damage(player_id,amount,unpreventable,source_owner,adjusted,divine,after) and after.is_valid():
+		after.call()
+
+## 返回 true 表示转交伤害结算和后续动作。
+func _apply_player_damage(player_id: int, amount: int, unpreventable: bool, source_owner: int, adjusted: bool, divine: bool, after: Callable) -> bool:
 	if is_game_over or amount <= 0:
-		return
+		return false
 	if source_owner < 0: source_owner = current_effect_controller
-	if print_mode and not adjusted and source_owner >= 0 and player_immune_to(player_id,source_owner): return
+	if print_mode and not adjusted and source_owner >= 0 and player_immune_to(player_id,source_owner): return false
 	if not adjusted:
-		if not unpreventable and print_mode and preload("res://core/EarlyCombat.gd").protected_side(self,player_id,current_effect_card,source_owner): return
-		if print_mode and preload("res://core/DamageResolver.gd").redirect_player_damage(self,player_id,amount,unpreventable,source_owner,divine): return
-		if (divine or preload("res://core/G2Divine.gd").identify(self)) and preload("res://core/G2Divine.gd").forbidden(self,player_id): return
+		if not unpreventable and print_mode and preload("res://core/EarlyCombat.gd").protected_side(self,player_id,current_effect_card,source_owner): return false
+		if print_mode and preload("res://core/DamageResolver.gd").redirect_player_damage(self,player_id,amount,unpreventable,source_owner,divine,after): return true
+		if (divine or preload("res://core/G2Divine.gd").identify(self)) and preload("res://core/G2Divine.gd").forbidden(self,player_id): return false
 		amount += preload("res://core/DamageResolver.gd").special_damage_bonus(self,player_id)
 		amount = preload("res://core/DamageResolver.gd").player_amount(self,player_id,amount,unpreventable,true)
-		if amount <= 0: return
+		if amount <= 0: return false
+		# 法力、来源、转移和常驻防止已处理。玩家作出选择后使用同一次调整的结果。
+		if print_mode:
+			var hit := DamageResolver.Hit.new()
+			hit.target = player_id
+			hit.amount = amount
+			hit.unpreventable = unpreventable
+			var complete := DamageResolver._finish_player.bind(after) if after.is_valid() else Callable()
+			DamageResolver.apply_hit(self,player_id,hit,null,false,source_owner,complete)
+			return true
 	player_hp[player_id] = max(0, player_hp[player_id] - amount)
 	if player_hp[player_id] <= 0:
 		trigger_loss(player_id, "生命值归零",true)
-		if is_game_over: return
+		if is_game_over: return false
 	preload("res://core/EarlyCombat.gd").hurt_player(self,player_id)
 	preload("res://core/M1Dark.gd").hurt(self,player_id)
 	life_reduced.emit(self, player_id)
-	if is_game_over: return
+	if is_game_over: return false
 	if print_mode and source_owner == 1-player_id:
 		preload("res://core/G2Relics.gd").player_hit(self,player_id)
 	# 生命之泉只响应对方卡牌造成的实际伤害。此时不查看、抽取或移动盖牌。
 	if source_owner == 1-player_id and destiny_sea_active[player_id] and not destiny_sea[player_id].is_empty():
 		pending_leave_triggers.append({"kind":"sea","owner_id":player_id,"card":CardDatabase.get_card("M11-80")})
+	return false
 
 ## 103.1、103.2 与封印Ⅱ。生命值不回填。空库抽牌被保护时抽不到卡，不记录下一次抽牌失败。
 var _protected_zero: Dictionary = {}
@@ -1252,6 +1267,7 @@ func complete_end_effects() -> void:
 		pending_unit_damage_triggers.clear()
 		pending_damage_prevention_triggers.clear()
 		for board in boards:
+			board.defense_is_attack = false
 			board.forbidden_names.clear()
 			board.forbidden_unit_names.clear()
 			for unit: UnitInstance in board.attack_slots + board.defense_slots:
@@ -1335,6 +1351,10 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 		Packs.Events.on_destroy(self,p,unit.card_data)
 		for rider: CardData in unit.mounted_spirits: Packs.Events.on_destroy(self,p,rider)
 	board.remove_unit(unit.current_zone,unit.slot_index)
+	if unit.card_data.id == "SX-02":
+		for side in 2:
+			for ally: UnitInstance in boards[side].attack_slots + boards[side].defense_slots:
+				if ally and ally.horn_counters > 0 and ally.is_destroyed(): leave_field(ally,graveyard[side])
 	if unit.card_data.id == "SP-95": refresh_colonies()
 	if print_mode and source and (unit.is_destroyed() or effect_destroyed):
 		preload("res://core/M23Combat.gd").destroyed(self,unit,source)

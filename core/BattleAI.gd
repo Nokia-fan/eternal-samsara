@@ -285,7 +285,7 @@ static func _execute_ai_combat(game_state: GameState, p: int, opp_id: int, logs:
 		if attacker == null or attacker.has_attacked_this_turn or attacker.is_destroyed():
 			continue
 		
-		if game_state.print_mode and ((i >= 3 and not ActionValidator.has_advance(game_state,attacker)) or game_state.current_turn == 1): continue
+		if game_state.print_mode and ((not game_state.boards[p].in_attack_zone(attacker) and not ActionValidator.has_advance(game_state,attacker)) or game_state.current_turn == 1): continue
 		var opp_board: BoardState = game_state.boards[opp_id]
 		
 		# 1. 对手防守区存在护卫：必须且只能攻击防守区

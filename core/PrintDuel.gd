@@ -1,6 +1,7 @@
 class_name PrintDuel
 extends RefCounted
 
+const DamageWindow := preload("res://core/PrintDamageWindow.gd")
 const Formation := preload("res://core/PrintFormation.gd")
 const GraveRules := preload("res://core/PrintGraveRules.gd")
 const Arms := preload("res://core/PrintArms.gd")
@@ -469,12 +470,12 @@ static func _stone(s: GameState,p: int,c: CardData) -> void:
 	s.add_stone(p,c,false,false,"deck")
 	s.deck[p].shuffle()
 
-static func _hit(s: GameState,u: UnitInstance,damage: int,drain_triggers: bool = true,source: UnitInstance = null) -> Dictionary:
+static func _hit(s: GameState,u: UnitInstance,damage: int,drain_triggers: bool = true,source: UnitInstance = null,controller: int = -1) -> Dictionary:
 	if not u: return {}
 	u = u.current_target()
 	if u.face_down or u.immune_to_card_effects() or u not in M1Units.all_units(s.boards[u.owner_id]): return {}
 	if source and not M1Units.targetable(s,source.owner_id,source.card_data,u): return {}
-	if Damage.deal(s,u,damage,source):
+	if Damage.deal(s,u,damage,source,false,false,controller):
 		M1Units.leave(s,u,s.graveyard[u.owner_id],source,true)
 	return Damage.choices(s,0) if drain_triggers else {}
 
@@ -526,6 +527,8 @@ static func _build_leave_options(s: GameState) -> Dictionary:
 	var trigger: Dictionary = s.pending_leave_triggers[0]
 	var p: int = trigger.owner_id
 	var card: CardData = trigger.card
+	if trigger.get("kind") in [DamageWindow.EVENT,DamageWindow.COVER]:
+		return _event_options(s,trigger,DamageWindow.choices(s,trigger))
 	if trigger.get("kind") == "diy_cao_reflect":
 		return _event_options(s,trigger,preload("res://core/DiyCao.gd").reflect_options(s,trigger))
 	if trigger.get("kind") == "card_event":
@@ -701,7 +704,7 @@ static func resolve_ai_leave_trigger(s: GameState) -> void:
 	if kind == "extra_rule" and s.pending_leave_triggers[0].card.id == "SP-133" and s.deck[owner].size() < 5:
 		s.pending_leave_triggers.pop_front()
 		return
-	var nested_zone_sequence := kind in ["card_event","prevent_destruction","flip","stone_enter","unit_enter","fantasy","fantasy_hit"]
+	var nested_zone_sequence := kind in ["extra_rule","card_event","prevent_destruction","flip","stone_enter","unit_enter","fantasy","fantasy_hit"]
 	if kind == "unit" and M1Units.key(s.pending_leave_triggers[0].card) == "M1-37": nested_zone_sequence = true
 	for label: String in options:
 		if not label.begins_with("不发动") and not label.begins_with("发动 · 检视后"):
@@ -730,13 +733,13 @@ static func damage_options(s: GameState,p: int,amount: int,players: bool,units: 
 				n += 1
 				if source and not M1Units.targetable(s,p,source.card_data,u): continue
 				if not source and not u.allows_effect(p): continue
-				if attack_only and u.current_zone != Enums.ZoneType.ATTACK_ZONE: continue
+				if attack_only and not board.in_attack_zone(u): continue
 				if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: continue
 				if owner != p and u.immune_to_opponent_battle_spirit_effects(): continue
 				if skip_prevented and board.prevents_special_damage(u): continue
 				var title := "%s%s%d · %s" % ["己方" if owner == p else "敌方","攻" if u.current_zone == Enums.ZoneType.ATTACK_ZONE else "防",u.slot_index+1,u.card_data.card_name]
 				if result.has(title): title += " · %d" % n
-				result[title] = _hit.bind(s,u,amount,true,source)
+				result[title] = _hit.bind(s,u,amount,true,source,p)
 	return result
 
 static func _shown_card_rules(s: GameState,p: int,shown: CardData) -> Dictionary:
@@ -880,6 +883,7 @@ static func entry_options(s: GameState,u: UnitInstance,played: bool = true) -> D
 static func _build_entry_options(s: GameState,u: UnitInstance,played: bool = true) -> Dictionary:
 	if not u or u.face_down: return {}
 	if FantasyEvents.triggers_blocked(s,u): return {}
+	if u.card_data.id == "M14-19": return ExtraRules.dragon_entry(s,u)
 	if preload("res://core/HazelSpirit.gd").handles(u.card_data): return preload("res://core/HazelSpirit.gd").options(s,u)
 	if u.card_data.id == "SP-162": return preload("res://core/DiyCao.gd").entry_options(s,u)
 	if u.card_data.id == "SP-165": return preload("res://core/DiyLuBu.gd").entry_options(s,u)

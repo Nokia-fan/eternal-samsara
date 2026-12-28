@@ -12,6 +12,8 @@ func run() -> void:
 	await _formation("WD-96")
 	await _first_strike(true)
 	await _first_strike(false)
+	await _damage_window(true)
+	await _damage_window(false)
 	arena.queue_free()
 	await frame()
 	quit()
@@ -77,3 +79,55 @@ func _first_strike(save: bool) -> void:
 	assert((attacker.card_data in s.graveyard[0]) == save)
 	assert((defender.card_data in s.graveyard[1]) != save)
 	print("PASS 先攻破坏选择后记录实际反击与击破，选择保护 ",save)
+
+func _touch_effect(label: String) -> void:
+	await frame()
+	var option := button(arena,label)
+	var scroll := option.find_parent("EffectScroll") as ScrollContainer
+	if scroll:
+		scroll.ensure_control_visible(option)
+		await frame()
+	await press(option,true)
+	await frame()
+
+func _damage_window(arm: bool) -> void:
+	var s := set_state()
+	var attacker := UnitInstance.new(card("M1-77"),0,0,ATK)
+	assert(s.boards[0].place_unit(attacker,ATK,0))
+	for id: String in ["MS-WIND","MS-WIND","MS-WATER","MS-WATER"]: s.add_stone(1,card(id))
+	if arm:
+		s.hand[1] = [card("SP-21")]
+		s.graveyard[1] = [card("KS-34")]
+	else:
+		var guard := UnitInstance.new(card("M14-18"),1,2,ATK)
+		guard.face_down = true
+		assert(s.boards[1].place_unit(guard,ATK,2))
+		s.extra_deck[1] = [card("M14-19")]
+		s.graveyard[1] = [card("SP-155")]
+		s.deck[1] = [card("M1-08")]
+	arena.log_text.clear()
+	arena._refresh_ui()
+	await frame()
+	arena._resolve_player_attack(arena.p0_atk_slots[0],Enums.TargetType.PLAYER,0)
+	await frame()
+	# 苍雷可以在战斗时点起动先攻，双方正常让过后才进入防伤。
+	for i in 2:
+		if not s.effect_chain.is_open: break
+		await pass_priority(s.response_player)
+		await frame()
+	assert(s.player_hp[1]==30 and "直击" not in arena.log_text.get_parsed_text())
+	if arm:
+		await _touch_effect("永生之鞘 · 墓地")
+		await _touch_effect("防守区2")
+		assert(s.player_hp[1]==30 and s.hand[1].size()==1)
+		await _touch_effect("对方承受 4 点")
+		assert(s.boards[1].defense_slots[1].attached_arms.size()==1)
+		assert(s.player_hp[1]==29 and s.player_hp[0]==26 and "直击 1 点" in arena.log_text.get_parsed_text())
+	else:
+		await _touch_effect("翻开攻击区")
+		await _touch_effect("移出洛克")
+		await _touch_effect("沧龙进入防守区 1")
+		await _touch_effect("破坏攻1")
+		assert(s.player_hp[1]==30 and s.hand[1]==[card("M1-08")] and card("M1-77") in s.graveyard[0])
+	assert(s.pending_leave_triggers.is_empty() and not arena.effect_choice_open and not arena.leave_trigger_window_open)
+	print("PASS 双人触控伤害前选择、结算后更新战报 ",arm)

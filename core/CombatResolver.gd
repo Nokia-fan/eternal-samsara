@@ -61,7 +61,8 @@ static func preview_attack(
 	
 	# 1. 直接攻击玩家本体
 	if target_type == Enums.TargetType.PLAYER:
-		var direct := Damage.hit(game_state,opponent_id,_combat_power(game_state,attacker),attacker,true)
+		var bonus := PrintDuel.TurnUnits.blood_attack(game_state,attacker) if before_battle and game_state.pending_combat.is_empty() else 0
+		var direct := Damage.hit(game_state,opponent_id,_combat_power(game_state,attacker,false,bonus),attacker,true)
 		var damage := direct.received_by(opponent_id)
 
 		return {
@@ -133,6 +134,7 @@ class CombatHits:
 	var attacker_dp: int
 	var defender_dp: int
 	var early_lethal := false
+	var piercing := false
 	var marks: Dictionary
 
 static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: UnitInstance,
@@ -146,12 +148,16 @@ static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: 
 		hits.thorn = wound.received_by(defender.owner_id)
 	var atk_bonus := Fantasy.wusong_bonus(game_state,attacker,defender)+EarlyBattle.battle_bonus(game_state,attacker) if before_battle else 0
 	var def_bonus := Fantasy.wusong_bonus(game_state,defender,attacker)+EarlyBattle.battle_bonus(game_state,defender) if before_battle else 0
+	if before_battle:
+		atk_bonus += PrintDuel.TurnUnits.horn_trigger(game_state,attacker,defender,true)
+		def_bonus += PrintDuel.TurnUnits.horn_trigger(game_state,defender,attacker,true)
 	if before_battle and defender.card_data.id == "KS-36" and Fantasy.armor_battle_triggers(game_state,defender,attacker):
 		atk_bonus += Fantasy.wind_modifier(game_state,defender,attacker)
 		def_bonus += Fantasy.wind_modifier(game_state,defender,defender)
 	if attacker.stats_suppressed(): atk_bonus = 0
 	if defender.stats_suppressed(): def_bonus = 0
-	if atk_bonus: spent["bonus:%d" % attacker.get_instance_id()] = atk_bonus
+	var blood := PrintDuel.TurnUnits.blood_attack(game_state,attacker) if before_battle and not attacker.stats_suppressed() else 0
+	if atk_bonus+blood: spent["bonus:%d" % attacker.get_instance_id()] = atk_bonus+blood
 	if def_bonus: spent["bonus:%d" % defender.get_instance_id()] = def_bonus
 	hits.attacker_dp = Fantasy.combat_stats(game_state,attacker,spent).y + atk_bonus
 	hits.defender_dp = Fantasy.combat_stats(game_state,defender,spent).y + def_bonus
@@ -161,7 +167,7 @@ static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: 
 		hits.counter = Damage.Hit.new()
 		hits.pierce = Damage.Hit.new()
 		return hits
-	hits.attack = Damage.hit(game_state,defender,_combat_power(game_state,attacker,consume,atk_bonus,spent),attacker,true,consume,false,spent)
+	hits.attack = Damage.hit(game_state,defender,_combat_power(game_state,attacker,consume,atk_bonus + blood,spent),attacker,true,consume,false,spent)
 	var attack_damage := hits.attack.received_by(defender)
 	# 905.2–3。先攻只属于发起攻击的组群，反击者也有先攻不能取消提前结算。
 	var early := attacker.card_data.id == "FH-51" and Fantasy.armor_battle_triggers(game_state,attacker,defender)
@@ -177,9 +183,15 @@ static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: 
 				piercing = true
 	elif target_type != Enums.TargetType.DEFENSE_ZONE:
 		piercing = false
-	var excess := maxi(0,attack_damage-hits.defender_dp) if piercing and not Fantasy.david_blocks(game_state,attacker,spent) else 0
-	hits.pierce = Damage.hit(game_state,defender.owner_id,excess,attacker,true,consume,false,spent)
+	hits.piercing = piercing and not Fantasy.david_blocks(game_state,attacker,spent)
+	if not consume: _pierce(game_state,attacker,defender,hits,false)
 	return hits
+
+## 903 从战魂实际承受的伤害计算溢出，不能提前消耗玩家的防伤。
+static func _pierce(s: GameState,attacker: UnitInstance,defender: UnitInstance,hits: CombatHits,consume: bool) -> void:
+	if hits.pierce: return
+	var excess := maxi(0,hits.attack.received_by(defender)-hits.defender_dp) if hits.piercing else 0
+	hits.pierce = Damage.hit(s,defender.owner_id,excess,attacker,true,consume,false,hits.marks)
 
 static func defense_candidates(game_state: GameState, attacker: UnitInstance, target_type: Enums.TargetType, target_slot: int) -> Array[UnitInstance]:
 	if not game_state.print_mode or attacker == null:
@@ -248,6 +260,8 @@ static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_
 	var burrow_trigger := false
 	var fought := false
 	if game_state.print_mode and declaring:
+		var blood := PrintDuel.TurnUnits.blood_attack(game_state,attacker)
+		if blood: PrintDuel._m1_apply_temp_stats(game_state,attacker,blood,0)
 		Runtime.trigger_on_attack(game_state,attacker)
 		burrow_trigger = PrintDuel.ExtraRules.queue_burrow_attack(game_state,opponent_id)
 		if burrow_trigger and not interactive:
@@ -390,16 +404,45 @@ static func _apply_combat_damage(game_state: GameState,attacker: UnitInstance,ta
 	attacker.record_attack()
 	if target_type == Enums.TargetType.PLAYER:
 		var direct := Damage.hit(game_state,opponent_id,_combat_power(game_state,attacker,true),attacker,true,true)
-		Damage.apply_hit(game_state,opponent_id,direct,attacker)
-		M23Combat.remove_hit(game_state,attacker,direct)
-		M1.slay(game_state,attacker,direct)
-		forecast.opponent_remaining_hp = game_state.player_hp[opponent_id]
+		_finish_direct(game_state,attacker,direct,forecast)
 		return forecast
 	var board: BoardState = game_state.boards[opponent_id]
 	var defender: UnitInstance = board.defense_slots[target_slot] if target_type == Enums.TargetType.DEFENSE_ZONE else board.attack_slots[target_slot]
 	var hits := _combat_hits(game_state,attacker,defender,target_type,true)
+	_finish_exchange(game_state,attacker,defender,hits,forecast)
+	return forecast
+
+static func _finish_direct(s: GameState,attacker: UnitInstance,hit: Damage.Hit,report: Dictionary) -> void:
+	# 部分伤害被承受后，仍可选择另一张卡处理余量。
+	if PrintDuel.DamageWindow.offer(s,hit,attacker.owner_id,_finish_direct.bind(attacker,hit,report)): return
+	var q := 1-attacker.owner_id
+	var shared := hit.assumed
+	Damage.apply_hit(s,q,hit,attacker)
+	M23Combat.remove_hit(s,attacker,hit)
+	M1.slay(s,attacker,hit)
+	report.damage_dealt = hit.received_by(q)
+	report.damage_to_defending_player = report.damage_dealt
+	report.damage_to_attacking_player = shared + hit.received_by(attacker.owner_id)
+	report.opponent_remaining_hp = s.player_hp[q]
+
+static func _finish_exchange(game_state: GameState,attacker: UnitInstance,defender: UnitInstance,hits: CombatHits,report: Dictionary) -> void:
+	var opponent_id := defender.owner_id
+	var board := game_state.boards[opponent_id]
+	var resume := _finish_exchange.bind(attacker,defender,hits,report)
+	if PrintDuel.DamageWindow.offer(game_state,hits.attack,attacker.owner_id,resume): return
 	var damage_to_defender := hits.attack.received_by(defender)
+	# 防止先攻的致命伤后仍须反击，突袭只计算实际溢出。
+	if hits.early_lethal and damage_to_defender < hits.defender_dp:
+		hits.early_lethal = false
+		hits.counter = Damage.hit(game_state,attacker,_combat_power(game_state,defender,true,0,hits.marks),defender,true,true,false,hits.marks)
+	if PrintDuel.DamageWindow.offer(game_state,hits.counter,opponent_id,resume): return
+	_pierce(game_state,attacker,defender,hits,true)
+	if PrintDuel.DamageWindow.offer(game_state,hits.pierce,attacker.owner_id,resume): return
+	var player_damage := hits.attack.received_by(opponent_id) + hits.pierce.received_by(opponent_id)
+	if damage_to_defender >= hits.defender_dp: player_damage += Fantasy.destruction_damage(game_state,attacker,defender)
 	var counter_damage_to_attacker := hits.counter.received_by(attacker)
+	var assumed := hits.attack.assumed + hits.pierce.assumed
+	player_damage += hits.counter.assumed
 	Damage.apply_hit(game_state,defender,hits.attack,attacker)
 	Damage.apply_hit(game_state,attacker,hits.counter,defender)
 	if game_state.print_mode:
@@ -419,30 +462,29 @@ static func _apply_combat_damage(game_state: GameState,attacker: UnitInstance,ta
 	if defender_destroyed: _destroy_combatant(game_state,defender,attacker)
 	if attacker_destroyed: _destroy_combatant(game_state,attacker,defender)
 	
-	var report := {
+	report.merge({
 		"success": true,
 		"target_type": "UNIT",
 		"damage_to_defender": damage_to_defender,
 		"counter_damage_to_attacker": counter_damage_to_attacker,
 		"piercing_damage_dealt": hits.pierce.received_by(opponent_id),
-		"damage_to_defending_player": forecast.damage_to_defending_player,
-		"damage_to_attacking_player": hits.counter.received_by(attacker.owner_id),
+		"damage_to_defending_player": player_damage,
+		"damage_to_attacking_player": hits.counter.received_by(attacker.owner_id) + assumed,
 		"defender_destroyed": defender_destroyed,
 		"attacker_destroyed": attacker_destroyed,
 		"defender_remaining_dp": defender.current_dp,
 		"attacker_remaining_dp": attacker.current_dp,
 		"defender":defender,
 		"opponent_remaining_hp": game_state.player_hp[opponent_id],
-		"target_unit": redirect if redirect else null,
-		"redirected_from": original_type if redirect else null,
-		"redirected_slot": original_slot if redirect else -1
-	}
+		"target_unit": report.get("target_unit"),
+		"redirected_from": report.get("redirected_from"),
+		"redirected_slot": report.get("redirected_slot",-1)
+	},true)
 	if game_state.print_mode:
 		if defender_destroyed:
 			_on_save(game_state,defender,_defender_saved.bind(weakref(game_state),attacker,defender,hits,report))
 		if attacker_destroyed:
 			_on_save(game_state,attacker,_attacker_saved.bind(attacker,report))
-	return report
 
 static func _destroy_combatant(s: GameState,unit: UnitInstance,source: UnitInstance) -> void:
 	var board := s.boards[unit.owner_id]
@@ -467,6 +509,11 @@ static func _defender_saved(duel: WeakRef,attacker: UnitInstance,defender: UnitI
 	var s := duel.get_ref() as GameState
 	if not hits.early_lethal or not s or s.is_game_over or attacker not in s.boards[attacker.owner_id].face_up_units(): return
 	var hit := Damage.hit(s,attacker,_combat_power(s,defender,true,0,hits.marks),defender,true,true,false,hits.marks)
+	_finish_saved_counter(s,attacker,defender,hit,report)
+
+static func _finish_saved_counter(s: GameState,attacker: UnitInstance,defender: UnitInstance,hit: Damage.Hit,report: Dictionary) -> void:
+	if PrintDuel.DamageWindow.offer(s,hit,defender.owner_id,_finish_saved_counter.bind(attacker,defender,hit,report)): return
+	report.damage_to_defending_player += hit.assumed
 	var defeated := Damage.apply_hit(s,attacker,hit,defender)
 	var received := hit.received_by(attacker)
 	PrintDuel.Stones.record_hit(s,defender,attacker,received)

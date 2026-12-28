@@ -25,6 +25,10 @@ func run() -> void:
 		valkyrie(p)
 		formations(p)
 		erika(p)
+		mage(p)
+		batu(p)
+		horns(p)
+		blood(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -721,3 +725,152 @@ func erika(p: int) -> void:
 		assert(card in s.removed[p] and s.removed[p].count(c("M1-98")) == 1 and c("KS-96") in s.removed[q])
 		assert(victim.current_dp == 2 and weak.card_data in s.graveyard[q] and safe.current_dp == 2 and s.player_hp[q] == 28)
 		s.finish_chain_resolution()
+
+func mage(p: int) -> void:
+	var q := 1-p
+	for kind: String in ["战魂","魔法","阵型","法力石","失效"]:
+		var s := state(p)
+		var actor := unit(s,p,"M4-68")
+		var target := unit(s,q,"M1-79")
+		var expensive := unit(s,q,"M8-13",1)
+		var hidden := unit(s,q,"M1-04",2)
+		hidden.face_down = true
+		s.boards[q].deploy_formation(c("M1-145"))
+		assert(s.boards[q].add_magic(c("KS-96")))
+		s.hand[p] = [c("M1-04")]
+		assert(PrintDuel.activation_options(s,actor).is_empty())
+		s.hand[p].append(c("M1-04"))
+		s.mana_zone[p] = [Enums.Element.DARK]
+		assert(PrintDuel.activation_options(s,actor).is_empty())
+		s.mana_zone[p].append(Enums.Element.DARK)
+		var opts := PrintDuel.activation_options(s,actor)
+		assert("对方攻2" not in str(opts.keys()) and "对方攻3" not in str(opts.keys()))
+		var key := "对方攻1" if kind in ["战魂","失效"] else "对方"+kind
+		var label := ""
+		for title: String in opts:
+			if key in title:
+				label = title
+				break
+		assert(label != "" and s.queue_chain_effect(p,actor.card_data,"field",label,opts[label],false,actor),kind)
+		assert(s.hand[p].size() == 2)
+		if kind == "失效":
+			s.leave_field(target,s.hand[q])
+			unit(s,q,"M1-79")
+		settle(s)
+		assert(s.hand[p].size() == (2 if kind == "失效" else 0))
+		assert(expensive in s.boards[q].face_up_units())
+		match kind:
+			"战魂": assert(target.card_data in s.graveyard[q])
+			"失效": assert(s.boards[q].attack_slots[0] != null)
+			"魔法": assert(c("KS-96") in s.graveyard[q])
+			"阵型": assert(c("M1-145") in s.removed[q])
+			"法力石": assert(s.stones[q].size() == 17)
+
+func batu(p: int) -> void:
+	var s := state(p)
+	var board := s.boards[p]
+	var actor := unit(s,p,"ST3-08")
+	var guard := unit(s,p,"M1-04",0,DEF)
+	var enemy := unit(s,1-p,"M1-08")
+	assert(not CombatResolver.preview_attack(s,guard,ATTACK,0).success)
+	assert(board.has_guard_units() and guard in board.get_guard_units())
+	fire(s,p,actor.card_data,"field",PrintDuel.activation_options(s,actor),actor)
+	finish(s)
+	assert(board.defense_slots[0] == guard and guard.current_zone == DEF and guard in board.get_attack_units())
+	assert(not board.has_guard_units() and board.get_guard_units().is_empty() and not guard.temporary_attack_from_defense)
+	assert(PrintDuel.activation_options(s,actor).is_empty())
+	s.leave_field(actor,s.graveyard[p])
+	var late := unit(s,p,"M1-04",1,DEF)
+	assert(CombatResolver.preview_attack(s,late,ATTACK,0).success)
+	var result := CombatResolver.resolve_combat(s,guard,ATTACK,0,null,false)
+	assert(result.success and enemy.current_dp == 1)
+	TurnSteps.end_turn(s)
+	assert(not board.defense_is_attack and late in board.get_guard_units() and late not in board.get_attack_units())
+
+func horns(p: int) -> void:
+	var s := state(p)
+	var actor := unit(s,p,"SX-02")
+	var friend := unit(s,p,"M1-04",1)
+	var enemy := unit(s,1-p,"M1-08")
+	assert(PrintDuel.activation_options(s,actor).is_empty())
+	var pre := CombatResolver.preview_attack(s,actor,ATTACK,0)
+	assert(actor.horn_counters == 0 and pre.defender_destroyed)
+	var hit := CombatResolver.resolve_combat(s,actor,ATTACK,0,null,false)
+	assert(hit.defender_destroyed and actor.horn_counters == 1 and actor.current_ap == 4 and actor.current_dp == 3)
+	var opts := PrintDuel.activation_options(s,actor)
+	fire(s,p,actor.card_data,"field",opts,actor,"攻2")
+	finish(s)
+	assert(friend.horn_counters == 1 and friend.current_ap == 4 and friend.current_dp == 3)
+	assert(actor.horn_counters == 0 and actor.current_dp == 2)
+	actor.temporary_max_attacks_per_turn = 2
+	actor.has_attacked_this_turn = false
+	enemy = unit(s,1-p,"DF-12")
+	CombatResolver.resolve_combat(s,actor,ATTACK,0,null,false)
+	assert(actor.horn_counters == 0)
+	actor.horn_counters = 1
+	assert(PrintDuel.activation_options(s,actor).is_empty())
+	friend.horn_counters = 2
+	assert(friend.current_ap == 4)
+	actor.effects_suppressed_this_turn = true
+	assert(friend.current_ap == 3 and friend.horn_counters == 2)
+	actor.effects_suppressed_this_turn = false
+	assert(friend.current_ap == 4)
+	s.leave_field(actor,s.graveyard[p])
+	assert(friend.current_ap == 3 and friend.horn_counters == 2)
+
+func blood(p: int) -> void:
+	var q := 1-p
+	var s := state(p)
+	var actor := unit(s,p,"FH-81")
+	var enemy := unit(s,q,"M1-04")
+	var opts := PrintDuel.activation_options(s,actor)
+	assert(opts.size() == 6)
+	var label := "鲜血 · 对方"+PrintDuel.TurnUnits.name_at(enemy)+" → 防2"
+	fire(s,p,actor.card_data,"field",opts,actor,label)
+	finish(s)
+	assert(s.boards[q].defense_slots[1] == enemy and enemy.blood_counters == 1)
+	assert("对方" not in str(PrintDuel.activation_options(s,actor).keys()))
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
+	assert(s.active_player_id == q and enemy.blood_counters == 1)
+	assert(s.move_unit(enemy,ATK,0))
+	actor.effects_suppressed_this_turn = true
+	assert(CombatResolver.preview_attack(s,enemy,Enums.TargetType.PLAYER,0).damage_dealt == 3)
+	actor.effects_suppressed_this_turn = false
+	assert(CombatResolver.preview_attack(s,enemy,Enums.TargetType.PLAYER,0).damage_dealt == 5)
+	assert(CombatResolver.preview_attack(s,enemy,ATTACK,0).damage_to_defender == 5 and enemy.current_ap == 3)
+	var hit := CombatResolver.resolve_combat(s,enemy,Enums.TargetType.PLAYER,0,null,false)
+	assert(hit.success and s.player_hp[p] == 25 and enemy.current_ap == 5)
+	TurnSteps.end_turn(s)
+	assert(enemy.current_ap == 3 and enemy.blood_counters == 1)
+	s = state(p)
+	actor = unit(s,p,"FH-81")
+	enemy = unit(s,q,"M1-04")
+	enemy.cannot_be_moved_by_card_effect_this_turn = true
+	assert("对方" not in str(PrintDuel.activation_options(s,actor).keys()))
+	enemy.cannot_be_moved_by_card_effect_this_turn = false
+	opts = PrintDuel.activation_options(s,actor)
+	assert(s.queue_chain_effect(p,actor.card_data,"field",label,opts[label],false,actor))
+	unit(s,q,"M1-08",1,DEF)
+	settle(s)
+	assert(enemy.blood_counters == 0 and enemy.current_zone == ATK)
+	assert("对方" in str(PrintDuel.activation_options(s,actor).keys()))
+
+	# 用同一实体反复换区，每次都走真实入链、双方让过、移入防守区和重新选位。
+	s = state(p)
+	actor = unit(s,p,"FH-81")
+	enemy = unit(s,q,"M1-04")
+	for n in range(1,195):
+		opts = PrintDuel.activation_options(s,actor)
+		assert(opts.has(label),str(n))
+		fire(s,p,actor.card_data,"field",opts,actor,label)
+		finish(s)
+		assert(enemy.blood_counters == n and enemy.current_zone == DEF and s.boards[q].defense_slots[1] == enemy)
+		assert("对方" not in str(PrintDuel.activation_options(s,actor).keys()))
+		assert(s.move_unit(enemy,ATK,0))
+	assert(PrintDuel.activation_options(s,actor).is_empty() and enemy.blood_counters == 194)
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
+	assert(PrintDuel.activation_options(s,actor).has(label) and enemy.blood_counters == 194)

@@ -30,6 +30,10 @@ static func dealt(s: GameState, source: UnitInstance, recipient: Variant, combat
 static func received(s: GameState, u: UnitInstance, source: UnitInstance, amount: int, combat: bool) -> void:
 	if not s.print_mode or s.is_game_over or amount <= 0 or Rules.non_keyword_suppressed(s,u): return
 	match u.card_data.id:
+		"P1-04":
+			if not PrintDuel.FantasyEvents.triggers_blocked(s,u):
+				u.temporary_opponent_immunity = true
+				PrintDuel._more_attacks(s,u,true)
 		"SP-97":
 			if source and source != u and _affected(s,u,source): _queue(s,u,source,amount)
 		"M11-52":

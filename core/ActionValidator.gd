@@ -156,7 +156,7 @@ static func can_declare_attack(
 		return Enums.ActionResult.FAIL_INVALID_TARGET
 	
 	# 铁律：只有处于攻击区的单位能主动发起攻击；例外：具备【进击】关键字的防守区单位亦可攻击
-	if attacker.current_zone != Enums.ZoneType.ATTACK_ZONE and not has_advance(game_state,attacker):
+	if not game_state.boards[attacker.owner_id].in_attack_zone(attacker) and not has_advance(game_state,attacker):
 		return Enums.ActionResult.FAIL_INVALID_TARGET
 	
 	# 铁律：每回合限攻击次数达到上限则禁止再攻

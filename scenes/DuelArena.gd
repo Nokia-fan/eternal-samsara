@@ -1938,7 +1938,7 @@ func _combat_responses() -> Dictionary:
 	return report
 
 func _settle_combat_protection() -> void:
-	if not game_state.pending_leave_triggers.is_empty() and game_state.pending_leave_triggers[0].get("kind") == CombatResolver.Destruction.EVENT:
+	if not game_state.pending_leave_triggers.is_empty() and game_state.pending_leave_triggers[0].get("kind") in [CombatResolver.Destruction.EVENT,PrintDuel.DamageWindow.EVENT]:
 		await _resolve_leave_trigger_window()
 
 func _resolve_player_attack(attacker_slot: BoardSlot,kind: Enums.TargetType,slot: int) -> void:
@@ -2698,6 +2698,8 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 		var trigger: Dictionary = game_state.pending_leave_triggers[0]
 		if trigger.card == source:
 			match trigger.get("kind"):
+				PrintDuel.DamageWindow.EVENT: hint.text = "P%d · 请选择如何处理这次伤害" % trigger.owner_id
+				PrintDuel.DamageWindow.COVER: hint.text = "P%d · 是否重新盖放？" % trigger.owner_id
 				"sun_exchange": hint.text = "P%d · %s进场，是否发动孙尚香？" % [trigger.owner_id,trigger.entered.card_name]
 				"sea": hint.text = "P%d · 是否发动生命之泉？" % trigger.owner_id
 				"sea_place":
@@ -2707,6 +2709,8 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 	var choice_owner := game_state.choice_player(options)
 	if choice_owner >= 0: hint.text = "P%d · 由你选择，完成本步结算" % choice_owner
 	var private_choice: bool = choice_owner >= 0 or (start_event and (game_state.pending_turn_start[0].get("private",false) or game_state.pending_turn_start[0].get("zone","") == "hand"))
+	if leave_trigger_window_open and not game_state.pending_leave_triggers.is_empty():
+		private_choice = private_choice or game_state.pending_leave_triggers[0].get("kind") == PrintDuel.DamageWindow.EVENT
 	if start_event:
 		var event := game_state.pending_turn_start[0]
 		var origin: String = {"hand":"手牌","graveyard":"墓地","extra_deck":"额外卡组"}.get(event.get("zone",""),"")
@@ -2850,8 +2854,8 @@ func _resolve_leave_trigger_window() -> void:
 		var trigger: Dictionary = game_state.pending_leave_triggers[0]
 		var owner: int = trigger.owner_id
 		var sea_entry: bool = trigger.get("kind") == "unit_enter" and game_state.used.has("sea_entry:%d" % trigger.unit.get_instance_id())
-		var kingdom_entry: bool = trigger.get("kind") == "unit_enter" and PrintDuel.Exchange.is_spirit(trigger.card)
-		var manual_window: bool = game_state.is_turn_window() or game_state.current_phase == Enums.Phase.END_EFFECTS or sea_entry or kingdom_entry or trigger.get("kind") in ["card_event","flip","extra_rule","burrow_attack","zone","sea","sea_place","sun_exchange","fantasy_hit","magic_broken","axe_hand","prevent_destruction"]
+		var manual_entry: bool = trigger.get("kind") == "unit_enter" and (PrintDuel.Exchange.is_spirit(trigger.card) or trigger.card.id == "M14-19")
+		var manual_window: bool = game_state.is_turn_window() or game_state.current_phase == Enums.Phase.END_EFFECTS or sea_entry or manual_entry or trigger.get("kind") in [PrintDuel.DamageWindow.EVENT,PrintDuel.DamageWindow.COVER,"card_event","flip","extra_rule","burrow_attack","zone","sea","sea_place","sun_exchange","fantasy_hit","magic_broken","axe_hand","prevent_destruction"]
 		if owner != 0 and (not manual_window or _is_ai_priority_player(owner)):
 			PrintDuel.resolve_ai_leave_trigger(game_state)
 			if game_state.is_game_over or (not game_state.pending_leave_triggers.is_empty() and is_same(game_state.pending_leave_triggers[0],trigger)): break

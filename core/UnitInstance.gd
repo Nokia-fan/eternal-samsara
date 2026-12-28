@@ -44,6 +44,9 @@ var odin_double_attack := false
 ## 815.2、914.2。保留每项修正的寿命和实物指示物。失去修正期间只展示印刷值与净伤害，
 ## 结界离场、封印解除和回合清理仍各自撤回自己的修正。
 var _raw_ap := 0
+var blood_counters := 0
+var horn_counters := 0
+var _reading_horns := false
 var _raw_dp := 0
 var _raw_max_dp := 0
 var current_ap: int = 0:
@@ -265,13 +268,13 @@ func _plant_protected() -> bool:
 	return false
 
 func _sea_suppressed() -> bool:
-	if face_down or current_zone != Enums.ZoneType.ATTACK_ZONE or not card_data or card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	if face_down or not card_data or card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
 	if temporary_enemy_spirit_immunity or temporary_opponent_immunity or card_data.immune_to_opponent_effects: return false
 	if _printed_spirit_immunity() or _active_xuanwu(CardData.XUANWU_QIAN) > 0: return false
 	var state := duel_state()
 	var opponent := 1-owner_id
 	if not state or not state.print_mode or state.mana_zone[opponent].count(Enums.Element.WATER) < 2: return false
-	if self not in state.boards[owner_id].attack_slots: return false
+	if not state.boards[owner_id].in_attack_zone(self) or self not in state.boards[owner_id].attack_slots + state.boards[owner_id].defense_slots: return false
 	var board := state.boards[opponent]
 	for source: UnitInstance in board.attack_slots + board.defense_slots:
 		if source and not source.face_down and source.card_data.id == "M12-02" and not source._local_suppression(): return true
@@ -293,6 +296,8 @@ func can_receive_stat_modifiers() -> bool:
 
 ## 804.3/4/7。以结算前的原始修正和已受伤害为准，动态光环、组群修正由新卡重算。
 func inherit_battle_values(old: UnitInstance) -> void:
+	blood_counters = old.blood_counters
+	horn_counters = old.horn_counters
 	var dynamic := old.group_bonus+old.early_bonus
 	_raw_ap += old._raw_ap-old.card_data.attack_power-dynamic.x
 	_raw_dp += old._raw_dp-old.card_data.defense_power-dynamic.y
@@ -304,6 +309,8 @@ func inherit_battle_values(old: UnitInstance) -> void:
 
 ## 925.10–12。盖放清除指示物、已作用效果和伤害，不重置序号以免旧对象指向新指示物。
 func reset_covered_stats() -> void:
+	blood_counters = 0
+	horn_counters = 0
 	_counters.clear()
 	_lost_effects = false
 	stats_suppressed_this_turn = false
@@ -388,6 +395,10 @@ func allows_effect(player: int, source: CardData = null, from_stone: bool = fals
 	if face_down: return false
 	if source and not from_stone and (source.id in ["P3-X35","SP-124"] or (source.id == "SP-113" and effect_kind == "rule")): return true
 	if immune_to_card_effects(): return false
+	if not from_stone and source and not source.variable_cost and source.total_cost <= 6 and source.card_type in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
+		if card_data and card_data.id == "SP-21" and not effects_suppressed_this_turn: return false
+		for arm: Dictionary in attached_arms:
+			if arm.card.id == "SP-21": return false
 	if preload("res://core/P3EnchantLimits.gd").blocks_effect(self,player,source,from_stone): return false
 	if source and not from_stone and source.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] and not effects_suppressed_this_turn:
 		if card_data.id == "S12-C09" or "S12-C09" in s12_copied_effects: return false
@@ -517,7 +528,25 @@ func _active_xuanwu(id: String = "") -> int:
 
 func _xuanwu_bonus() -> int:
 	var count := _active_xuanwu()
-	return 6 * count if count > 0 and not face_down and not immune_to_card_effects() else 0
+	var arm := 6 * count if count > 0 and not face_down and not immune_to_card_effects() else 0
+	return arm + (horn_strength() if horn_counters > 0 else 0)
+
+## SX-02 每张生效的来源各提供一次修正，指示物数量本身不叠加。
+func horn_strength() -> int:
+	if _reading_horns or face_down or not card_data or card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return 0
+	var s := duel_state()
+	if not s or (self not in s.boards[owner_id].attack_slots and self not in s.boards[owner_id].defense_slots): return 0
+	_reading_horns = true
+	var count := 0
+	if can_receive_stat_modifiers():
+		for board in s.boards:
+			for source: UnitInstance in board.attack_slots + board.defense_slots:
+				if not source or source.face_down or source.card_data.id != "SX-02" or source.effects_suppressed_this_turn: continue
+				if source.owner_id != owner_id and immune_to_opponent_battle_spirit_effects(): continue
+				if allows_effect(source.owner_id,source.card_data): count += 1
+	_reading_horns = false
+	return count
+
 
 func granted_piercing() -> bool:
 	return _turn_piercing

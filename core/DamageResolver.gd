@@ -185,35 +185,63 @@ static func from_unit_to_player(s: GameState, p: int, amount: int, source: UnitI
 	apply_hit(s,p,hit(s,p,amount,source,false,true),source)
 
 ## 非战斗玩家伤害仍经 GameState 入口。岳飞指定的承受者已离场则回到原结算。
-static func redirect_player_damage(s: GameState,p: int,amount: int,unpreventable: bool = false,source_owner: int = -1,divine: bool = false) -> bool:
+static func redirect_player_damage(s: GameState,p: int,amount: int,unpreventable: bool = false,source_owner: int = -1,divine: bool = false,after: Callable = Callable()) -> bool:
 	if not s.damage_transfers.has(p) and not Fantasy.receiver(s,p) and not Protect.special_receiver(s,p): return false
 	var result := hit(s,p,amount,null,false,true,unpreventable,{},true,divine)
 	if result.target is int:
-		s.apply_damage_to_player(result.target,result.amount,unpreventable,source_owner,true)
+		s.apply_damage_to_player(result.target,result.amount,unpreventable,source_owner,true,false,after)
 	else:
-		apply_hit(s,p,result,null,false,source_owner)
+		var complete := _finish_player.bind(after) if after.is_valid() else Callable()
+		apply_hit(s,p,result,null,false,source_owner,complete)
 	return true
+
+static func _finish_player(_destroyed: bool, after: Callable) -> void:
+	after.call()
 
 static func deal_natural(s: GameState,u: UnitInstance,amount: int,source: UnitInstance = null) -> bool:
 	return deal(s,u,amount,source,true)
 
 static func deal(s: GameState,u: UnitInstance,amount: int,source: UnitInstance = null,
-		natural: bool = false,combat: bool = false,controller: int = -1) -> bool:
-	if s.is_game_over or not u or u.face_down: return false
-	if amount <= 0 or u.is_destroyed(): return u.is_destroyed()
-	return apply_hit(s,u,hit(s,u,amount,source,combat,true),source,natural,controller)
+		natural: bool = false,combat: bool = false,controller: int = -1,after: Callable = Callable()) -> bool:
+	if s.is_game_over or not u or u.face_down:
+		if after.is_valid(): after.call(false)
+		return false
+	if amount <= 0 or u.is_destroyed():
+		var destroyed := u.is_destroyed()
+		if after.is_valid(): after.call(destroyed)
+		return destroyed
+	return apply_hit(s,u,hit(s,u,amount,source,combat,true),source,natural,controller,after)
 
 ## 只向原受击者的调用者返回击破。代受者的退场在这里处理。
-static func _resume_hit(s: GameState, original: Variant, result: Hit, source: UnitInstance, natural: bool, controller: int) -> void:
-	if apply_hit(s,original,result,source,natural,controller) and original is UnitInstance:
+static func _resume_hit(s: GameState, original: Variant, result: Hit, source: UnitInstance, natural: bool, controller: int, after: Callable, kind: String, card: CardData, effect_unit: UnitInstance) -> void:
+	# 防止选择的上下文属于保护者。伤害继续时恢复原先的来源。
+	s.with_effect_scope(kind,controller,_resume_in_scope.bind(s,original,result,source,natural,controller,after),false,card,effect_unit)
+
+static func _resume_in_scope(s: GameState, original: Variant, result: Hit, source: UnitInstance, natural: bool, controller: int, after: Callable) -> Dictionary:
+	var completed := after if after.is_valid() else _send_destroyed_to_grave.bind(s,original,source,controller)
+	apply_hit(s,original,result,source,natural,controller,completed)
+	return {}
+
+static func _send_destroyed_to_grave(destroyed: bool,s: GameState,original: Variant,source: UnitInstance,controller: int) -> void:
+	if destroyed and original is UnitInstance:
 		preload("res://core/M1Units.gd").leave(s,original,s.graveyard[original.owner_id],source,true,false,controller)
 
-static func apply_hit(s: GameState, original: Variant, result: Hit, source: UnitInstance = null, natural: bool = false, controller: int = -1) -> bool:
-	if s.is_game_over: return false
+## 提供继续动作时，击破去向与随后的效果由该动作负责。
+static func apply_hit(s: GameState, original: Variant, result: Hit, source: UnitInstance = null, natural: bool = false, controller: int = -1, after: Callable = Callable()) -> bool:
 	if source: controller = source.owner_id
 	elif controller < 0: controller = s.current_effect_controller
-	if not result.combat and PrintDuel.DamageWindow.offer(s,result,controller,_resume_hit.bind(original,result,source,natural,controller)):
-		return false
+	if not s.is_game_over and not result.combat:
+		var kind := s.current_effect_kind
+		# 确保已离开连锁的无类别伤害仍可覆盖防止选项的来源。
+		if kind.is_empty(): kind = "damage"
+		var resume := _resume_hit.bind(original,result,source,natural,controller,after,kind,s.current_effect_card,s._scope_unit)
+		if PrintDuel.DamageWindow.offer(s,result,controller,resume): return false
+	var destroyed := _apply_resolved_hit(s,original,result,source,natural,controller)
+	if after.is_valid(): after.call(destroyed)
+	return destroyed
+
+static func _apply_resolved_hit(s: GameState, original: Variant, result: Hit, source: UnitInstance, natural: bool, controller: int) -> bool:
+	if s.is_game_over: return false
 	# 829 承受保留原伤害来源，不能算作防止或另一方发动的反击。
 	if result.assumed > 0:
 		var share := result.assumed

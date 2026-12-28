@@ -231,3 +231,5 @@ godot scenes/DeckBuilder.tscn
 - [持续魔法通用施放](docs/rules/tcg_core_rules.md#持续魔法通用施放) · [347 个印号回归](tests/test_continuous_cast.gd) · [触屏施放](tests/test_continuous_touch.gd) · [无限神殿与元气爆发](docs/rules/extra_events.md) · [双席用例](tests/test_extra_temple_energy.gd) · [夜月共鸣和额外载具](docs/rules/extra_spirits.md) · [规则放置](core/ExtraSpirits.gd) · [实卡回归](tests/test_extra_spirits.gd)
 
 - [手牌结界与目标](docs/rules/tcg_core_rules.md#手牌结界与目标) · [结界回归](tests/test_enchant_cast.gd) · [结界触屏](tests/test_enchant_touch.gd) · [西游及三国](tests/test_p3_enchant_limits.gd) · [榛树精灵](tests/test_hazel_spirit.gd)
+
+- [伤害前选择](core/PrintDamageWindow.gd) · [防伤与后续结算](docs/rules/priority_audit.md#防伤选择后的结算顺序) · [洛克·内斯](tests/test_loch_ness.gd) · [双席伤害时点](tests/test_damage_timing.gd)

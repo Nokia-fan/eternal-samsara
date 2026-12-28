@@ -325,9 +325,13 @@ static func _resolve_combat_magic(s: GameState,p: int,c: CardData,combat: Dictio
 		s.leave_field(target,s.graveyard[owner],null,false,true)
 		return
 	if s.boards[owner].prevents_special_damage(target): return
-	var received := Damage.adjusted_amount(s,target,3) > 0
-	var destroyed := Damage.deal(s,target,3)
-	if not received: return
+	# 阴阳二气瓶视为攻击方效果。按防伤、代受后的实际伤害决定失效与延迟破坏。
+	var hit := Damage.hit(s,target,3,null,false,true)
+	Damage.apply_hit(s,target,hit,null,false,owner,_finish_bottle.bind(s,target,hit))
+
+static func _finish_bottle(destroyed: bool,s: GameState,target: UnitInstance,hit: DamageResolver.Hit) -> void:
+	if s.is_game_over or hit.received_by(target) <= 0: return
+	var owner := target.owner_id
 	target.suppress_effects_this_turn()
 	if destroyed or target.is_destroyed():
 		s.leave_field(target,s.graveyard[owner],null,false,true)

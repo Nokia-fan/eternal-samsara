@@ -337,28 +337,36 @@ static func _destroy_magic_and_draw(s: GameState, owner: int, item: Dictionary, 
 
 static func _damage_player_and_draw(s: GameState, victim: int, amount: int, drawer: int, draw_n: int) -> void:
 	if not s.used.has("prevent_player_dmg%d" % victim):
-		s.apply_damage_to_player(victim, amount, false, drawer)
-	for i in draw_n:
-		s.draw_card(drawer)
+		s.apply_damage_to_player(victim,amount,false,drawer,false,false,_draw_only.bind(s,drawer,draw_n))
+	else:
+		_draw_only(s,drawer,draw_n)
 
 static func _damage_unit_and_draw(s: GameState, target: UnitInstance, amount: int, drawer: int, draw_n: int, spell: CardData = null) -> void:
 	if spell:
 		if target: target = target.current_target()
 		if not Early.target(s,drawer,spell,target): return
-	if target and target.current_dp > 0:
-		if Damage.deal(s, target, amount):
-			Early.Members.leave(s,target,s.graveyard[target.owner_id],null,true,false,drawer)
-	for i in draw_n:
-		s.draw_card(drawer)
+	if target and not target.is_destroyed():
+		Damage.deal(s,target,amount,null,false,false,drawer,_finish_unit_hit.bind(s,drawer,target,_draw_only.bind(s,drawer,draw_n)))
+	else:
+		_draw_only(s,drawer,draw_n)
 
 static func _damage_all_enemy_units(s: GameState, p: int, amount: int, draw_n: int) -> void:
 	var targets := s.boards[1 - p].face_up_units(true)
-	for target: UnitInstance in targets:
-		if target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not s.boards[1 - p].immune_to_opponent_magic_effects(target):
-			if Damage.deal(s, target, amount):
-				s.leave_field(target, s.graveyard[1 - p], null, false, true)
-	for i in draw_n:
-		s.draw_card(p)
+	_damage_next(s,p,amount,draw_n,targets,0)
+
+static func _damage_next(s: GameState,p: int,amount: int,draw_n: int,targets: Array,index: int) -> void:
+	if s.is_game_over: return
+	for i in range(index,targets.size()):
+		var target: UnitInstance = targets[i]
+		if target in s.boards[1-p].face_up_units(true) and target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not s.boards[1-p].immune_to_opponent_magic_effects(target):
+			var next := _damage_next.bind(s,p,amount,draw_n,targets,i+1)
+			Damage.deal(s,target,amount,null,false,false,p,_finish_unit_hit.bind(s,p,target,next))
+			return
+	_draw_only(s,p,draw_n)
+
+static func _finish_unit_hit(destroyed: bool,s: GameState,p: int,target: UnitInstance,after: Callable) -> void:
+	if destroyed: Early.Members.leave(s,target,s.graveyard[target.owner_id],null,true,false,p)
+	after.call()
 
 static func _destroy_unit_and_draw(s: GameState, target: UnitInstance, drawer: int, draw_n: int) -> void:
 	if target:

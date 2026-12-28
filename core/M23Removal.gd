@@ -99,8 +99,11 @@ static func _twister(s: GameState,p: int,c: CardData) -> Dictionary:
 static func _scorch(u: UnitInstance,s: GameState,p: int) -> void:
 	var hit := A.Damage.hit(s,u,3,null,false,true)
 	# 839.2。给实际承受者施加伤害及破坏后的去向，仅战魂改为移出。
-	if not A.Damage.apply_hit(s,hit.target,hit): return
-	var actual: UnitInstance = hit.target
+	A.Damage.apply_hit(s,hit.target,hit,null,false,p,_scorch_leave.bind(s,p,hit.target))
+
+static func _scorch_leave(destroyed: bool,s: GameState,p: int,target: Variant) -> void:
+	if not destroyed or not target is UnitInstance: return
+	var actual: UnitInstance = target
 	var destination := s.removed[actual.owner_id] if A.spirit(actual.card_data) else s.graveyard[actual.owner_id]
 	A.Members.leave(s,actual,destination,null,true,false,p)
 

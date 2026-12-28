@@ -1053,39 +1053,46 @@ func heal_by_magic(p: int, amount: int) -> void:
 	player_hp[p] = mini(30,player_hp[p]+amount)
 
 ## 扣减生命值并判定胜负
-func apply_damage_to_player(player_id: int, amount: int, unpreventable: bool = false, source_owner: int = -1, adjusted: bool = false, divine: bool = false) -> void:
+func apply_damage_to_player(player_id: int, amount: int, unpreventable: bool = false, source_owner: int = -1, adjusted: bool = false, divine: bool = false, after: Callable = Callable()) -> void:
+	if not _apply_player_damage(player_id,amount,unpreventable,source_owner,adjusted,divine,after) and after.is_valid():
+		after.call()
+
+## 返回 true 表示转交伤害结算和后续动作。
+func _apply_player_damage(player_id: int, amount: int, unpreventable: bool, source_owner: int, adjusted: bool, divine: bool, after: Callable) -> bool:
 	if is_game_over or amount <= 0:
-		return
+		return false
 	if source_owner < 0: source_owner = current_effect_controller
-	if print_mode and not adjusted and source_owner >= 0 and player_immune_to(player_id,source_owner): return
+	if print_mode and not adjusted and source_owner >= 0 and player_immune_to(player_id,source_owner): return false
 	if not adjusted:
-		if not unpreventable and print_mode and preload("res://core/EarlyCombat.gd").protected_side(self,player_id,current_effect_card,source_owner): return
-		if print_mode and preload("res://core/DamageResolver.gd").redirect_player_damage(self,player_id,amount,unpreventable,source_owner,divine): return
-		if (divine or preload("res://core/G2Divine.gd").identify(self)) and preload("res://core/G2Divine.gd").forbidden(self,player_id): return
+		if not unpreventable and print_mode and preload("res://core/EarlyCombat.gd").protected_side(self,player_id,current_effect_card,source_owner): return false
+		if print_mode and preload("res://core/DamageResolver.gd").redirect_player_damage(self,player_id,amount,unpreventable,source_owner,divine,after): return true
+		if (divine or preload("res://core/G2Divine.gd").identify(self)) and preload("res://core/G2Divine.gd").forbidden(self,player_id): return false
 		amount += preload("res://core/DamageResolver.gd").special_damage_bonus(self,player_id)
 		amount = preload("res://core/DamageResolver.gd").player_amount(self,player_id,amount,unpreventable,true)
-		if amount <= 0: return
+		if amount <= 0: return false
 		# 法力、来源、转移和常驻防止已处理。玩家作出选择后使用同一次调整的结果。
 		if print_mode:
 			var hit := DamageResolver.Hit.new()
 			hit.target = player_id
 			hit.amount = amount
 			hit.unpreventable = unpreventable
-			DamageResolver.apply_hit(self,player_id,hit,null,false,source_owner)
-			return
+			var complete := DamageResolver._finish_player.bind(after) if after.is_valid() else Callable()
+			DamageResolver.apply_hit(self,player_id,hit,null,false,source_owner,complete)
+			return true
 	player_hp[player_id] = max(0, player_hp[player_id] - amount)
 	if player_hp[player_id] <= 0:
 		trigger_loss(player_id, "生命值归零",true)
-		if is_game_over: return
+		if is_game_over: return false
 	preload("res://core/EarlyCombat.gd").hurt_player(self,player_id)
 	preload("res://core/M1Dark.gd").hurt(self,player_id)
 	life_reduced.emit(self, player_id)
-	if is_game_over: return
+	if is_game_over: return false
 	if print_mode and source_owner == 1-player_id:
 		preload("res://core/G2Relics.gd").player_hit(self,player_id)
 	# 生命之泉只响应对方卡牌造成的实际伤害。此时不查看、抽取或移动盖牌。
 	if source_owner == 1-player_id and destiny_sea_active[player_id] and not destiny_sea[player_id].is_empty():
 		pending_leave_triggers.append({"kind":"sea","owner_id":player_id,"card":CardDatabase.get_card("M11-80")})
+	return false
 
 ## 103.1、103.2 与封印Ⅱ。生命值不回填。空库抽牌被保护时抽不到卡，不记录下一次抽牌失败。
 var _protected_zero: Dictionary = {}

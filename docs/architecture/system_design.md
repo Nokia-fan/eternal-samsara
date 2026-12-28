@@ -384,3 +384,7 @@ PrintDuel.has_menu 和 player_choices 使用 PrintSpells.ordinary_continuous 识
 ### 结界目标和结算
 
 PrintDuel.player_choices 先处理专用牌组，再将通用结界和点选的宿主交给 CardEffectRuntime。响应结束按原实例重新检查。FieldMagic 统一枚举战魂下的附着记录和带 shield_targets 绑定的魔法位。P3EnchantLimits 处理跨方限制。[AttachmentSpells](../../core/AttachmentSpells.gd) 处理卡文提及结界、结算后送墓的十个普通魔法印号。[手牌结界与目标](../rules/tcg_core_rules.md#手牌结界与目标)
+
+### 伤害前选择
+
+[PrintDamageWindow](../../core/PrintDamageWindow.gd) 使用现有选择队列暂停伤害处理。战斗保留当次攻击、反击和突袭的结算进度。非战斗伤害沿用同一个 DamageResolver.Hit，恢复发起伤害的效果来源，再调用后续处理。需要按结果改变去向、抽牌或登记延迟破坏的调用方通过 after 接续，同步和暂停两条路径只执行一次。见[防伤选择后的结算顺序](../rules/priority_audit.md#防伤选择后的结算顺序)。

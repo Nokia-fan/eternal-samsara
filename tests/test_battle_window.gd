@@ -18,6 +18,7 @@ func _run() -> void:
 	_check_attacker_only()
 	_check_removal()
 	_check_survival()
+	_check_bottle_prevention()
 	_check_stone_interactions()
 	_check_stage()
 	_check_new_guard()
@@ -243,6 +244,26 @@ func _check_removal() -> void:
 	assert(CombatResolver.resume_combat(s).battle_cancelled)
 	assert(replacement.current_dp == 3 and replacement.can_attack() and s.player_hp[1] == 30)
 	assert(not s.used.has("destroy_at_end_%d" % old.get_instance_id()) and s.graveyard[0].is_empty())
+
+func _check_bottle_prevention() -> void:
+	for prevent: bool in [true,false]:
+		var s := _state()
+		var attacker := _unit(s,0,"M8-37")
+		assert(s.boards[1].place_magic(_card("SP-119"),0))
+		assert(CombatResolver.resolve_combat(s,attacker,PLAYER,0,null,true,true).awaiting_response)
+		s.pass_response_priority(0)
+		_queue(s,1,"SP-119")
+		_resolve(s)
+		var mark := "destroy_at_end_%d" % attacker.get_instance_id()
+		assert(not attacker.effects_suppressed_this_turn and not s.used.has(mark))
+		var options := PrintDuel.leave_trigger_options(s)
+		assert(options.size() == 2)
+		for label: String in options:
+			if label.begins_with("程咬金" if prevent else "不发动"):
+				PrintDuel.resolve(options[label])
+				break
+		assert(s.pending_leave_triggers.is_empty() and attacker.current_dp == (4 if prevent else 1))
+		assert(attacker.effects_suppressed_this_turn != prevent and s.used.has(mark) != prevent)
 
 func _check_survival() -> void:
 	for id: String in ["M1-20","M1-45","M1-71"]:

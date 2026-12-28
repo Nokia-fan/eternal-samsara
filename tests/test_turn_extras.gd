@@ -15,6 +15,7 @@ func run() -> void:
 		camel(p)
 		grave_rules(p)
 		pirate(p)
+		grants(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -268,3 +269,42 @@ func pirate(p: int) -> void:
 		assert((c("M1-27") in s.hand[p]) == (mode in ["occupied","mana"]))
 		assert(not s.spirit_used(p))
 		for title: String in PrintDuel.activation_options(s,ship): assert(not title.begins_with("海盗 · "))
+
+func granted_only(s: GameState,u: UnitInstance) -> Dictionary:
+	var opts := PrintDuel.activation_options(s,u)
+	for label: String in opts.keys():
+		if not label.begins_with("人鱼 · ") and not label.begins_with("棋魂 · "): opts.erase(label)
+	return opts
+
+func grants(p: int) -> void:
+	for id: String in ["DF-10","GT-11"]:
+		var s := state(p)
+		var pawn := unit(s,p,"AS-25")
+		var rook := unit(s,p,"GT-15",1)
+		var enemy := unit(s,1-p,"M1-08")
+		assert(granted_only(s,pawn).is_empty())
+		var leader := unit(s,p,id,2)
+		assert(not granted_only(s,leader).is_empty())
+		var stale := granted_only(s,pawn)
+		leader.effects_suppressed_this_turn = true
+		assert(granted_only(s,pawn).is_empty())
+		assert(not s.queue_chain_effect(p,pawn.card_data,"field",stale.keys()[0],stale.values()[0],false,pawn))
+		leader.effects_suppressed_this_turn = false
+		fire(s,p,pawn.card_data,"field",granted_only(s,pawn),pawn,"对方玩家")
+		finish(s)
+		assert(s.player_hp[1-p] == 29 and granted_only(s,pawn).is_empty())
+		fire(s,p,rook.card_data,"field",granted_only(s,rook),rook,"对方攻1")
+		finish(s)
+		assert(enemy.current_dp == enemy.max_dp-2 and granted_only(s,rook).is_empty())
+	var s := state(p)
+	var giver := unit(s,p,"DF-22")
+	var ally := unit(s,p,"M1-08",1)
+	assert(granted_only(s,giver).is_empty())
+	var mermaid := unit(s,p,"M1-22",2)
+	assert(granted_only(s,ally).is_empty())
+	var moves := granted_only(s,mermaid)
+	assert(moves.size() == 6)
+	fire(s,p,mermaid.card_data,"field",moves,mermaid,"攻2 · "+ally.card_data.card_name+" → 防守区3")
+	finish(s)
+	assert(s.boards[p].defense_slots[2] == ally and s.boards[p].attack_slots[1] == null)
+	assert(granted_only(s,mermaid).is_empty() and not granted_only(s,giver).is_empty())

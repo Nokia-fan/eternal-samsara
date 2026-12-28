@@ -1462,6 +1462,12 @@ static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 	if not u or not s.has_priority(u.owner_id): return options
 	if u.face_down or u.card_data.id in ["P3-S28","M13-14"]: return Ambush.actions(s,u)
 	if u.effects_suppressed_this_turn or FantasyDamage.non_keyword_suppressed(s,u): return options
+	options = _printed_activations(s,u)
+	options.merge(TurnUnits.granted(s,u))
+	return options
+
+static func _printed_activations(s: GameState,u: UnitInstance) -> Dictionary:
+	var options := {}
 	var p := u.owner_id
 	# 白皮书 919.3 / 842：载具挂载与解放战魂
 	if u.card_data.card_type == Enums.CardType.VEHICLE and u.card_data.boarding_capacity > 0 and s.active_player_id == p and s.current_phase == Enums.Phase.ACTION:

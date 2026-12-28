@@ -54,7 +54,7 @@ func run() -> void:
 			print("%s %s %s %s %s %s" % [result,card.id,kind,match_text.get_string(),card.card_name,example])
 			totals[result] = int(totals.get(result,0))+1
 	print("回合检查 ",totals)
-	quit(1 if totals.has("越界") or int(totals.get("通过",0)) < 142 else 0)
+	quit(1 if totals.has("越界") or int(totals.get("通过",0)) < 145 else 0)
 
 func probe(card: CardData,p: int,own: bool,kind: String,index: int,count: int) -> Dictionary:
 	var s := state(p if own else 1-p)
@@ -97,6 +97,7 @@ func probe(card: CardData,p: int,own: bool,kind: String,index: int,count: int) -
 		if kind != "起动" or not s.boards[p].add_magic(card): return {}
 		return isolate(Runtime.magic_activation_options(s,p,0,card),card,index,count)
 	if card.defense_power <= 0: return {}
+	if card.id == "DF-22": unit(s,p,"M1-22",2)
 	if card.id == "FH-22": s.hand[p].append(c("M1-27"))
 	if card.id == "ST2-14":
 		s.hand[p].append(c("QX-69"))
@@ -115,6 +116,12 @@ func probe(card: CardData,p: int,own: bool,kind: String,index: int,count: int) -
 	return isolate(opts,card,index,count)
 
 func isolate(opts: Dictionary,card: CardData,index: int,count: int) -> Dictionary:
+	if card.id in ["DF-10","GT-11","DF-22"]:
+		var prefix := "人鱼 · " if card.id == "DF-22" else "棋魂 · "
+		var given := {}
+		for name: String in opts:
+			if name.begins_with(prefix): given[name] = opts[name]
+		return given
 	if card.id == "AS-107":
 		var limited := {}
 		for name: String in opts:

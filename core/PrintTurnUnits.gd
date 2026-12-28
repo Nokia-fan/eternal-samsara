@@ -10,11 +10,12 @@ static func _valid(s: GameState,u: UnitInstance,own: bool) -> bool:
 	var p := u.owner_id
 	return (s.active_player_id == p) == own and u in s.boards[p].face_up_units() and not u.effects_suppressed_this_turn
 
-static func commands(s: GameState,u: UnitInstance,raw: Dictionary,own: bool = true,effect: String = "1") -> Dictionary:
+static func commands(s: GameState,u: UnitInstance,raw: Dictionary,own: bool = true,effect: String = "1",ready: Callable = Callable()) -> Dictionary:
 	var key := "turn_unit:%d:%s" % [u.get_instance_id(),effect]
 	if not s.has_priority(u.owner_id) or not _valid(s,u,own) or s.used.has(key): return {}
+	if not ready.is_valid(): ready = _valid.bind(s,u,own)
 	for label: String in raw:
-		raw[label] = Runes.Activation.new(s,u.owner_id,u.card_data,key,_valid.bind(s,u,own),raw[label],u).command()
+		raw[label] = Runes.Activation.new(s,u.owner_id,u.card_data,key,ready,raw[label],u).command()
 	return raw
 
 static func name_at(u: UnitInstance) -> String:
@@ -152,3 +153,64 @@ static func _sail(s: GameState,p: int,c: CardData,label: String) -> Dictionary:
 	if not _pirate_ready(s,p,c): return {}
 	var opts := PrintDuel.placement_options(s,p,c,s.hand[p])
 	return PrintDuel.resolve(opts[label]) if opts.has(label) else {}
+
+# 赋予的起动由得到能力的战魂发动。次数按战魂实例、效果分别记录。
+const GENERALS := ["DF-10","GT-11"]
+
+static func _other_mermaid(s: GameState,u: UnitInstance) -> bool:
+	for board: BoardState in s.boards:
+		for other: UnitInstance in board.face_up_units():
+			if other != u and other.card_data.card_type == SPIRIT and "人鱼" in other.card_data.subtypes: return true
+	return false
+
+static func _granted_by(s: GameState,u: UnitInstance,ids: Array) -> bool:
+	if not _valid(s,u,true) or u.card_data.card_type != SPIRIT: return false
+	for source: UnitInstance in s.boards[u.owner_id].face_up_units():
+		if source.card_data.id not in ids or source.effects_suppressed_this_turn: continue
+		if preload("res://core/FantasyDamage.gd").non_keyword_suppressed(s,source): continue
+		if source != u and not spirit(s,u.owner_id,u,source.card_data): continue
+		return true
+	return false
+
+static func _mermaid_ready(s: GameState,u: UnitInstance) -> bool:
+	return _granted_by(s,u,["DF-22"]) and _other_mermaid(s,u)
+
+static func granted(s: GameState,u: UnitInstance) -> Dictionary:
+	var p := u.owner_id
+	var choices := {}
+	if s.active_player_id != p or u.card_data.card_type != SPIRIT: return choices
+	if "棋魂" in u.card_data.card_name and _granted_by(s,u,GENERALS):
+		var n := 1 if u.card_data.total_cost <= 4 else 2
+		var fire := {}
+		if not s.player_immune_to(1-p,p):
+			fire["棋魂 · 对方玩家 · %d点火焰伤害" % n] = _fire.bind(s,u,null,n)
+		for side: int in [1-p,p]:
+			for target: UnitInstance in s.boards[side].face_up_units(true):
+				if not spirit(s,p,target,u.card_data): continue
+				fire["棋魂 · %s%s · %d点火焰伤害" % ["我方" if side == p else "对方",name_at(target),n]] = _fire.bind(s,u,target,n)
+		choices.merge(commands(s,u,fire,true,"chess",_granted_by.bind(s,u,GENERALS)))
+	if "人鱼" in u.card_data.subtypes and _mermaid_ready(s,u):
+		var moves := {}
+		for target: UnitInstance in s.boards[p].face_up_units(true):
+			if target == u or target.blocks_effect_move() or not spirit(s,p,target,u.card_data): continue
+			var zone := DEF if target.current_zone == ATK else ATK
+			for i in 3:
+				if s.boards[p].is_slot_empty(zone,i):
+					moves["人鱼 · %s → %s区%d" % [name_at(target),"防守" if zone == DEF else "攻击",i+1]] = _transfer.bind(s,u,target,zone,i)
+		choices.merge(commands(s,u,moves,true,"mermaid",_mermaid_ready.bind(s,u)))
+	return choices
+
+static func _fire(s: GameState,u: UnitInstance,target: UnitInstance,n: int) -> void:
+	var p := u.owner_id
+	if not target:
+		if not s.player_immune_to(1-p,p): s.apply_damage_to_player(1-p,n,false,p)
+		return
+	target = target.current_target()
+	if spirit(s,p,target,u.card_data) and DamageResolver.deal(s,target,n,u):
+		s.leave_field(target,s.graveyard[target.owner_id],u,false,true)
+
+static func _transfer(s: GameState,u: UnitInstance,target: UnitInstance,zone: Enums.ZoneType,i: int) -> void:
+	target = target.current_target()
+	var p := u.owner_id
+	if target.owner_id != p or target == u.current_target() or target.blocks_effect_move(): return
+	if spirit(s,p,target,u.card_data): s.boards[p].move_between_zones(target,zone,i)

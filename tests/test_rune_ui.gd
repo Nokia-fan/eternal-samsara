@@ -149,7 +149,10 @@ func _extra(blocked: bool) -> void:
 		await capture("ready-%d" % root.size.x)
 	await press(arena.pile_buttons[2],true)
 	var pile := arena.get_node("PileView")
-	await press(button(pile,"SP-48"),true)
+	# 缺少原图时，横向列表中的屏外卡片也会带印号。按节点名选可见的条件按钮。
+	var shortcut := pile.find_child("ExtraSP-48",true,false) as Button
+	assert(shortcut and shortcut.is_visible_in_tree())
+	await press(shortcut,true)
 	if blocked:
 		assert("还缺3张" in pile.find_child("ActionReason",true,false).text)
 		await capture("need-magic")

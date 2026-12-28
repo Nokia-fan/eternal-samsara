@@ -172,6 +172,7 @@ godot scenes/DeckBuilder.tscn
 - [S12 迪亚比露项目试玩牌组与效果边界](docs/cards/s12/README.md) · [白皮书 1.22 起动规则核查](docs/rules/whitepaper_1.22_audit.md) · [卡牌效果回归](tests/test_s12.gd) · [真实鼠标起动与连锁目标走查](tests/test_s12_manual_ui.gd) · [AI 防守与回合交接走查](tests/test_lobby.gd) · [跨区触发回归](tests/test_cross_zone.gd) · [限定构筑回归](tests/test_deck_restriction.gd)
 
 - [Godot 实卡练习局](docs/cards/print_play.md) · [启动脚本](启动游戏.sh) · [数据生成](tools/import_prints.py) · [实卡逻辑](core/PrintDuel.gd) · [对战测试](tests/test_print_duel.gd)
+- [27 张修复卡图与印号](docs/cards/repair27.md) · [原件及双尺寸校验值](docs/cards/repair27.json)
 - [独立公开卡查](docs/cards/lookup/README.md) · [构建脚本](tools/build_card_lookup.py) · [免账号查询](https://el.homekey.top/)
 
 - [M1 多步魔法与区域选择](core/PrintSpells.gd) · [圣骸、先攻与移出测试](tests/test_m1_spells.gd)

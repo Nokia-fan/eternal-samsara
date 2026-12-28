@@ -1,5 +1,7 @@
 # 永恒之轮项目交接
 
+2026-12-28 23:47 星宿版之后，密语和个人空间网页更新为 f0ca37b29b，裁判保留 66fae393a6。公开卡查主域与 8463 共用 20261228-art27。[27 张修复卡图](docs/cards/repair27.md)均已核印，AS-97 和 GT-170 保留横版。后续网页构建需沿用 recovered_images.json，并从最新 archive、thumbs 生成 web_direct.json。发布与回退见 server66 手册，构建在 .runtime/repair27/ss/src，入口和包在 .runtime/repair27/payload。
+
 2026-12-28 23:47 双站及裁判 66fae393a6 上线 c427089，补 SS-03/06/13/22 构筑与对战。实测 SS-13 搜索加入主卡、双席技能与离场、36 局联机、内外各 62 项通过。毕宿修正暂行解释见[起动说明](docs/rules/star_lodge_skills.md)，非战区直接回库待补见[离场说明](docs/rules/star_lodge_leave.md)。
 
 2026-12-28 22:09 双站上线 ebabb90253，a160f4f 接入 Godot 战场[战魂进攻 V2](docs/design/duel_visuals.md#战魂朝向与攻击反馈)和[移出区分页及关闭](docs/design/removed.md)。双样式、弱动效、120 张分页、844×390 Web 双控双方空区关闭及继续操作、双席联机复测和内外各 46 项通过。独立联机房间界面、账号服务及裁判保持原版。

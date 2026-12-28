@@ -258,6 +258,8 @@ def build_deck(
             return 0
         nm = c["name"]
         lim = 1 if (c["_deck_unique"] or c.get("type") == "阵型") else 3
+        if nm == "火尖枪":
+            lim = min(lim, 2)
         can_add = max(0, min(copies, lim - used_names[nm]))
         if "Device" in nm:
             can_add = min(can_add, 6 - sum(n for name, n in used_names.items() if "Device" in name))

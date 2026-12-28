@@ -17,6 +17,7 @@ const ARMY := {
 	60: ["P2-53"],
 }
 const PRINTED := {
+	2: ["MR-08"],
 	0: ["S8-118", "S8-121", "S9-117", "ST-32", "ST3-11", "DF-48", "FH-35", "KS-08", "KS-25", "KS-35",
 		"KS-60", "MR-15", "MR-50", "QX-37", "SA-06", "FH-41", "SA-12", "SA-21", "SA-33", "SA-52"],
 	5: ["ST3-04", "ST3-14", "KS-09", "AS-25", "FH-36", "GT-14"],
@@ -35,7 +36,7 @@ func _check_card(id: String, cap: int, army: bool) -> void:
 	assert(c and c.army_limit == (cap if army else 0), id)
 	assert(DeckManager.copy_limit(c) == cap and c.unlimited_copies == (cap == 0), id)
 	# 用西游军团补足主卡，同时满足奔波儿灞和灞波儿奔的 18 张西游战魂要求。
-	for n: int in [4, cap if cap > 0 else 60]:
+	for n: int in ([2] if cap == 2 else [4, cap if cap > 0 else 60]):
 		var main := _repeat(id, n - 1)
 		main.append_array(_repeat("P2-23" if id == "P2-53" else "P2-53", maxi(0, 50 - n)))
 		assert(DeckManager.addition_error(c, Zone.MAIN, main, [], []).is_empty(), id)

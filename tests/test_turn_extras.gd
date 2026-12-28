@@ -17,6 +17,7 @@ func run() -> void:
 		pirate(p)
 		grants(p)
 		armors(p)
+		chariot(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -349,3 +350,37 @@ func armors(p: int) -> void:
 	assert(pre.attacker_destroyed and pre.damage_to_defender == 0 and pre.counter_damage_to_attacker == 0)
 	hit = CombatResolver.resolve_combat(s,attacker,ATTACK,0,null,false)
 	assert(hit.battle_cancelled and wind.current_dp == 5 and s.graveyard[1-p] == [attacker.card_data])
+
+func chariot(p: int) -> void:
+	var s := state(p)
+	var vehicle := unit(s,p,"MR-18")
+	var rider := unit(s,p,"FH-112",1)
+	unit(s,p,"M1-08",2)
+	var opts := PrintDuel.activation_options(s,vehicle)
+	assert(opts.size() == 1 and rider.card_data.card_name in str(opts.keys()))
+	PrintDuel.resolve(opts.values()[0])
+	assert(vehicle.mounted_spirits == [rider.card_data])
+	var target := unit(s,1-p,"M1-77")
+	var before := s.stones[1-p].size()
+	var battle := CombatResolver.resolve_combat(s,vehicle,ATTACK,0,null,false,true)
+	assert(battle.get("awaiting_response",false) and s.has_priority(p))
+	var response := Responses.activated_effect_options(s,p)
+	assert(response.any(func(item): return item.get("source_unit") == vehicle))
+	opts = PrintDuel.activation_options(s,vehicle)
+	fire(s,p,vehicle.card_data,"field",opts,vehicle,"黄金战车")
+	finish(s)
+	assert(s.boards[1-p].attack_slots[0] == null and s.stones[1-p].size() == before+1)
+	assert(s.stones[1-p].back() == target.card_data and not s.has_placed_mana_this_turn)
+	if s.effect_chain.is_open:
+		s.pass_response_priority(s.response_player)
+		s.pass_response_priority(s.response_player)
+	assert(CombatResolver.resume_combat(s).has("retarget"))
+	for mode: String in ["empty","high","covered","locked"]:
+		s = state(p)
+		vehicle = unit(s,p,"MR-18")
+		if mode != "empty": vehicle.mounted_spirits.append(c("FH-112"))
+		target = unit(s,1-p,"M1-13" if mode == "high" else "M1-77")
+		target.face_down = mode == "covered"
+		target.cannot_be_moved_by_card_effect_this_turn = mode == "locked"
+		s.pending_combat = {"attacker":vehicle,"defender":target,"kind":ATTACK,"slot":0}
+		assert(not PrintDuel.TurnUnits.chariot_ready(s,vehicle))

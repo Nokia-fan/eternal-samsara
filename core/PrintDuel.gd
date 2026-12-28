@@ -1476,7 +1476,7 @@ static func _printed_activations(s: GameState,u: UnitInstance) -> Dictionary:
 		if boarding_allowed and not s.used.has(m_key) and u.mounted_spirits.size() < u.card_data.boarding_capacity:
 			for ally: UnitInstance in s.boards[p].face_up_units(true):
 				if ally == u or ally.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: continue
-				if not u.card_data.boarding_trait.is_empty() and u.card_data.boarding_trait not in ally.card_data.subtypes: continue
+				if not _can_board(u,ally): continue
 				options["搭载战魂 · %s (%d/%d)" % [ally.card_data.card_name, u.mounted_spirits.size() + 1, u.card_data.boarding_capacity]] = _mount_spirit.bind(s, u, ally, m_key)
 		for idx in u.mounted_spirits.size():
 			var rider: CardData = u.mounted_spirits[idx]
@@ -2059,10 +2059,16 @@ static func _banish_pair(s: GameState,u: UnitInstance,target: UnitInstance) -> v
 		s.leave_field(target,s.removed[target.owner_id])
 
 # --- 白皮书 919 / 842：载具与搭载 ---
+static func _can_board(vehicle: UnitInstance,ally: UnitInstance) -> bool:
+	var required_trait := vehicle.card_data.boarding_trait
+	if vehicle.card_data.id == "MR-18": required_trait = "神"
+	if vehicle.card_data.id == "FH-22": required_trait = "海盗"
+	return ally.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and (required_trait.is_empty() or required_trait in ally.card_data.subtypes)
+
 static func _mount_spirit(s: GameState, vehicle: UnitInstance, ally: UnitInstance, m_key: String) -> void:
 	var p := vehicle.owner_id
 	if vehicle not in s.boards[p].face_up_units(true): return
-	if ally not in s.boards[p].face_up_units(true): return
+	if ally not in s.boards[p].face_up_units(true) or not _can_board(vehicle,ally): return
 	if vehicle.mounted_spirits.size() >= vehicle.card_data.boarding_capacity or s.used.has(m_key): return
 	s.boards[p].remove_unit(ally.current_zone, ally.slot_index)
 	vehicle.mounted_spirits.append(ally.card_data)

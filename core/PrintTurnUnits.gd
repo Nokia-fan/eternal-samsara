@@ -4,7 +4,7 @@ const Runes := preload("res://core/PrintRunes.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
-const IDS := ["FH-22","AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
+const IDS := ["MR-18","FH-22","AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
 
 static func _valid(s: GameState,u: UnitInstance,own: bool) -> bool:
 	var p := u.owner_id
@@ -40,6 +40,11 @@ static func options(s: GameState,u: UnitInstance) -> Dictionary:
 		return out
 	if (s.active_player_id == p) != own: return {}
 	match c.id:
+		"MR-18":
+			if chariot_ready(s,u):
+				var target := s.battle_defender
+				out["黄金战车 · 移至对方法力区 · "+name_at(target)] = _chariot.bind(s,u,target)
+				return commands(s,u,out,true,"chariot",chariot_ready.bind(s,u))
 		"FH-22":
 			for pirate: CardData in s.hand[p]:
 				if not _pirate_ready(s,p,pirate): continue
@@ -214,3 +219,17 @@ static func _transfer(s: GameState,u: UnitInstance,target: UnitInstance,zone: En
 	var p := u.owner_id
 	if target.owner_id != p or target == u.current_target() or target.blocks_effect_move(): return
 	if spirit(s,p,target,u.card_data): s.boards[p].move_between_zones(target,zone,i)
+
+static func chariot_ready(s: GameState,u: UnitInstance) -> bool:
+	if not u or u.card_data.id != "MR-18" or u != s.battle_attacker or u.mounted_spirits.is_empty(): return false
+	if not _valid(s,u,true) or s.used.has("turn_unit:%d:chariot" % u.get_instance_id()): return false
+	if preload("res://core/FantasyDamage.gd").non_keyword_suppressed(s,u): return false
+	return _chariot_target(s,u,s.battle_defender)
+
+static func _chariot_target(s: GameState,u: UnitInstance,target: UnitInstance) -> bool:
+	if not target or target != s.battle_defender or target.owner_id == u.owner_id or not s.has_valid_combat_target(): return false
+	return target.card_data.card_type == SPIRIT and target.card_data.total_cost <= 5 and not target.face_down and not target.blocks_effect_move() and target.allows_effect(u.owner_id,u.card_data)
+
+static func _chariot(s: GameState,u: UnitInstance,target: UnitInstance) -> void:
+	var victim := target.current_target()
+	if _chariot_target(s,u,victim): s.leave_field(victim,s.stones[victim.owner_id])

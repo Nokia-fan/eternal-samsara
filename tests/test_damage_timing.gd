@@ -76,6 +76,7 @@ func run() -> void:
 		annwyn(p)
 		cheng(p)
 		wolf(p)
+		xiahou(p)
 	print("PASS 双座伤害时点")
 	quit()
 
@@ -143,3 +144,33 @@ func wolf(p: int) -> void:
 	assert(s.leave_field(vehicle,s.graveyard[q],wolf_unit,false,true) and s.hand[p].size()==1)
 	s.apply_damage_to_player(p,30,false,q)
 	assert(s.is_game_over and s.player_hp[p]==0)
+
+func xiahou(p: int) -> void:
+	var q := 1-p
+	var s := state(p)
+	var u := unit(s,p,"P1-04")
+	var foe := unit(s,q,"M1-04")
+	var report := CombatResolver.resolve_combat(s,u,ATTACK,0,null,false)
+	assert(report.success and u.current_dp==3 and u.immune_to_opponent_effects() and u.can_attack())
+	assert(u.get_max_attacks_per_turn()==2 and not u.allows_effect(q,c("M1-98")) and u.allows_effect(p,c("M1-98")))
+	assert(strike(s,u) and not strike(s,u))
+	# 同一回合再受到我方伤害，可以再攻击一次。
+	DamageResolver.deal(s,u,1,unit(s,p,"M1-03",1))
+	assert(u.get_max_attacks_per_turn()==3 and strike(s,u) and not strike(s,u))
+	s.current_phase = Enums.Phase.END_EFFECTS
+	s.complete_end_effects()
+	assert(u.get_max_attacks_per_turn()==1 and not u.immune_to_opponent_effects())
+	s = state(q)
+	u = unit(s,p,"P1-04")
+	foe = unit(s,q,"M1-04")
+	var guard := unit(s,p,"M14-18",1)
+	guard.face_down = true
+	DamageResolver.deal(s,u,1,foe)
+	pick(s,p,"翻开")
+	assert(u.get_max_attacks_per_turn()==1 and not u.immune_to_opponent_effects())
+	u.effects_suppressed_this_turn = true
+	DamageResolver.deal(s,u,1,foe)
+	assert(u.current_dp==5 and not u.immune_to_opponent_effects() and u.temporary_max_attacks_per_turn==0)
+	u.effects_suppressed_this_turn = false
+	DamageResolver.deal(s,u,1,foe)
+	assert(u.current_dp==4 and u.immune_to_opponent_effects() and u.get_max_attacks_per_turn()==2)

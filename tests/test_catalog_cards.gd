@@ -24,7 +24,7 @@ func run() -> void:
 		assert(not from_catalog.is_empty())
 		for c: CardData in from_catalog:
 			assert(c in ext_all and c not in core_all and c.series_code == code)
-	assert(ext_all.size() >= 169 and core_all.size() >= 3987)
+	assert(ext_all.size() >= 167 and core_all.size() >= 3999)
 	assert(playable_all.size() >= 4070, "expected >=4070 playable cards, got %d" % playable_all.size())
 	assert(by_series.size() >= 65 and by_series.MS == 6)
 	assert(playable_all.size() == core_all.size() - 31 + ext_all.size())
@@ -37,7 +37,7 @@ func run() -> void:
 		assert(c.art_source == "archive", "%s should load art from archive" % cid)
 		print("  OK ", cid, " ", c.card_name, " elem=", c.primary_element, " cost=", c.total_cost, " ap/dp=", c.attack_power, "/", c.defense_power, " status=", c.data_status, " traits=", c.subtypes)
 
-	for core_id in ["M1-01", "M8-01", "S12-C01", "EL-G1-BS-001"]:
+	for core_id in ["GT-153", "GT-174", "M1-01", "M8-01", "S12-C01", "EL-G1-BS-001"]:
 		var cc := CardDatabase.get_card(core_id)
 		assert(cc != null, "missing core card: %s" % core_id)
 		assert(not CardData.is_catalog_card(cc), "%s should stay core card" % core_id)

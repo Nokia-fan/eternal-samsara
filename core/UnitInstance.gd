@@ -46,6 +46,7 @@ var temporary_max_attacks_per_turn: int = 0
 
 ## 白皮书 925。盖放仍占战区，记录的是本次进场回合，重新盖放不刷新。
 var face_down := false
+var blood_counters := 0
 var horn_counters := 0
 var _reading_horns := false
 var entered_turn := 0
@@ -367,6 +368,7 @@ func immune_to_opponent_magic_effects() -> bool:
 
 ## 804.4 只复制已结算的状态。海渊等依赖战区或当前卡面的效果继续动态判断。
 func inherit_shift_effects(old: UnitInstance) -> void:
+	blood_counters = old.blood_counters
 	horn_counters = old.horn_counters
 	_suppressed = old._suppressed
 	is_frozen = old.is_frozen

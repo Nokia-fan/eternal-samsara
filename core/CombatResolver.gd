@@ -38,7 +38,8 @@ static func preview_attack(
 	
 	# 1. 直接攻击玩家本体
 	if target_type == Enums.TargetType.PLAYER:
-		var direct := Damage.hit(game_state,opponent_id,_combat_power(game_state,attacker),attacker,true)
+		var bonus := PrintDuel.TurnUnits.blood_attack(game_state,attacker) if before_battle and game_state.pending_combat.is_empty() else 0
+		var direct := Damage.hit(game_state,opponent_id,_combat_power(game_state,attacker,false,bonus),attacker,true)
 		var damage := direct.received_by(opponent_id)
 
 		return {
@@ -107,7 +108,8 @@ static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: 
 	if before_battle and defender.card_data.id == "KS-36" and Fantasy.armor_battle_triggers(game_state,defender,attacker):
 		atk_bonus += Fantasy.wind_modifier(game_state,defender,attacker)
 		def_bonus += Fantasy.wind_modifier(game_state,defender,defender)
-	if atk_bonus: spent["bonus:%d" % attacker.get_instance_id()] = atk_bonus
+	var blood := PrintDuel.TurnUnits.blood_attack(game_state,attacker) if before_battle else 0
+	if atk_bonus + blood: spent["bonus:%d" % attacker.get_instance_id()] = atk_bonus + blood
 	if def_bonus: spent["bonus:%d" % defender.get_instance_id()] = def_bonus
 	hits.attacker_dp = Fantasy.combat_stats(game_state,attacker,spent).y + atk_bonus
 	hits.defender_dp = Fantasy.combat_stats(game_state,defender,spent).y + def_bonus
@@ -117,7 +119,7 @@ static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: 
 		hits.counter = Damage.Hit.new()
 		hits.pierce = Damage.Hit.new()
 		return hits
-	hits.attack = Damage.hit(game_state,defender,_combat_power(game_state,attacker,consume,atk_bonus,spent),attacker,true,consume,false,spent)
+	hits.attack = Damage.hit(game_state,defender,_combat_power(game_state,attacker,consume,atk_bonus + blood,spent),attacker,true,consume,false,spent)
 	var attack_damage := hits.attack.received_by(defender)
 	var early := attacker.card_data.id == "FH-51" and Fantasy.armor_battle_triggers(game_state,attacker,defender)
 	# 905.2、905.3 仅攻击卡牌的组群先结算伤害，守方的先攻不参与判定。
@@ -201,6 +203,8 @@ static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_
 		target_slot = redirect.slot_index
 	var burrow_trigger := false
 	if game_state.print_mode and declaring:
+		var blood := PrintDuel.TurnUnits.blood_attack(game_state,attacker)
+		if blood: PrintDuel._m1_apply_temp_stats(game_state,attacker,blood,0)
 		Runtime.trigger_on_attack(game_state,attacker)
 		burrow_trigger = PrintDuel.ExtraRules.queue_burrow_attack(game_state,opponent_id)
 		if burrow_trigger and not interactive:

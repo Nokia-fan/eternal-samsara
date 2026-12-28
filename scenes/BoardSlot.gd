@@ -325,6 +325,7 @@ func update_visuals(highlight_type: String = "NORMAL") -> void:
 			tooltip_text += " · 结界 " + entry.card.card_name
 		status_label.visible = highlight_type in ["TARGET_VALID","ATTACKER"] or stealth_status or veh_status or arm_status or enchant_status
 		var markers := PackedStringArray()
+		if occupying_unit.blood_counters: markers.append("鲜血 ×%d" % occupying_unit.blood_counters)
 		if occupying_unit.horn_counters: markers.append("角 ×%d" % occupying_unit.horn_counters)
 		if not markers.is_empty(): tooltip_text += " · "+" · ".join(markers)
 		if not markers.is_empty() and highlight_type == "NORMAL":

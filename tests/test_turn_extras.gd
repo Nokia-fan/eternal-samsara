@@ -28,6 +28,7 @@ func run() -> void:
 		mage(p)
 		batu(p)
 		horns(p)
+		blood(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -816,3 +817,41 @@ func horns(p: int) -> void:
 	assert(friend.current_ap == 4)
 	s.leave_field(actor,s.graveyard[p])
 	assert(friend.current_ap == 3 and friend.horn_counters == 2)
+
+func blood(p: int) -> void:
+	var q := 1-p
+	var s := state(p)
+	var actor := unit(s,p,"FH-81")
+	var enemy := unit(s,q,"M1-04")
+	var opts := PrintDuel.activation_options(s,actor)
+	assert(opts.size() == 6)
+	var label := "鲜血 · 对方"+PrintDuel.TurnUnits.name_at(enemy)+" → 防2"
+	fire(s,p,actor.card_data,"field",opts,actor,label)
+	finish(s)
+	assert(s.boards[q].defense_slots[1] == enemy and enemy.blood_counters == 1)
+	assert("对方" not in str(PrintDuel.activation_options(s,actor).keys()))
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
+	assert(s.active_player_id == q and enemy.blood_counters == 1)
+	assert(s.move_unit(enemy,ATK,0))
+	actor.effects_suppressed_this_turn = true
+	assert(CombatResolver.preview_attack(s,enemy,Enums.TargetType.PLAYER,0).damage_dealt == 3)
+	actor.effects_suppressed_this_turn = false
+	assert(CombatResolver.preview_attack(s,enemy,Enums.TargetType.PLAYER,0).damage_dealt == 5)
+	assert(CombatResolver.preview_attack(s,enemy,ATTACK,0).damage_to_defender == 5 and enemy.current_ap == 3)
+	var hit := CombatResolver.resolve_combat(s,enemy,Enums.TargetType.PLAYER,0,null,false)
+	assert(hit.success and s.player_hp[p] == 25 and enemy.current_ap == 5)
+	TurnSteps.end_turn(s)
+	assert(enemy.current_ap == 3 and enemy.blood_counters == 1)
+	s = state(p)
+	actor = unit(s,p,"FH-81")
+	enemy = unit(s,q,"M1-04")
+	enemy.cannot_be_moved_by_card_effect_this_turn = true
+	assert("对方" not in str(PrintDuel.activation_options(s,actor).keys()))
+	enemy.cannot_be_moved_by_card_effect_this_turn = false
+	opts = PrintDuel.activation_options(s,actor)
+	assert(s.queue_chain_effect(p,actor.card_data,"field",label,opts[label],false,actor))
+	unit(s,q,"M1-08",1,DEF)
+	settle(s)
+	assert(enemy.blood_counters == 0 and enemy.current_zone == ATK)
+	assert("对方" in str(PrintDuel.activation_options(s,actor).keys()))

@@ -6,7 +6,7 @@ const DEF := Enums.ZoneType.DEFENSE_ZONE
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 const GRAVE_ENCHANTS := {"KS-113":"KS-96","KS-45":"KS-96","MR-26":"QX-83","QX-36":"QX-86"}
 const Field := preload("res://core/PrintS12.gd")
-const IDS := ["SX-02","ST3-08","M4-68","FH-62","ST2-17","MR-18","FH-22","AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
+const IDS := ["FH-81","SX-02","ST3-08","M4-68","FH-62","ST2-17","MR-18","FH-22","AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
 
 static func _valid(s: GameState,u: UnitInstance,own: bool) -> bool:
 	var p := u.owner_id
@@ -48,6 +48,7 @@ static func options(s: GameState,u: UnitInstance) -> Dictionary:
 			return commands(s,u,out,true,"equip",_can_equip.bind(s,u,magic))
 		return {}
 	match c.id:
+		"FH-81": return _blood_moves(s,u)
 		"SX-02":
 			if u.horn_counters < 1: return {}
 			for target: UnitInstance in s.boards[p].face_up_units():
@@ -378,3 +379,42 @@ static func horn_trigger(s: GameState,u: UnitInstance,other: UnitInstance,previe
 	s.used[key] = true
 	u.horn_counters += 1
 	return 0
+
+# FH-81 两份卡表均记为「起动194」。计次按本实体的本回合起动次数，移动必须有目的战位。
+const BLOOD_LIMIT := 194
+
+static func _blood_target(s: GameState,p: int,c: CardData,target: UnitInstance,slot: int) -> bool:
+	var board := s.boards[target.owner_id]
+	return target.current_zone == ATK and not board.defense_is_attack and board.is_slot_empty(DEF,slot) \
+		and spirit(s,p,target,c) and not s.blocks_effect_move(target,p)
+
+static func _blood_ready(s: GameState,u: UnitInstance,target: UnitInstance,slot: int) -> bool:
+	return _valid(s,u,true) and _blood_target(s,u.owner_id,u.card_data,target,slot)
+
+static func _blood_moves(s: GameState,u: UnitInstance) -> Dictionary:
+	var p := u.owner_id
+	var step := 1
+	while step <= BLOOD_LIMIT and s.used.has("turn_unit:%d:blood%d" % [u.get_instance_id(),step]): step += 1
+	if step > BLOOD_LIMIT: return {}
+	var out := {}
+	for side in 2:
+		for target: UnitInstance in s.boards[side].get_attack_units(false):
+			for slot in 3:
+				if not _blood_target(s,p,u.card_data,target,slot): continue
+				var label := "鲜血 · %s%s → 防%d" % ["我方" if side == p else "对方",name_at(target),slot+1]
+				var action := _blood_move.bind(s,p,u.card_data,target,slot)
+				out.merge(commands(s,u,{label:action},true,"blood%d" % step,_blood_ready.bind(s,u,target,slot)))
+	return out
+
+static func _blood_move(s: GameState,p: int,c: CardData,target: UnitInstance,slot: int) -> void:
+	target = target.current_target()
+	if _blood_target(s,p,c,target,slot) and s.move_unit(target,DEF,slot): target.blood_counters += 1
+
+# 只在攻击宣言时触发，重新选攻击对象或战斗恢复时不再加一次。
+static func blood_attack(s: GameState,attacker: UnitInstance) -> int:
+	if not attacker.blood_counters or attacker.card_data.card_type != SPIRIT or not attacker.can_receive_stat_modifiers(): return 0
+	var bonus := 0
+	for source: UnitInstance in s.boards[1-attacker.owner_id].face_up_units():
+		if source.card_data.id != "FH-81" or source.effects_suppressed_this_turn: continue
+		if spirit(s,source.owner_id,attacker,source.card_data): bonus += 2
+	return bonus

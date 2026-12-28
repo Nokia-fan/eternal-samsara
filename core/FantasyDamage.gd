@@ -332,6 +332,7 @@ static func group_bonus(source: UnitInstance, u: UnitInstance, s: GameState = nu
 
 static func has_piercing(s: GameState, u: UnitInstance) -> bool:
 	if u.effects_suppressed_this_turn or u.temporary_lost_piercing: return false
+	if preload("res://core/ValkyrieGuna.gd").blocks_piercing(s,u): return false
 	if u.temporary_piercing or preload("res://core/PrintArms.gd").axe(u): return true
 	if preload("res://core/VehicleGroups.gd").rider_keyword(u,&"has_piercing"): return true
 	if not u.card_data.has_piercing: return false

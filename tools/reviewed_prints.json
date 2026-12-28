@@ -1318,5 +1318,48 @@
     "G2-261": {
       "has_stone_emblem": false
     }
+  },
+  "s4_s7_gt": {
+    "GT-153": {
+      "id": "GT-153",
+      "name": "虚灵之影",
+      "series": "GT",
+      "type": "持续魔法",
+      "element": "光",
+      "cost": {
+        "光": 2,
+        "无": 1
+      },
+      "ap": null,
+      "dp": null,
+      "traits": [],
+      "effect": "持续\n起动1 破坏我方场上一张特征『精灵』的战魂，然后，抽一张牌。",
+      "flavor": "精灵相信万物皆有影，生命也一样。",
+      "data_status": "reviewed",
+      "extra": false,
+      "has_image": true
+    },
+    "GT-174": {
+      "id": "GT-174",
+      "name": "女武神—古娜",
+      "series": "GT",
+      "type": "战魂",
+      "element": "光",
+      "cost": {
+        "光": 3,
+        "无": 2
+      },
+      "ap": 2,
+      "dp": 4,
+      "traits": [
+        "瓦尔基莉",
+        "战士"
+      ],
+      "effect": "场上唯一 防守 [光2][无2]变幻『女武神』\n自动 我方场上所有具有特殊能力『防守』的战魂得到+2/+0。\n自动 对方所有战魂失去特殊能力『突袭』。",
+      "flavor": "防守是最好的攻击。",
+      "data_status": "reviewed",
+      "extra": false,
+      "has_image": true
+    }
   }
 }

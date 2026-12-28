@@ -3,7 +3,7 @@ extends RefCounted
 const Runes := preload("res://core/PrintRunes.gd")
 const ORBS := ["S11-C21","S8-112","S9-109","SA-106"]
 const HATCH := ["FH-98","G1-26","GT-134"]
-const PLACED := ORBS + HATCH + ["KS-99","MR-80","M12-78","P3-X29","M4-74","ST3-54","M8-78"]
+const PLACED := ORBS + HATCH + ["KS-99","MR-80","M12-78","P3-X29","M4-74","ST3-54","M8-78","GT-153"]
 
 static func _ready(s: GameState,p: int,i: int,c: CardData,serial: int) -> bool:
 	if not s.boards[p].matches_magic(i,c,serial) or not CardEffectRuntime.permits_timing(s,p,c,"ACTIVATE"): return false
@@ -24,6 +24,13 @@ static func choices(s: GameState,p: int,i: int,c: CardData) -> Dictionary:
 	var ready := _ready.bind(s,p,i,c,serial)
 	if s.used.has(key) or not ready.call(): return {}
 	var choices := {}
+	if c.id == "GT-153":
+		for target: UnitInstance in PrintDuel.M1Units.all_units(b):
+			if not _elf_target(s,p,c,target): continue
+			var label := "破坏精灵并抽一张 · "+preload("res://core/EarlyRules.gd").label(p,target)
+			var valid := func() -> bool: return ready.call() and _elf_target(s,p,c,target)
+			choices[label] = Runes.Activation.new(s,p,c,key,valid,_elf_draw.bind(s,p,c,target)).command()
+		return choices
 	if c.id == "M12-78":
 		for owner in 2:
 			var side := "我方" if owner == p else "对方"
@@ -53,6 +60,14 @@ static func choices(s: GameState,p: int,i: int,c: CardData) -> Dictionary:
 	for label: String in choices:
 		choices[label] = Runes.Activation.new(s,p,c,key,ready,choices[label]).command()
 	return choices
+
+static func _elf_target(s: GameState,p: int,c: CardData,u: UnitInstance) -> bool:
+	return u.owner_id == p and "精灵" in u.card_data.subtypes and preload("res://core/EarlyRules.gd").target(s,p,c,u)
+
+static func _elf_draw(s: GameState,p: int,c: CardData,chosen: UnitInstance) -> void:
+	var target := chosen.current_target()
+	if _elf_target(s,p,c,target):
+		PrintDuel.M1Units.leave(s,target,s.graveyard[p],null,true,false,p,false,true,s.draw_card.bind(p))
 
 static func _ambush(s: GameState,p: int) -> Dictionary:
 	var out := {}

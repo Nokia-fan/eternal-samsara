@@ -151,6 +151,7 @@ static func refresh(s: GameState) -> void:
 				bonus += preload("res://core/M23Effects.gd").aura(s,member)
 				var was_alive := not member.is_destroyed()
 				bonus += preload("res://core/M1Enchants.gd").aura(s,member,muted)
+				bonus += preload("res://core/ValkyrieGuna.gd").bonus(s,member)
 				if not member.can_receive_stat_modifiers(): bonus = Vector2i.ZERO
 				apply_delta(member,bonus)
 				# 801.1.b/d。仅标记本次自动修正刚降至零的成员，不能抢先吞掉战伤的破坏来源。

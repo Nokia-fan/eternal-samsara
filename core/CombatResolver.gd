@@ -183,7 +183,8 @@ static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: 
 				piercing = true
 	elif target_type != Enums.TargetType.DEFENSE_ZONE:
 		piercing = false
-	hits.piercing = piercing and not Fantasy.david_blocks(game_state,attacker,spent)
+	hits.piercing = piercing and not Fantasy.david_blocks(game_state,attacker,spent) \
+		and not preload("res://core/ValkyrieGuna.gd").blocks_piercing(game_state,attacker)
 	if not consume: _pierce(game_state,attacker,defender,hits,false)
 	return hits
 

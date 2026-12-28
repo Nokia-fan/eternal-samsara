@@ -8,6 +8,7 @@ Outputs: data/cards/s4_s7_gt.json and updates data/cards/reprints.json.
 from __future__ import annotations
 
 import gzip
+import reviewed_prints
 import json
 import re
 from collections import Counter
@@ -185,6 +186,7 @@ def main() -> None:
             recovered.append(row)
             seen.add(cid)
 
+    reviewed_prints.apply(recovered, "s4_s7_gt", reprints)
     recovered.sort(key=lambda r: (r["series"], r["id"]))
     OUT_PATH.write_text(json.dumps(recovered, ensure_ascii=False, indent=2), encoding="utf-8")
     REPRINTS_PATH.write_text(json.dumps(dict(sorted(reprints.items())), ensure_ascii=False, indent=2), encoding="utf-8")

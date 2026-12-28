@@ -132,7 +132,9 @@ static func rider_keyword(host: UnitInstance, property: StringName) -> bool:
 		if property == &"first_strike":
 			if passenger(host,i).strikes_first(): return true
 			continue
-		if property == &"has_piercing" and passenger(host,i).temporary_lost_piercing: continue
+		if property == &"has_piercing":
+			var rider := passenger(host,i)
+			if rider.temporary_lost_piercing or preload("res://core/ValkyrieGuna.gd").blocks_piercing(host.duel_state(),rider): continue
 		if bool(host.mounted_spirits[i].get(property)): return true
 		var rider: UnitInstance = host.mounted_units.get(i)
 		if not rider: continue
@@ -324,20 +326,23 @@ static func own_defenses(u: UnitInstance) -> int:
 	if "S12-C03" in u.s12_copied_effects: count += 1
 	return count
 
+static func defense_count(s: GameState,u: UnitInstance) -> int:
+	if not u or u.face_down or u.effects_suppressed_this_turn or u.get_meta("m23_suppressed_keywords",false): return 0
+	var count := own_defenses(u)
+	if preload("res://core/FantasyDamage.gd").hannibal_applies(s,u): count += 1
+	var own := s.boards[u.owner_id]
+	for index: int in own.shield_targets:
+		if own.shield_targets[index] == u and own.magic_slots[index] and own.magic_slots[index].has_defense:
+			count += 1
+	for entry: Dictionary in u.attached_enchantments:
+		if entry.card.has_defense and preload("res://core/EarlyRules.gd").magic_active(s,entry.card): count += 1
+	return count
+
 static func _defense_source(s: GameState, u: UnitInstance) -> UnitInstance:
 	if not u or u.face_down: return null
-	var slots := s.boards[u.owner_id]
 	for i in range(-1,u.mounted_spirits.size()):
 		var item := u if i < 0 else passenger(u,i)
-		if item.effects_suppressed_this_turn or item.get_meta("m23_suppressed_keywords",false): continue
-		var count := own_defenses(item)
-		if preload("res://core/FantasyDamage.gd").hannibal_applies(s,item): count += 1
-		for index: int in slots.shield_targets:
-			if slots.shield_targets[index] == item and slots.magic_slots[index] and slots.magic_slots[index].has_defense:
-				count += 1
-		for entry: Dictionary in item.attached_enchantments:
-			if entry.card.has_defense and preload("res://core/EarlyRules.gd").magic_active(s,entry.card): count += 1
-		if count > maxi(1 if item.has_defended_this_turn else 0,item.defenses_this_turn): return item
+		if defense_count(s,item) > maxi(1 if item.has_defended_this_turn else 0,item.defenses_this_turn): return item
 	return null
 
 static func can_defend(s: GameState, u: UnitInstance) -> bool:

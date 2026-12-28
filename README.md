@@ -248,3 +248,5 @@ godot scenes/DeckBuilder.tscn
 - [辛菲特利额外构筑](docs/rules/sinfi.md) · [构筑检索](tests/test_sinfi_catalog.gd) · [暴熊双席](tests/test_sinfi.gd) · [邪道骑士](docs/rules/heresy_knight.md) · [进场与破坏](tests/test_heresy_knight.gd)
 
 - [六张高清实卡图](docs/cards/repair6.md) · [图片版本与校验](docs/cards/repair6.json)
+
+- [六张高清卡图](docs/cards/repair6.md) · [虚灵之影](docs/rules/gt153.md) · [起动测试](tests/test_gt153.gd) · [女武神—古娜](docs/rules/gt174.md) · [自动效果测试](tests/test_gt174.gd)

@@ -859,8 +859,8 @@ func _wire_buttons() -> void:
 		row1.add_child(btn_ren)
 		row1.move_child(btn_ren, deck_name_edit.get_index() + 1)
 
-	btn_add_main.pressed.connect(_add_inspected_card.bind(false))
-	btn_add_extra.pressed.connect(_add_inspected_card.bind(true))
+	btn_add_main.pressed.connect(_on_add_to_main_pressed)
+	btn_add_extra.pressed.connect(_on_add_to_extra_pressed)
 	_init_side_deck_ui()
 	
 	btn_confirm_import.pressed.connect(_on_confirm_import_pressed)
@@ -1305,20 +1305,17 @@ func _sync_inspector_add_buttons(card: CardData) -> void:
 	if card == null:
 		return
 	var perm := DeckManager.card_zone_permission(card, main_deck_ids + extra_deck_ids)
-	if bool(perm.can_main):
-		btn_add_main.disabled = false
-		btn_add_main.text = "加入主卡"
-	else:
-		btn_add_main.disabled = true
-		btn_add_main.text = "主卡不可用"
-	if bool(perm.can_extra):
-		btn_add_extra.disabled = false
-		btn_add_extra.text = "加入额外"
-	else:
-		btn_add_extra.disabled = true
-		btn_add_extra.text = "额外不可用"
+	_sync_add_button(btn_add_main, card, DeckManager.DeckZone.MAIN, "主卡", perm.can_main)
+	_sync_add_button(btn_add_extra, card, DeckManager.DeckZone.EXTRA, "额外", perm.can_extra)
 	if btn_add_side:
-		btn_add_side.disabled = false
+		_sync_add_button(btn_add_side, card, DeckManager.DeckZone.SIDE, "备牌", true)
+
+func _sync_add_button(button: Button, card: CardData, zone: DeckManager.DeckZone, label: String, allowed: bool) -> void:
+	var error := _addition_error(card, zone) if allowed else ""
+	button.disabled = not allowed or not error.is_empty()
+	button.tooltip_text = error
+	button.text = "加入" + label if allowed else label + "不可用"
+	if not error.is_empty(): button.text = label + "达限"
 
 func _init_side_deck_ui() -> void:
 	if side_deck_container == null and deck_tabs.get_tab_count() < 3:
@@ -1346,22 +1343,6 @@ func _init_side_deck_ui() -> void:
 		btn_add_side.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn_add_side.pressed.connect(_on_add_to_side_pressed)
 		btn_add_extra.get_parent().add_child(btn_add_side)
-
-func _on_add_to_side_pressed() -> void:
-	if inspected_card == null:
-		return
-	if side_deck_ids.size() >= DeckManager.MAX_SIDE_DECK_SIZE:
-		_show_toast("备牌（Side）已达 %d 张上限！" % DeckManager.MAX_SIDE_DECK_SIZE)
-		return
-	var current_count: int = _copies(main_deck_ids, inspected_card) + _copies(extra_deck_ids, inspected_card) + _copies(side_deck_ids, inspected_card)
-	var unlimited := inspected_card.unlimited_copies or inspected_card.effect_text.contains("放入超过3张")
-	var max_allowed: int = 1 if inspected_card.is_deck_unique else (inspected_card.army_limit if inspected_card.army_limit > 0 else DeckManager.MAX_COPIES_PER_CARD)
-	if not unlimited and current_count >= max_allowed:
-		_show_toast("【%s】已达主+额外+备牌合计上限 (%d 张)！" % [inspected_card.card_name, max_allowed])
-		return
-	side_deck_ids.append(inspected_card.id)
-	_refresh_deck_views()
-	_show_toast("已加入备牌：%s (%d/%d)" % [inspected_card.card_name, side_deck_ids.size(), DeckManager.MAX_SIDE_DECK_SIZE])
 
 func _format_card_threshold(card: CardData) -> String:
 	if card.variable_cost: return "X"
@@ -1399,51 +1380,30 @@ func _get_element_name(elem: Enums.Element) -> String:
 		Enums.Element.DARK: return "暗(紫)"
 		_: return "无(黑)"
 
-func _copies(ids: Array[String],card: CardData) -> int:
-	var n := 0
-	var name_key := DeckManager.copy_name(card)
-	for id: String in ids:
-		var existing := CardDatabase.get_card(id)
-		if existing and DeckManager.copy_name(existing) == name_key: n += 1
-	return n
+func _addition_error(card: CardData, zone: DeckManager.DeckZone) -> String:
+	return DeckManager.addition_error(card, zone, main_deck_ids, extra_deck_ids, side_deck_ids)
 
-func _add_inspected_card(extra: bool) -> void:
-	var ids := extra_deck_ids if extra else main_deck_ids
-	var before := ids.size()
-	if extra:
-		_on_add_to_extra_pressed()
-	else:
-		_on_add_to_main_pressed()
-	if ids.size() > before:
-		_show_toast("已加入%s    %s" % ["额外卡组" if extra else "主卡组", inspected_card.card_name])
+# 详情、双击、拖入和列表加号在写入前共用相同检查。不能仅靠按钮禁用。
+func _try_add_card(card: CardData, zone: DeckManager.DeckZone, announce: bool = true) -> void:
+	if card == null: return
+	var error := _addition_error(card, zone)
+	if not error.is_empty():
+		_show_toast(error)
+		return
+	var lists := [main_deck_ids, extra_deck_ids, side_deck_ids]
+	lists[zone].append(card.id)
+	_refresh_deck_views()
+	if announce:
+		_show_toast("已加入%s    %s" % [["主卡组", "额外卡组", "备牌"][zone], card.card_name])
 
 func _on_add_to_main_pressed() -> void:
-	if inspected_card == null:
-		return
-	if main_deck_ids.size() >= DeckManager.MAX_MAIN_DECK_SIZE:
-		_show_toast("主卡组已达 60 张上限！")
-		return
-	
-	# 同名卡检查（白皮书 100.2：主+额外合并计数；908 卡组唯一；921 军团；放入超过3张）
-	var current_count: int = _copies(main_deck_ids, inspected_card) + _copies(extra_deck_ids, inspected_card)
-	var unlimited := inspected_card.unlimited_copies or inspected_card.effect_text.contains("放入超过3张")
-	var max_allowed: int = 1 if inspected_card.is_deck_unique else (inspected_card.army_limit if inspected_card.army_limit > 0 else DeckManager.MAX_COPIES_PER_CARD)
-	if not unlimited and current_count >= max_allowed:
-		_show_toast("【%s】已达到主+额外合计携带限制 (%d 张)！" % [inspected_card.card_name, max_allowed])
-		return
-	
-	main_deck_ids.append(inspected_card.id)
-	_refresh_deck_views()
+	_try_add_card(inspected_card, DeckManager.DeckZone.MAIN)
 
 func _on_add_to_extra_pressed() -> void:
-	if inspected_card == null:
-		return
-	if extra_deck_ids.size() >= DeckManager.MAX_EXTRA_DECK_SIZE:
-		_show_toast("额外卡组已达 25 张上限！")
-		return
-	
-	extra_deck_ids.append(inspected_card.id)
-	_refresh_deck_views()
+	_try_add_card(inspected_card, DeckManager.DeckZone.EXTRA)
+
+func _on_add_to_side_pressed() -> void:
+	_try_add_card(inspected_card, DeckManager.DeckZone.SIDE)
 
 func _refresh_deck_views() -> void:
 	if not deck_name_edit.has_focus() and deck_name_edit.text != current_deck_name:
@@ -1613,26 +1573,12 @@ func _create_deck_card_row(card: CardData, count: int, is_main: bool, side: bool
 	return row
 
 func _modify_card_count(card_id: String, delta: int, is_main: bool) -> void:
-	var target_list: Array[String] = main_deck_ids if is_main else extra_deck_ids
 	if delta > 0:
-		var max_allowed: int = 3
-		var c_card: CardData = CardDatabase.get_card(card_id)
-		if c_card != null and c_card.is_deck_unique:
-			max_allowed = 1
-		if is_main and target_list.size() >= DeckManager.MAX_MAIN_DECK_SIZE:
-			_show_toast("主卡组已达到 60 张上限！")
-			return
-		if not is_main and target_list.size() >= DeckManager.MAX_EXTRA_DECK_SIZE:
-			_show_toast("额外卡组已达到 25 张上限！")
-			return
-		if c_card == null: return
-		if c_card.army_limit > 0: max_allowed = c_card.army_limit
-		if not c_card.unlimited_copies and not c_card.effect_text.contains("放入超过3张") and _copies(main_deck_ids,c_card) + _copies(extra_deck_ids,c_card) >= max_allowed:
-			_show_toast("已达到单卡携带上限 (%d 张)！" % max_allowed)
-			return
-		target_list.append(card_id)
-	else:
-		target_list.erase(card_id)
+		var zone := DeckManager.DeckZone.MAIN if is_main else DeckManager.DeckZone.EXTRA
+		_try_add_card(CardDatabase.get_card(card_id), zone, false)
+		return
+	var target_list: Array[String] = main_deck_ids if is_main else extra_deck_ids
+	target_list.erase(card_id)
 	_refresh_deck_views()
 
 func _remove_all_card(card_id: String, is_main: bool) -> void:
@@ -2201,24 +2147,7 @@ func _quick_add_card(card: CardData) -> void:
 	if card == null:
 		return
 	_inspect_card(card)
-	if _is_extra_card(card):
-		var before := extra_deck_ids.size()
-		_on_add_to_extra_pressed()
-		if extra_deck_ids.size() > before:
-			_show_toast("已加入额外卡组：%s" % card.card_name)
-	else:
-		if main_deck_ids.size() >= DeckManager.MAX_MAIN_DECK_SIZE:
-			_show_toast("主卡组已达 60 张上限")
-			return
-		var unlimited := card.unlimited_copies or card.effect_text.contains("放入超过3张")
-		var max_allowed := 1 if card.is_deck_unique else (card.army_limit if card.army_limit > 0 else DeckManager.MAX_COPIES_PER_CARD)
-		var total_copies := _copies(main_deck_ids, card) + _copies(extra_deck_ids, card)
-		if not unlimited and total_copies >= max_allowed:
-			_show_toast("【%s】已达主+额外携带上限 (%d 张)" % [card.card_name, max_allowed])
-			return
-		main_deck_ids.append(card.id)
-		_refresh_deck_views()
-		_show_toast("已加入主卡组：%s (%d%s)" % [card.card_name, total_copies + 1, "" if unlimited else "/%d" % max_allowed])
+	_try_add_card(card, DeckManager.DeckZone.EXTRA if _is_extra_card(card) else DeckManager.DeckZone.MAIN)
 
 func _on_catalog_card_input(event: InputEvent, card: CardData, source: Button) -> void:
 	if event is InputEventMouseButton:

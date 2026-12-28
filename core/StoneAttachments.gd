@@ -20,7 +20,7 @@ static func choices(s: GameState, p: int, serial: int, c: CardData) -> Dictionar
 					if heart.card_name == "传承之心":
 						options["结界 · %s · %s %s" % ["手牌" if zone == "hand" else "墓地",heart.card_name,heart.id]] = _heart_targets.bind(s,p,heart,zone,-1)
 		"M9-21":
-			if m.count(WIND) < 2: return {}
+			if s.mana_count(p,WIND) < 2: return {}
 			for slot in board.magic_slots.size():
 				var heart: CardData = board.magic_slots[slot]
 				if not heart or heart.card_name != "传承之心": continue
@@ -30,7 +30,7 @@ static func choices(s: GameState, p: int, serial: int, c: CardData) -> Dictionar
 			if not board.has_unit_named("人王—伏羲") and (board.attack_slots.has(null) or board.defense_slots.has(null)):
 				options["检视卡组 · 放置人王—伏羲并结界万象"] = _search_king.bind(s,p,serial,c)
 		"S8-73","S8-73v1","AS-04":
-			if c.id == "AS-04" and m.count(WIND) < 2: return {}
+			if c.id == "AS-04" and s.mana_count(p,WIND) < 2: return {}
 			for target: UnitInstance in board.face_up_units():
 				if _can_equip(p,target):
 					options["结界于"+PrintDuel.Stones._label(p,target)] = _equip.bind(s,p,serial,c,target)

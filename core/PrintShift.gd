@@ -43,7 +43,7 @@ static func choices(s: GameState, p: int, c: CardData, source: String = "hand") 
 	if not _available(s,p,c,source): return {}
 	var options := {}
 	for entry: Dictionary in _shift_entries(c.effect_text):
-		if not _cost_text_met(entry.cost,s.mana_zone[p]): continue
+		if not _cost_text_met(entry.cost,s.mana_zone[p],s.stones[p]): continue
 		for u: UnitInstance in s.boards[p].face_up_units(true):
 			if not _legal_pair(s,p,c,u,entry.marker): continue
 			var zone := "攻击" if u.current_zone == Enums.ZoneType.ATTACK_ZONE else "防守"
@@ -74,7 +74,7 @@ static func _shift_threshold(c: CardData, mana: Array) -> bool:
 			return true
 	return false
 
-static func _cost_text_met(prefix: String, mana: Array) -> bool:
+static func _cost_text_met(prefix: String, mana: Array, stones: Array = []) -> bool:
 	var required := {"火":0,"水":0,"风":0,"地":0,"光":0,"暗":0,"无":0}
 	var regex := RegEx.new()
 	regex.compile("([火水风地光暗无])([0-9]+)")
@@ -86,12 +86,12 @@ static func _cost_text_met(prefix: String, mana: Array) -> bool:
 	if total == 0 or mana.size() < total: return false
 	for key: String in required:
 		if key == "无": continue
-		if mana.count(enum_map[key]) < required[key]: return false
+		if ActionValidator.mana_count(mana,stones,enum_map[key],int(required.get("水",0))) < required[key]: return false
 	return true
 
 static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: Dictionary, source: String, turn: int) -> Dictionary:
 	if s.current_turn != turn or not _available(s,p,c,source): return {}
-	if not _cost_text_met(entry.cost,s.mana_zone[p]) or not _legal_pair(s,p,c,old,entry.marker): return {}
+	if not _cost_text_met(entry.cost,s.mana_zone[p],s.stones[p]) or not _legal_pair(s,p,c,old,entry.marker): return {}
 	var zone := old.current_zone
 	var slot := old.slot_index
 	# 804.1。旧形态进入新形态所在区域，不能按同名牌是否在手决定来源。
@@ -147,4 +147,5 @@ static func _shift(s: GameState, p: int, c: CardData, old: UnitInstance, entry: 
 		return {}
 	if c.id in ["M1-91","G2-142"]:
 		s.draw_card(p)
+	Duel.Exchange.on_entry(s,replacement)
 	return Duel.entry_options(s,replacement)

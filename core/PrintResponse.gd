@@ -62,7 +62,8 @@ static func activated_effect_options(s:GameState,p:int) -> Array[Dictionary]:
 		var choices := Duel.activation_options(s,unit)
 		if choices.is_empty(): continue
 		var source_label := "%s · %s区%d" % [unit.card_data.card_name,"攻" if unit.current_zone == ATK else "防",unit.slot_index+1]
-		result.append({"card":unit.card_data,"source":"field","source_unit":unit,"label":source_label+" · 起动效果","options":choices,"source_label":source_label})
+		var kind := " · 规则替换" if unit.card_data.id == Duel.Exchange.ZUO else " · 起动效果"
+		result.append({"card":unit.card_data,"source":"field","source_unit":unit,"label":source_label+kind,"options":choices,"source_label":source_label})
 	for slot in s.boards[p].magic_slots.size():
 		var card:CardData = s.boards[p].magic_slots[slot]
 		if not card or s.effect_chain.has_pending(card,"",p,"magic"): continue
@@ -122,7 +123,7 @@ static func unavailable_reason(s: GameState,p: int,card: CardData) -> String:
 	if s.effect_chain.has_pending(card,"",p): return "此卡已在连锁中"
 	if not s.has_instant(p,card): return "不是瞬间，当前也没有可发动的规则效果"
 	if card.variable_cost: return "此卡的可变费用暂未接入"
-	if not ActionValidator.check_mana_threshold(card,s.mana_zone[p]): return "法力石数量或属性未达到门槛"
+	if not s.meets_mana(p,card): return "法力石数量或属性未达到门槛"
 	if card.is_round_unique and s.used.has("ru_%d_%s" % [p,card.card_name]): return "本回合已使用同名牌"
 	if card.card_type in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.VEHICLE]:
 		match ActionValidator.can_play_card(s,p,card,DEF,0):

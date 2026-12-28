@@ -129,8 +129,8 @@ static func _actions(s: GameState, p: int, serial: int, c: CardData) -> Dictiona
 	elif c.id in SWAP:
 		var carriage := c.id == "M10-35"
 		if c.id == "M8-36":
-			if m.count(WIND) < 2: return {}
-		elif m.count(WIND if carriage else EARTH) < 2 or m.size() < (4 if carriage else 3): return {}
+			if s.mana_count(p,WIND) < 2: return {}
+		elif s.mana_count(p,WIND if carriage else EARTH) < 2 or m.size() < (4 if carriage else 3): return {}
 		for u: UnitInstance in b.face_up_units():
 			if not _can_swap(b,p,c,u): continue
 			out["替换 · " + _label(p,u)] = _swap.bind(s,p,serial,c,u)
@@ -142,7 +142,7 @@ static func _actions(s: GameState, p: int, serial: int, c: CardData) -> Dictiona
 				return Attachments.choices(s,p,serial,c)
 			"M7-21","GT-59","M8-35","P2-72":
 				if c.id in ["M7-21","GT-59"] and (m.count(EARTH) < 2 or m.size() < 3): return {}
-				if c.id == "M8-35" and m.count(WIND) < 2: return {}
+				if c.id == "M8-35" and s.mana_count(p,WIND) < 2: return {}
 				for side: int in [p,1-p]:
 					for target: UnitInstance in s.boards[side].face_up_units():
 						var bonus := _grant_label(c,p,target)
@@ -214,7 +214,7 @@ static func _actions(s: GameState, p: int, serial: int, c: CardData) -> Dictiona
 							out["%s · 乘员%d %s 本回合 +3/+3" % [_label(p,host),idx+1,rider.card_name]] = _rider_boost.bind(s,p,host,idx,rider)
 			"SP-111","GG2015-06":
 				if m.count(WATER) < 2 or m.size() < 4: return {}
-				if c.id == "GG2015-06" and m.count(WIND) < 2: return {}
+				if c.id == "GG2015-06" and s.mana_count(p,WIND,2) < 2: return {}
 				for ally: UnitInstance in b.face_up_units():
 					if ally.card_data.card_type != SPIRIT or not ally.can_receive_stat_modifiers() or not ally.allows_effect(p,c,true): continue
 					if c.id == "SP-111" and ally.card_data.total_cost >= 5 and "武将" in ally.card_data.subtypes:
@@ -254,7 +254,7 @@ static func _move_ready(s: GameState, p: int, c: CardData) -> bool:
 		"M5-68": return m.count(Enums.Element.DARK) >= 2 and m.size() >= 5 and _has_fairy(s,p)
 		"P2-52": return m.count(LIGHT) >= 2 and m.size() >= 4 and s.player_hp[p] <= 15
 		"M6-37":
-			if m.count(WIND) < 2 or m.size() < 5: return false
+			if s.mana_count(p,WIND) < 2 or m.size() < 5: return false
 			for ally: UnitInstance in s.boards[p].face_up_units():
 				if ally.card_data.card_type == SPIRIT and ally.card_data.total_cost >= 5 and "童话" in ally.card_data.subtypes:
 					return true

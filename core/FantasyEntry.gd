@@ -48,7 +48,7 @@ static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
 					choices["移出额外战魂 · %s（%s）、%s（%s）" % [other.card_name,other.id,card.card_name,card.id]] = _caesar.bind(s,p,other,card)
 				eligible.append(card)
 		"M10-17":
-			if mana.count(Enums.Element.WIND) < 2: return {}
+			if s.mana_count(p,Enums.Element.WIND) < 2: return {}
 			choices = _magic_choices(s,p)
 		"M14-54":
 			if mana.count(Enums.Element.DARK) < 2: return {}

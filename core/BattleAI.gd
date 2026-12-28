@@ -171,7 +171,7 @@ static func _try_cast_spells(game_state: GameState, p: int, logs: Array[String])
 	var hand_copy: Array = game_state.hand[p].duplicate()
 	for card in hand_copy:
 		if card.card_type == Enums.CardType.SPELL:
-			if ActionValidator.check_mana_threshold(card, game_state.mana_zone[p]):
+			if game_state.meets_mana(p,card):
 				# 满足使用门槛，施放魔法
 				game_state.hand[p].erase(card)
 				game_state.graveyard[p].append(card)
@@ -192,7 +192,7 @@ static func _try_deploy_units(game_state: GameState, p: int, logs: Array[String]
 	
 	for card in game_state.hand[p]:
 		if card.card_type == Enums.CardType.BATTLE_SPIRIT or card.card_type == Enums.CardType.VEHICLE:
-			if ActionValidator.check_mana_threshold(card, game_state.mana_zone[p]):
+			if game_state.meets_mana(p,card):
 				var score: int = card.attack_power + card.defense_power
 				if score > best_score:
 					best_score = score

@@ -83,7 +83,7 @@ static func flip_options(s: GameState, event: Dictionary) -> Dictionary:
 	match c.id:
 		"P3-S01","P3-S13":
 			var color := Enums.Element.FIRE if c.id == "P3-S01" else Enums.Element.WIND
-			if mana.size() >= 4 and mana.count(color) >= 2:
+			if mana.size() >= 4 and s.mana_count(p,color) >= 2:
 				opts = _reinforcements(s,p,c,2)
 		"P3-S07":
 			if mana.size() >= 4 and mana.count(Enums.Element.WATER) >= 2:
@@ -119,9 +119,9 @@ static func flip_options(s: GameState, event: Dictionary) -> Dictionary:
 					if dead.card_type == SPIRIT and dead.attack_power >= 4 and "三国" in dead.subtypes:
 						opts.merge(PrintDuel.placement_options(s,p,dead,s.graveyard[p]))
 		"P3-S14":
-			if mana.count(Enums.Element.WIND) >= 2 and mana.size() >= 4:
+			if s.mana_count(p,Enums.Element.WIND) >= 2 and mana.size() >= 4:
 				for extra: CardData in s.extra_deck[p]:
-					if "机械" in extra.subtypes and extra.primary_element in mana:
+					if "机械" in extra.subtypes and s.mana_count(p,extra.primary_element) > 0:
 						opts.merge(PrintDuel.placement_options(s,p,extra,s.extra_deck[p]))
 		"P3-S15":
 			for source: Array in [s.hand[p],s.graveyard[p]]:
@@ -297,7 +297,7 @@ static func _reinforcements(s: GameState, p: int, source: CardData, left: int) -
 	var opts := {}
 	if left > 0:
 		for ally: CardData in s.hand[p]:
-			if ally.card_type != SPIRIT or "三国" not in ally.subtypes or s.mana_zone[p].count(ally.primary_element) < 2: continue
+			if ally.card_type != SPIRIT or "三国" not in ally.subtypes or s.mana_count(p,ally.primary_element) < 2: continue
 			var next := _reinforcements.bind(s,p,source,left-1)
 			opts.merge(PrintDuel.placement_options(s,p,ally,s.hand[p],false,next))
 	if left == 2: return opts
@@ -334,7 +334,7 @@ static func _fleet_targets(s: GameState, p: int, pool: Array, left: int) -> Dict
 	var out := {}
 	if left > 0:
 		for card: CardData in pool:
-			if card.card_type != SPIRIT or "武将" not in card.subtypes or s.mana_zone[p].count(card.primary_element) < 2: continue
+			if card.card_type != SPIRIT or "武将" not in card.subtypes or s.mana_count(p,card.primary_element) < 2: continue
 			var next := _fleet_next.bind(s,p,pool,left,card)
 			out.merge(PrintDuel.placement_options(s,p,card,s.deck[p],false,next))
 			for host: UnitInstance in s.boards[p].face_up_units():

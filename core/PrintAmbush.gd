@@ -63,6 +63,7 @@ static func _reset_and_cover(s: GameState, u: UnitInstance) -> void:
 	s.clear_damage_transfer(u)
 	u.suppress_effects_this_turn()
 	u.effects_suppressed_this_turn = false
+	u.horn_counters = 0
 	u.current_ap = u.card_data.attack_power
 	u.max_dp = u.card_data.defense_power
 	u.current_dp = u.max_dp

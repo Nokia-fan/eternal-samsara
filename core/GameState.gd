@@ -830,6 +830,10 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 	clear_damage_transfer(unit)
 	board.remove_unit(unit.current_zone,unit.slot_index)
 	if unit.card_data.id == "SP-95": refresh_colonies()
+	if unit.card_data.id == "SX-02":
+		for side in 2:
+			for ally: UnitInstance in boards[side].attack_slots + boards[side].defense_slots:
+				if ally and ally.horn_counters > 0 and ally.is_destroyed(): leave_field(ally,graveyard[side])
 	if print_mode and source and (unit.is_destroyed() or effect_destroyed):
 		preload("res://core/PrintFormation.gd").on_destroy(self,source,unit)
 		preload("res://core/FantasyDamage.gd").on_destroy(self,source,unit)

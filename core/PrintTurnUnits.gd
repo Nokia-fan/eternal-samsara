@@ -6,7 +6,7 @@ const DEF := Enums.ZoneType.DEFENSE_ZONE
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 const GRAVE_ENCHANTS := {"KS-113":"KS-96","KS-45":"KS-96","MR-26":"QX-83","QX-36":"QX-86"}
 const Field := preload("res://core/PrintS12.gd")
-const IDS := ["ST3-08","M4-68","FH-62","ST2-17","MR-18","FH-22","AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
+const IDS := ["SX-02","ST3-08","M4-68","FH-62","ST2-17","MR-18","FH-22","AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
 
 static func _valid(s: GameState,u: UnitInstance,own: bool) -> bool:
 	var p := u.owner_id
@@ -48,6 +48,12 @@ static func options(s: GameState,u: UnitInstance) -> Dictionary:
 			return commands(s,u,out,true,"equip",_can_equip.bind(s,u,magic))
 		return {}
 	match c.id:
+		"SX-02":
+			if u.horn_counters < 1: return {}
+			for target: UnitInstance in s.boards[p].face_up_units():
+				if spirit(s,p,target,c):
+					out["转移一个角指示物 · "+name_at(target)] = _give_horn.bind(s,p,u,target)
+			return commands(s,u,out,true,"horn",_horn_ready.bind(s,u))
 		"ST3-08": out["本回合防守区变更为攻击区"] = s.boards[p].convert_defense
 		"M4-68": return _mage(s,u)
 		"FH-62": return _valkyrie_options(s,u)
@@ -352,3 +358,23 @@ static func _mage_destroy(s: GameState,p: int,u: UnitInstance,item: Dictionary,f
 			s.leave_field(target,s.graveyard[target.owner_id],u,false,true)
 		"formation": Field._remove_field_card(s,item,true)
 		_: Field._remove_field_card(s,item,false)
+
+static func _horn_ready(s: GameState,u: UnitInstance) -> bool:
+	return _valid(s,u,true) and u.horn_counters > 0
+
+static func _give_horn(s: GameState,p: int,u: UnitInstance,target: UnitInstance) -> void:
+	var source := u.current_target()
+	target = target.current_target()
+	if source not in s.boards[p].face_up_units() or source.horn_counters < 1 or target.owner_id != p or not spirit(s,p,target,u.card_data): return
+	source.horn_counters -= 1
+	target.horn_counters += 1
+	if source.is_destroyed(): s.leave_field(source,s.graveyard[p])
+
+static func horn_trigger(s: GameState,u: UnitInstance,other: UnitInstance,preview: bool) -> int:
+	if u.card_data.id != "SX-02" or u.effects_suppressed_this_turn or other.face_down or other.card_data.card_type != SPIRIT: return 0
+	var key := "horn_battle:%d" % u.get_instance_id()
+	if s.used.has(key): return 0
+	if preview: return u.horn_strength() if u.horn_counters == 0 else 0
+	s.used[key] = true
+	u.horn_counters += 1
+	return 0

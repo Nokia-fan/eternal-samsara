@@ -24,19 +24,19 @@ var current_zone: Enums.ZoneType = Enums.ZoneType.ATTACK_ZONE
 var odin_double_attack := false
 ## 玄武的自动修正按当前法力计算。底值只记录伤害和其他修正，失去或恢复门槛时不重置伤害。
 var current_ap: int = 0:
-	get: return current_ap + _xuanwu_bonus()
+	get: return current_ap + _continuous_bonus()
 	set(value):
-		var base := value - _xuanwu_bonus()
+		var base := value - _continuous_bonus()
 		if odin_double_attack and base != current_ap:
 			odin_double_attack = false
 			has_attacked_this_turn = attacks_performed_this_turn >= get_max_attacks_per_turn()
 		current_ap = base
 var current_dp: int = 0:
-	get: return current_dp + _xuanwu_bonus()
-	set(value): current_dp = value - _xuanwu_bonus()
+	get: return current_dp + _continuous_bonus()
+	set(value): current_dp = value - _continuous_bonus()
 var max_dp: int = 0:
-	get: return max_dp + _xuanwu_bonus()
-	set(value): max_dp = value - _xuanwu_bonus()
+	get: return max_dp + _continuous_bonus()
+	set(value): max_dp = value - _continuous_bonus()
 
 ## 攻击频次控制：支持单回合单次或多次攻击 (如怒帝·李玄飞)
 var attacks_performed_this_turn: int = 0
@@ -46,6 +46,8 @@ var temporary_max_attacks_per_turn: int = 0
 
 ## 白皮书 925。盖放仍占战区，记录的是本次进场回合，重新盖放不刷新。
 var face_down := false
+var horn_counters := 0
+var _reading_horns := false
 var entered_turn := 0
 ## 603.2 仅主动移动成功时记录，效果换区、重盖和翻开不刷新。
 var last_move_turn := -1
@@ -307,9 +309,26 @@ func _active_xuanwu(id: String = "") -> int:
 			count += 1
 	return count
 
-func _xuanwu_bonus() -> int:
-	if attached_arms.is_empty() or not can_receive_stat_modifiers(): return 0
-	return 6 * _active_xuanwu()
+func _continuous_bonus() -> int:
+	var bonus := horn_strength() if horn_counters > 0 else 0
+	if not attached_arms.is_empty() and can_receive_stat_modifiers(): bonus += 6 * _active_xuanwu()
+	return bonus
+
+## SX-02 每张生效的来源各提供一次修正，指示物数量本身不叠加。
+func horn_strength() -> int:
+	if _reading_horns or not duel or face_down or not card_data or card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return 0
+	var s := duel.get_ref() as GameState
+	if not s or (self not in s.boards[owner_id].attack_slots and self not in s.boards[owner_id].defense_slots): return 0
+	_reading_horns = true
+	var count := 0
+	if can_receive_stat_modifiers():
+		for board in s.boards:
+			for source: UnitInstance in board.attack_slots + board.defense_slots:
+				if not source or source.face_down or source.card_data.id != "SX-02" or source.effects_suppressed_this_turn: continue
+				if source.owner_id != owner_id and immune_to_opponent_battle_spirit_effects(): continue
+				if allows_effect(source.owner_id,source.card_data): count += 1
+	_reading_horns = false
+	return count
 
 func strikes_first() -> bool:
 	return not face_down and not effects_suppressed_this_turn and (temporary_first_strike or card_data.first_strike)
@@ -348,6 +367,7 @@ func immune_to_opponent_magic_effects() -> bool:
 
 ## 804.4 只复制已结算的状态。海渊等依赖战区或当前卡面的效果继续动态判断。
 func inherit_shift_effects(old: UnitInstance) -> void:
+	horn_counters = old.horn_counters
 	_suppressed = old._suppressed
 	is_frozen = old.is_frozen
 	temporary_first_strike = old.temporary_first_strike

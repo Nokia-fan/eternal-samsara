@@ -27,6 +27,7 @@ func run() -> void:
 		erika(p)
 		mage(p)
 		batu(p)
+		horns(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -784,3 +785,34 @@ func batu(p: int) -> void:
 	assert(result.success and enemy.current_dp == 1)
 	TurnSteps.end_turn(s)
 	assert(not board.defense_is_attack and late in board.get_guard_units() and late not in board.get_attack_units())
+
+func horns(p: int) -> void:
+	var s := state(p)
+	var actor := unit(s,p,"SX-02")
+	var friend := unit(s,p,"M1-04",1)
+	var enemy := unit(s,1-p,"M1-08")
+	assert(PrintDuel.activation_options(s,actor).is_empty())
+	var pre := CombatResolver.preview_attack(s,actor,ATTACK,0)
+	assert(actor.horn_counters == 0 and pre.defender_destroyed)
+	var hit := CombatResolver.resolve_combat(s,actor,ATTACK,0,null,false)
+	assert(hit.defender_destroyed and actor.horn_counters == 1 and actor.current_ap == 4 and actor.current_dp == 3)
+	var opts := PrintDuel.activation_options(s,actor)
+	fire(s,p,actor.card_data,"field",opts,actor,"攻2")
+	finish(s)
+	assert(friend.horn_counters == 1 and friend.current_ap == 4 and friend.current_dp == 3)
+	assert(actor.horn_counters == 0 and actor.current_dp == 2)
+	actor.temporary_max_attacks_per_turn = 2
+	actor.has_attacked_this_turn = false
+	enemy = unit(s,1-p,"DF-12")
+	CombatResolver.resolve_combat(s,actor,ATTACK,0,null,false)
+	assert(actor.horn_counters == 0)
+	actor.horn_counters = 1
+	assert(PrintDuel.activation_options(s,actor).is_empty())
+	friend.horn_counters = 2
+	assert(friend.current_ap == 4)
+	actor.effects_suppressed_this_turn = true
+	assert(friend.current_ap == 3 and friend.horn_counters == 2)
+	actor.effects_suppressed_this_turn = false
+	assert(friend.current_ap == 4)
+	s.leave_field(actor,s.graveyard[p])
+	assert(friend.current_ap == 3 and friend.horn_counters == 2)

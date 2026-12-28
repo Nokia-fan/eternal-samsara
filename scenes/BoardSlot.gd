@@ -324,7 +324,14 @@ func update_visuals(highlight_type: String = "NORMAL") -> void:
 		for entry: Dictionary in occupying_unit.attached_enchantments:
 			tooltip_text += " · 结界 " + entry.card.card_name
 		status_label.visible = highlight_type in ["TARGET_VALID","ATTACKER"] or stealth_status or veh_status or arm_status or enchant_status
-		if stealth_status:
+		var markers := PackedStringArray()
+		if occupying_unit.horn_counters: markers.append("角 ×%d" % occupying_unit.horn_counters)
+		if not markers.is_empty(): tooltip_text += " · "+" · ".join(markers)
+		if not markers.is_empty() and highlight_type == "NORMAL":
+			status_label.visible = true
+			status_label.text = " · ".join(markers)
+			status_label.modulate = Color("ffd97d")
+		elif stealth_status:
 			status_label.text = "避攻"
 			status_label.modulate = Color("91dfff")
 		elif veh_status:

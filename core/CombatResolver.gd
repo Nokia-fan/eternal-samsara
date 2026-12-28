@@ -101,6 +101,9 @@ static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: 
 	var spent := hits.marks
 	var atk_bonus := Fantasy.wusong_bonus(game_state,attacker,defender) if before_battle else 0
 	var def_bonus := Fantasy.wusong_bonus(game_state,defender,attacker) if before_battle else 0
+	if before_battle:
+		atk_bonus += PrintDuel.TurnUnits.horn_trigger(game_state,attacker,defender,true)
+		def_bonus += PrintDuel.TurnUnits.horn_trigger(game_state,defender,attacker,true)
 	if before_battle and defender.card_data.id == "KS-36" and Fantasy.armor_battle_triggers(game_state,defender,attacker):
 		atk_bonus += Fantasy.wind_modifier(game_state,defender,attacker)
 		def_bonus += Fantasy.wind_modifier(game_state,defender,defender)

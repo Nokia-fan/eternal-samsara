@@ -250,6 +250,7 @@ static func wind_modifier(s: GameState,u: UnitInstance,target: UnitInstance) -> 
 	return -1
 
 static func battle_started(s: GameState, u: UnitInstance, other: UnitInstance) -> void:
+	PrintDuel.TurnUnits.horn_trigger(s,u,other,false)
 	if u.card_data.id == "KS-36" and armor_battle_triggers(s,u,other):
 		s.used["KS-36:%d" % u.get_instance_id()] = true
 		for target: UnitInstance in [u] + s.boards[1-u.owner_id].get_attack_units(false):

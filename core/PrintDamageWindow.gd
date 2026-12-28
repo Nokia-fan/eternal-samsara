@@ -67,7 +67,7 @@ static func choices(s: GameState,event: Dictionary) -> Dictionary:
 	for u: UnitInstance in event.get("sources",[]):
 		if u not in valid: continue
 		var zone := "攻击" if u.current_zone == Enums.ZoneType.ATTACK_ZONE else "防守"
-		options["翻开%s区 %d · 防止%s的 %d 点伤害" % [zone,u.slot_index+1,name,hit.amount]] = _guard.bind(s,event,u)
+		options["翻开%s区 %d 的洛克·内斯 · 防止%s的 %d 点伤害" % [zone,u.slot_index+1,name,hit.amount]] = _guard.bind(s,event,u)
 	options["不发动 · %s将受到 %d 点伤害" % [name,hit.amount]] = _guard.bind(s,event,null)
 	return options
 

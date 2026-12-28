@@ -78,6 +78,7 @@ func run() -> void:
 		wolf(p)
 		xiahou(p)
 		nettle(p)
+		combined(p)
 	print("PASS 双座伤害时点")
 	quit()
 
@@ -209,3 +210,35 @@ func nettle(p: int) -> void:
 			var remaining := 5 if mode=="pass" else (0 if mode=="backup" else amount-4)
 			assert(flower.current_dp==10-remaining,mode)
 			if mode=="combat": assert(report.damage_to_defender==1 and report.damage_to_attacking_player==4)
+
+func combined(p: int) -> void:
+	var q := 1-p
+	var s := state(q)
+	s.hand[p] = [c("SP-21"),c("DF-33")]
+	var u := unit(s,p,"M14-18",1)
+	u.face_down = true
+	assert(s.boards[p].add_magic(c("M1-135")))
+	s.player_hp[p] = 14
+	s.destiny_sea_active[p] = true
+	s.destiny_sea[p] = [c("M14-40")]
+	var report := CombatResolver.resolve_combat(s,unit(s,q,"M1-77"),FACE,0,null,false)
+	assert(PrintDuel.leave_trigger_options(s).size()==3)
+	pick(s,p,"永生之鞘")
+	pick(s,p,"攻击区1")
+	pick(s,p,"对方承受 4")
+	assert(s.pending_leave_triggers[0].kind == PrintDuel.DamageWindow.EVENT)
+	pick(s,p,"翻开")
+	# 只剩一点也能选择防止。既不治疗，也不触发生命之泉。
+	assert(s.player_hp[q]==26 and s.player_hp[p]==14 and report.damage_dealt==0)
+	assert(not u.face_down and s.pending_leave_triggers.is_empty())
+	assert(s.boards[p].attack_slots[0].card_data==c("DF-33"))
+	s.apply_damage_to_player(p,3,false,q)
+	assert(s.player_hp[p]==13 and s.pending_leave_triggers.size()==1 and s.pending_leave_triggers[0].kind=="sea")
+	# 热盾守卫的正向对照，实际受伤仍能选择玩家结算一次。
+	s = state(q)
+	u = unit(s,p,"M1-03")
+	DamageResolver.deal(s,u,2,unit(s,q,"M1-04"))
+	var options := PrintDuel.damage_trigger_options(s,p)
+	assert(options.size()==3)
+	PrintDuel.resolve(options.values()[0])
+	assert(s.player_hp[q]==29 and s.pending_unit_damage_triggers.is_empty())

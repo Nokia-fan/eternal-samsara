@@ -330,8 +330,7 @@ static func _deal_combat_damage(game_state: GameState,attacker: UnitInstance,tar
 	attacker.record_attack()
 	if target_type == Enums.TargetType.PLAYER:
 		var direct := Damage.hit(game_state,opponent_id,_combat_power(game_state,attacker,true),attacker,true,true)
-		var resume := _finish_direct.bind(attacker,direct,forecast)
-		if not PrintDuel.DamageWindow.offer(game_state,direct,attacker.owner_id,resume): resume.call(game_state)
+		_finish_direct(game_state,attacker,direct,forecast)
 		return forecast
 	var board: BoardState = game_state.boards[opponent_id]
 	var defender: UnitInstance = board.defense_slots[target_slot] if target_type == Enums.TargetType.DEFENSE_ZONE else board.attack_slots[target_slot]
@@ -340,6 +339,8 @@ static func _deal_combat_damage(game_state: GameState,attacker: UnitInstance,tar
 	return forecast
 
 static func _finish_direct(s: GameState,attacker: UnitInstance,hit: Damage.Hit,report: Dictionary) -> void:
+	# 部分伤害被承受后，仍可选择另一张卡处理余量。
+	if PrintDuel.DamageWindow.offer(s,hit,attacker.owner_id,_finish_direct.bind(attacker,hit,report)): return
 	var q := 1-attacker.owner_id
 	var shared := hit.assumed
 	Damage.apply_hit(s,q,hit,attacker)
@@ -426,10 +427,11 @@ static func _defender_saved(duel: WeakRef,attacker: UnitInstance,defender: UnitI
 	var s := duel.get_ref() as GameState
 	if not hits.early_lethal or not s or s.is_game_over or attacker not in s.boards[attacker.owner_id].face_up_units(): return
 	var hit := Damage.hit(s,attacker,_combat_power(s,defender,true,0,hits.marks),defender,true,true,false,hits.marks)
-	var resume := _finish_saved_counter.bind(attacker,defender,hit,report)
-	if not PrintDuel.DamageWindow.offer(s,hit,defender.owner_id,resume): resume.call(s)
+	_finish_saved_counter(s,attacker,defender,hit,report)
 
 static func _finish_saved_counter(s: GameState,attacker: UnitInstance,defender: UnitInstance,hit: Damage.Hit,report: Dictionary) -> void:
+	if PrintDuel.DamageWindow.offer(s,hit,defender.owner_id,_finish_saved_counter.bind(attacker,defender,hit,report)): return
+	report.damage_to_defending_player += hit.assumed
 	var defeated := Damage.apply_hit(s,attacker,hit,defender)
 	var received := hit.received_by(attacker)
 	PrintDuel.Stones.record_hit(s,defender,attacker,received)

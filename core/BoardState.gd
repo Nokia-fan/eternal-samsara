@@ -61,15 +61,15 @@ func face_up_units(attack_first: bool = false) -> Array:
 var forbidden_names: Dictionary = {}
 var sea_replaces_magic := false
 
-func allows_unit(card: CardData) -> bool:
+func allows_unit(card: CardData, releasing: Dictionary = {}) -> bool:
 	if card and card.card_name in forbidden_names: return false
 	if not card or card.card_type not in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.VEHICLE] or card.defense_power <= 0: return false
-	if card.is_unique_on_field and has_unit_named(card.card_name): return false
+	if card.is_unique_on_field and has_unit_named(card.card_name,releasing): return false
 	if not card.unique_group.is_empty() and has_card_name_containing(card.unique_group): return false
 	return not card.is_sanctuary or not has_sanctuary()
 
 ## 检查战场上是否存在同名战魂/载具 (用于【场上唯一】判定)
-func has_unit_named(card_name: String) -> bool:
+func has_unit_named(card_name: String, releasing: Dictionary = {}) -> bool:
 	for unit in attack_slots:
 		if unit != null and not unit.face_down and not unit.is_destroyed() and unit.card_data.card_name == card_name:
 			return true
@@ -79,6 +79,8 @@ func has_unit_named(card_name: String) -> bool:
 	# 907.2。场上唯一的灵魂武装结界后仍在战区。
 	for host: UnitInstance in face_up_units():
 		for arm: Dictionary in host.attached_arms:
+			# 解放时仅排除正在变回战魂的这一件武装，其他同名副本仍参与检查。
+			if is_same(arm,releasing): continue
 			if arm.card.is_unique_on_field and arm.card.card_name == card_name: return true
 	return false
 

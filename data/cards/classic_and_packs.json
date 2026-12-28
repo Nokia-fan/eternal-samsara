@@ -854,9 +854,7 @@
     "flavor": "",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true,
-    "arm_ap": 0,
-    "arm_dp": 0
+    "has_image": true
   },
   {
     "id": "AS-20",
@@ -7721,8 +7719,10 @@
       "无": 2,
       "水": 2
     },
-    "ap": null,
-    "dp": null,
+    "ap": 6,
+    "dp": 6,
+    "arm_ap": 0,
+    "arm_dp": 0,
     "traits": [
       "水族",
       "天地四神",
@@ -7744,8 +7744,10 @@
       "无": 2,
       "水": 2
     },
-    "ap": null,
-    "dp": null,
+    "ap": 6,
+    "dp": 6,
+    "arm_ap": 0,
+    "arm_dp": 0,
     "traits": [
       "水族",
       "天地四神",

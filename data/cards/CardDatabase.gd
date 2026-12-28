@@ -817,8 +817,9 @@ static func _populate_print_card(
 			c.card_type = Enums.CardType.VEHICLE
 	if c.card_type == Enums.CardType.VEHICLE and c.boarding_capacity <= 0:
 		c.boarding_capacity = 1
-	# 白皮书 830：灵魂武装与『A』专用
-	c.has_soul_arm = header.contains("灵魂武装")
+	# 830.1 双斜线数值也标识灵魂武装。右值为 0（玄武）和未记载不同。
+	var split_stats := row.get("arm_ap") != null and row.get("arm_dp") != null
+	c.has_soul_arm = header.contains("灵魂武装") or (c.card_type == Enums.CardType.BATTLE_SPIRIT and split_stats)
 	c.arm_ap_bonus = int(row.get("arm_ap", 0)) if row.get("arm_ap") != null else 0
 	c.arm_dp_bonus = int(row.get("arm_dp", 0)) if row.get("arm_dp") != null else 0
 	for tr_s: String in c.subtypes:

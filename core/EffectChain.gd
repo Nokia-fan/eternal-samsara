@@ -3,6 +3,7 @@ extends RefCounted
 
 const MAX_ITEMS := 32
 const Runes := preload("res://core/PrintRunes.gd")
+const Arms := preload("res://core/SoulArms.gd")
 const StoneAction = preload("res://core/StoneAction.gd")
 const StoneRules = preload("res://core/StoneRules.gd")
 const FantasyActions = preload("res://core/FantasyActions.gd")
@@ -72,6 +73,8 @@ func queue(controller: int, card: Variant, source_zone: String, label: String, e
 		return false
 	var activation := effect.get_object() as Runes.Activation
 	if activation and not activation.declare(controller,card,source_zone,source_unit): return false
+	var arm := effect.get_object() as Arms.Command
+	if arm and (source_zone != "field" or not arm.declare(controller,card,source_unit)): return false
 	var cost := effect.get_object() as FantasyActions.ChangjinCost
 	if cost and (source_zone != "field" or not cost.declare(controller,card,source_unit)): return false
 	items.push_back({

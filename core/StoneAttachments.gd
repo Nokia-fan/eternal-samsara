@@ -77,8 +77,10 @@ static func _can_equip(p: int, u: UnitInstance) -> bool:
 
 static func _equip(s: GameState, p: int, serial: int, card: CardData, host: UnitInstance) -> void:
 	if host not in s.boards[p].face_up_units() or not _can_equip(p,host): return
-	if not s.take_stone(p,s.stone_index(p,serial)): return
-	PrintDuel.attach_arm(host,card)
+	# 法力石转为武装时，先完成这张卡的移动，再检查因少一张石失去的修正。
+	if not s.take_stone(p,s.stone_index(p,serial),null,true): return
+	PrintDuel.attach_arm(host,card,s)
+	s.check_arm_hosts(p)
 	if card.id != "AS-04": PrintDuel._put_top_into_mana(s,p)
 
 static func _search_king(s: GameState, p: int, serial: int, spell: CardData) -> Dictionary:

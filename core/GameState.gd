@@ -443,13 +443,27 @@ func hand_for_stone(p: int) -> Array:
 	return hand[p]
 
 func refresh_colonies() -> void:
-	if not colony_stones.is_empty(): preload("res://core/FantasyBattleActions.gd").refresh_colonies(self)
+	if colony_stones.is_empty(): return
+	preload("res://core/FantasyBattleActions.gd").refresh_colonies(self)
+	for p in 2: check_arm_hosts(p)
+
+## 801.1.b。失去玄武修正后要从实际战位检查，存活单位列表已过滤防御归零者。
+func check_arm_hosts(p: int) -> void:
+	if not print_mode: return
+	var board := boards[p]
+	for host: UnitInstance in board.attack_slots + board.defense_slots:
+		if not host or host.face_down or host.attached_arms.is_empty() or not host.is_destroyed(): continue
+		if host.attached_arms.any(func(arm: Dictionary) -> bool: return arm.card.is_xuanwu_arm()):
+			leave_field(host,graveyard[p])
 
 func change_stone_color(p: int, serial: int, element: int) -> void:
 	var index := stone_index(p,serial)
 	if index < 0: return
 	if not prior_stone_colors.has(serial): prior_stone_colors[serial] = mana_zone[p][index]
 	mana_zone[p][index] = element
+	# 殖民仍生效时，改色不改变实际产水。先更新属性，再判定玄武修正。
+	if colony_stones.has(serial): refresh_colonies()
+	else: check_arm_hosts(p)
 
 func add_stone(p: int, card: CardData, played: bool = false, from_field: bool = false) -> void:
 	var index := stones[p].size()
@@ -460,7 +474,7 @@ func add_stone(p: int, card: CardData, played: bool = false, from_field: bool = 
 	if print_mode and not from_field and not preload("res://core/PrintStoneEntry.gd").entry_line(card,played).is_empty():
 		pending_leave_triggers.append({"kind":"stone_enter", "owner_id":p, "card":card, "stone_id":serial, "played":played})
 
-func take_stone(p: int, index: int, moving_to: UnitInstance = null) -> CardData:
+func take_stone(p: int, index: int, moving_to: UnitInstance = null, defer_arm_check: bool = false) -> CardData:
 	if index < 0 or index >= stones[p].size() or index >= mana_zone[p].size(): return null
 	var serial := stone_id(p,index)
 	var board := boards[p]
@@ -481,7 +495,9 @@ func take_stone(p: int, index: int, moving_to: UnitInstance = null) -> CardData:
 			send_magic_to_grave(p,board.remove_magic(slot))
 	_stone_ids[p].remove_at(index)
 	mana_zone[p].remove_at(index)
-	return stones[p].pop_at(index)
+	var stone: CardData = stones[p].pop_at(index)
+	if not defer_arm_check: check_arm_hosts(p)
+	return stone
 
 func mana_count(p: int, element: int, reserved_water: int = 0) -> int:
 	return ActionValidator.mana_count(mana_zone[p],stones[p],element,reserved_water)

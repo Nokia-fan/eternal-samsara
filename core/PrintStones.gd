@@ -416,13 +416,15 @@ static func _swap(s: GameState, p: int, serial: int, card: CardData, target: Uni
 	var board := s.boards[p]
 	if i < 0 or s.stones[p][i] != card or target not in board.face_up_units() or not _can_swap(board,p,card,target): return
 	var old := target.card_data
-	s.take_stone(p,i)
+	# 804。交换全部完成后再检查武装门槛，避免暂时少一张石造成误判。
+	s.take_stone(p,i,null,true)
 	s.add_stone(p,old,false,true)
 	replace_print(s,target,card)
 	if card.id == "M8-36":
 		target.temporary_immunity_cost = 6
 		s.used["M8-36:activate:%d" % target.get_instance_id()] = true
 	if target.is_destroyed(): s.leave_field(target,s.graveyard[p])
+	s.check_arm_hosts(p)
 
 ## 804.2–8。两张场上卡互换时均先替换，再统一检查受伤后的击破。
 static func replace_print(s: GameState, target: UnitInstance, card: CardData) -> void:

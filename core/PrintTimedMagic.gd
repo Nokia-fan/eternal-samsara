@@ -3,10 +3,12 @@ extends RefCounted
 const Runes := preload("res://core/PrintRunes.gd")
 const ORBS := ["S11-C21","S8-112","S9-109","SA-106"]
 const HATCH := ["FH-98","G1-26","GT-134"]
-const PLACED := ORBS + HATCH + ["KS-99","MR-80"]
+const PLACED := ORBS + HATCH + ["KS-99","MR-80","M12-78"]
 
 static func _ready(s: GameState,p: int,i: int,c: CardData,serial: int) -> bool:
 	if not s.boards[p].matches_magic(i,c,serial) or not CardEffectRuntime.permits_timing(s,p,c,"ACTIVATE"): return false
+	if c.id == "M12-78":
+		return s.active_player_id != p and s.mana_zone[p].count(Enums.Element.DARK) >= 4 and s.hand[p].any(_ellen)
 	if c.id in HATCH: return p == s.active_player_id and not s.deck[p].is_empty()
 	if c.id in ORBS: return not s.deck[p].is_empty()
 	if c.id == "MR-80": return p == s.active_player_id and s.curse_counters[p] >= 2
@@ -20,6 +22,14 @@ static func choices(s: GameState,p: int,i: int,c: CardData) -> Dictionary:
 	var ready := _ready.bind(s,p,i,c,serial)
 	if s.used.has(key) or not ready.call(): return {}
 	var choices := {}
+	if c.id == "M12-78":
+		for owner in 2:
+			var side := "我方" if owner == p else "对方"
+			if not s.player_immune_to(owner,p):
+				choices["黑暗伤害 · "+side+"玩家"] = _show_ellen.bind(s,p,c,owner,null,[])
+			for target: UnitInstance in s.boards[owner].face_up_units():
+				if Runes._spell_target(s,p,c,target):
+					choices["黑暗伤害 · "+side+PrintDuel.TurnUnits.name_at(target)] = _show_ellen.bind(s,p,c,owner,target,[])
 	if c.id in HATCH:
 		# 303.2、303.4、826.3。场上目标在起动时指定，卡组内个别卡在结算时选。
 		for target: UnitInstance in b.face_up_units():
@@ -84,3 +94,31 @@ static func _hatch(s: GameState,p: int,c: CardData,u: UnitInstance,kind: String)
 static func _return_hatched(s: GameState,p: int,c: CardData,u: UnitInstance,kind: String) -> void:
 	var target := u.current_target()
 	if _can_return(s,p,c,target,kind): s.leave_field(target,s.deck[p])
+
+static func _ellen(card: CardData) -> bool:
+	return card.card_type == Enums.CardType.BATTLE_SPIRIT and "艾伦" in card.card_name
+
+# 303.4、304.1.g。结算才选个别手牌。已入链的起动不再检查四暗。
+static func _show_ellen(s: GameState,p: int,c: CardData,owner: int,u: UnitInstance,shown: Array) -> Dictionary:
+	var options := {}
+	if shown.size() < 5:
+		for card: CardData in s.hand[p]:
+			if not _ellen(card) or shown.count(card) >= s.hand[p].count(card): continue
+			var label := "展示第%d张 · %s" % [shown.size()+1,card.card_name]
+			options[label] = _show_ellen.bind(s,p,c,owner,u,shown+[card])
+	if not shown.is_empty():
+		var amount := shown.size()*2
+		options["结束展示 · %d点黑暗伤害" % amount] = _theater_damage.bind(s,p,c,owner,u,shown)
+	return options
+
+static func _theater_damage(s: GameState,p: int,c: CardData,owner: int,u: UnitInstance,shown: Array) -> void:
+	for card: CardData in shown:
+		if shown.count(card) > s.hand[p].count(card): return
+	var amount := shown.size()*2
+	if not u:
+		if not s.player_immune_to(owner,p): s.apply_damage_to_player(owner,amount,false,p)
+		return
+	var target := u.current_target()
+	if not Runes._spell_target(s,p,c,target) or s.boards[target.owner_id].prevents_special_damage(target): return
+	if DamageResolver.deal(s,target,amount):
+		s.leave_field(target,s.graveyard[target.owner_id],null,false,true)

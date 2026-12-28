@@ -20,6 +20,7 @@ func run() -> void:
 		chariot(p)
 		grave_enchants(p)
 		hatch(p)
+		theater(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -484,3 +485,51 @@ func hatch(p: int) -> void:
 		PrintDuel.resolve(failed.values()[0])
 		finish(miss)
 		assert(miss.deck[p] == before and dragon in miss.boards[p].face_up_units())
+
+func theater(p: int) -> void:
+	var q := 1-p
+	var spell := c("M12-78")
+	var s := state(q)
+	s.extra_deck[p] = [c("M10-99"),spell]
+	s.start_turn()
+	BattleAI.resolve_turn_start_effect(s)
+	assert(s.boards[p].magic_slots[0] == spell and spell not in s.extra_deck[p])
+	assert(not s.pass_response_priority(q) and s.has_priority(p))
+	s.hand[p] = [c("DF-71"),c("M1-04")]
+	assert(Runtime.magic_activation_options(s,p,0,spell).is_empty())
+	s.add_stone(p,c("MS-DARK"))
+	s.hand[p] = [c("M1-04"),spell]
+	assert(Runtime.magic_activation_options(s,p,0,spell).is_empty())
+	for i in 6: s.hand[p].append(c("DF-71"))
+	var before := s.hand[p].duplicate()
+	var menu := Responses.activated_effect_options(s,p)
+	assert(menu.size() == 1 and menu[0].card == spell)
+	var choices := fire(s,p,spell,"magic",menu[0].options,null,"对方玩家")
+	for i in 5:
+		assert(choices.size() == (1 if i == 0 else 2) and c("DF-71").card_name in choices.keys()[0])
+		choices = PrintDuel.resolve(choices.values()[0])
+	assert(choices.size() == 1 and "10点" in choices.keys()[0])
+	PrintDuel.resolve(choices.values()[0])
+	finish(s)
+	assert(s.hand[p] == before and s.player_hp[q] == 20 and s.player_hp[p] == 30)
+	assert(not s.pass_response_priority(q))
+	assert(Runtime.magic_activation_options(s,p,0,spell).is_empty())
+	for protected in [false,true]:
+		s = state(q)
+		assert(s.boards[p].add_magic(spell))
+		s.add_stone(p,c("MS-DARK"))
+		s.hand[p] = [c("FH-116"),c("DF-71")]
+		var target := unit(s,q,"M1-04")
+		var immune := unit(s,q,"M1-08",1)
+		immune.temporary_magic_resist = 6
+		assert(s.begin_priority_window(p))
+		var opts := Runtime.magic_activation_options(s,p,0,spell)
+		assert(opts.size() == 3 and immune.card_data.card_name not in str(opts.keys()))
+		var selected := "黑暗伤害 · 对方"+PrintDuel.TurnUnits.name_at(target)
+		assert(s.queue_chain_effect(p,spell,"magic",selected,opts[selected],true))
+		s.hand[p].erase(c("DF-71"))
+		s.mana_zone[p].erase(Enums.Element.DARK)
+		target.temporary_enemy_magic_immunity = protected
+		settle(s)
+		assert((target in s.boards[q].face_up_units()) == protected)
+		assert(s.hand[p] == [c("FH-116")])

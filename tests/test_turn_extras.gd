@@ -24,6 +24,7 @@ func run() -> void:
 		arthur(p)
 		valkyrie(p)
 		formations(p)
+		erika(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -686,3 +687,37 @@ func formations(p: int) -> void:
 			assert(enemy.current_dp == hp-1 and hidden.current_dp == hidden.card_data.defense_power)
 		finish(s)
 		assert(PrintDuel.Formation.actions(s,p,form).is_empty())
+
+func erika(p: int) -> void:
+	var q := 1-p
+	var card := c("GG-02")
+	for field in [false,true]:
+		var s := state(p)
+		var actor := unit(s,p,"GG-02") if field else null
+		if not field: s.graveyard[p].append(card)
+		var victim := unit(s,q,"M1-08")
+		var weak := unit(s,q,"M1-04",1)
+		var safe := unit(s,q,"M1-04",2)
+		safe.temporary_enemy_spirit_immunity = true
+		s.graveyard[p].append_array([c("M1-98"),c("M1-98")])
+		s.graveyard[q] = [c("M1-04"),c("WD-104"),c("KS-96")]
+		assert(s.begin_priority_window(p))
+		assert((PrintDuel.activation_options(s,actor) if field else PrintDuel.zone_activation_options(s,p,card,"graveyard")).is_empty())
+		s.add_stone(p,c("MS-LIGHT"))
+		var opts := PrintDuel.activation_options(s,actor) if field else PrintDuel.zone_activation_options(s,p,card,"graveyard")
+		var step := step_rule(opts,"艾莉嘉")
+		assert(step.size() == 2)
+		step = step_rule(step,"我方墓地")
+		step = step_rule(step,"对方墓地")
+		step = step_rule(step,"我方墓地")
+		assert(s.removed[p].is_empty() and s.removed[q].is_empty() and step.size() == 1)
+		s.used["M13-51:grave:%d" % q] = true
+		step_rule(step,"X=3")
+		assert(s.removed[p].is_empty() and s.removed[q].is_empty())
+		s.used.clear()
+		step = step_rule(step_rule(opts,"艾莉嘉"),"我方墓地")
+		step_rule(step_rule(step,"对方墓地"),"X=2")
+		assert(s.has_priority(p) and s.effect_chain.items.is_empty())
+		assert(card in s.removed[p] and s.removed[p].count(c("M1-98")) == 1 and c("KS-96") in s.removed[q])
+		assert(victim.current_dp == 2 and weak.card_data in s.graveyard[q] and safe.current_dp == 2 and s.player_hp[q] == 28)
+		s.finish_chain_resolution()

@@ -311,6 +311,7 @@ static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,ind
 	if c == null or p < 0 or p > 1: return {}
 	if zone == "formation": return Formation.actions(s,p,c)
 	if zone in ["extra","extra_deck"] and c.card_type == Enums.CardType.FORMATION: return Formation.play(s,p,c)
+	if c.id == "GG-02" and zone == "graveyard": return GraveRules.erika(s,p,c,null)
 	if c.id in GraveRules.IDS: return GraveRules.choices(s,p,c,zone)
 	if c.id == "QX-37" and zone in ["hand","graveyard"]:
 		if not _camel_ready(s,p): return {}
@@ -1507,6 +1508,9 @@ static func _printed_activations(s: GameState,u: UnitInstance) -> Dictionary:
 					if s.boards[p].is_slot_empty(z, sl):
 						options["解放武装 · %s → %s区%d" % [arm_c.card_name, "攻" if z == ATK else "防", sl + 1]] = _liberate_soul_arm.bind(s, u, a_idx, z, sl)
 						break
+	if u.card_data.id == "GG-02":
+		options.merge(GraveRules.erika(s,p,u.card_data,u))
+		return options
 	if u.card_data.id in TurnUnits.IDS or u.card_data.id in TurnUnits.GRAVE_ENCHANTS:
 		options.merge(TurnUnits.options(s,u))
 		return options

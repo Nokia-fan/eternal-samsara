@@ -72,3 +72,57 @@ static func _place(s: GameState,p: int,c: CardData,zone: String,selected: Array,
 	for cost: CardData in selected: s.move_card_to_removed(p,cost,"graveyard")
 	s.rule_action_resolved(p)
 	return PrintDuel.resolve(options[label])
+
+## GG-02。先选双方墓地的魔法并确认 X，取消或目标失效时不部分移出。
+static func erika(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictionary:
+	if not _erika_ready(s,p,c,u,s.current_turn): return {}
+	if _spells(s,p,[]).is_empty(): return {}
+	var pick := _choose_spells.bind(s,p,c,u,[],s.current_turn)
+	return {"艾莉嘉 · 移出自身与双方墓地的魔法":Rules.Command.new(Callable(),pick).as_callable()}
+
+static func _erika_ready(s: GameState,p: int,c: CardData,u: UnitInstance,turn: int) -> bool:
+	if not s.has_priority(p) or s.current_turn != turn or s.active_player_id != p: return false
+	if s.mana_zone[p].size() < 8 or s.mana_zone[p].count(Enums.Element.LIGHT) < 4: return false
+	if u: return u in s.boards[p].face_up_units() and not u.effects_suppressed_this_turn and not s.blocks_effect_move(u,p)
+	return c in s.graveyard[p] and s.can_exile_grave(p,p)
+
+static func _spells(s: GameState,p: int,chosen: Array) -> Array:
+	var pool := []
+	for owner in 2:
+		if not s.can_exile_grave(owner,p): continue
+		for card: CardData in s.graveyard[owner]:
+			if card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]: pool.append([owner,card])
+	for pair: Array in chosen:
+		if pair not in pool: return []
+		pool.erase(pair)
+	return pool
+
+static func _choose_spells(s: GameState,p: int,c: CardData,u: UnitInstance,chosen: Array,turn: int) -> Dictionary:
+	if not _erika_ready(s,p,c,u,turn): return {}
+	var opts := {}
+	if not chosen.is_empty():
+		var finish := _erika_damage.bind(s,p,c,u,chosen,turn)
+		opts["确认移出 · X=%d · 各受%d点神圣伤害" % [chosen.size(),chosen.size()]] = Rules.Command.new(finish).as_callable()
+	for pair: Array in _spells(s,p,chosen):
+		var label := "选择第%d张 · %s墓地 · %s (%s)" % [chosen.size()+1,"我方" if pair[0] == p else "对方",pair[1].card_name,pair[1].id]
+		var pick := _choose_spells.bind(s,p,c,u,chosen+[pair],turn)
+		opts[label] = Rules.Command.new(Callable(),pick).as_callable()
+	return opts
+
+static func _erika_damage(s: GameState,p: int,c: CardData,u: UnitInstance,chosen: Array,turn: int) -> void:
+	if not _erika_ready(s,p,c,u,turn): return
+	var pool := _spells(s,p,[])
+	for pair: Array in chosen:
+		if pair not in pool: return
+		pool.erase(pair)
+	if u: s.leave_field(u,s.removed[p])
+	elif not s.move_card_to_removed(p,c,"graveyard"): return
+	for pair: Array in chosen: s.move_card_to_removed(pair[0],pair[1],"graveyard")
+	s.rule_action_resolved(p)
+	var q := 1-p
+	var fallen: Array[UnitInstance] = []
+	for target: UnitInstance in s.boards[q].face_up_units():
+		if target.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or not target.allows_effect(p,c) or target.immune_to_opponent_battle_spirit_effects(): continue
+		if DamageResolver.deal(s,target,chosen.size(),u): fallen.append(target)
+	if not s.player_immune_to(q,p): s.apply_damage_to_player(q,chosen.size(),false,p)
+	for target: UnitInstance in fallen: s.leave_field(target,s.graveyard[q],u,false,true)

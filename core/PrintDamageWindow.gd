@@ -23,6 +23,9 @@ static func offer(s: GameState, hit: DamageResolver.Hit, controller: int, resume
 				event.arm = arm
 				event.card = arm
 				break
+	if _can_mill(s,hit):
+		event.card = hit.target.card_data
+		event.mill = true
 	if not event.has("card"):
 		hit.decided = true
 		return false
@@ -51,6 +54,8 @@ static func choices(s: GameState,event: Dictionary) -> Dictionary:
 		return options
 	var hit: DamageResolver.Hit = event.hit
 	var name: String = "我方玩家" if hit.target is int else hit.target.card_data.card_name
+	if event.has("mill") and _can_mill(s,hit):
+		options["程咬金 · 舍弃对方卡组顶一张牌"] = _mill.bind(s,event)
 	if event.has("arm"):
 		options = _annwyn_options(s,event)
 	var valid: Array = _guards(s,p,hit) if not event.has("step") else []
@@ -139,3 +144,24 @@ static func _equip(s: GameState,event: Dictionary,amount: int) -> void:
 			hit.amount -= amount
 			break
 	event.resume.call(s)
+
+## M8-37 只检查这次实际舍弃的卡。若不是战魂，仍可选择其他防伤效果。
+static func _can_mill(s: GameState,hit: DamageResolver.Hit) -> bool:
+	if hit.self_used or not hit.target is UnitInstance: return false
+	var u: UnitInstance = hit.target
+	return u.card_data.id == "M8-37" and u in s.boards[u.owner_id].face_up_units() \
+		and not s.deck[1-u.owner_id].is_empty() and not PrintDuel.FantasyDamage.non_keyword_suppressed(s,u)
+
+static func _mill(s: GameState,event: Dictionary) -> void:
+	var hit: DamageResolver.Hit = event.hit
+	var p: int = event.owner_id
+	var valid := _can_mill(s,hit)
+	hit.self_used = true
+	if valid:
+		var top: CardData = s.deck[1-p][0]
+		if s.discard_card(1-p,top,"deck") and top.card_type == Enums.CardType.BATTLE_SPIRIT:
+			if not hit.unpreventable:
+				hit.prevented += hit.amount
+				hit.amount = 0
+			s.draw_card(p)
+	if not s.is_game_over: event.resume.call(s)

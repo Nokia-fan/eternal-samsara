@@ -13,6 +13,7 @@ class Hit:
 	var target: Variant
 	var amount := 0
 	var decided := false
+	var self_used := false
 	var assumed := 0
 	var prevented := 0
 	var unpreventable := false

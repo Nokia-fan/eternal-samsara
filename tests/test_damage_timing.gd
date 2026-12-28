@@ -74,5 +74,32 @@ func run() -> void:
 	CardDatabase.initialize()
 	for p in 2:
 		annwyn(p)
+		cheng(p)
 	print("PASS 双座伤害时点")
 	quit()
+
+func cheng(p: int) -> void:
+	var q := 1-p
+	for mode: String in ["spirit","magic","vehicle","pass","empty","suppressed","own","combat","backup","pierce"]:
+		var s := state(q)
+		var u := unit(s,p,"M8-37")
+		var a := unit(s,q,"M1-77")
+		if mode=="empty": s.deck[q].clear()
+		if mode=="suppressed": u.effects_suppressed_this_turn = true
+		if mode in ["magic","backup"]: s.deck[q][0] = c("M1-98")
+		if mode=="vehicle": s.deck[q][0] = c("M1-29")
+		if mode=="backup": unit(s,p,"M14-18",1).face_down = true
+		if mode=="pierce": a.temporary_unpreventable = true
+		var report := {}
+		if mode=="combat": report = CombatResolver.resolve_combat(s,a,ATTACK,0,null,false)
+		else: DamageResolver.deal(s,u,2,unit(s,p,"M1-04",1) if mode=="own" else a)
+		if mode in ["empty","suppressed"]:
+			assert(u.current_dp==2 and s.pending_leave_triggers.is_empty())
+			continue
+		assert(u.current_dp==4 and s.hand[p].is_empty() and s.deck[q].size()==10)
+		pick(s,p,"不发动" if mode=="pass" else "程咬金 · 舍弃")
+		if mode=="backup": pick(s,p,"翻开")
+		var success := mode in ["spirit","own","combat","pierce"]
+		assert(s.hand[p].size()==int(success) and s.graveyard[q].size()==int(mode!="pass")+int(mode=="combat"),mode)
+		assert(u.current_dp==(4 if mode in ["spirit","own","combat","backup"] else 2) and s.pending_leave_triggers.is_empty(),mode)
+		if mode=="combat": assert(report.counter_damage_to_attacker==4 and report.piercing_damage_dealt==0 and s.player_hp[p]==30)

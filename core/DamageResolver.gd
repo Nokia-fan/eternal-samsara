@@ -13,6 +13,7 @@ class Hit:
 	var target: Variant
 	var amount := 0
 	var decided := false
+	var assumed := 0
 	var prevented := 0
 	var unpreventable := false
 	var combat := false
@@ -108,6 +109,12 @@ static func apply_hit(s: GameState, original: Variant, result: Hit, source: Unit
 	elif controller < 0 and s.effect_chain.is_resolving: controller = s.effect_chain.current_controller
 	if not result.combat and PrintDuel.DamageWindow.offer(s,result,controller,_resume_hit.bind(original,result,source,natural,controller)):
 		return false
+	# 829 承受保留原伤害来源，不能算作防止或另一方发动的反击。
+	if result.assumed > 0:
+		var share := result.assumed
+		result.assumed = 0
+		s.apply_damage_to_player(controller,share,result.unpreventable,controller)
+		if s.is_game_over: return false
 	if result.target is int:
 		var before := s.player_hp[result.target]
 		s.receive_player_damage(result.target,result.amount,result.unpreventable,controller)

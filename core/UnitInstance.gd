@@ -204,6 +204,10 @@ func allows_effect(player: int, source: CardData = null, from_stone: bool = fals
 			for value: int in source.element_cost.values(): neutral -= value
 			if neutral in [3,1,4]: return false
 	if from_stone: return not temporary_stone_immunity
+	if source and not source.variable_cost and source.total_cost <= 6 and source.card_type in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
+		if card_data and card_data.id == "SP-21" and not effects_suppressed_this_turn: return false
+		for arm: Dictionary in attached_arms:
+			if arm.card.id == "SP-21": return false
 	if player != owner_id and source:
 		if source.card_type == Enums.CardType.BATTLE_SPIRIT and (temporary_enemy_spirit_immunity or _active_xuanwu(CardData.XUANWU_QIAN)): return false
 		if source.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] and (temporary_enemy_magic_immunity or _active_xuanwu(CardData.XUANWU_KUN)): return false

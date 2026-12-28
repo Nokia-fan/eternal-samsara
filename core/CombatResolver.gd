@@ -335,9 +335,11 @@ static func _deal_combat_damage(game_state: GameState,attacker: UnitInstance,tar
 static func _finish_direct(s: GameState,attacker: UnitInstance,hit: Damage.Hit,report: Dictionary) -> void:
 	var q := 1-attacker.owner_id
 	var before := s.player_hp[q]
+	var own := s.player_hp[attacker.owner_id]
 	Damage.apply_hit(s,q,hit,attacker)
 	report.damage_dealt = before-s.player_hp[q]
 	report.damage_to_defending_player = report.damage_dealt
+	report.damage_to_attacking_player = own-s.player_hp[attacker.owner_id]
 	report.opponent_remaining_hp = s.player_hp[q]
 
 static func _finish_exchange(game_state: GameState,attacker: UnitInstance,defender: UnitInstance,hits: CombatHits,report: Dictionary) -> void:
@@ -356,6 +358,8 @@ static func _finish_exchange(game_state: GameState,attacker: UnitInstance,defend
 	var player_damage := hits.attack.received_by(opponent_id) + hits.pierce.received_by(opponent_id)
 	if damage_to_defender >= hits.defender_dp: player_damage += Fantasy.destruction_damage(game_state,attacker,defender)
 	var counter_damage_to_attacker := hits.counter.received_by(attacker)
+	var assumed := hits.attack.assumed + hits.pierce.assumed
+	player_damage += hits.counter.assumed
 	Damage.apply_hit(game_state,defender,hits.attack,attacker)
 	Damage.apply_hit(game_state,attacker,hits.counter,defender)
 	if game_state.print_mode:
@@ -380,7 +384,7 @@ static func _finish_exchange(game_state: GameState,attacker: UnitInstance,defend
 		"counter_damage_to_attacker": counter_damage_to_attacker,
 		"piercing_damage_dealt": hits.pierce.received_by(opponent_id),
 		"damage_to_defending_player": player_damage,
-		"damage_to_attacking_player": hits.counter.received_by(attacker.owner_id),
+		"damage_to_attacking_player": hits.counter.received_by(attacker.owner_id) + assumed,
 		"defender_destroyed": defender_destroyed,
 		"attacker_destroyed": attacker_destroyed,
 		"defender_remaining_dp": defender.current_dp,

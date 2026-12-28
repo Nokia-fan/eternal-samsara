@@ -17,6 +17,12 @@ static func offer(s: GameState, hit: DamageResolver.Hit, controller: int, resume
 		if not sources.is_empty():
 			event.card = sources[0].card_data
 			event.sources = sources
+	if controller == 1-p and hit.target is int:
+		for arm: CardData in s.hand[p]:
+			if arm.id == "SP-21" and not _knights(s,p,arm).is_empty():
+				event.arm = arm
+				event.card = arm
+				break
 	if not event.has("card"):
 		hit.decided = true
 		return false
@@ -45,8 +51,10 @@ static func choices(s: GameState,event: Dictionary) -> Dictionary:
 		return options
 	var hit: DamageResolver.Hit = event.hit
 	var name: String = "我方玩家" if hit.target is int else hit.target.card_data.card_name
-	var valid := _guards(s,p,hit)
-	for u: UnitInstance in event.sources:
+	if event.has("arm"):
+		options = _annwyn_options(s,event)
+	var valid: Array = _guards(s,p,hit) if not event.has("step") else []
+	for u: UnitInstance in event.get("sources",[]):
 		if u not in valid: continue
 		var zone := "攻击" if u.current_zone == Enums.ZoneType.ATTACK_ZONE else "防守"
 		options["翻开%s区 %d · 防止%s的 %d 点伤害" % [zone,u.slot_index+1,name,hit.amount]] = _guard.bind(s,event,u)
@@ -74,3 +82,60 @@ static func _cover(s: GameState,u: UnitInstance) -> void:
 
 static func _skip() -> void:
 	pass
+
+## SP-21 的手牌规则并非 830.2 的共用起动。选择全部确认后才移动两张实体。
+static func _knights(s: GameState,p: int,arm: CardData) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var b := s.boards[p]
+	if arm not in s.hand[p] or s.mana_zone[p].size() < 3 or s.mana_count(p,Enums.Element.WIND) < 2: return result
+	if not b.allows_unit(arm) or (null not in b.attack_slots and null not in b.defense_slots): return result
+	for pile: Array in [s.hand[p],s.graveyard[p]]:
+		for c: CardData in pile:
+			if c.card_type != Enums.CardType.BATTLE_SPIRIT or c.total_cost > 5 or "圆桌骑士" not in c.subtypes: continue
+			if not b.allows_unit(c) or not UnitInstance.new(c,p,0,Enums.ZoneType.ATTACK_ZONE).allows_enchant(p,arm): continue
+			result.append({"card":c,"pile":pile})
+	return result
+
+static func _next(s: GameState,event: Dictionary,selected: Dictionary) -> void:
+	var next := event.duplicate()
+	next.merge(selected,true)
+	s.pending_leave_triggers.push_front(next)
+
+static func _annwyn_options(s: GameState,event: Dictionary) -> Dictionary:
+	var p: int = event.owner_id
+	var options := {}
+	match event.get("step","knight"):
+		"knight":
+			for item: Dictionary in _knights(s,p,event.arm):
+				var origin := "手牌" if is_same(item.pile,s.hand[p]) else "墓地"
+				options["永生之鞘 · %s · %s" % [origin,item.card.card_name]] = _next.bind(s,event,{"step":"slot","knight":item})
+		"slot":
+			for zone: Enums.ZoneType in [Enums.ZoneType.ATTACK_ZONE,Enums.ZoneType.DEFENSE_ZONE]:
+				for slot in 3:
+					if s.boards[p].is_slot_empty(zone,slot):
+						options[PrintDuel.placement_label(event.knight.card,zone,slot)] = _next.bind(s,event,{"step":"share","zone":zone,"slot":slot})
+		"share":
+			# 832.1 最多 Y 的下限是一点。
+			for amount in range(mini(4,event.hit.amount),0,-1):
+				options["对方承受 %d 点 · 我方承受 %d 点" % [amount,event.hit.amount-amount]] = _equip.bind(s,event,amount)
+	return options
+
+static func _equip(s: GameState,event: Dictionary,amount: int) -> void:
+	var p: int = event.owner_id
+	var hit: DamageResolver.Hit = event.hit
+	hit.decided = true
+	if s.boards[p].is_slot_empty(event.zone,event.slot):
+		for item: Dictionary in _knights(s,p,event.arm):
+			if item.card != event.knight.card or not is_same(item.pile,event.knight.pile): continue
+			var host := UnitInstance.new(item.card,p,event.slot,event.zone)
+			host.entered_turn = s.current_turn
+			if not s.boards[p].place_unit(host,event.zone,event.slot): break
+			item.pile.erase(item.card)
+			s.hand[p].erase(event.arm)
+			PrintDuel.attach_arm(host,event.arm,s)
+			PrintDuel.queue_placement_entry(s,host)
+			hit.decided = false
+			hit.assumed += amount
+			hit.amount -= amount
+			break
+	event.resume.call(s)

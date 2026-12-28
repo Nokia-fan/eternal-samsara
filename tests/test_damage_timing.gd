@@ -1,0 +1,78 @@
+extends "res://tools/audit_priority_rules.gd"
+
+func pick(s: GameState,p: int,label: String) -> void:
+	assert(not s.pending_leave_triggers.is_empty() and s.pending_leave_triggers[0].owner_id == p)
+	var options := PrintDuel.leave_trigger_options(s)
+	for key: String in options:
+		if label in key:
+			var action: Callable = options[key]
+			PrintDuel.resolve(action)
+			PrintDuel.resolve(action)
+			return
+	assert(false,str(options.keys()))
+
+func annwyn(p: int) -> void:
+	var q := 1-p
+	var arm := c("SP-21")
+	assert(arm.has_soul_arm and arm.total_cost == 7 and arm.attack_power == 2 and arm.defense_power == 5)
+	for zone: String in ["hand","graveyard"]:
+		var s := state(q)
+		s.mana_zone[p] = [Enums.Element.WIND,Enums.Element.WIND,Enums.Element.FIRE]
+		s.hand[p] = [arm]
+		s.get(zone)[p].append(c("KS-34"))
+		var a := unit(s,q,"M1-77")
+		var report := CombatResolver.resolve_combat(s,a,FACE,0,null,false)
+		assert(report.success and s.player_hp[p] == 30)
+		pick(s,p,"手牌" if zone == "hand" else "墓地")
+		pick(s,p,"防守区2")
+		assert(PrintDuel.leave_trigger_options(s).size() == 5 and arm in s.hand[p])
+		pick(s,p,"对方承受 4 点")
+		var host: UnitInstance = s.boards[p].defense_slots[1]
+		assert(host and host.card_data == c("KS-34") and host.attached_arms[0].card == arm)
+		assert(host.current_ap == 4 and host.current_dp == 7 and s.hand[p].is_empty() and s.graveyard[p].is_empty())
+		assert(s.player_hp[p] == 29 and s.player_hp[q] == 26 and report.damage_dealt == 1 and report.damage_to_attacking_player == 4)
+		assert(not s.used.has("soul_arm_%d" % p))
+		assert(not host.allows_effect(q,c("AS-01")) and not host.allows_effect(p,c("M1-98")) and host.allows_effect(q,arm))
+		s.hand[p] = [arm,c("KS-34")]
+		s.apply_damage_to_player(p,3,false,q)
+		assert(s.pending_leave_triggers.is_empty() and s.player_hp[p] == 26)
+	for mode: String in ["ally","own","short","color","expensive","full","pass","stale","small","partial","ai"]:
+		var s := state(q)
+		var knight := c("AS-01" if mode=="expensive" else "KS-34")
+		s.hand[p] = [arm,knight]
+		if mode == "ally":
+			var target := unit(s,p,"M1-08")
+			DamageResolver.deal(s,target,2,unit(s,q,"M1-04"))
+			assert(s.pending_leave_triggers.is_empty() and target.current_dp==2)
+			continue
+		if mode=="full":
+			for i in 3:
+				unit(s,p,"M1-04",i)
+				unit(s,p,"M1-04",i,DEF)
+		if mode=="short": s.mana_zone[p] = [Enums.Element.WIND,Enums.Element.WIND]
+		if mode=="color": s.mana_zone[p] = [Enums.Element.WIND,Enums.Element.WATER,Enums.Element.WATER]
+		s.apply_damage_to_player(p,2,true,p if mode=="own" else q)
+		if mode in ["own","short","color","expensive","full"]:
+			assert(s.pending_leave_triggers.is_empty() and s.player_hp[p] == 28,mode)
+			continue
+		if mode=="ai":
+			for i in 3: PrintDuel.resolve_ai_leave_trigger(s)
+			assert(s.player_hp[p]==30 and s.player_hp[q]==28)
+			continue
+		pick(s,p,"永生之鞘")
+		pick(s,p,"攻击区3")
+		assert(PrintDuel.leave_trigger_options(s).size()==3)
+		if mode=="stale": unit(s,p,"M1-04",2)
+		pick(s,p,"不发动" if mode=="pass" else ("对方承受 1" if mode=="partial" else "对方承受 2"))
+		if mode in ["stale","pass"]:
+			assert(s.player_hp[p]==28 and s.player_hp[q]==30 and s.hand[p].size()==2,mode)
+		else:
+			assert(s.player_hp[p]==(29 if mode=="partial" else 30) and s.player_hp[q]==(29 if mode=="partial" else 28))
+		assert(s.pending_leave_triggers.is_empty())
+
+func run() -> void:
+	CardDatabase.initialize()
+	for p in 2:
+		annwyn(p)
+	print("PASS 双座伤害时点")
+	quit()

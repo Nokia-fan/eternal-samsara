@@ -2457,6 +2457,8 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 		var trigger: Dictionary = game_state.pending_leave_triggers[0]
 		if trigger.card == source:
 			match trigger.get("kind"):
+				PrintDuel.DamageWindow.EVENT: hint.text = "P%d · 请选择如何处理这次伤害" % trigger.owner_id
+				PrintDuel.DamageWindow.COVER: hint.text = "P%d · 是否重新盖放？" % trigger.owner_id
 				"sun_exchange": hint.text = "P%d · %s进场，是否发动孙尚香？" % [trigger.owner_id,trigger.entered.card_name]
 				"sea": hint.text = "P%d · 是否发动生命之泉？" % trigger.owner_id
 				"sea_place":
@@ -2464,6 +2466,8 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 					hint.text = "P%d · 请选择战区和空位" % trigger.owner_id
 	var start_event: bool = not game_state.pending_turn_start.is_empty() and game_state.pending_turn_start[0].card == source
 	var private_choice: bool = start_event and (game_state.pending_turn_start[0].get("private",false) or game_state.pending_turn_start[0].get("zone","") == "hand")
+	if leave_trigger_window_open and not game_state.pending_leave_triggers.is_empty():
+		private_choice = private_choice or game_state.pending_leave_triggers[0].get("kind") == PrintDuel.DamageWindow.EVENT
 	if start_event:
 		var event := game_state.pending_turn_start[0]
 		var origin: String = {"hand":"手牌","graveyard":"墓地","extra_deck":"额外卡组"}.get(event.get("zone",""),"")

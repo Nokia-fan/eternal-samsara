@@ -99,13 +99,23 @@ static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: 
 	var spent := hits.marks
 	var atk_bonus := Fantasy.wusong_bonus(game_state,attacker,defender) if before_battle else 0
 	var def_bonus := Fantasy.wusong_bonus(game_state,defender,attacker) if before_battle else 0
+	if before_battle and defender.card_data.id == "KS-36" and Fantasy.armor_battle_triggers(game_state,defender,attacker):
+		atk_bonus += Fantasy.wind_modifier(game_state,defender,attacker)
+		def_bonus += Fantasy.wind_modifier(game_state,defender,defender)
 	if atk_bonus: spent["bonus:%d" % attacker.get_instance_id()] = atk_bonus
 	if def_bonus: spent["bonus:%d" % defender.get_instance_id()] = def_bonus
 	hits.attacker_dp = Fantasy.combat_stats(game_state,attacker,spent).y + atk_bonus
 	hits.defender_dp = Fantasy.combat_stats(game_state,defender,spent).y + def_bonus
+	# 疾风魔装先把攻击者防御降到零时，双方都没有战斗伤害。
+	if before_battle and atk_bonus < 0 and hits.attacker_dp <= 0:
+		hits.attack = Damage.Hit.new()
+		hits.counter = Damage.Hit.new()
+		hits.pierce = Damage.Hit.new()
+		return hits
 	hits.attack = Damage.hit(game_state,defender,_combat_power(game_state,attacker,consume,atk_bonus,spent),attacker,true,consume,false,spent)
 	var attack_damage := hits.attack.received_by(defender)
-	var first_kill := Fantasy.strikes_first(game_state,attacker,spent) and not Fantasy.strikes_first(game_state,defender,spent) and attack_damage >= hits.defender_dp
+	var early := attacker.card_data.id == "FH-51" and Fantasy.armor_battle_triggers(game_state,attacker,defender)
+	var first_kill := attack_damage >= hits.defender_dp and (early or (Fantasy.strikes_first(game_state,attacker,spent) and not Fantasy.strikes_first(game_state,defender,spent)))
 	var counter := 0 if first_kill else _combat_power(game_state,defender,consume,def_bonus,spent)
 	hits.counter = Damage.hit(game_state,attacker,counter,defender,true,consume,false,spent)
 	var piercing := Fantasy.has_piercing(game_state,attacker)

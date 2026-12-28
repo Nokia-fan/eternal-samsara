@@ -54,7 +54,7 @@ func run() -> void:
 			print("%s %s %s %s %s %s" % [result,card.id,kind,match_text.get_string(),card.card_name,example])
 			totals[result] = int(totals.get(result,0))+1
 	print("回合检查 ",totals)
-	quit(1 if totals.has("越界") or int(totals.get("通过",0)) < 145 else 0)
+	quit(1 if totals.has("越界") or int(totals.get("通过",0)) < 147 else 0)
 
 func probe(card: CardData,p: int,own: bool,kind: String,index: int,count: int) -> Dictionary:
 	var s := state(p if own else 1-p)
@@ -105,6 +105,13 @@ func probe(card: CardData,p: int,own: bool,kind: String,index: int,count: int) -
 		assert(not s.pass_response_priority(q))
 	var u := unit(s,p,card.id)
 	if kind == "触发":
+		if card.id in ["FH-51","KS-36"]:
+			var foe: UnitInstance = s.boards[q].attack_slots[1]
+			var attack := u if own else foe
+			var pre := CombatResolver.preview_attack(s,attack,ATTACK,1 if own else 0)
+			if not pre.success: return {}
+			var works: bool = pre.counter_damage_to_attacker == 0 if card.id == "FH-51" else pre.counter_damage_to_attacker == 5
+			return {"交战触发":true} if works else {}
 		if "进场时" in card.effect_text: return PrintDuel.entry_options(s,u)
 		return {}
 	if kind != "起动": return {}

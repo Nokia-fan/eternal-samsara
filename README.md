@@ -144,7 +144,7 @@ godot --headless -s tests/test_runner.gd
 
 ### 2. 运行移动对战主场景 (Visual Duel Arena)
 
-- [战场美术与布局](docs/design/duel_visuals.md) · [战魂朝向与攻击反馈](docs/design/duel_visuals.md#战魂朝向与攻击反馈) · [战斗场景](scenes/DuelArena.tscn) · [布局与控件](scenes/duel/) · [原卡背](assets/ui/back.png) · [实卡属性纹章](assets/duel/attributes.webp) · [属性导入](tools/import_duel_marks.gd) · [持续魔法位](scenes/duel/MagicZone.gd) · [前版试稿存档](docs/design/art_sources/duel/) · [手牌缩小采样](assets/duel/hand_card.gdshader) · [布局与触摸回归](tests/test_duel_layout.gd)
+- [战场美术与布局](docs/design/duel_visuals.md) · [满格插画、横竖整卡与攻击反馈](docs/design/duel_visuals.md#战魂朝向与攻击反馈) · [战斗场景](scenes/DuelArena.tscn) · [布局与控件](scenes/duel/) · [原卡背](assets/ui/back.png) · [实卡属性纹章](assets/duel/attributes.webp) · [属性导入](tools/import_duel_marks.gd) · [持续魔法位](scenes/duel/MagicZone.gd) · [前版试稿存档](docs/design/art_sources/duel/) · [手牌缩小采样](assets/duel/hand_card.gdshader) · [布局与触摸回归](tests/test_duel_layout.gd)
 
 左侧查看生命、牌库和法力，中线标记行动方。右侧点墓地或移出计数、额外卡背、在场魔法可分别查看。点右栏插画放大，右上「菜单」可切换自动对手、构筑或返回主菜单。「设置 → 对局与操作 → 战场显示」可切换 45° 视角和伤害预估。
 
@@ -227,3 +227,7 @@ godot scenes/DeckBuilder.tscn
 - [三国 DIY 构筑与对战](docs/rules/three_kingdoms_diy.md) · [五张卡数据](data/cards/three_kingdoms_diy.json) · [50 张卡组码](deliverables/三国DIY卡组码.txt) · [双席裁判回归](tests/test_diy_match.gd)
 
 - [额外魔法进场](docs/rules/tcg_core_rules.md#额外魔法进场) · [神键](core/GalaxyExtra.gd) · [圣域](core/SanctuaryExtra.gd) · [规则放置](core/ExtraMagic.gd) · [事件进场](core/ExtraMagicEvents.gd) · [双席回归](tests/test_extra_magic.gd) · [触屏回归](tests/test_extra_magic_ui.gd)
+
+- [持续魔法通用施放](docs/rules/tcg_core_rules.md#持续魔法通用施放) · [347 个印号回归](tests/test_continuous_cast.gd) · [触屏施放](tests/test_continuous_touch.gd) · [无限神殿与元气爆发](docs/rules/extra_events.md) · [双席用例](tests/test_extra_temple_energy.gd) · [夜月共鸣和额外载具](docs/rules/extra_spirits.md) · [规则放置](core/ExtraSpirits.gd) · [实卡回归](tests/test_extra_spirits.gd)
+
+- [手牌结界与目标](docs/rules/tcg_core_rules.md#手牌结界与目标) · [结界回归](tests/test_enchant_cast.gd) · [结界触屏](tests/test_enchant_touch.gd) · [西游及三国](tests/test_p3_enchant_limits.gd) · [榛树精灵](tests/test_hazel_spirit.gd)

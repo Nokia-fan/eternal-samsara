@@ -15,6 +15,7 @@ const ExtraRules := preload("res://core/PrintExtraRules.gd")
 const GalaxyExtra := preload("res://core/GalaxyExtra.gd")
 const SanctuaryExtra := preload("res://core/SanctuaryExtra.gd")
 const ExtraMagic := preload("res://core/ExtraMagic.gd")
+const ExtraSpirits := preload("res://core/ExtraSpirits.gd")
 const Spells = preload("res://core/PrintSpells.gd")
 const S12 = preload("res://core/PrintS12.gd")
 const G1G2 = preload("res://core/PrintG1G2.gd")
@@ -117,6 +118,9 @@ static func _card_support(c: CardData) -> String:
 	if M1Units.LABELS.has(cid): return M1Units.LABELS[cid]
 	if M1Spells.handles(c) or cid in Spells.MENU or G1G2.has_spell_menu(c): return "点击施放魔法选择目标"
 	if cid in SPELLS: return "点选战魂" + ("或玩家" if cid == FIRE else "")
+	if Spells.ordinary_continuous(c): return "施放魔法 · 选择魔法区，结算后留场"
+	if SanctuaryExtra.handles(c) or c.id in ExtraMagic.IDS: return "从额外卡组选择此卡，按卡文条件发动规则效果"
+	if ExtraSpirits.handles(c): return "额外卡组 · 满足卡文条件后选择战位"
 	if c.is_extra_deck: return "仅额外构筑"
 	if c.card_type > 1 or c.defense_power <= 0: return "仅构筑与充能"
 	var parts := PackedStringArray(["基础战斗"])
@@ -309,10 +313,12 @@ static func queue_placement_entry(s: GameState,u: UnitInstance,mute_self: bool =
 
 static func _placement_triggers(c: CardData) -> bool:
 	if c.id in ["SP-162","SP-165"]: return true
+	if preload("res://core/HazelSpirit.gd").handles(c): return true
 	return M23Entry.placed(c) or c.id == "M12-03" or DoubleDestiny.handles(c) \
 		or "此卡进场时" in c.effect_text or "此卡进入战区时" in c.effect_text or "此卡进入战区，" in c.effect_text
 
 static func player_choices(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictionary:
+	if c.id in preload("res://core/AttachmentSpells.gd").IDS: return preload("res://core/AttachmentSpells.gd").choices(s,p,c,u)
 	if c.id == "SP-164": return M23Spells.Enchants.choices(s,p,c,u)
 	if M1Spells.handles(c): return M1Spells.choices(s,p,c,u)
 	if M23Spells.handles(c): return M23Spells.choices(s,p,c,u)
@@ -322,16 +328,19 @@ static func player_choices(s: GameState,p: int,c: CardData,u: UnitInstance) -> D
 	# 使用菜单只产生会入链的施放选项。昼夜变幻与其他变幻走独立入口。
 	if c.id in Spells.MENU or cid in Spells.MENU or c.id in G1G2.RAINBOW or StoneEntry.is_device(c): return Spells.choices(s,p,c,false,u)
 	if cid == "M11-81": return _m11_81_choices(s,p,c)
+	if Spells.ordinary_continuous(c): return Spells.choices(s,p,c,false,u)
 	if not Spells.legal(s,p,c): return {}
+	if c.is_enchant:
+		return EffectRuntime.enchant_choices(s,p,c,u)
 	if G1G2.is_g1g2(c):
 		return G1G2.spell_choices(s,p,c)
-	if c.is_enchant:
-		return EffectRuntime.enchant_choices(s,p,c)
 	if cid.begins_with("M8-") and cid not in ["M8-69","M8-72"]:
 		return EffectRuntime.spell_choices(s,p,c)
 	return {}
 
 static func has_menu(c: CardData) -> bool:
+	if c.id in preload("res://core/AttachmentSpells.gd").IDS: return true
+	if Spells.ordinary_continuous(c): return true
 	if M1Spells.handles(c): return true
 	if M23Spells.handles(c): return true
 	if EarlySpells.handles(c): return true
@@ -412,6 +421,7 @@ static func _build_zone_activation_options(s:GameState,p:int,c:CardData,zone:Str
 				h_out.merge(_soul_arm_hand_options(s,p,c))
 			return h_out
 		"extra","extra_deck":
+			if ExtraSpirits.handles(c): return ExtraSpirits.options(s,p,c)
 			if GalaxyExtra.can_use(s,p,c): return GalaxyExtra.choices(s,p,c)
 			if SanctuaryExtra.handles(c): return SanctuaryExtra.options(s,p,c)
 			if c.id in ExtraMagic.IDS: return ExtraMagic.options(s,p,c)
@@ -502,7 +512,7 @@ static func leave_trigger_options(s: GameState) -> Dictionary:
 	var kind := str(event.get("effect_kind","trigger"))
 	var build := _build_leave_options.bind(s)
 	if event.get("in_battle",false): build = _battle_choices.bind(s,build)
-	return s.with_effect_scope(kind,event.get("effect_controller",event.owner_id),build,true,event.get("card"))
+	return s.with_effect_scope(kind,event.get("effect_controller",event.owner_id),build,true,event.get("card"),event.get("unit") as UnitInstance)
 
 ## 选择第二步时上一个事件已出队，仍须按战斗阶段检查目标与免疫。
 static func _battle_choices(s: GameState, build: Callable) -> Dictionary:
@@ -864,12 +874,13 @@ static func _return_dragon_target(s: GameState,p: int,source: CardData,target: U
 
 static func entry_options(s: GameState,u: UnitInstance,played: bool = true) -> Dictionary:
 	if not u or u.face_down: return {}
-	var choices := s.with_effect_scope("trigger",u.owner_id,_build_entry_options.bind(s,u,played),true)
+	var choices := s.with_effect_scope("trigger",u.owner_id,_build_entry_options.bind(s,u,played),true,null,u)
 	return preload("res://core/M1Entry.gd").optional(u.card_data,choices)
 
 static func _build_entry_options(s: GameState,u: UnitInstance,played: bool = true) -> Dictionary:
 	if not u or u.face_down: return {}
 	if FantasyEvents.triggers_blocked(s,u): return {}
+	if preload("res://core/HazelSpirit.gd").handles(u.card_data): return preload("res://core/HazelSpirit.gd").options(s,u)
 	if u.card_data.id == "SP-162": return preload("res://core/DiyCao.gd").entry_options(s,u)
 	if u.card_data.id == "SP-165": return preload("res://core/DiyLuBu.gd").entry_options(s,u)
 	if M23Entry.handles(u.card_data): return M23Entry.options(s,u,played)
@@ -1012,7 +1023,7 @@ static func _cook_draw(s: GameState,u: UnitInstance) -> void:
 
 static func activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 	if not u: return {}
-	return s.with_effect_scope("activation",u.owner_id,_build_activation_options.bind(s,u),false)
+	return s.with_effect_scope("activation",u.owner_id,_build_activation_options.bind(s,u),false,null,u)
 
 static func _build_activation_options(s: GameState,u: UnitInstance) -> Dictionary:
 	var options := {}

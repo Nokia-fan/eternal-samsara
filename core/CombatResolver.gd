@@ -2,6 +2,7 @@ class_name CombatResolver
 extends RefCounted
 
 const Enums = preload("res://core/Enums.gd")
+const EnchantLimits := preload("res://core/P3EnchantLimits.gd")
 const Damage = preload("res://core/DamageResolver.gd")
 const M23Combat := preload("res://core/M23Combat.gd")
 const EarlyBattle := preload("res://core/EarlyCombat.gd")
@@ -70,7 +71,7 @@ static func preview_attack(
 			"damage_to_defending_player": damage,
 			"damage_to_attacking_player": direct.received_by(attacker.owner_id),
 			"defender_destroyed": false,
-			"attacker_destroyed": direct.received_by(attacker) >= Fantasy.combat_stats(game_state,attacker).y,
+			"attacker_destroyed": EnchantLimits.combat_armor(attacker) == 0 and direct.received_by(attacker) >= Fantasy.combat_stats(game_state,attacker).y,
 			"opponent_remaining_hp": maxi(0,game_state.player_hp[opponent_id]-damage)
 		}
 	
@@ -104,10 +105,12 @@ static func _preview_unit(game_state: GameState, attacker: UnitInstance, defende
 	var opponent_damage := hits.thorn + hits.attack.received_by(opponent_id) + hits.pierce.received_by(opponent_id)
 	var attack_damage := hits.attack.received_by(defender)
 	var counter_damage := hits.counter.received_by(attacker)
-	if attack_damage >= hits.defender_dp:
+	var defender_can_break := EnchantLimits.combat_armor(defender) == 0
+	var attacker_can_break := EnchantLimits.combat_armor(attacker) == 0
+	if defender_can_break and attack_damage >= hits.defender_dp:
 		opponent_damage += Fantasy.destruction_damage(game_state,attacker,defender)
 	var remaining := maxi(0,game_state.player_hp[opponent_id]-opponent_damage)
-	if remaining > 0 and counter_damage >= hits.attacker_dp:
+	if remaining > 0 and attacker_can_break and counter_damage >= hits.attacker_dp:
 		remaining = mini(30,remaining+Fantasy.white_tiger_healing(game_state,defender,attacker,hits.marks))
 	return {
 		"success": true, "target_type": "UNIT",
@@ -117,8 +120,8 @@ static func _preview_unit(game_state: GameState, attacker: UnitInstance, defende
 		"opponent_remaining_hp": remaining,
 		"damage_to_defender": attack_damage,
 		"counter_damage_to_attacker": counter_damage,
-		"defender_destroyed": attack_damage + hits.counter.received_by(defender) >= hits.defender_dp or (is_same(hits.attack.target,defender) and M1.scorpion(game_state,attacker,hits.attack) != null),
-		"attacker_destroyed": counter_damage + hits.attack.received_by(attacker) + hits.pierce.received_by(attacker) >= hits.attacker_dp or (is_same(hits.counter.target,attacker) and M1.scorpion(game_state,defender,hits.counter) != null)
+		"defender_destroyed": (defender_can_break and attack_damage + hits.counter.received_by(defender) >= hits.defender_dp) or (is_same(hits.attack.target,defender) and M1.scorpion(game_state,attacker,hits.attack) != null),
+		"attacker_destroyed": (attacker_can_break and counter_damage + hits.attack.received_by(attacker) + hits.pierce.received_by(attacker) >= hits.attacker_dp) or (is_same(hits.counter.target,attacker) and M1.scorpion(game_state,defender,hits.counter) != null)
 	}
 
 ## 同步计算攻防。先攻看防止和转移后的实伤，突袭只取原防守单位实际承受的超额。
@@ -162,7 +165,8 @@ static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: 
 	var attack_damage := hits.attack.received_by(defender)
 	# 905.2–3。先攻只属于发起攻击的组群，反击者也有先攻不能取消提前结算。
 	var early := attacker.card_data.id == "FH-51" and Fantasy.armor_battle_triggers(game_state,attacker,defender)
-	hits.early_lethal = attack_damage >= hits.defender_dp and (early or Fantasy.strikes_first(game_state,attacker,spent))
+	hits.early_lethal = attack_damage >= hits.defender_dp and (early or Fantasy.strikes_first(game_state,attacker,spent)) \
+		and EnchantLimits.combat_armor(defender) == 0
 	var counter := 0 if hits.early_lethal else _combat_power(game_state,defender,consume,def_bonus,spent)
 	hits.counter = Damage.hit(game_state,attacker,counter,defender,true,consume,false,spent)
 	var piercing := Fantasy.has_piercing(game_state,attacker)

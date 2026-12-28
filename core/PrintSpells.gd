@@ -15,6 +15,10 @@ const DEF := Enums.ZoneType.DEFENSE_ZONE
 static func legal(s: GameState,p: int,c: CardData) -> bool:
 	return s.permits_card(p,c) and s.has_spell_source(p,c)
 
+## 只兜底通常使用。结界须指定宿主，额外构筑须由对应规则授权。
+static func ordinary_continuous(c: CardData) -> bool:
+	return c.card_type == Enums.CardType.CONTINUOUS_SPELL and not c.is_enchant and not c.is_extra_deck and CardData.is_print_id(c.id)
+
 static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,preferred: UnitInstance = null) -> Dictionary:
 	if c.id == "SP-166": return preload("res://core/DiyLuBu.gd").cast_choices(s,p,c)
 	if PrintDuel.M1Spells.handles(c): return PrintDuel.M1Spells.choices(s,p,c,preferred)
@@ -65,6 +69,11 @@ static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,p
 				options["部署持续魔法 · %s" % c.card_name] = _play_day_night.bind(s,p,c)
 		"M1-122":
 			options["破坏全部阵型，抽一张牌"] = _play.bind(s,p,c,_quake.bind(s,p))
+	if options.is_empty() and ordinary_continuous(c) and cid not in MENU and c.id not in MENU:
+		for slot in s.boards[p].magic_destinations():
+			if ActionValidator.can_play_card(s,p,c,Enums.ZoneType.MAGIC_ZONE,slot) == Enums.ActionResult.SUCCESS:
+				options["部署%s · 魔法区 %d" % [c.card_name,slot+1]] = _place_continuous.bind(s,p,c,slot)
+		return options
 	if options.is_empty() and G1G2.is_g1g2(c):
 		return G1G2.spell_choices(s,p,c)
 	return options
@@ -126,9 +135,10 @@ static func hint(s: GameState, p: int, c: CardData) -> String:
 	if not s.can_pay_hand(p,c): return "法力总数或属性未满足门槛"
 	if PrintDuel.EarlySpells.handles(c):
 		return PrintDuel.EarlySpells.blocked_hint(s,p,c) if PrintDuel.EarlySpells.choices(s,p,c).is_empty() else ""
-	if c.id not in Runes.PLACED and c.id not in Runes.ATTACHED and c.id not in Draw.IDS: return ""
+	if not ordinary_continuous(c) and c.id not in Runes.PLACED and c.id not in Runes.ATTACHED and c.id not in Draw.IDS: return ""
 	if c.id in Draw.IDS: return Draw.blocked(s,p,c)
 	if s.boards[p].sea_replaces_magic: return "命运之海限制使用持续魔法"
+	if c.is_sanctuary and s.boards[p].has_sanctuary(): return "我方场上已有圣域"
 	if c.card_name in s.boards[p].forbidden_names: return "此卡受到进场限制"
 	if c.is_unique_on_field and Runes.Magic.has_named(s,p,c.card_name): return "场上唯一 · 已有同名魔法"
 	if c.id in Runes.ATTACHED:

@@ -65,22 +65,25 @@ static func has_enchant_rule(card: CardData) -> bool:
 		return false
 	return card.is_enchant and card.card_type == Enums.CardType.CONTINUOUS_SPELL
 
-static func _parse_enchant_traits(effect_text: String) -> Array[String]:
-	var out: Array[String] = []
-	for line: String in effect_text.split("\n"):
-		if line.contains("结界于"):
-			var rx := RegEx.new()
-			rx.compile("特征[『「]([^』」]+)[』」]")
-			for m: RegExMatch in rx.search_all(line):
-				out.append(m.get_string(1).strip_edges())
-			var rx_or := RegEx.new()
-			rx_or.compile("或[『「]([^』」]+)[』」]")
-			for m: RegExMatch in rx_or.search_all(line):
-				var tr := m.get_string(1).strip_edges()
-				if tr not in out:
-					out.append(tr)
-			break
-	return out
+# 只读首次附着指令。后续起动或墓地效果可能指定不同阵营及特征。
+static func _host_clause(c: CardData) -> String:
+	var text := c.effect_text
+	if text.is_empty():
+		var original := CardDatabase.get_card(CardDatabase.canonical_id(c))
+		if original: text = original.effect_text
+	return text.get_slice("结界于",1).get_slice("。",0).get_slice("\n",0).replace("「","『").replace("」","』").replace("【","『").replace("】","』")
+
+static func _host_sides(p: int,c: CardData) -> Array:
+	var clause := _host_clause(c)
+	if "对方" in clause: return [1-p]
+	if "我方" in clause or clause.is_empty(): return [p]
+	return [p,1-p]
+
+static func _cast_condition(s: GameState,p: int,c: CardData) -> bool:
+	if c.id not in ["P3-X31","P3-X32"]: return true
+	for ally: UnitInstance in s.boards[p].face_up_units(true):
+		if ally.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and "西游" in ally.card_data.subtypes: return true
+	return false
 
 static func _enchant_stat_bonus(card: CardData) -> Vector2i:
 	if card.id == "KS-96": return Vector2i.ZERO
@@ -94,17 +97,31 @@ static func _enchant_stat_bonus(card: CardData) -> Vector2i:
 
 static func enchant_host_matches(c: CardData,u: UnitInstance) -> bool:
 	if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
-	if c.id == "KS-96":
+	var clause := _host_clause(c)
+	if "光属性" in clause:
 		var color := u.temporary_element if u.temporary_element >= 0 else int(u.card_data.primary_element)
-		return color == Enums.Element.LIGHT
-	var traits := _parse_enchant_traits(c.effect_text)
-	return traits.is_empty() or traits.any(func(tr: String) -> bool: return tr in u.card_data.subtypes)
+		if color != Enums.Element.LIGHT: return false
+	if "合计法力费用5以上" in clause and u.field_total_cost() < 5: return false
+	var names := clause.split("『")
+	if names.size() < 2: return true
+	var first := names[1].get_slice("』",0)
+	if "名称" in names[0]: return first in u.card_data.card_name
+	var start := 1
+	if "特征" not in names[0]:
+		if first == u.card_data.card_name: return true
+		if "或特征" not in clause: return false
+		start = 2
+	var require_all := "』和『" in clause
+	for i in range(start,names.size()):
+		var matches := names[i].get_slice("』",0) in u.card_data.subtypes
+		if matches != require_all: return matches
+	return require_all
 
-static func enchant_choices(s: GameState, p: int, c: CardData) -> Dictionary:
+static func enchant_choices(s: GameState, p: int, c: CardData, preferred: UnitInstance = null) -> Dictionary:
 	if c and c.id == "SP-164": return PrintDuel.M23Spells.Enchants.choices(s,p,c)
 	if PrintDuel.M1Spells.Enchants.handles(c): return PrintDuel.M1Spells.choices(s,p,c)
 	if PrintDuel.M23Spells.R.is_enchant(c): return PrintDuel.M23Spells.Enchants.choices(s,p,c)
-	if c and c.id in Runes.ATTACHED: return Runes.enchant_choices(s,p,c)
+	if c and c.id in Runes.ATTACHED: return Runes.enchant_choices(s,p,c,preferred)
 	var options := {}
 	if not has_enchant_rule(c):
 		return options
@@ -122,28 +139,33 @@ static func enchant_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 	if not c.unique_group.is_empty() and board.has_card_name_containing(c.unique_group, true):
 		return options
 	var bonus := _enchant_stat_bonus(c)
-	for u: UnitInstance in board.face_up_units(true):
-		if u == null or u.card_data == null or u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
-			continue
-		if not u.allows_enchant(p,c): continue
-		if not enchant_host_matches(c,u): continue
-		var zname := "攻" if u.current_zone == ATK else "防"
-		var btxt := " (%+d/%+d)" % [bonus.x, bonus.y] if (bonus.x != 0 or bonus.y != 0) else ""
-		options["结界于 %s · %s%d%s" % [u.card_data.card_name, zname, u.slot_index + 1, btxt]] = _execute_enchant.bind(s, p, c, u, bonus)
+	if not _cast_condition(s,p,c): return options
+	for side: int in _host_sides(p,c):
+		for u: UnitInstance in s.boards[side].face_up_units(true):
+			if preferred and preferred != u: continue
+			if not u.allows_enchant(p,c) or not enchant_host_matches(c,u): continue
+			var zname := "攻" if u.current_zone == ATK else "防"
+			var btxt := " (%+d/%+d)" % [bonus.x, bonus.y] if bonus != Vector2i.ZERO else ""
+			options["结界于%s %s · %s%d%s" % ["我方" if side == p else "对方",u.card_data.card_name,zname,u.slot_index+1,btxt]] = _execute_enchant.bind(s,p,c,u,bonus)
 	return options
 
-static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInstance, bonus: Vector2i, from_grave: bool = false) -> Dictionary:
+static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInstance, bonus: Vector2i, from_grave: bool = false, grave_index: int = -1) -> Dictionary:
+	if target: target = target.current_target()
 	if not target or not target.allows_enchant(p,c) or not enchant_host_matches(c,target): return {}
 	var board := s.boards[p]
-	if target not in board.face_up_units(true) or (c.is_unique_on_field and board.has_magic_named(c.card_name)): return {}
+	if target.owner_id not in _host_sides(p,c) or target not in s.boards[target.owner_id].face_up_units(true): return {}
+	if not from_grave and not _cast_condition(s,p,c): return {}
+	if c.is_unique_on_field and FieldMagic.has_named(s,p,c.card_name): return {}
 	if from_grave:
 		if c not in s.graveyard[p]: return {}
+		if grave_index >= 0 and (grave_index >= s.graveyard[p].size() or s.graveyard[p][grave_index] != c): return {}
 	elif not s.has_spell_source(p,c): return {}
 	var slot := board.next_magic_slot()
 	if slot < 0 or not board.place_magic(c, slot):
 		return {}
 	if from_grave:
-		s.graveyard[p].erase(c)
+		if grave_index >= 0: s.graveyard[p].remove_at(grave_index)
+		else: s.graveyard[p].erase(c)
 	else:
 		s.consume_play_source(p,c)
 		if c.is_round_unique:
@@ -164,6 +186,7 @@ static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInst
 		target.temporary_piercing = true
 	if c.has_advance:
 		target.temporary_attack_from_defense = true
+	if target.is_destroyed(): preload("res://core/M1Units.gd").leave(s,target,s.graveyard[target.owner_id],null,true)
 	return {}
 
 # 回合归属独立于当前优先权。只匹配当前效果行，不把「此效果」扩大到整张牌。
@@ -1367,3 +1390,19 @@ static func _describe_ops(ops: Array) -> String:
 			"BUFF_ALL_UNITS": parts.append("全场战魂%+d/%+d" % [int(op.get("ap", 0)), int(op.get("dp", 0))])
 			"UNLIMITED_COPIES": parts.append("可投入超过3张")
 	return "、".join(parts) if not parts.is_empty() else "执行效果"
+static func _parse_enchant_traits(effect_text: String) -> Array[String]:
+	var out: Array[String] = []
+	for line: String in effect_text.split("\n"):
+		if line.contains("结界于"):
+			var rx := RegEx.new()
+			rx.compile("特征[『「]([^』」]+)[』」]")
+			for m: RegExMatch in rx.search_all(line):
+				out.append(m.get_string(1).strip_edges())
+			var rx_or := RegEx.new()
+			rx_or.compile("或[『「]([^』」]+)[』」]")
+			for m: RegExMatch in rx_or.search_all(line):
+				var tr := m.get_string(1).strip_edges()
+				if tr not in out:
+					out.append(tr)
+			break
+	return out

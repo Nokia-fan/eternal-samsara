@@ -101,7 +101,7 @@ static func activated_effect_options(s:GameState,p:int,ordinary:bool = false) ->
 			if not spells.is_empty():
 				result.append({"card":card,"source":"extra_spell","label":card.card_name+" · 使用神键","options":spells})
 			continue
-		if not ordinary and not Duel.SanctuaryExtra.handles(card) and card.id not in Duel.ExtraMagic.IDS and card.id not in Duel.Angels.IDS and card.id not in ["SP-97","M11-52","SP-77","M10-74","M14-70","G2-40","G2-93","G2-94","G2-151","G2-172","G2-186","G2-232"] and not Duel.DoubleDestiny.handles(card): continue
+		if not ordinary and not Duel.ExtraSpirits.handles(card) and not Duel.SanctuaryExtra.handles(card) and card.id not in Duel.ExtraMagic.IDS and card.id not in Duel.Angels.IDS and card.id not in ["SP-97","M11-52","SP-77","M10-74","M14-70","G2-40","G2-93","G2-94","G2-151","G2-172","G2-186","G2-232"] and not Duel.DoubleDestiny.handles(card): continue
 		var choices := Duel.zone_activation_options(s,p,card,"extra")
 		if choices.is_empty(): continue
 		offered[card] = true

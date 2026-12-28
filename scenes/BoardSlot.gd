@@ -82,9 +82,29 @@ func _position_status() -> void:
 	var inset := size.x*(_tilt_depth+(lane if right_align else -lane))*_tilt_amount
 	status_label.position.x = maxf(6 + inset,size.x - 6 - inset - status_label.size.x) if right_align else 6 + inset
 
+var _full_cards := false
+
 func _uses_full_face() -> bool:
-	return (_shown_card != null and _shown_card.card_type == Enums.CardType.BATTLE_SPIRIT
-		and not preload("res://scenes/ArtFraming.gd").has_slot_override(_shown_card.id))
+	return _full_cards and _shown_card != null and _shown_card.card_type == Enums.CardType.BATTLE_SPIRIT
+
+func set_full_cards(enabled: bool) -> void:
+	if _full_cards == enabled:
+		return
+	_full_cards = enabled
+	if not _shown_card or _shown_card.card_type != Enums.CardType.BATTLE_SPIRIT:
+		return
+	# 复用已加载的原图。仍在加载中的卡图由原回调按新样式排版。
+	_set_art_fit()
+	if art.texture is AtlasTexture:
+		_apply_slot_texture((art.texture as AtlasTexture).atlas)
+	else:
+		_update_caption()
+	_sync_tilt_size()
+
+func _set_art_fit() -> void:
+	var portrait := _uses_full_face() or _shown_card.id == "M8-01"
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if portrait else TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	portrait_backdrop.visible = portrait
 
 # 只旋转卡面。战位本身仍是原来的点击与拖放区域，文字和实时攻防保持正向。
 func _layout_spirit() -> void:
@@ -316,10 +336,7 @@ func set_unit(unit: UnitInstance, state: GameState = null) -> void:
 	if art and (changed or art.texture == null):
 		art.texture = null
 		art.set_meta("on_tex_loaded", Callable())
-		var portrait := _uses_full_face()
-		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if portrait else TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		portrait_backdrop.color = Color.WHITE
-		portrait_backdrop.visible = portrait
+		_set_art_fit()
 		art.modulate = Color.WHITE
 		var source_texture := DuelArtRef.get_art_texture(unit.card_data)
 		if source_texture and (unit.card_data.art_path.begins_with("res://assets/prints/") or unit.card_data.art_source == "archive"):

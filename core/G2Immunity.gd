@@ -38,6 +38,7 @@ static func blocks(u: UnitInstance, player: int, source: CardData, from_stone: b
 	if not u.card_data: return false
 	var s := u.duel_state()
 	if not s or not s.print_mode: return false
+	if s.east_wind_blocks(u.owner_id,player,source): return true
 	var kind := effect_kind if not effect_kind.is_empty() else s.current_effect_kind
 	if kind == "activation" and u.temporary_activation_immunity: return true
 	if u.g2_dragon_ward and source and not from_stone and kind != "keyword":

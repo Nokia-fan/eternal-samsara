@@ -59,6 +59,7 @@ var _refreshing_print_effects := false
 var _scope_kind := ""
 var _scope_controller := -1
 var _scope_card: CardData
+var _scope_unit: UnitInstance
 var current_effect_card: CardData:
 	get:
 		if not _scope_kind.is_empty(): return _scope_card
@@ -82,7 +83,9 @@ var current_effect_kind: String:
 		return ""
 
 ## 查询起动选项只标记目标检验，保留原付费命令。触发式跨步骤选择时每次恢复对应标记。
-func with_effect_scope(kind: String, controller: int, builder: Callable, wrap_followups: bool = false, origin: CardData = null) -> Dictionary:
+func with_effect_scope(kind: String, controller: int, builder: Callable, wrap_followups: bool = false, origin: CardData = null, unit: UnitInstance = null) -> Dictionary:
+	var saved_unit := _scope_unit
+	_scope_unit = unit
 	var saved_card := _scope_card
 	_scope_card = origin
 	var saved_kind := _scope_kind
@@ -90,6 +93,7 @@ func with_effect_scope(kind: String, controller: int, builder: Callable, wrap_fo
 	_scope_kind = kind
 	_scope_controller = controller
 	var options: Dictionary = builder.call()
+	_scope_unit = saved_unit
 	_scope_card = saved_card
 	_scope_kind = saved_kind
 	_scope_controller = saved_controller
@@ -97,7 +101,7 @@ func with_effect_scope(kind: String, controller: int, builder: Callable, wrap_fo
 	var out := {}
 	for label: String in options:
 		var next := preload("res://core/PrintDuel.gd").resolve.bind(options[label])
-		out[label] = with_effect_scope.bind(kind,controller,next,true,origin)
+		out[label] = with_effect_scope.bind(kind,controller,next,true,origin,unit)
 	return out
 
 func refresh_print_effects() -> void:
@@ -759,6 +763,7 @@ func stone_index(p: int, serial: int) -> int:
 	return index if index < stones[p].size() else -1
 
 func can_target_stone(p: int, serial: int, controller: int) -> bool:
+	if east_wind_blocks(p,controller): return false
 	if current_effect_kind == "activation" and used.has("g2_aim_stone:%d" % serial): return false
 	if stone_index(p,serial) < 0: return false
 	return p == controller or not stone_modifiers.get(serial,{}).get("immune",false)
@@ -1023,7 +1028,15 @@ func place_card_as_mana(player_id: int, card: CardData) -> bool:
 func deck_immune_to_activation(p: int) -> bool:
 	return current_effect_kind == "activation" and used.has("g2_aim:%d" % p)
 
+## M8-78 按实际受伤的战魂记录，不连带封锁同印号的另一只。
+func east_wind_blocks(p: int, controller: int, source: CardData = null) -> bool:
+	if controller != 1-p or not used.has("east_wind"): return false
+	var unit := _scope_unit if not _scope_kind.is_empty() else effect_chain.current_unit
+	if not unit or (source and source != unit.card_data): return false
+	return used.has("east_wind:%d:%d" % [p,unit.get_instance_id()])
+
 func player_immune_to(p: int, controller: int) -> bool:
+	if east_wind_blocks(p,controller): return true
 	if deck_immune_to_activation(p): return true
 	return controller == 1-p and used.has("player_opponent_immunity_%d" % p)
 
@@ -1328,6 +1341,7 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 		preload("res://core/EarlyCombat.gd").destroyed(self,unit,source,combat_destroyed)
 		preload("res://core/PrintFormation.gd").on_destroy(self,source,unit)
 		preload("res://core/FantasyDamage.gd").on_destroy(self,source,unit)
+		if source.get_meta("five_tigers_turn",-1) == current_turn and source.owner_id != p: draw_card(source.owner_id)
 	# π 等可结界于对方战魂。由结界的控制者清理对应魔法位。
 	var other_board := boards[1-p]
 	for slot: int in other_board.shield_targets.keys():

@@ -17,6 +17,11 @@ static func amounts(s: GameState, p: int, c: CardData, x: int = -1) -> Dictionar
 	if not s.print_mode: return cost
 	var own := s.boards[p]
 	match c.id:
+		"SP-82":
+			for unit: UnitInstance in s.boards[1-p].face_up_units(true):
+				if unit.field_total_cost() >= 6: cost[NEUTRAL] = 0
+			for magic: Dictionary in preload("res://core/FieldMagic.gd").entries(s,1-p,false):
+				if magic.card.total_cost >= 6: cost[NEUTRAL] = 0
 		"G1-57","M1-85","G2-137":
 			var reduction := 0
 			for dead: CardData in s.graveyard[p]:

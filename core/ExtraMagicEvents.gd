@@ -5,6 +5,8 @@ const TABLET := "M9-100"
 const CHAIN := "M11-63"
 const BLADE := "M11-79"
 const FLAG := "M13-63"
+const ENERGY := "M10-100"
+const Magic := preload("res://core/FieldMagic.gd")
 const FARIDUN := "蛇龙杀灭者—法里顿"
 const RINALDO := "铁面具—李拿度"
 
@@ -12,6 +14,8 @@ static func entered(s: GameState, unit: UnitInstance) -> void:
 	if not s.print_mode or unit.face_down or unit.card_data.card_type != SPIRIT:
 		return
 	var p := unit.owner_id
+	if "元气幻兽" in unit.card_data.subtypes:
+		_queue_energy(s,p,unit.card_data.card_name)
 	if unit.card_data.total_cost >= 6 and "妖魔" in unit.card_data.subtypes and Enums.Element.FIRE in [unit.card_data.primary_element,unit.card_data.secondary_element]:
 		_queue(s,p,FLAG)
 	if unit.card_data.card_name == RINALDO:
@@ -22,6 +26,41 @@ static func entered(s: GameState, unit: UnitInstance) -> void:
 static func departed(s: GameState, p: int, card: CardData) -> void:
 	if s.print_mode and card.card_name == FARIDUN:
 		_queue(s,p,CHAIN)
+
+static func _queue_energy(s: GameState,p: int,name: String) -> void:
+	for card: CardData in s.extra_deck[p]:
+		if card.id != ENERGY: continue
+		s.pending_leave_triggers.append({"kind":"card_event","effect_kind":"rule","owner_id":p,"card":card,"builder":_energy_options,"entering_name":name})
+		return
+
+static func _energy_options(s: GameState,event: Dictionary) -> Dictionary:
+	var p: int = event.owner_id
+	if event.card not in s.extra_deck[p]: return {}
+	return {"元气爆发 · 抽一张牌":s.draw_then.bind(p,1,_energy_magic_options.bind(s,p,event.entering_name))}
+
+static func _energy_magic_options(s: GameState,p: int,name: String) -> Dictionary:
+	var choices := {}
+	var board := s.boards[p]
+	if s.is_game_over or board.sea_replaces_magic: return choices
+	for card: CardData in s.extra_deck[p]:
+		if not _energy_can_place(s,p,card,name): continue
+		for slot in board.magic_destinations():
+			var label := "放置%s · 魔法区%d" % [card.card_name,slot+1]
+			choices[label] = _energy_place.bind(s,p,card,name,slot)
+	if not choices.is_empty():
+		choices["不放置 · 保留专用魔法"] = _pass
+	return choices
+
+static func _energy_can_place(s: GameState,p: int,card: CardData,name: String) -> bool:
+	if not Magic.is_spell(card) or "『%s』专用" % name not in card.subtypes: return false
+	if not s.can_enter_from(p,card,"extra") or not preload("res://core/GalaxyExtra.gd").can_enter(s,p,card): return false
+	return not card.is_unique_on_field or not Magic.has_named(s,p,card.card_name)
+
+static func _energy_place(s: GameState,p: int,card: CardData,name: String,slot: int) -> void:
+	if s.is_game_over or card not in s.extra_deck[p] or not _energy_can_place(s,p,card,name): return
+	if not s.boards[p].place_magic(card,slot): return
+	s.extra_deck[p].erase(card)
+	s.refresh_print_effects()
 
 static func _queue(s: GameState, p: int, id: String) -> void:
 	for card: CardData in s.extra_deck[p]:

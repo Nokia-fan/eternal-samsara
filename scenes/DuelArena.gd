@@ -561,6 +561,9 @@ var _tilt_enabled := false
 var _show_damage := true
 
 func _sync_view_preference(instant: bool = false) -> void:
+	var full_cards: Variant = GameSettingsRef.get_val("duel_full_cards",false)
+	for slot: BoardSlot in p0_atk_slots + p0_def_slots + p1_atk_slots + p1_def_slots:
+		slot.set_full_cards(full_cards is bool and full_cards)
 	var value: Variant = GameSettingsRef.get_val("duel_tilt",false)
 	var enabled: bool = value is bool and value
 	if instant:

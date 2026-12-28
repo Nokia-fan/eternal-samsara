@@ -141,6 +141,12 @@ static func hit(s: GameState, target: Variant, amount: int, source: UnitInstance
 	if not is_same(u,target) and Fantasy.forbids_friendly_damage(s,source,u): return result
 	var active_armor := s.print_mode and u.has_skill("P1-60") and not Fantasy.non_keyword_suppressed(s,u,spent)
 	if active_armor and not combat: amount += 2
+	if not combat:
+		var armor_count := preload("res://core/P3EnchantLimits.gd").combat_armor(u)
+		if armor_count > 0:
+			amount += 14 * armor_count
+			unpreventable = true
+			result.unpreventable = true
 	var modified := EarlyBattle.amount(s,u,amount+Fantasy.group_bonus(source,u,s,spent))
 	result.amount = modified
 	if not unpreventable and modified > 0:
@@ -222,7 +228,7 @@ static func apply_hit(s: GameState, original: Variant, result: Hit, source: Unit
 		return false
 	if applied <= 0: return false
 	if s.print_mode: Fantasy.sync_stats(s,u)
-	var destroyed := u.take_damage(applied)
+	var destroyed := u.take_damage(applied,result.combat)
 	if result.combat: preload("res://core/M1Field.gd").hurt(s,u)
 	EarlyBattle.hurt_unit(s,u,source,result.magic_item)
 	if result.combat: EarlyBattle.dealt(s,source,u,result.spent)

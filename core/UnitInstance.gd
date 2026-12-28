@@ -58,6 +58,7 @@ var current_ap: int = 0:
 var current_dp: int = 0:
 	get: return card_data.defense_power-(_raw_max_dp-_raw_dp) if stats_suppressed() else _raw_dp + _xuanwu_bonus()
 	set(value):
+		if value > 0: survived_lethal_combat = false
 		_raw_dp = value+(_raw_max_dp-card_data.defense_power) if stats_suppressed() else value - _xuanwu_bonus()
 var max_dp: int = 0:
 	get: return card_data.defense_power if stats_suppressed() else _raw_max_dp + _xuanwu_bonus()
@@ -206,6 +207,7 @@ func has_skill(id: String) -> bool:
 func can_attack() -> bool:
 	if face_down or no_attack_this_turn or rooted_by_magic or is_frozen or is_destroyed():
 		return false
+	if preload("res://core/P3EnchantLimits.gd").blocks_attack(self): return false
 	return attacks_performed_this_turn < get_max_attacks_per_turn()
 
 func get_max_attacks_per_turn() -> int:
@@ -386,6 +388,7 @@ func allows_effect(player: int, source: CardData = null, from_stone: bool = fals
 	if face_down: return false
 	if source and not from_stone and (source.id in ["P3-X35","SP-124"] or (source.id == "SP-113" and effect_kind == "rule")): return true
 	if immune_to_card_effects(): return false
+	if preload("res://core/P3EnchantLimits.gd").blocks_effect(self,player,source,from_stone): return false
 	if source and not from_stone and source.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] and not effects_suppressed_this_turn:
 		if card_data.id == "S12-C09" or "S12-C09" in s12_copied_effects: return false
 	if immune_to_opponent_effects() and player != owner_id: return false
@@ -455,14 +458,18 @@ func record_attack() -> void:
 	has_attacked_this_turn = attacks_performed_this_turn >= get_max_attacks_per_turn()
 
 ## 承受伤害：返回是否被击破
-func take_damage(amount: int) -> bool:
+var survived_lethal_combat := false
+
+func take_damage(amount: int, combat: bool = false) -> bool:
 	if face_down: return false
 	current_dp -= amount
+	survived_lethal_combat = combat and current_dp <= 0 and preload("res://core/P3EnchantLimits.gd").combat_armor(self) > 0
 	return is_destroyed()
 
 ## 判定是否击破
 func is_destroyed() -> bool:
-	return current_dp <= 0
+	# 仅查留场关系。免疫与魔法无效检查会反过来读取场上存活单位。
+	return current_dp <= 0 and (not survived_lethal_combat or preload("res://core/P3EnchantLimits.gd").combat_armor(self,false) == 0)
 
 ## 回合重置
 func reset_turn_flags() -> void:

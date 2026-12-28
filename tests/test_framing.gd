@@ -68,6 +68,7 @@ func run() -> void:
 	await capture("lore")
 	ui.queue_free()
 	await process_frame
+	GameSettings.set_val("duel_full_cards",false,false)
 	var arena: DuelArena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)
 	TurnSteps.keep_opening(arena)
@@ -90,7 +91,8 @@ func run() -> void:
 	var star_wheel_tex := load(star_wheel.art_path) as Texture2D
 	arena.arena_mat.spotlight(star_wheel_tex)
 	await create_timer(0.5).timeout
-	# 战魂显示整卡，不能把旧的插画取景框用到战位上。
+	assert((board_star_slot.art.texture as AtlasTexture).region == star_wheel_slot)
+	GameSettings.set_val("duel_full_cards",true,false)
 	var full := board_star_slot.art.texture as AtlasTexture
 	assert(full.atlas == star_wheel_tex and full.region == Rect2(Vector2.ZERO,star_wheel_tex.get_size()))
 	arena.arena_mat.spotlight(null)
@@ -110,6 +112,7 @@ func _check_battle_faces(arena: DuelArena) -> void:
 	# 在不改变战场容器的前提下测试最小战位和宽屏战位。
 	var probe := load("res://scenes/BoardSlot.tscn").instantiate() as BoardSlot
 	root.add_child(probe)
+	probe.set_full_cards(true)
 	var test_card := CardDatabase.get_card("M1-07")
 	for extent: Vector2 in [Vector2(172,108),Vector2(260,150),Vector2(360,170)]:
 		probe.size = extent
@@ -125,10 +128,16 @@ func _check_battle_faces(arena: DuelArena) -> void:
 				assert(not rect.intersects(probe._attribute.get_rect()))
 				assert((rect.size.x > rect.size.y) == (zone == Enums.ZoneType.DEFENSE_ZONE))
 	Frame.config.set_value("slot",test_card.id,Vector2(0.1,0.15))
+	probe.set_full_cards(false)
 	probe.clear_slot()
 	probe.set_unit(UnitInstance.new(test_card,0,0,Enums.ZoneType.DEFENSE_ZONE))
 	var cropped := probe.art.texture as AtlasTexture
 	assert(probe.art.rotation == 0 and cropped.region == Frame.region(cropped.atlas,"slot",Vector2.ZERO,test_card.id))
+	probe.set_full_cards(true)
+	assert(is_equal_approx(probe.art.rotation,PI * 0.5))
+	probe.set_full_cards(false)
+	assert((probe.art.texture as AtlasTexture).region == cropped.region)
+	probe.set_full_cards(true)
 	Frame.config.erase_section_key("slot",test_card.id)
 	probe.clear_slot()
 	probe.set_unit(UnitInstance.new(test_card,0,0,Enums.ZoneType.DEFENSE_ZONE))
@@ -162,6 +171,20 @@ func _check_battle_faces(arena: DuelArena) -> void:
 	assert(not guard.badge.visible and not guard._caption.visible)
 	unit.face_down = false
 	guard.set_unit(unit)
+	assert(is_equal_approx(guard.art.rotation,PI * 0.5))
+	GameSettings.set_val("duel_full_cards",false,false)
+	assert(guard.art.rotation == 0 and guard.occupying_unit == unit)
+	assert(guard.art.stretch_mode == TextureRect.STRETCH_KEEP_ASPECT_COVERED)
+	await capture("artwork")
+	if DisplayServer.get_name() != "headless":
+		(arena.get_node("SidePanel/Toolbar/BtnSettings") as Button).pressed.emit()
+		var dialog := arena.get_node("SettingsDialogOverlay")
+		var tabs := dialog.find_children("*","TabContainer",true,false)[0] as TabContainer
+		tabs.current_tab = 1
+		await capture("card-style")
+		(dialog.find_child("Dismiss",true,false) as Button).pressed.emit()
+		await create_timer(0.4).timeout
+	GameSettings.set_val("duel_full_cards",true,false)
 	assert(is_equal_approx(guard.art.rotation,PI * 0.5))
 	await capture("guard")
 	var before := source.get_global_rect()

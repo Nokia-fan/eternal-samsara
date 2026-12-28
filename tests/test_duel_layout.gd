@@ -345,9 +345,17 @@ func switch_angle(enabled: bool) -> void:
 	assert(angle.is_visible_in_tree() and angle.button_pressed != enabled)
 	# 只有显式指定独立用户目录的验收进程会真实写盘，日常测试不改玩家偏好。
 	if OS.get_environment("EW_DUEL_PREF_TEST") == "1":
+		var style := dialog.find_child("FullCards" if enabled else "SlotArtwork",true,false) as Button
+		assert(not style.button_pressed)
+		await click(style,true)
+		assert(style.button_pressed and GameSettings.get_val("duel_full_cards") == enabled)
 		await click(angle,true)
 		var saved := ConfigFile.new()
 		assert(saved.load(GameSettings.CONFIG_PATH)==OK and saved.get_value("prefs","duel_tilt")==enabled)
+		assert(saved.get_value("prefs","duel_full_cards")==enabled)
+		GameSettings._loaded = false
+		GameSettings._data.duel_full_cards = not enabled
+		assert(GameSettings.get_val("duel_full_cards") == enabled)
 	else:
 		GameSettings.set_val("duel_tilt",enabled,false)
 		angle.set_pressed_no_signal(enabled)
@@ -420,6 +428,9 @@ func run() -> void:
 	assert(guard.status_label.text == "可攻击" and arena._hero_target_btn.disabled)
 	GameSettings.set_val("show_combat_preview",true,false)
 	assert(guard.status_label.text == forecast and arena.selected_attacker_slot == source)
+	for full: bool in [true,false]:
+		GameSettings.set_val("duel_full_cards",full,false)
+		assert(guard.status_label.text == forecast and arena.selected_attacker_slot == source)
 	await click(arena.get_node("SidePanel/Toolbar/BtnBattleLog"),true)
 	assert(arena.log_text.visible and arena.selected_attacker_slot == null)
 	await click(arena.hand_container.get_child(0))
@@ -474,7 +485,9 @@ func run() -> void:
 	await check_magic_sources()
 	if OS.get_environment("EW_DUEL_PREF_TEST") == "1":
 		GameSettings.set_val("duel_tilt",true,false)
+		GameSettings.set_val("duel_full_cards",true,false)
 		GameSettings.reset_defaults()
+		assert(not GameSettings.get_val("duel_full_cards"))
 		assert(not GameSettings.get_val("duel_tilt"))
 	arena.queue_free()
 	await wait_layout()

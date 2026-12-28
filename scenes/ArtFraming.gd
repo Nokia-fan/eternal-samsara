@@ -5,19 +5,12 @@ static var focus: Dictionary = {}
 static var config := ConfigFile.new()
 static var path := ""
 
-static func _ensure_loaded() -> void:
+static func region(tex: Texture2D, mode: String, offset := Vector2.ZERO, card_id := "") -> Rect2:
 	if path.is_empty():
 		path = DeckManager._decks_dir().trim_suffix("/") + "_framing.cfg"
 		if FileAccess.file_exists(path):
 			config.load(path)
 		focus = JSON.parse_string(FileAccess.get_file_as_string(FOCUS_PATH))
-
-static func has_slot_override(id: String) -> bool:
-	_ensure_loaded()
-	return config.has_section_key("slot",id)
-
-static func region(tex: Texture2D, mode: String, offset := Vector2.ZERO, card_id := "") -> Rect2:
-	_ensure_loaded()
 	# Web 归档使用 ImageTexture，资源路径为空。对战端直接传入公开卡号。
 	var id := card_id if not card_id.is_empty() else tex.resource_path.get_file().get_basename()
 	var dims := tex.get_size()

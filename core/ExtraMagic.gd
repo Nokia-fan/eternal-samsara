@@ -1,6 +1,7 @@
 extends RefCounted
 
-const IDS := ["M10-98","M9-71","M9-98","SP-64","M10-93"]
+const TEMPLE := "M12-84"
+const IDS := ["M10-98","M9-71","M9-98","SP-64","M10-93",TEMPLE]
 const Magic := preload("res://core/FieldMagic.gd")
 const Command := preload("res://core/StoneRules.gd").Command
 const DARK := Enums.Element.DARK
@@ -30,6 +31,7 @@ static func _ready_to_place(s: GameState,p: int,c: CardData) -> bool:
 	return false
 
 static func options(s: GameState,p: int,c: CardData) -> Dictionary:
+	if c.id == TEMPLE: return _temple_options(s,p,c)
 	if not _ready_to_place(s,p,c): return {}
 	var out := {}
 	if c.id == "M10-93":
@@ -64,6 +66,45 @@ static func options(s: GameState,p: int,c: CardData) -> Dictionary:
 		var label := "移出三张神威天拒 → 放置进魔法区" if c.id == "SP-64" else "规则 · 放置幻霞樱舞阵"
 		out[label] = Command.new(_direct.bind(s,p,c)).as_callable()
 	return out
+
+static func _temple_ready(s: GameState,p: int,c: CardData) -> bool:
+	return s.has_priority(p) and c in s.extra_deck[p] and s.mana_count(p) >= 4 and not s.used.has("temple:%d" % p)
+
+static func _temple_payment(s: GameState,p: int,c: CardData,unit: UnitInstance) -> bool:
+	return unit in s.boards[p].face_up_units() and unit.card_data.card_type == Enums.CardType.BATTLE_SPIRIT \
+		and unit.current_ap == 5 and not s.blocks_effect_move(unit,p,c) and unit.allows_effect(p,c,false,"rule")
+
+static func _temple_legend(s: GameState,p: int,unit: UnitInstance,legend: CardData) -> bool:
+	if legend not in s.extra_deck[p] or "传说" not in legend.subtypes: return false
+	if not s.boards[p].allows_unit(legend) or not s.can_enter_from(p,legend,"extra"): return false
+	for trait_name: String in unit.card_data.subtypes:
+		if trait_name in legend.subtypes: return true
+	return false
+
+static func _temple_options(s: GameState,p: int,c: CardData) -> Dictionary:
+	var choices := {}
+	if not _temple_ready(s,p,c): return choices
+	var board := s.boards[p]
+	for unit: UnitInstance in board.face_up_units():
+		if not _temple_payment(s,p,c,unit): continue
+		var row := "攻" if unit.current_zone == Enums.ZoneType.ATTACK_ZONE else "防"
+		for legend: CardData in s.extra_deck[p]:
+			if not _temple_legend(s,p,unit,legend): continue
+			for zone: Enums.ZoneType in [Enums.ZoneType.ATTACK_ZONE,Enums.ZoneType.DEFENSE_ZONE]:
+				for slot in 3:
+					if not board.is_slot_empty(zone,slot) and (zone != unit.current_zone or slot != unit.slot_index): continue
+					var label := "移出%s%d %s · %s" % [row,unit.slot_index+1,unit.card_data.card_name,PrintDuel.placement_label(legend,zone,slot)]
+					choices[label] = Command.new(_temple_exchange.bind(s,p,c,unit,legend,zone,slot,s.current_turn)).as_callable()
+	return choices
+
+static func _temple_exchange(s: GameState,p: int,c: CardData,unit: UnitInstance,legend: CardData,zone: Enums.ZoneType,slot: int,turn: int) -> void:
+	if s.current_turn != turn or not _temple_ready(s,p,c) or not _temple_payment(s,p,c,unit): return
+	if not _temple_legend(s,p,unit,legend): return
+	if not s.boards[p].is_slot_empty(zone,slot) and (zone != unit.current_zone or slot != unit.slot_index): return
+	if not s.leave_field(unit,s.removed[p],null,false,false,p): return
+	s.used["temple:%d" % p] = true
+	PrintDuel._place_by_effect(s,p,legend,s.extra_deck[p],zone,slot,false,Callable())
+	s.rule_action_resolved(p)
 
 static func _eden_host(p: int,key: CardData,host: UnitInstance) -> bool:
 	return host.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and "神眷" in host.card_data.subtypes and host.allows_enchant(p,key)

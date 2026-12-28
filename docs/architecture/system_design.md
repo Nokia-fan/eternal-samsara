@@ -376,3 +376,11 @@ ArtGallery 的三国 DIY 使用独立入口、页码和 assets/illustrations/diy
 ### 额外魔法的宣言与来源
 
 单机牌堆与联机裁判共用 PrintDuel 的区域选项和 PrintResponse 的优先权候选。GalaxyExtra 校验神键的来源与门槛，GameState 接受 extra_spell 宣言，入链成功才移出额外中的一张。连锁按 hand 处理使用中魔法，source_origin 保留 extra_deck，供封印、取消和去向判定。Match 将可用操作投影到 extra。SanctuaryExtra 与 ExtraMagic 直接执行规则放置，ExtraMagicEvents 通过现有事件队列处理进离场选择。详见[额外魔法进场](../rules/tcg_core_rules.md#额外魔法进场)。
+
+### 持续魔法宣言与额外战区放置
+
+PrintDuel.has_menu 和 player_choices 使用 PrintSpells.ordinary_continuous 识别通常持续魔法。专用命令优先，其余按魔法区合法位置生成施放选项，沿用手牌连锁与结算时重新选位的流程。PrintTimedMagic 处理部分留场起动。EffectChain.current_unit 和 GameState.with_effect_scope 记录来源实例，用于按战魂判定的免疫。ExtraSpirits 接入区域菜单与 PrintResponse，规则放置在执行时重查材料和位置。详见[持续魔法通用施放](../rules/tcg_core_rules.md#持续魔法通用施放)。
+
+### 结界目标和结算
+
+PrintDuel.player_choices 先处理专用牌组，再将通用结界和点选的宿主交给 CardEffectRuntime。响应结束按原实例重新检查。FieldMagic 统一枚举战魂下的附着记录和带 shield_targets 绑定的魔法位。P3EnchantLimits 处理跨方限制。[AttachmentSpells](../../core/AttachmentSpells.gd) 处理卡文提及结界、结算后送墓的十个普通魔法印号。[手牌结界与目标](../rules/tcg_core_rules.md#手牌结界与目标)

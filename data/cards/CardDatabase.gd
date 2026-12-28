@@ -799,14 +799,17 @@ static func _populate_print_card(
 	c.is_deck_unique = header.contains("卡组唯一")
 	c.is_round_unique = header.contains("回合唯一")
 	c.is_sanctuary = header.contains("圣域")
-	# 鬼雾、惊栗漩涡另将一张战魂结界于载具，魔法本身结算后仍送墓。
-	var mounts_rider := c.id in ["M1-107","G2-177","M2-82","G2-179"]
-	c.is_enchant = not mounts_rider and (("结界" in c.subtypes) or c.effect_text.contains("结界于"))
+	# 这些魔法处理别的结界或带有结界特征，自身不会附着于基础卡。
+	var other_attachment := c.id in ["M1-107","G2-177","M2-82","G2-179","FH-91","M4-53"]
+	var one_shot_magic := c.id in ["AS-80","S8-45","S9-46","S7-58","WD-92","S9-90","P1-94","QX-90","MR-74","SP-82"]
+	c.is_enchant = not other_attachment and (("结界" in c.subtypes) or c.effect_text.contains("结界于"))
 	# 405.2。提到结界的乘员、灵石和阵型自身并不因此成为结界魔法。
 	if preload("res://core/M23Effects.gd").handles(c):
 		c.is_enchant = preload("res://core/M23Effects.gd").is_enchant(c)
-	# 修复导入数据中误标为普通「魔法」的持续魔法与结界魔法（共 540 张）
-	if c.card_type == Enums.CardType.SPELL and (header.contains("持续") or c.is_enchant):
+	if one_shot_magic:
+		c.is_enchant = false
+		c.card_type = Enums.CardType.SPELL
+	elif c.card_type == Enums.CardType.SPELL and (header.contains("持续") or c.is_enchant):
 		c.card_type = Enums.CardType.CONTINUOUS_SPELL
 	c.has_ambush = header.contains("埋伏")
 	c.unlimited_copies = c.effect_text.contains("放入超过3张")

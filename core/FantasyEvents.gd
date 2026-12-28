@@ -45,10 +45,13 @@ static func prevents_magic_healing(s: GameState, p: int) -> bool:
 static func end_turn(s: GameState) -> void:
 	for p: int in [s.active_player_id,1-s.active_player_id]:
 		preload("res://core/ExtraMagic.gd").end_turn(s,p)
+		preload("res://core/P3EnchantLimits.gd").queue_end(s,p)
 		var board := s.boards[p]
 		for slot in range(board.magic_slots.size()-1,-1,-1):
 			var spell: CardData = board.magic_slots[slot]
 			if spell and spell.id == "M9-71": s.removed[p].append(board.remove_magic(slot))
+			if spell and p == s.active_player_id and spell.id == "M4-76" and preload("res://core/EarlyRules.gd").magic_active(s,spell):
+				s.queue_card_event(p,spell,_healing_rune)
 		for u: UnitInstance in preload("res://core/M1Units.gd").all_units(s.boards[p]):
 			if s.is_game_over: return
 			if u.card_data.id == "M12-32" and not triggers_blocked(s,u):
@@ -284,3 +287,6 @@ static func _drop(s: GameState,p: int,zone: Array,c: CardData) -> Dictionary:
 	zone.erase(c)
 	s.graveyard[p].append(c)
 	return {}
+
+static func _healing_rune(s: GameState,event: Dictionary) -> Dictionary:
+	return {"痊愈符文 · 治疗我方玩家4点伤害":s.heal_by_magic.bind(event.owner_id,4)}

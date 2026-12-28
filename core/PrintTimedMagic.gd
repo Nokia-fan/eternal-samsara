@@ -3,7 +3,7 @@ extends RefCounted
 const Runes := preload("res://core/PrintRunes.gd")
 const ORBS := ["S11-C21","S8-112","S9-109","SA-106"]
 const HATCH := ["FH-98","G1-26","GT-134"]
-const PLACED := ORBS + HATCH + ["KS-99","MR-80","M12-78"]
+const PLACED := ORBS + HATCH + ["KS-99","MR-80","M12-78","P3-X29","M4-74","ST3-54","M8-78"]
 
 static func _ready(s: GameState,p: int,i: int,c: CardData,serial: int) -> bool:
 	if not s.boards[p].matches_magic(i,c,serial) or not CardEffectRuntime.permits_timing(s,p,c,"ACTIVATE"): return false
@@ -11,6 +11,8 @@ static func _ready(s: GameState,p: int,i: int,c: CardData,serial: int) -> bool:
 		return s.active_player_id != p and s.mana_zone[p].count(Enums.Element.DARK) >= 4 and s.hand[p].any(_ellen)
 	if c.id in HATCH: return p == s.active_player_id and not s.deck[p].is_empty()
 	if c.id in ORBS: return not s.deck[p].is_empty()
+	if c.id in ["M4-74","ST3-54"]: return not s.deck[p].is_empty()
+	if c.id == "P3-X29": return s.mana_count(p,Enums.Element.EARTH) >= 2 and not _ambush(s,p).is_empty()
 	if c.id == "MR-80": return p == s.active_player_id and s.curse_counters[p] >= 2
 	return true
 
@@ -40,6 +42,9 @@ static func choices(s: GameState,p: int,i: int,c: CardData) -> Dictionary:
 					_hatch_ready.bind(s,p,i,c,serial,target,kind),_hatch.bind(s,p,c,target,kind)).command()
 		return choices
 	if c.id in ORBS: choices["检视卡组顶一张"] = _inspect.bind(s,p)
+	if c.id == "P3-X29": choices["从手牌盖放一张西游埋伏战魂"] = _ambush.bind(s,p)
+	if c.id in ["M4-74","ST3-54"]: choices["展示卡组底一张 · 龙战魂加入手牌，其余回顶"] = _dragon.bind(s,p)
+	if c.id == "M8-78": choices["对对方所有战魂各造成3点自然伤害"] = _wind.bind(s,p,c)
 	if c.id == "KS-99": choices["对方本回合不能使用魔法"] = _silence.bind(s,1-p)
 	if c.id == "MR-80":
 		for target: CardData in s.graveyard[p]:
@@ -48,6 +53,36 @@ static func choices(s: GameState,p: int,i: int,c: CardData) -> Dictionary:
 	for label: String in choices:
 		choices[label] = Runes.Activation.new(s,p,c,key,ready,choices[label]).command()
 	return choices
+
+static func _ambush(s: GameState,p: int) -> Dictionary:
+	var out := {}
+	for spirit: CardData in s.hand[p]:
+		if spirit.has_ambush and "西游" in spirit.subtypes:
+			out.merge(PrintDuel.placement_options(s,p,spirit,s.hand[p],true))
+	return out
+
+static func _dragon(s: GameState,p: int) -> Dictionary:
+	if s.deck[p].is_empty(): return {}
+	var card: CardData = s.deck[p].back()
+	var take := card.card_type == Enums.CardType.BATTLE_SPIRIT and "龙" in card.subtypes
+	var title := "展示 · "+card.card_name+("加入手牌" if take else "放回卡组顶")
+	return {title:_return_dragon.bind(s,p,card,take)}
+
+static func _return_dragon(s: GameState,p: int,card: CardData,take: bool) -> void:
+	if s.deck[p].is_empty() or s.deck[p].back() != card: return
+	s.deck[p].pop_back()
+	if take: s.hand[p].append(card)
+	else: s.deck[p].push_front(card)
+
+static func _wind(s: GameState,p: int,c: CardData) -> void:
+	for unit: UnitInstance in s.boards[1-p].face_up_units():
+		if not Runes._spell_target(s,p,c,unit): continue
+		var hit := DamageResolver.hit(s,unit,3,null,false,true)
+		var destroyed := DamageResolver.apply_hit(s,unit,hit,null,true)
+		if hit.received_by(unit) > 0:
+			s.used["east_wind"] = true
+			s.used["east_wind:%d:%d" % [p,unit.get_instance_id()]] = true
+		if destroyed: s.leave_field(unit,s.graveyard[1-p],null,false,true)
 
 static func _silence(s: GameState,p: int) -> void:
 	s.used["silence%d" % p] = true

@@ -15,6 +15,7 @@ static func _blocked(entry: Dictionary, source: CardData, opposing: bool) -> boo
 
 static func entries(s: GameState, p: int, targetable: bool = true, source: CardData = null, opposing: bool = false) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	if targetable and opposing and s.east_wind_blocks(p,1-p,source): return out
 	var board := s.boards[p]
 	for i in board.magic_slots.size():
 		var c: CardData = board.magic_effect_target(i,source,opposing) if targetable else board.magic_slots[i]
@@ -104,6 +105,7 @@ static func has_named(s: GameState, p: int, name: String) -> bool:
 	return false
 
 static func present(s: GameState, p: int, item: Dictionary, source: CardData = null, opposing: bool = false) -> bool:
+	if opposing and s.east_wind_blocks(p,1-p,source): return false
 	if item.zone == "magic":
 		var b := s.boards[p]
 		return b.magic_effect_target(item.index,source,opposing) == item.card and b.magic_generation[item.index] == item.generation

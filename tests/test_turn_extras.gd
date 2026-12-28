@@ -13,6 +13,7 @@ func run() -> void:
 		dragon(p)
 		curse_and_stone(p)
 		camel(p)
+		grave_rules(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -177,3 +178,66 @@ func camel(p: int) -> void:
 	TurnSteps.end_turn(s)
 	TurnSteps.pass_start(s)
 	assert(not PrintDuel.zone_activation_options(s,p,card,"hand").is_empty())
+
+func step_rule(options: Dictionary,contains_text: String = "") -> Dictionary:
+	for label: String in options:
+		if contains_text.is_empty() or contains_text in label:
+			assert(EffectChain.is_immediate_rule(options[label]))
+			return PrintDuel.resolve(options[label])
+	assert(false,"目标缺失 "+contains_text+" "+str(options.keys()))
+	return {}
+
+func grave_rules(p: int) -> void:
+	for id: String in ["AS-53","GT-104"]:
+		for zone: String in ["graveyard","hand"]:
+			var s := state(p)
+			var dragon := c(id)
+			var source := s.graveyard[p] if zone == "graveyard" else s.hand[p]
+			source.append(dragon)
+			s.graveyard[p].append_array([c("AS-59"),c("M1-13"),c("M1-04")])
+			assert(PrintDuel.zone_activation_options(s,p,dragon,zone).is_empty())
+			s.graveyard[p].append(dragon)
+			s.mana_zone[p] = [Enums.Element.DARK]
+			assert(PrintDuel.zone_activation_options(s,p,dragon,zone).is_empty())
+			s.mana_zone[p].append(Enums.Element.DARK)
+			var lock := unit(s,p,"M9-28")
+			assert(PrintDuel.zone_activation_options(s,p,dragon,zone).is_empty())
+			s.boards[p].remove_unit(ATK,0)
+			assert(s.begin_priority_window(1-p))
+			s.pass_response_priority(1-p)
+			var opts := step_rule(PrintDuel.zone_activation_options(s,p,dragon,zone))
+			for pick: String in ["AS-59","M1-13",id]: opts = step_rule(opts,pick)
+			assert(s.removed[p].is_empty() and opts.size() == 6)
+			var label := PrintDuel.placement_label(dragon,DEF,2)
+			assert(s.boards[p].place_unit(lock,ATK,0))
+			PrintDuel.resolve(opts[label])
+			assert(s.removed[p].is_empty() and dragon in source)
+			s.boards[p].remove_unit(ATK,0)
+			step_rule(opts,PrintDuel.placement_label(dragon,ATK,1))
+			assert(s.removed[p] == [c("AS-59"),c("M1-13"),dragon])
+			assert(s.graveyard[p] == [c("M1-04")] and s.hand[p].is_empty())
+			assert(s.boards[p].attack_slots[1].card_data == dragon and not s.spirit_used(p))
+			assert(s.has_priority(p) and s.effect_chain.consecutive_passes == 0)
+			s.hand[p].append(dragon)
+			s.graveyard[p].append_array([dragon,dragon,dragon])
+			assert(PrintDuel.zone_activation_options(s,p,dragon,"hand").is_empty())
+	var s := state(p)
+	var giant := c("FH-57")
+	s.graveyard[p].append(giant)
+	s.hand[p] = [c("M1-04")]
+	assert(PrintDuel.zone_activation_options(s,p,giant,"graveyard").is_empty())
+	s.hand[p].append(c("M1-04"))
+	var before := s.stones[p].size()
+	var opts := step_rule(PrintDuel.zone_activation_options(s,p,giant,"graveyard"))
+	var last := step_rule(opts)
+	assert(s.hand[p].size() == 2 and s.removed[p].is_empty())
+	s.has_placed_mana_this_turn = true
+	step_rule(last)
+	assert(s.hand[p].size() == 2 and giant in s.graveyard[p])
+	assert(PrintDuel.zone_activation_options(s,p,giant,"graveyard").is_empty())
+	s.has_placed_mana_this_turn = false
+	opts = PrintDuel.zone_activation_options(s,p,giant,"graveyard")
+	for i in 3: opts = step_rule(opts)
+	assert(s.hand[p].is_empty() and s.removed[p] == [c("M1-04"),c("M1-04")])
+	assert(s.graveyard[p].is_empty() and s.stones[p].size() == before+1 and s.stones[p].back() == giant)
+	assert(not s.can_place_mana(p) and s.mana_zone[p].back() == giant.primary_element)

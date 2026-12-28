@@ -855,3 +855,22 @@ func blood(p: int) -> void:
 	settle(s)
 	assert(enemy.blood_counters == 0 and enemy.current_zone == ATK)
 	assert("对方" in str(PrintDuel.activation_options(s,actor).keys()))
+
+	# 用同一实体反复换区，每次都走真实入链、双方让过、移入防守区和重新选位。
+	s = state(p)
+	actor = unit(s,p,"FH-81")
+	enemy = unit(s,q,"M1-04")
+	for n in range(1,195):
+		opts = PrintDuel.activation_options(s,actor)
+		assert(opts.has(label),str(n))
+		fire(s,p,actor.card_data,"field",opts,actor,label)
+		finish(s)
+		assert(enemy.blood_counters == n and enemy.current_zone == DEF and s.boards[q].defense_slots[1] == enemy)
+		assert("对方" not in str(PrintDuel.activation_options(s,actor).keys()))
+		assert(s.move_unit(enemy,ATK,0))
+	assert(PrintDuel.activation_options(s,actor).is_empty() and enemy.blood_counters == 194)
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
+	TurnSteps.end_turn(s)
+	TurnSteps.pass_start(s)
+	assert(PrintDuel.activation_options(s,actor).has(label) and enemy.blood_counters == 194)

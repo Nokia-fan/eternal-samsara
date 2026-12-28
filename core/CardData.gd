@@ -40,6 +40,7 @@ const XUANWU_KUN := "GG2015-02"
 @export var is_sanctuary: bool = false        ## 【圣域】：己方场上同时只允许 1 张圣域，圣域魔法免疫对方效果对象
 @export var is_enchant: bool = false          ## 【结界】：附着于战魂/载具的持续魔法，不能作为一次性魔法直接送墓
 @export var has_ambush: bool = false          ## 【埋伏】：可盖放使用，免属性门槛与场上唯一限制
+@export var deck_copy_limit: int = 0         ## 卡文明示的构筑张数，独立于军团
 @export var unlimited_copies: bool = false    ## 规则允许在卡组中放入超过 3 张
 @export var deck_restriction_min_count: int = 0 ## 「A」限定(X)：X>0 表示主卡组最少 X 张；0 表示全部战魂均须符合
 @export var deck_restriction_negated: bool = false ## 非「A」限定
@@ -94,6 +95,20 @@ func is_xuanwu_arm() -> bool:
 func arm_bonus_label() -> String:
 	if is_xuanwu_arm(): return "两水两无时 +6/+6"
 	return "+%d/+%d" % [arm_ap_bonus,arm_dp_bonus]
+
+static func parse_count(s: String) -> int:
+	var t := s.strip_edges()
+	if t.is_valid_int():
+		return t.to_int()
+	var digits := {"零": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
+	if t == "十":
+		return 10
+	if t.contains("十"):
+		var parts := t.split("十")
+		var tens := 1 if parts[0].is_empty() else int(digits.get(parts[0], 0))
+		var ones := 0 if parts.size() < 2 or parts[1].is_empty() else int(digits.get(parts[1], 0))
+		return tens * 10 + ones
+	return int(digits.get(t, 0))
 
 ## 规范：必须提供无参构造器，防止 Inspector 序列化崩溃
 func _init(

@@ -17,9 +17,75 @@ static func _decks_dir() -> String:
 	return "user://decks/" if profile.is_empty() else "user://decks_"+profile+"/"
 const CODE_PREFIX: String = "ES://"
 
+enum DeckZone { MAIN, EXTRA, SIDE }
+
 static func copy_name(card: CardData) -> String:
-	# QX-05 的卡表使用半角连字符，P1-01 和 SP-163 使用破折号。
+	# 两版黄巾力士的效果与限额不同，按各自卡文分别构筑。
+	if card.id == "KS-43": return "黄巾力士（KS-43）"
+	# 只合并已核对的连接号差异，保留其他版本的本来名称。
+	if card.id == "GT-14": return "棋魂-兵" # AS-25
 	return "乱世奸雄—曹操" if card.id == "QX-05" else card.card_name
+
+## 仅用于构筑。明文张数不赋予战魂「军团」能力，0 表示没有同名上限。
+static func copy_limit(card: CardData) -> int:
+	if card.is_deck_unique: return 1
+	if card.deck_copy_limit > 0: return card.deck_copy_limit
+	if card.army_limit > 0: return card.army_limit
+	if card.unlimited_copies: return 0
+	return MAX_COPIES_PER_CARD
+
+## 白皮书 100.2。三处合计，同名重印取较严限制，不依据加入顺序。
+class CopyCount:
+	var total := 0
+	var limit := 0
+	var label := ""
+	var extra_formations := 0
+	var side_shots := 0
+
+	func add(card: CardData, zone: DeckZone) -> void:
+		total += 1
+		var cap := DeckManager.copy_limit(card)
+		if total == 1 or (cap > 0 and (limit == 0 or cap < limit)):
+			limit = cap
+			label = "【%s】" % card.card_name
+			if card.is_deck_unique: label += "具备【卡组唯一】限制，"
+		if zone == DeckZone.EXTRA and card.card_type == Enums.CardType.FORMATION:
+			extra_formations += 1
+		if zone == DeckZone.SIDE and card.id in ["M1-145", "G2-257"]:
+			side_shots += 1
+
+	func error() -> String:
+		if extra_formations > 1:
+			return "%s额外卡组中同名阵型最多携带 1 张" % label
+		if side_shots > 2:
+			return "【零距离射击】在备牌（副卡组）中最多放入 2 张"
+		if limit > 0 and total > limit:
+			return "%s主卡组、额外卡组和备牌合计最多 %d 张" % [label, limit]
+		return ""
+
+static func _count_copy(groups: Dictionary, card: CardData, zone: DeckZone) -> void:
+	var key := copy_name(card)
+	if not groups.has(key): groups[key] = CopyCount.new()
+	groups[key].add(card, zone)
+
+## 只检查本次增加的同名牌，允许继续编辑存在其他问题的草稿。
+static func addition_error(card: CardData, target: DeckZone, main: Array, extra: Array, side: Array) -> String:
+	if target == DeckZone.MAIN and main.size() >= MAX_MAIN_DECK_SIZE:
+		return "主卡组已达 %d 张上限" % MAX_MAIN_DECK_SIZE
+	if target == DeckZone.EXTRA and extra.size() >= MAX_EXTRA_DECK_SIZE:
+		return "额外卡组已达 %d 张上限" % MAX_EXTRA_DECK_SIZE
+	if target == DeckZone.SIDE and side.size() >= MAX_SIDE_DECK_SIZE:
+		return "备牌已达 %d 张上限" % MAX_SIDE_DECK_SIZE
+	var key := copy_name(card)
+	var copies := CopyCount.new()
+	var zones := [main, extra, side]
+	for zone in [DeckZone.MAIN, DeckZone.EXTRA, DeckZone.SIDE]:
+		for id in zones[zone]:
+			var existing := CardDatabase.get_card(str(id))
+			if existing and copy_name(existing) == key:
+				copies.add(existing, zone)
+	copies.add(card, target)
+	return copies.error()
 
 ## 判断单卡在当前卡组环境下可放入主卡组 / 额外卡组的权限
 ## 覆盖：SP-154 银河空刃（神键魔法进额外）、M14-74 魔幻城堡（5费以下公主战魂进额外）、花神（可进额外）
@@ -59,10 +125,7 @@ static func validate_deck(main_card_ids: Array, extra_card_ids: Array, side_card
 		if CardData.is_print_id(str(id)) != prints:
 			errors.append("实卡与旧版演示卡请分开构筑")
 			break
-	# 206.5.b 的额外卡组同名限一另在下方检查。卡牌的两张限制只适用于副卡组。
-	if side_card_ids.count("M1-145") + side_card_ids.count("G2-257") > 2:
-		errors.append("【零距离射击】在备牌（副卡组）中最多放入 2 张")
-	
+
 	# 1. 主卡组张数核验 (50 - 60 张)
 	if main_count < MIN_MAIN_DECK_SIZE:
 		errors.append("主卡组张数不足 50 张 (当前: %d 张，还缺 %d 张)" % [main_count, MIN_MAIN_DECK_SIZE - main_count])
@@ -78,8 +141,7 @@ static func validate_deck(main_card_ids: Array, extra_card_ids: Array, side_card
 		errors.append("备牌（Side）张数超出 %d 张上限 (当前: %d 张)" % [MAX_SIDE_DECK_SIZE, side_count])
 	
 	# 3. 统计主卡组与同名卡限制
-	var names: Dictionary = {}
-	var card_counts: Dictionary = {}
+	var copies: Dictionary = {}
 	var element_counts: Dictionary = {}
 	var type_counts: Dictionary = {}
 	var total_cost_sum: int = 0
@@ -100,10 +162,7 @@ static func validate_deck(main_card_ids: Array, extra_card_ids: Array, side_card
 			else:
 				errors.append("【%s】是额外卡组专属卡，禁止放入主卡组" % card.card_name)
 		
-		var name_key := copy_name(card)
-		if not names.has(name_key): names[name_key] = card.id
-		var key: String = names[name_key]
-		card_counts[key] = card_counts.get(key, 0) + 1
+		_count_copy(copies, card, DeckZone.MAIN)
 		var c_elem: int = card.primary_element as int
 		element_counts[c_elem] = element_counts.get(c_elem, 0) + 1
 		# 203.4。双色卡只占一个牌位，在两种属性下各计一张。
@@ -115,7 +174,6 @@ static func validate_deck(main_card_ids: Array, extra_card_ids: Array, side_card
 		total_cost_sum += card.total_cost
 	
 	# 4. 统计额外卡组（白皮书 100.2 同名合并计数、206.5.b 阵型同名限 1、动态外挂许可）
-	var formation_counts: Dictionary = {}
 	for id_val in extra_card_ids:
 		var card_id: String = str(id_val)
 		var card: CardData = CardDatabase.get_card(card_id)
@@ -125,14 +183,7 @@ static func validate_deck(main_card_ids: Array, extra_card_ids: Array, side_card
 		var perm := card_zone_permission(card, context_ids)
 		if not bool(perm.can_extra):
 			errors.append("【%s】是主卡组卡牌，禁止放入额外卡组" % card.card_name)
-		var name_key := copy_name(card)
-		if not names.has(name_key): names[name_key] = card.id
-		var key: String = names[name_key]
-		card_counts[key] = card_counts.get(key, 0) + 1
-		if card.card_type == Enums.CardType.FORMATION:
-			formation_counts[card.card_name] = formation_counts.get(card.card_name, 0) + 1
-			if int(formation_counts[card.card_name]) > 1:
-				errors.append("【%s】为阵型卡，额外卡组中同名阵型最多携带 1 张 (当前: %d 张)" % [card.card_name, int(formation_counts[card.card_name])])
+		_count_copy(copies, card, DeckZone.EXTRA)
 
 	# 5. 统计备牌（Side Deck：白皮书 100.2 主+额外+备牌同名合共最多 3 张）
 	for id_val in side_card_ids:
@@ -144,23 +195,11 @@ static func validate_deck(main_card_ids: Array, extra_card_ids: Array, side_card
 		# 924.5。只按额外构筑能力判断，阵型另按 206.5.b 处理。
 		if card.is_extra_deck and "额外构筑" in card.effect_text.get_slice("\n",0):
 			errors.append("【%s】具有额外构筑，不能放入备牌" % card.card_name)
-		var name_key := copy_name(card)
-		if not names.has(name_key): names[name_key] = card.id
-		var key: String = names[name_key]
-		card_counts[key] = card_counts.get(key, 0) + 1
+		_count_copy(copies, card, DeckZone.SIDE)
 
-	# 同名卡限制核验 (白皮书 100.2：主卡组+额外卡组同名合共最多 3 张；卡组唯一最多 1 张；军团 X 最多 X 张)
-	for card_id in card_counts:
-		var c_card: CardData = CardDatabase.get_card(card_id)
-		var count: int = card_counts[card_id]
-		if c_card != null:
-			if c_card.is_deck_unique and count > 1:
-				errors.append("【%s】具备【卡组唯一】限制，主/额外卡组中最多携带 1 张 (当前: %d 张)" % [c_card.card_name, count])
-			else:
-				var unlimited := c_card.unlimited_copies or c_card.effect_text.contains("放入超过3张")
-				var limit := c_card.army_limit if c_card.army_limit > 0 else MAX_COPIES_PER_CARD
-				if not unlimited and count > limit:
-					errors.append("【%s】超出同名卡最多 %d 张限制 (当前: %d 张)" % [c_card.card_name,limit,count])
+	for group: CopyCount in copies.values():
+		var error := group.error()
+		if not error.is_empty(): errors.append(error)
 
 	# 白皮书 923：「A」限定(X) / 非「A」限定 / 「A」或「B」限定（来源含主卡组与额外卡组）
 	var restriction_rules: Dictionary = {}
@@ -248,20 +287,6 @@ static func validate_deck(main_card_ids: Array, extra_card_ids: Array, side_card
 			"avg_cost": avg_cost
 		}
 	}
-
-static func _parse_cn_int(s: String) -> int:
-	var t := s.strip_edges()
-	if t.is_valid_int():
-		return t.to_int()
-	var digits := {"零": 0, "一": 1, "二": 2, "两": 2, "三": 3, "四": 4, "五": 5, "六": 6, "七": 7, "八": 8, "九": 9}
-	if t == "十":
-		return 10
-	if t.contains("十"):
-		var parts := t.split("十")
-		var tens := 1 if parts[0].is_empty() else int(digits.get(parts[0], 0))
-		var ones := 0 if parts.size() < 2 or parts[1].is_empty() else int(digits.get(parts[1], 0))
-		return tens * 10 + ones
-	return int(digits.get(t, 0))
 
 static func _extract_quoted_terms(text: String) -> Array[String]:
 	var out: Array[String] = []
@@ -362,7 +387,7 @@ static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, e
 			# 1. 主卡组只能有 N 种属性
 			var m_attr := rx_attr_limit.search(line)
 			if m_attr:
-				var max_e := _parse_cn_int(m_attr.get_string(1))
+				var max_e := CardData.parse_count(m_attr.get_string(1))
 				var count := _color_count(main_cards)
 				if max_e > 0 and count > max_e:
 					errors.append("【%s】规则要求主卡组最多只能有 %d 种属性（当前 %d 种）" % [src.card_name, max_e, count])
@@ -373,7 +398,7 @@ static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, e
 			var m_nt := rx_need_trait.search(line)
 			if m_nt:
 				var scope := counted
-				var req_n := maxi(1, _parse_cn_int(m_nt.get_string(2)))
+				var req_n := maxi(1, CardData.parse_count(m_nt.get_string(2)))
 				var terms := _extract_quoted_terms(m_nt.get_string(3))
 				var kind := m_nt.get_string(4)
 				if not terms.is_empty():
@@ -392,7 +417,7 @@ static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, e
 			var m_nn := rx_need_name.search(line)
 			if m_nn:
 				var scope := counted
-				var req_n := maxi(1, _parse_cn_int(m_nn.get_string(2)))
+				var req_n := maxi(1, CardData.parse_count(m_nn.get_string(2)))
 				var terms := _extract_quoted_terms(m_nn.get_string(3))
 				var kind := m_nn.get_string(4)
 				if not terms.is_empty():
@@ -411,7 +436,7 @@ static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, e
 			var m_ne := rx_need_elem.search(line)
 			if m_ne:
 				var scope := counted
-				var req_n := _parse_cn_int(m_ne.get_string(2))
+				var req_n := CardData.parse_count(m_ne.get_string(2))
 				var elem_id := _element_from_cn(m_ne.get_string(3))
 				if req_n > 0 and elem_id >= 0:
 					var cnt := 0
@@ -425,7 +450,7 @@ static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, e
 			var m_ns := rx_need_spell.search(line)
 			if m_ns:
 				var scope := counted
-				var req_n := _parse_cn_int(m_ns.get_string(2))
+				var req_n := CardData.parse_count(m_ns.get_string(2))
 				if req_n > 0:
 					var cnt := 0
 					for c: CardData in scope:
@@ -533,7 +558,7 @@ static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, e
 						break
 			var m_mn := rx_max_name_cards.search(line)
 			if m_mn:
-				var max_n := _parse_cn_int(m_mn.get_string(1))
+				var max_n := CardData.parse_count(m_mn.get_string(1))
 				var kw := m_mn.get_string(2).strip_edges()
 				var cnt := 0
 				for c: CardData in counted:
@@ -542,7 +567,7 @@ static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, e
 					errors.append("【%s】规则要求名称含「%s」的卡牌最多放入 %d 张（当前 %d 张）" % [src.card_name, kw, max_n, cnt])
 			var m_mk := rx_max_trait_kinds.search(line)
 			if m_mk:
-				var max_k := _parse_cn_int(m_mk.get_string(1))
+				var max_k := CardData.parse_count(m_mk.get_string(1))
 				var tr_nm := m_mk.get_string(2).strip_edges()
 				var kind := m_mk.get_string(3)
 				var scope := extra_cards if line.contains("额外卡组中") else all_cards
@@ -556,7 +581,7 @@ static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, e
 					errors.append("【%s】规则要求特征「%s」%s最多放入 %d 款（当前 %d 款）" % [src.card_name, tr_nm, kind, limit, kinds.size()])
 			var m_mc := rx_max_trait_cards.search(line)
 			if m_mc:
-				var max_c := _parse_cn_int(m_mc.get_string(1))
+				var max_c := CardData.parse_count(m_mc.get_string(1))
 				var tr_nm := m_mc.get_string(2).strip_edges()
 				var kind := m_mc.get_string(3)
 				var cnt := 0
@@ -568,7 +593,7 @@ static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, e
 					errors.append("【%s】规则要求特征「%s」%s最多放入 %d 张（当前 %d 张）" % [src.card_name, tr_nm, kind, max_c, cnt])
 			var m_mes := rx_max_extra_spells.search(line)
 			if m_mes:
-				var max_k := _parse_cn_int(m_mes.get_string(1))
+				var max_k := CardData.parse_count(m_mes.get_string(1))
 				var kinds := {}
 				for c: CardData in extra_cards:
 					if _is_spell_card(c):

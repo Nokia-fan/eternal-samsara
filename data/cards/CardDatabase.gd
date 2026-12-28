@@ -717,6 +717,7 @@ static var _rx_lim: RegEx = null
 static var _rx_mr: RegEx = null
 static var _rx_shield: RegEx = null
 static var _rx_regen: RegEx = null
+static var _rx_copies: RegEx = null
 static var _rx_army: RegEx = null
 static var _rx_vehicle: RegEx = null
 static var _rx_dedicated: RegEx = null
@@ -738,6 +739,9 @@ static func _ensure_regexes() -> void:
 	_rx_shield.compile("护盾[（(](\\d+)[）)]")
 	_rx_regen = RegEx.new()
 	_rx_regen.compile("再生[（(](\\d+)[）)]")
+	# 只读此卡自身的构筑许可，不把卡组特征配额、备牌限制或「不能」当作豁免。
+	_rx_copies = RegEx.new()
+	_rx_copies.compile("此卡(?:可以|能)在卡组[中里内]?(?:最多)?放入(?:最多)?(超过[三3]|[一二两三四五六七八九十0-9]+)张")
 	_rx_army = RegEx.new()
 	_rx_army.compile("军团[（(](\\d+)[）)]")
 	_rx_vehicle = RegEx.new()
@@ -812,7 +816,12 @@ static func _populate_print_card(
 	elif c.card_type == Enums.CardType.SPELL and (header.contains("持续") or c.is_enchant):
 		c.card_type = Enums.CardType.CONTINUOUS_SPELL
 	c.has_ambush = header.contains("埋伏")
-	c.unlimited_copies = c.effect_text.contains("放入超过3张")
+	var copies := _rx_copies.search(c.effect_text.replace(" ", ""))
+	if copies:
+		var amount := copies.get_string(1)
+		c.unlimited_copies = amount.begins_with("超过")
+		if not c.unlimited_copies:
+			c.deck_copy_limit = CardData.parse_count(amount)
 	var ug_match := _rx_ug.search(header)
 	if ug_match:
 		c.unique_group = ug_match.get_string(1).strip_edges()

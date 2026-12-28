@@ -203,7 +203,7 @@ M9-17、M9-18 用于确认盒面人物，其余十六张也可从项目竖包详
 | EL | [EL-15 月宫—广寒](../../archive/EL-15.webp) |
 | PA | [PA-05 赤壁之战](../../archive/PA-05.webp) |
 | SP | [SP-12 百鸟归巢](../../archive/SP-12.webp)、[SP-15 燧族超激战](../../archive/SP-15.webp)、[SP-28 星辰分断烈斩魄](../../archive/SP-28.webp)、[SP-35 未来的梦境](../../archive/SP-35.webp)、[SP-36 灵魂奉献](../../archive/SP-36.webp)、[SP-37 火神](../../archive/SP-37.webp)、[SP-44 愤怒日历（编号待核）](../../archive/SP-44.webp)、[SP-108 星之独眼剑士—逃](../../archive/SP-108.webp)、[SP-142 地对空爆破战术](../../archive/SP-142.webp) |
-| SS | [SS-03 亢宿](../../archive/SS-03.webp)、[SS-06 心宿](../../archive/SS-06.webp)、[SS-13 星宿](../../archive/SS-13.webp)、[SS-22 毕宿](../../archive/SS-22.webp) |
+| SS（四张均已加入对战） | [SS-03 亢宿](../../archive/SS-03.webp)、[SS-06 心宿](../../archive/SS-06.webp)、[SS-13 星宿](../../archive/SS-13.webp)、[SS-22 毕宿](../../archive/SS-22.webp) |
 
 ### 回归检查
 

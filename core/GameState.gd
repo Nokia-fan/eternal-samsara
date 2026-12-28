@@ -1365,6 +1365,10 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 	if preload("res://core/G2Zones.gd").blocks_return(self,unit,destination): return false
 	if print_mode and allow_save and (unit.is_destroyed() or effect_destroyed or combat_destroyed):
 		if preload("res://core/PrintDestruction.gd").offer(self,unit,destination,source,top,effect_destroyed,after_destroy,effect_owner,combat_destroyed): return false
+	const StarLeave := preload("res://core/StarLodgeLeave.gd")
+	var by_card := not combat_destroyed and (effect_destroyed or effect_owner >= 0 or current_effect_controller >= 0 or source != null)
+	var lodge_active := print_mode and unit.card_data.id in StarLeave.IDS and quiet_departure != unit and not preload("res://core/FantasyEvents.gd").triggers_blocked(self,unit)
+	if lodge_active: destination = StarLeave.destination(self,unit,destination,by_card)
 	unit.restore_printed_traits()
 	clear_damage_transfer(unit)
 	if print_mode and (unit.is_destroyed() or effect_destroyed or combat_destroyed):
@@ -1451,6 +1455,7 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 		landing.append(unit.card_data)
 	refresh_print_effects()
 	if quiet_departure == unit: return true
+	if lodge_active: StarLeave.enqueue(self,unit,removed[recipient] if banished else landing,by_card)
 	if not banished and is_same(destination,stones[p]): return true
 	preload("res://core/ExtraMagicEvents.gd").departed(self,p,unit.card_data)
 	Packs.leave(self,unit,removed[p] if banished else destination,unit.is_destroyed() or effect_destroyed,source,effect_owner,combat_destroyed)
@@ -1458,7 +1463,7 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 		preload("res://core/FantasyEvents.gd").on_leave(self,unit,source,not banished and is_same(destination,graveyard[p]),unit.is_destroyed() or effect_destroyed or combat_destroyed,effect_owner)
 	if print_mode and not unit.effects_suppressed_this_turn and not (is_same(destination,graveyard[p]) and not banished and Packs.M23.grave_muted(self)) and CardDatabase.canonical_id(unit.card_data) in ["M1-34","M1-35","M1-36","M1-37"]:
 		pending_leave_triggers.append({"kind":"unit","owner_id":p,"card":unit.card_data})
-	elif print_mode and unit.card_data.id not in preload("res://core/PrintDestruction.gd").PREVENT_ONLY and not Early.handles(unit.card_data) and unit.card_data.art_source == "archive" and preload("res://core/CardEffectRuntime.gd").has_trigger(unit.card_data,"ON_LEAVE"):
+	elif print_mode and unit.card_data.id not in StarLeave.IDS and unit.card_data.id not in preload("res://core/PrintDestruction.gd").PREVENT_ONLY and not Early.handles(unit.card_data) and unit.card_data.art_source == "archive" and preload("res://core/CardEffectRuntime.gd").has_trigger(unit.card_data,"ON_LEAVE"):
 		pending_leave_triggers.append({"kind":"unit","owner_id":p,"card":unit.card_data})
 	if not banished and after_destroy.is_valid(): after_destroy.call()
 	return not banished

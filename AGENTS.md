@@ -192,3 +192,5 @@
 - [密语账号跨端同步](docs/design/online.md) · [浏览器同步](tools/wheel/sync.js) · [手机与电脑独立会话测试](tools/wheel/check_sync.py)
 
 - [战魂进攻 V2](scenes/duel/CombatMotion.gd) · [进攻实机回归](tests/test_combat_motion.gd) · [移出区](docs/design/removed.md) · [移出区分页](scenes/duel/RemovedPile.gd) · [触屏回归](tests/test_removed_pile_ui.gd)
+
+- [星宿与毕宿起动](docs/rules/star_lodge_skills.md) · [亢宿、心宿与毕宿离场](docs/rules/star_lodge_leave.md) · [构筑检索](tests/test_star_lodge_catalog.gd) · [起动回归](tests/test_star_lodge_skills.gd) · [离场回归](tests/test_star_lodge_leave.gd)

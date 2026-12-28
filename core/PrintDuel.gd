@@ -1053,6 +1053,7 @@ static func _build_activation_options(s: GameState,u: UnitInstance) -> Dictionar
 		options.merge(preload("res://core/DiyCao.gd").activation_options(s,u))
 	if u.has_skill("SP-165"):
 		options.merge(preload("res://core/DiyLuBu.gd").activation_options(s,u))
+	options.merge(preload("res://core/StarLodgeSkills.gd").options(s,u))
 	options.merge(M1Units.abilities(s,u))
 	options.merge(M23Units.abilities(s,u))
 	options.merge(preload("res://core/G2Effects.gd").abilities(s,u))

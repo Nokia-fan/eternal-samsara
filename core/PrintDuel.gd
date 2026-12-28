@@ -760,7 +760,7 @@ static func damage_options(s: GameState,p: int,amount: int,players: bool,units: 
 			var board := s.boards[owner]
 			for u: UnitInstance in board.face_up_units():
 				if not u.allows_effect(p,source.card_data if source else null): continue
-				if attack_only and u.current_zone != Enums.ZoneType.ATTACK_ZONE: continue
+				if attack_only and not s.boards[u.owner_id].in_attack_zone(u): continue
 				if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: continue
 				if owner != p and u.immune_to_opponent_battle_spirit_effects(): continue
 				if skip_prevented and board.prevents_special_damage(u): continue

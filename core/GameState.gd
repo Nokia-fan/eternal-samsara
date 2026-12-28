@@ -232,7 +232,7 @@ func has_attacking_unit() -> bool:
 	var attacker: UnitInstance = pending_combat.attacker
 	var board := boards[active_player_id]
 	if attacker not in board.face_up_units() or not attacker.can_attack(): return false
-	return attacker.current_zone == Enums.ZoneType.ATTACK_ZONE or ActionValidator.has_advance(self,attacker)
+	return board.in_attack_zone(attacker) or ActionValidator.has_advance(self,attacker)
 
 ## 503.7.b–d 原目标失效时先结清栈，随后直接退回选择攻击对象。
 func has_valid_combat_target() -> bool:
@@ -771,6 +771,7 @@ func complete_end_effects() -> void:
 		pending_unit_damage_triggers.clear()
 		pending_damage_prevention_triggers.clear()
 		for board in boards:
+			board.defense_is_attack = false
 			board.forbidden_names.clear()
 			for unit: UnitInstance in board.units_with_mounted(board.attack_slots + board.defense_slots):
 				if unit:

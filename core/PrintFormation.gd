@@ -23,11 +23,11 @@ static func qualified(s: GameState,p: int,c: CardData) -> bool:
 		if u.card_data.card_type != SPIRIT: continue
 		if c.id == "P1-99" and "武将" in traits: count += 1
 		if c.id == "QX-110" and ("豪杰" in traits or "铠战士" in traits):
-			if u.current_zone == ATK: attack += 1
-			if u.current_zone == DEF: guard += 1
+			if b.in_attack_zone(u): attack += 1
+			if not b.in_attack_zone(u): guard += 1
 		if c.id in SHOT and "机械" in traits:
-			if u.current_zone == ATK and u.current_dp >= 4: attack += 1
-			if u.current_zone == DEF and "远程" in traits: guard += 1
+			if b.in_attack_zone(u) and u.current_dp >= 4: attack += 1
+			if not b.in_attack_zone(u) and "远程" in traits: guard += 1
 		if c.id == "WD-104" and "远程" in traits: count += 1
 	if c.id == "MR-107":
 		for entry: Dictionary in Magic.entries(s,p,false):

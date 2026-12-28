@@ -98,13 +98,14 @@ func _plant_protected() -> bool:
 
 ## 按当前区域与法力石动态计算。只读取来源自己的失效标志，避免双方海渊递归查询。
 func _sea_suppressed() -> bool:
-	if not duel or face_down or current_zone != Enums.ZoneType.ATTACK_ZONE or not card_data or card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	if not duel or face_down or not card_data or card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
 	if temporary_enemy_spirit_immunity or temporary_opponent_immunity or card_data.immune_to_opponent_effects or _keeps_effects(): return false
 	# 海渊自身是对方战魂。此处不可回调依赖 effects_suppressed_this_turn 的免疫接口。
 	if _printed_spirit_immunity() or _active_xuanwu(CardData.XUANWU_QIAN): return false
 	var s := duel.get_ref() as GameState
 	var q := 1-owner_id
-	if not s or not s.print_mode or s.mana_zone[q].count(Enums.Element.WATER) < 2 or self not in s.boards[owner_id].attack_slots: return false
+	if not s or not s.print_mode or s.mana_zone[q].count(Enums.Element.WATER) < 2 or not s.boards[owner_id].in_attack_zone(self): return false
+	if self not in s.boards[owner_id].attack_slots and self not in s.boards[owner_id].defense_slots: return false
 	for source: UnitInstance in s.boards[q].face_up_units():
 		if source.card_data.id == "M12-02" and not source._local_suppression(): return true
 	return false

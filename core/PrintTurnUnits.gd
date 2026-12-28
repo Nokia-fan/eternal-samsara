@@ -6,7 +6,7 @@ const DEF := Enums.ZoneType.DEFENSE_ZONE
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 const GRAVE_ENCHANTS := {"KS-113":"KS-96","KS-45":"KS-96","MR-26":"QX-83","QX-36":"QX-86"}
 const Field := preload("res://core/PrintS12.gd")
-const IDS := ["M4-68","FH-62","ST2-17","MR-18","FH-22","AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
+const IDS := ["ST3-08","M4-68","FH-62","ST2-17","MR-18","FH-22","AS-107","AS-66","SP-151","P3-X20","M13-44","PN-04","WD-59","KS-32","MR-31","MR-32","ST2-14"]
 
 static func _valid(s: GameState,u: UnitInstance,own: bool) -> bool:
 	var p := u.owner_id
@@ -48,6 +48,7 @@ static func options(s: GameState,u: UnitInstance) -> Dictionary:
 			return commands(s,u,out,true,"equip",_can_equip.bind(s,u,magic))
 		return {}
 	match c.id:
+		"ST3-08": out["本回合防守区变更为攻击区"] = s.boards[p].convert_defense
 		"M4-68": return _mage(s,u)
 		"FH-62": return _valkyrie_options(s,u)
 		"ST2-17":

@@ -245,7 +245,7 @@ static func armor_battle_triggers(s: GameState,u: UnitInstance,other: UnitInstan
 static func wind_modifier(s: GameState,u: UnitInstance,target: UnitInstance) -> int:
 	if not target.can_receive_stat_modifiers() or not target.allows_effect(u.owner_id,u.card_data): return 0
 	if target == u: return 1
-	if target.current_zone != Enums.ZoneType.ATTACK_ZONE or target.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return 0
+	if not s.boards[target.owner_id].in_attack_zone(target) or target.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return 0
 	if target.immune_to_opponent_battle_spirit_effects(): return 0
 	return -1
 
@@ -259,7 +259,7 @@ static func battle_started(s: GameState, u: UnitInstance, other: UnitInstance) -
 	if bonus > 0: PrintDuel._m1_apply_temp_stats(s,u,bonus,bonus)
 
 static func alexander_protects(s: GameState, u: UnitInstance, preview: Dictionary = {}) -> bool:
-	if not s.print_mode or u.current_zone != Enums.ZoneType.ATTACK_ZONE or u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	if not s.print_mode or not s.boards[u.owner_id].in_attack_zone(u) or u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
 	var mana := s.mana_zone[u.owner_id]
 	if mana.size() < 3 or mana.count(Enums.Element.DARK) < 2: return false
 	for guard: UnitInstance in s.boards[u.owner_id].get_guard_units(false):
@@ -274,7 +274,7 @@ static func prevents(s: GameState, u: UnitInstance, combat: bool, consume: bool,
 		spent[key] = true
 		if consume: s.used.erase(key)
 		return true
-	if u.card_data.id == "SP-29" and not non_keyword_suppressed(s,u,spent) and u.current_zone == Enums.ZoneType.ATTACK_ZONE:
+	if u.card_data.id == "SP-29" and not non_keyword_suppressed(s,u,spent) and s.boards[u.owner_id].in_attack_zone(u):
 		return true
 	if alexander_protects(s,u,spent): return true
 	if combat and s.active_player_id == u.owner_id and u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT:

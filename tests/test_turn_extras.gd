@@ -26,6 +26,7 @@ func run() -> void:
 		formations(p)
 		erika(p)
 		mage(p)
+		batu(p)
 	print("补充回合结算通过")
 	quit()
 
@@ -762,3 +763,24 @@ func mage(p: int) -> void:
 			"魔法": assert(c("KS-96") in s.graveyard[q])
 			"阵型": assert(c("M1-145") in s.removed[q])
 			"法力石": assert(s.stones[q].size() == 17)
+
+func batu(p: int) -> void:
+	var s := state(p)
+	var board := s.boards[p]
+	var actor := unit(s,p,"ST3-08")
+	var guard := unit(s,p,"M1-04",0,DEF)
+	var enemy := unit(s,1-p,"M1-08")
+	assert(not CombatResolver.preview_attack(s,guard,ATTACK,0).success)
+	assert(board.has_guard_units() and guard in board.get_guard_units())
+	fire(s,p,actor.card_data,"field",PrintDuel.activation_options(s,actor),actor)
+	finish(s)
+	assert(board.defense_slots[0] == guard and guard.current_zone == DEF and guard in board.get_attack_units())
+	assert(not board.has_guard_units() and board.get_guard_units().is_empty() and not guard.temporary_attack_from_defense)
+	assert(PrintDuel.activation_options(s,actor).is_empty())
+	s.leave_field(actor,s.graveyard[p])
+	var late := unit(s,p,"M1-04",1,DEF)
+	assert(CombatResolver.preview_attack(s,late,ATTACK,0).success)
+	var result := CombatResolver.resolve_combat(s,guard,ATTACK,0,null,false)
+	assert(result.success and enemy.current_dp == 1)
+	TurnSteps.end_turn(s)
+	assert(not board.defense_is_attack and late in board.get_guard_units() and late not in board.get_attack_units())

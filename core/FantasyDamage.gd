@@ -34,25 +34,27 @@ static func napoleon_marks(s: GameState, attacker: UnitInstance, defender: UnitI
 static func combat_stats(s: GameState, u: UnitInstance, preview: Dictionary = {}) -> Vector2i:
 	if not u: return Vector2i.ZERO
 	var stats := Vector2i(u.current_ap,u.current_dp)
-	if not s or not s.print_mode or not u.card_data or u.face_down or u.effects_suppressed_this_turn: return stats
+	if not s or not s.print_mode or not u.card_data or u.face_down or u.effects_suppressed_this_turn or u.stats_suppressed(): return stats
 	if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return stats
+	if u.has_skill("G1-47"):
+		stats += (preload("res://core/EarlyAuras.gd").legion(s,u)-u.legion_bonus)*Vector2i.ONE
 	var old: Vector2i = s.used.get("continuous:%d" % u.get_instance_id(),Vector2i.ZERO)
 	stats -= old
 	if not u.can_receive_stat_modifiers(): return stats
 	var mana := s.mana_zone[u.owner_id]
-	if "工程师" in u.card_data.subtypes and mana.size() >= 5 and s.mana_count(u.owner_id,Enums.Element.WIND) >= 2:
+	if "工程师" in u.card_data.subtypes and s.mana_count(u.owner_id) >= 5 and s.mana_count(u.owner_id,Enums.Element.WIND) >= 2:
 		for ally: UnitInstance in s.boards[u.owner_id].face_up_units():
 			if ally.card_data.id == "M8-38" and not non_keyword_suppressed(s,ally,preview) and u.allows_effect(u.owner_id,ally.card_data):
 				return Vector2i(10,10-(u.max_dp-u.current_dp))
 	if non_keyword_suppressed(s,u,preview): return stats
 	match u.card_data.id:
 		"SP-48":
-			if mana.size() >= 4: stats.x += preload("res://core/PrintAngels.gd").spell_count(s,u.owner_id)
+			if s.mana_count(u.owner_id) >= 4: stats.x += preload("res://core/PrintAngels.gd").spell_count(s,u.owner_id)
 		"M9-30":
 			for ally: UnitInstance in s.boards[u.owner_id].face_up_units():
 				if ally.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and "骑兵" in ally.card_data.subtypes: stats.x += 1
 		"M9-32":
-			if mana.size() >= 4 and mana.count(Enums.Element.EARTH) >= 2:
+			if s.mana_count(u.owner_id) >= 4 and mana.count(Enums.Element.EARTH) >= 2:
 				var enemy := s.mana_zone[1-u.owner_id]
 				stats += Vector2i.ONE * 2 * (enemy.count(Enums.Element.EARTH)+enemy.count(Enums.Element.LIGHT))
 	return stats
@@ -64,6 +66,7 @@ static func sync_stats(s: GameState, u: UnitInstance) -> void:
 	if u.effects_suppressed_this_turn or u.face_down:
 		s.used.erase(key)
 		return
+	if u.has_skill("G1-47"): s.refresh_print_effects()
 	var delta := combat_stats(s,u)-Vector2i(u.current_ap,u.current_dp)
 	if delta == Vector2i.ZERO: return
 	var old: Vector2i = s.used.get(key,Vector2i.ZERO)
@@ -185,8 +188,9 @@ static func _natural_effect(s: GameState, source: UnitInstance, c: CardData, tar
 
 ## 回合内的伤害替代与限制跟随在场实例，和起动记录一同在换回合时清除。
 static func redirect(s: GameState, protected: Variant, receiver: UnitInstance) -> void:
+	s.damage_transfers.erase(protected)
 	if protected is UnitInstance:
-		s.damage_transfers.erase(protected)
+		protected.redirect_next_to_owner = false
 	s.used[_redirect_key(protected)] = receiver
 
 static func _redirect_key(protected: Variant) -> String:
@@ -220,12 +224,11 @@ static func hannibal_applies(s: GameState, u: UnitInstance, preview: Dictionary 
 	return false
 
 static func strikes_first(s: GameState, u: UnitInstance, preview: Dictionary = {}) -> bool:
-	if u.face_down or u.effects_suppressed_this_turn: return false
-	return (u.strikes_first() or hannibal_applies(s,u,preview)) and not david_blocks(s,u,preview)
+	if u.face_down or u.effects_suppressed_this_turn or u.get_meta("m23_suppressed_keywords",false): return false
+	return (u.strikes_first() or preload("res://core/VehicleGroups.gd").rider_keyword(u,&"first_strike") or hannibal_applies(s,u,preview)) and not david_blocks(s,u,preview)
 
 static func can_defend(s: GameState, u: UnitInstance) -> bool:
-	if u.face_down or u.has_defended_this_turn or u.effects_suppressed_this_turn: return false
-	return u.can_defend() or hannibal_applies(s,u)
+	return preload("res://core/VehicleGroups.gd").can_defend(s,u)
 
 ## 503.6 实际交战对象确定后才触发。盖放卡在此时仍无公开费用与特征。
 static func wusong_bonus(s: GameState, u: UnitInstance, other: UnitInstance) -> int:
@@ -261,12 +264,13 @@ static func battle_started(s: GameState, u: UnitInstance, other: UnitInstance) -
 static func alexander_protects(s: GameState, u: UnitInstance, preview: Dictionary = {}) -> bool:
 	if not s.print_mode or u.current_zone != Enums.ZoneType.ATTACK_ZONE or u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
 	var mana := s.mana_zone[u.owner_id]
-	if mana.size() < 3 or mana.count(Enums.Element.DARK) < 2: return false
+	if s.mana_count(u.owner_id) < 3 or mana.count(Enums.Element.DARK) < 2: return false
 	for guard: UnitInstance in s.boards[u.owner_id].get_guard_units(false):
 		if guard.card_data.id == "M9-29" and not non_keyword_suppressed(s,guard,preview) and u.allows_effect(u.owner_id,guard.card_data): return true
 	return false
 
 static func prevents(s: GameState, u: UnitInstance, combat: bool, consume: bool, spent: Dictionary) -> bool:
+	if u.temporary_prevent_all_damage: return true
 	# 800.6–7。卡牌效果造成的物理伤害也属特殊伤害。按转移后的实际承受者判断。
 	if not combat and s.boards[u.owner_id].prevents_special_damage(u): return true
 	var key := "M12-36:%d" % u.get_instance_id()
@@ -287,7 +291,7 @@ static func prevents(s: GameState, u: UnitInstance, combat: bool, consume: bool,
 static func natural_hit(s: GameState, u: UnitInstance) -> void:
 	if u.card_data.id != "M9-52" or non_keyword_suppressed(s,u): return
 	var mana := s.mana_zone[u.owner_id]
-	if mana.size() >= 4 and mana.count(Enums.Element.LIGHT) >= 2:
+	if s.mana_count(u.owner_id) >= 4 and mana.count(Enums.Element.LIGHT) >= 2:
 		s.used["M9-52:%d" % u.get_instance_id()] = true
 
 static func can_deal(s: GameState, source: UnitInstance, combat: bool, preview: Dictionary = {}) -> bool:
@@ -297,7 +301,7 @@ static func can_deal(s: GameState, source: UnitInstance, combat: bool, preview: 
 			# 爱迪生的限制是规则式效果，通常的效果失效不能解除。
 			return not combat or s.used.has("M9-52:%d" % source.get_instance_id()) or preview.has(_napoleon_key(source)) or s.used.has(_napoleon_key(source))
 		"G2-133":
-			return non_keyword_suppressed(s,source,preview) or _has_cost_five(s.boards[1-source.owner_id])
+			return non_keyword_suppressed(s,source,preview) or preload("res://core/G2Targets.gd").expensive(s,1-source.owner_id,5)
 	return true
 
 static func forbids_friendly_damage(s: GameState, source: UnitInstance, target: UnitInstance) -> bool:
@@ -317,18 +321,6 @@ static func combat_bonus(s: GameState, source: UnitInstance, consume: bool) -> i
 	if consume: s.used.erase(key)
 	return 10
 
-static func _has_cost_five(b: BoardState) -> bool:
-	if b.formation_slot and b.formation_slot.total_cost >= 5: return true
-	for magic: CardData in b.magic_slots:
-		if magic and magic.total_cost >= 5: return true
-	for u: UnitInstance in b.face_up_units():
-		if u.card_data.total_cost >= 5: return true
-		for rider: CardData in u.mounted_spirits:
-			if rider.total_cost >= 5: return true
-		for arm: Dictionary in u.attached_arms:
-			var card: CardData = arm.get("card")
-			if card and card.total_cost >= 5: return true
-	return false
 
 static func group_bonus(source: UnitInstance, u: UnitInstance, s: GameState = null, preview: Dictionary = {}) -> int:
 	if not source or not source.card_data or non_keyword_suppressed(s,source,preview) or not is_human(s,u,preview): return 0
@@ -338,12 +330,13 @@ static func group_bonus(source: UnitInstance, u: UnitInstance, s: GameState = nu
 	return 0
 
 static func has_piercing(s: GameState, u: UnitInstance) -> bool:
-	if u.effects_suppressed_this_turn: return false
+	if u.effects_suppressed_this_turn or u.temporary_lost_piercing: return false
 	if u.temporary_piercing or preload("res://core/PrintArms.gd").axe(u): return true
+	if preload("res://core/VehicleGroups.gd").rider_keyword(u,&"has_piercing"): return true
 	if not u.card_data.has_piercing: return false
 	match u.card_data.id:
-		"G2-133": return s.mana_zone[u.owner_id].count(Enums.Element.LIGHT) >= 2
-		"M13-37": return s.mana_zone[u.owner_id].size() >= 4
+		"G2-133": return preload("res://core/M23Effects.gd").meets(s,u.owner_id,{Enums.Element.LIGHT:2})
+		"M13-37": return s.mana_count(u.owner_id) >= 4
 	return true
 
 static func limit_xiaoming(s: GameState, p: int) -> void:

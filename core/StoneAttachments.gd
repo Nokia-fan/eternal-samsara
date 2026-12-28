@@ -26,7 +26,7 @@ static func choices(s: GameState, p: int, serial: int, c: CardData) -> Dictionar
 				if not heart or heart.card_name != "传承之心": continue
 				options.merge(_heart_targets(s,p,heart,"magic",slot))
 		"S8-07":
-			if m.count(FIRE) < 2 or m.size() < 4 or board.sea_replaces_magic or board.has_magic_named(c.card_name): return {}
+			if m.count(FIRE) < 2 or s.mana_count(p) < 4 or board.sea_replaces_magic or board.has_magic_named(c.card_name): return {}
 			if not board.has_unit_named("人王—伏羲") and (board.attack_slots.has(null) or board.defense_slots.has(null)):
 				options["检视卡组 · 放置人王—伏羲并结界万象"] = _search_king.bind(s,p,serial,c)
 		"S8-73","S8-73v1","AS-04":
@@ -77,9 +77,10 @@ static func _can_equip(p: int, u: UnitInstance) -> bool:
 
 static func _equip(s: GameState, p: int, serial: int, card: CardData, host: UnitInstance) -> void:
 	if host not in s.boards[p].face_up_units() or not _can_equip(p,host): return
-	# 法力石转为武装时，先完成这张卡的移动，再检查因少一张石失去的修正。
-	if not s.take_stone(p,s.stone_index(p,serial),null,true): return
-	PrintDuel.attach_arm(host,card,s)
+	var idx := s.stone_index(p,serial)
+	var owner := s.stone_owner(p,idx)
+	if not s.take_stone(p,idx,null,true): return
+	PrintDuel.attach_arm(host,card,owner,null,s)
 	s.check_arm_hosts(p)
 	if card.id != "AS-04": PrintDuel._put_top_into_mana(s,p)
 

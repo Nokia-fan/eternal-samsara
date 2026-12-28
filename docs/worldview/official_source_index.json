@@ -1,0 +1,1776 @@
+{
+  "checked": "2026-12-26",
+  "source": "官网、论坛、连载与电子书平台的历史存档，另列主笔日志、采访和转载图。按来源分级使用，转载图只作对照。抓取时间不同于发布日期，哈希取解压 HTTP 传输编码后的响应原始字节，存档不含网页重放工具栏。漫画入口只表明目录中有该链接。",
+  "sources": {
+    "background": {
+      "title": "世界观总纲：永恒之轮、逆行者、守护者",
+      "original": "http://el.cncgcg.com/background.php",
+      "capture_utc": "2016-05-15T16:36:34Z",
+      "archive": "https://web.archive.org/web/20160515163634id_/http://el.cncgcg.com/background.php",
+      "http_status": 200,
+      "sha256": "5e27e21cb6a90fd461c72c42731ccd82620769202a94968b1911e3b03f0a9c19"
+    },
+    "comic_forum": {
+      "title": "漫画周更总目（主篇 1–26、两则附篇、17 个介绍入口）",
+      "original": "http://www.eltcg.cn/showtopic-4832.aspx",
+      "capture_utc": "2011-07-15T13:24:02Z",
+      "archive": "https://web.archive.org/web/20110715132402id_/http://www.eltcg.cn/showtopic-4832.aspx",
+      "http_status": 200,
+      "sha256": "feedf17ef632934ef89203b9a3d10639a037d9ace2683a51f108ba6fa5114111"
+    },
+    "new_forum": {
+      "title": "M1《新的世界》发售公告",
+      "original": "http://www.eltcg.cn/showtopic-5469.aspx",
+      "capture_utc": "2011-06-29T22:36:27Z",
+      "archive": "https://web.archive.org/web/20110629223627id_/http://www.eltcg.cn/showtopic-5469.aspx",
+      "http_status": 200,
+      "sha256": "4d1b39ad935cac26d928392e3d7c9a3086e36a66151a8e55ee8a5eab7f8e66ae"
+    },
+    "m2_forum": {
+      "title": "M2《战云翻涌》版主资料（预览规则须分版）",
+      "original": "http://www.eltcg.cn/showtopic-7573.aspx",
+      "capture_utc": "2011-07-15T17:11:41Z",
+      "archive": "https://web.archive.org/web/20110715171141id_/http://www.eltcg.cn/showtopic-7573.aspx",
+      "http_status": 200,
+      "sha256": "b6e84f302d685f7c2d7b0278e86877c8d64c07e18cb42e91a046829fae0c3ca6"
+    },
+    "earlyinfo": {
+      "title": "千智桌游版新闻中心",
+      "original": "http://www.cncgcg.com/el/article",
+      "capture_utc": "2012-06-30T03:21:28Z",
+      "archive": "https://web.archive.org/web/20120630032128id_/http://www.cncgcg.com/el/article",
+      "http_status": 200,
+      "sha256": "962f33e09f5eddb6f1611bc7c99b7827f7578a9a2c6e07506eaf68f47ad56299"
+    },
+    "earlycard": {
+      "title": "千智桌游版旧卡牌索引",
+      "original": "http://www.cncgcg.com/el/card",
+      "capture_utc": "2012-06-30T03:22:00Z",
+      "archive": "https://web.archive.org/web/20120630032200id_/http://www.cncgcg.com/el/card",
+      "http_status": 200,
+      "sha256": "c445b929652ea1ba74f642111b57a7aecf1efffb959dd0f08818bd283d288a0a"
+    },
+    "history": {
+      "title": "编年史",
+      "original": "http://el.cncgcg.com/bns.html",
+      "capture_utc": "2013-02-04T20:32:34Z",
+      "archive": "https://web.archive.org/web/20130204203234id_/http://el.cncgcg.com/bns.html",
+      "http_status": 200,
+      "sha256": "85a5144469fb4f86ef735e1a6c5eda1662ef0e25571dc2c93e1d05e1aeabec32"
+    },
+    "yxjs": {
+      "title": "游戏介绍及第十四版公告",
+      "original": "http://el.cncgcg.com/yxjs.html",
+      "capture_utc": "2013-02-04T20:34:31Z",
+      "archive": "https://web.archive.org/web/20130204203431id_/http://el.cncgcg.com/yxjs.html",
+      "http_status": 200,
+      "sha256": "23dfe32dd0ba4ab54c2f903538457970338dbd82ae4abd42685b61c5033a62ee"
+    },
+    "kptj": {
+      "title": "卡片图鉴索引",
+      "original": "http://el.cncgcg.com/kptj.html",
+      "capture_utc": "2013-02-03T22:39:07Z",
+      "archive": "https://web.archive.org/web/20130203223907id_/http://el.cncgcg.com/kptj.html",
+      "http_status": 200,
+      "sha256": "467ca68f7689bc4376c9c6b64d177e4fafa5a3f31c3449285fe1c19e23770a2a"
+    },
+    "home2012": {
+      "title": "千智桌游版官网首页",
+      "original": "http://el.cncgcg.com/",
+      "capture_utc": "2012-06-22T12:51:08Z",
+      "archive": "https://web.archive.org/web/20120622125108id_/http://el.cncgcg.com/",
+      "http_status": 200,
+      "sha256": "06bf480128d88037641e683ee3431bddf69bf20fb3c16b3ebbc793af5c58d4b5"
+    },
+    "home2016": {
+      "title": "千骐动漫版官网首页",
+      "original": "http://el.cncgcg.com/",
+      "capture_utc": "2016-04-09T01:51:24Z",
+      "archive": "https://web.archive.org/web/20160409015124id_/http://el.cncgcg.com/",
+      "http_status": 200,
+      "sha256": "f1b37277810136068f5765cd07e8cccb945e7a21ce84543915fc17025a24e93e"
+    },
+    "adjust": {
+      "title": "官方调整表（含不同印次、特征与名称）",
+      "original": "http://el.cncgcg.com/adjust.php",
+      "capture_utc": "2016-05-15T21:09:35Z",
+      "archive": "https://web.archive.org/web/20160515210935id_/http://el.cncgcg.com/adjust.php",
+      "http_status": 200,
+      "sha256": "23193b4d943cd3d5c76c1355a188c60a708f08d62ab906f4e29e10870ca18c3e"
+    },
+    "rule": {
+      "title": "集换式卡牌游戏基础规则",
+      "original": "http://el.cncgcg.com/rule.php",
+      "capture_utc": "2016-05-15T21:40:28Z",
+      "archive": "https://web.archive.org/web/20160515214028id_/http://el.cncgcg.com/rule.php",
+      "http_status": 200,
+      "sha256": "d824117006cb6d6ab614d1bffb78a42528c83949976807fe62bae302ddea5633"
+    },
+    "oldpage1": {
+      "title": "旧产品页　SA、WD、AS",
+      "original": "http://www.cncgcg.com/el/Product1.jsp",
+      "capture_utc": "2010-11-02T14:05:41Z",
+      "archive": "https://web.archive.org/web/20101102140541id_/http://www.cncgcg.com/el/Product1.jsp",
+      "http_status": 200,
+      "sha256": "afc8cbccd247f6955e83015216a52313f657a34d8f647b33b1a04663e2462107"
+    },
+    "oldpage2": {
+      "title": "旧产品页　DF、FH、QX 与黄金包",
+      "original": "http://www.cncgcg.com/el/Product2.jsp",
+      "capture_utc": "2010-11-02T13:47:52Z",
+      "archive": "https://web.archive.org/web/20101102134752id_/http://www.cncgcg.com/el/Product2.jsp",
+      "http_status": 200,
+      "sha256": "cb214b1fb98826c46917c44d37784b3fa5e02244db92539f8c9da6d6705a8512"
+    },
+    "oldproducts": {
+      "title": "旧产品页　KS、MR、GT 与新生女神篇",
+      "original": "http://www.cncgcg.com/el/Product.jsp",
+      "capture_utc": "2012-06-30T03:19:54Z",
+      "archive": "https://web.archive.org/web/20120630031954id_/http://www.cncgcg.com/el/Product.jsp",
+      "http_status": 200,
+      "sha256": "cf55a7e0aa4c7270ecd3b01fea8e1deb866fd31e16ec654020092506c6fd7f4a"
+    },
+    "product": {
+      "title": "商品总表",
+      "original": "http://el.cncgcg.com/product.php",
+      "capture_utc": "2016-05-15T18:12:20Z",
+      "archive": "https://web.archive.org/web/20160515181220id_/http://el.cncgcg.com/product.php",
+      "http_status": 200,
+      "sha256": "ec7f30fca5e3544d1a4b6fb6876903cfdbbdc8929a73e807eb10f3db53de1feb"
+    },
+    "s7article": {
+      "title": "映界启程篇六属性介绍与盒规",
+      "original": "http://www.cncgcg.com/el/article/655361",
+      "capture_utc": "2012-06-30T03:16:18Z",
+      "archive": "https://web.archive.org/web/20120630031618id_/http://www.cncgcg.com/el/article/655361",
+      "http_status": 200,
+      "sha256": "997cbabb424b0a952d684a06b8857e8708aedfd4534d00b3617a005397b6271a"
+    },
+    "s7cards": {
+      "title": "映界启程篇旧卡查",
+      "original": "http://www.cncgcg.com/el/card/262145/edit",
+      "capture_utc": "2011-08-29T16:45:35Z",
+      "archive": "https://web.archive.org/web/20110829164535id_/http://www.cncgcg.com/el/card/262145/edit",
+      "http_status": 200,
+      "sha256": "a28a89cc3c90f6775489b0eb3baa0d2bca002b6dc33090e2247ed2d446fe221c"
+    },
+    "notice37": {
+      "title": "重大规则进化预告",
+      "original": "http://el.cncgcg.com/news.php?act=details&id=37",
+      "capture_utc": "2016-05-15T22:56:35Z",
+      "archive": "https://web.archive.org/web/20160515225635id_/http://el.cncgcg.com/news.php?act=details&id=37",
+      "http_status": 200,
+      "sha256": "5526ced0732effeb7af0cb1a90698f756d995d6648def3caa6c740e97914d49c"
+    },
+    "notice38": {
+      "title": "M13 发售预告",
+      "original": "http://el.cncgcg.com/news.php?act=details&id=38",
+      "capture_utc": "2016-05-15T22:56:39Z",
+      "archive": "https://web.archive.org/web/20160515225639id_/http://el.cncgcg.com/news.php?act=details&id=38",
+      "http_status": 200,
+      "sha256": "668af308dacc41881cc7cc8e7cc0d7e3431c4db0dffe8c989b33c8d4dc1d90eb"
+    },
+    "notice40": {
+      "title": "M13 已发售",
+      "original": "http://el.cncgcg.com/news.php?act=details&id=40",
+      "capture_utc": "2016-05-15T22:56:50Z",
+      "archive": "https://web.archive.org/web/20160515225650id_/http://el.cncgcg.com/news.php?act=details&id=40",
+      "http_status": 200,
+      "sha256": "2eac237cf6db97b2e2145b4a996c6201327b0be5693f0364e910d96121b55015"
+    },
+    "notice45": {
+      "title": "M14 发售预告",
+      "original": "http://el.cncgcg.com/news.php?act=details&id=45",
+      "capture_utc": "2016-05-15T22:31:21Z",
+      "archive": "https://web.archive.org/web/20160515223121id_/http://el.cncgcg.com/news.php?act=details&id=45",
+      "http_status": 200,
+      "sha256": "7eddcb8b6678db5f06ff44d33d843eb023a6a7a83c0abf53b3e2129b25684010"
+    },
+    "secret": {
+      "title": "广州交流体验会公告",
+      "original": "http://el.cncgcg.com/news.php?act=details&id=43",
+      "capture_utc": "2016-05-15T23:34:55Z",
+      "archive": "https://web.archive.org/web/20160515233455id_/http://el.cncgcg.com/news.php?act=details&id=43",
+      "http_status": 200,
+      "sha256": "5a50fbd271adce5af2977865e50a0b8d07644933986508b10e890fb5f91dcae3"
+    },
+    "news": {
+      "title": "最新动向第 1 页",
+      "original": "http://el.cncgcg.com/news.php",
+      "capture_utc": "2016-05-15T17:27:53Z",
+      "archive": "https://web.archive.org/web/20160515172753id_/http://el.cncgcg.com/news.php",
+      "http_status": 200,
+      "sha256": "e286038ed5c3acb045b5f9080c2933d9431deffe415b41ccef70aa7524feae75"
+    },
+    "world1": {
+      "title": "昼夜行者",
+      "original": "http://el.cncgcg.com/background.php?act=details&id=1",
+      "capture_utc": "2019-12-15T21:09:52Z",
+      "archive": "https://web.archive.org/web/20191215210952id_/http://el.cncgcg.com/background.php?act=details&id=1",
+      "http_status": 200,
+      "sha256": "9ce0201fa053663687a153640698dc64be76138d6cb36a8d98cd827347ab6251"
+    },
+    "world2": {
+      "title": "元气幻兽",
+      "original": "http://el.cncgcg.com/background.php?act=details&id=2",
+      "capture_utc": "2016-05-15T18:51:10Z",
+      "archive": "https://web.archive.org/web/20160515185110id_/http://el.cncgcg.com/background.php?act=details&id=2",
+      "http_status": 200,
+      "sha256": "0c8c44dadc8530a0603c130357e24d5d1f9034b89f288f9ff8a8ae3a415b1066"
+    },
+    "world3": {
+      "title": "星武装机",
+      "original": "http://el.cncgcg.com/background.php?act=details&id=3",
+      "capture_utc": "2016-05-15T19:27:37Z",
+      "archive": "https://web.archive.org/web/20160515192737id_/http://el.cncgcg.com/background.php?act=details&id=3",
+      "http_status": 200,
+      "sha256": "fcf4429042d31245e5a2baabee7a3cf17929ae2278272c0f3a88d12089ce5367"
+    },
+    "world4": {
+      "title": "使魔",
+      "original": "http://el.cncgcg.com/background.php?act=details&id=4",
+      "capture_utc": "2016-05-15T22:56:47Z",
+      "archive": "https://web.archive.org/web/20160515225647id_/http://el.cncgcg.com/background.php?act=details&id=4",
+      "http_status": 200,
+      "sha256": "baad46e1c2bc20657ba4e390a8e54d5cd2f8eee067571395e361778d1dc76b59"
+    },
+    "world5": {
+      "title": "命运二重奏",
+      "original": "http://el.cncgcg.com/background.php?act=details&id=5",
+      "capture_utc": "2016-05-15T16:47:16Z",
+      "archive": "https://web.archive.org/web/20160515164716id_/http://el.cncgcg.com/background.php?act=details&id=5",
+      "http_status": 200,
+      "sha256": "dc921e3085beb4e938ec1c73e6e2fb2b5a5b22f15228494b41d6bb210cd22dee"
+    },
+    "world6": {
+      "title": "幻典战灵",
+      "original": "http://el.cncgcg.com/background.php?act=details&id=6",
+      "capture_utc": "2019-12-15T20:54:03Z",
+      "archive": "https://web.archive.org/web/20191215205403id_/http://el.cncgcg.com/background.php?act=details&id=6",
+      "http_status": 200,
+      "sha256": "978db7e1de9ffd0c440d0867099c4e9b9df55bcadc5b702d8e489ff4f277ece0"
+    },
+    "world7": {
+      "title": "梦境の魔女—艾伦",
+      "original": "http://el.cncgcg.com/background.php?act=details&id=7",
+      "capture_utc": "2016-05-15T22:56:24Z",
+      "archive": "https://web.archive.org/web/20160515225624id_/http://el.cncgcg.com/background.php?act=details&id=7",
+      "http_status": 200,
+      "sha256": "0e1e8ab55b0500a6f64a04af5b5363a0885a9d15cba593d8a56c255ea2f246e4"
+    },
+    "world8": {
+      "title": "童话",
+      "original": "http://el.cncgcg.com/background.php?act=details&id=8",
+      "capture_utc": "2016-05-15T22:56:20Z",
+      "archive": "https://web.archive.org/web/20160515225620id_/http://el.cncgcg.com/background.php?act=details&id=8",
+      "http_status": 200,
+      "sha256": "5a1eacb1ce99271615a5334ea6158a77436955c132e47899bb99fb2ab7c38a28"
+    },
+    "world9": {
+      "title": "封魔猎手",
+      "original": "http://el.cncgcg.com/background.php?act=details&id=9",
+      "capture_utc": "2016-05-15T22:12:44Z",
+      "archive": "https://web.archive.org/web/20160515221244id_/http://el.cncgcg.com/background.php?act=details&id=9",
+      "http_status": 200,
+      "sha256": "e7fd70cfc137be6012cec334161a9c95b49a93a9b39539c2dc893b7d86ce52c9"
+    },
+    "news2": {
+      "title": "最新动向第 2 页",
+      "original": "http://el.cncgcg.com/news.php?page=2",
+      "capture_utc": "2019-12-15T22:07:00Z",
+      "archive": "https://web.archive.org/web/20191215220700id_/http://el.cncgcg.com/news.php?page=2",
+      "http_status": 200,
+      "sha256": "1c61eb2c47c7c8df58f18ca9d2045626db1a8406e5184fb8ee9318df14245e21"
+    },
+    "news3": {
+      "title": "最新动向第 3 页",
+      "original": "http://el.cncgcg.com/news.php?page=3",
+      "capture_utc": "2019-12-15T20:48:23Z",
+      "archive": "https://web.archive.org/web/20191215204823id_/http://el.cncgcg.com/news.php?page=3",
+      "http_status": 200,
+      "sha256": "7b22d7cc4dbc760a6adebc4aeeaa4f284a4ed766df01ea91a3aba59f991c3276"
+    },
+    "news4": {
+      "title": "最新动向第 4 页",
+      "original": "http://el.cncgcg.com/news.php?page=4",
+      "capture_utc": "2019-12-15T21:53:31Z",
+      "archive": "https://web.archive.org/web/20191215215331id_/http://el.cncgcg.com/news.php?page=4",
+      "http_status": 200,
+      "sha256": "1912f5d4110ffc536c2a4e7e9770fe90b1da144f47904ef3750ee655e76a6ead"
+    },
+    "news5": {
+      "title": "最新动向第 5 页",
+      "original": "http://el.cncgcg.com/news.php?page=5",
+      "capture_utc": "2019-12-15T20:42:38Z",
+      "archive": "https://web.archive.org/web/20191215204238id_/http://el.cncgcg.com/news.php?page=5",
+      "http_status": 200,
+      "sha256": "a81c9bd26d65b5baa917de7b1d5d416453d2b0c95ca2b53d8f88d059d7d70a15"
+    },
+    "local1": {
+      "title": "旧卡查　FH",
+      "original": "http://cncgcg.com:80/card_season.asp?seid=10",
+      "capture_utc": "2009-11-18T06:26:39Z",
+      "archive": "https://web.archive.org/web/20091118062639id_/http://cncgcg.com:80/card_season.asp?seid=10",
+      "http_status": 200,
+      "sha256": "d3ae77bcd86911fac98f3606e29493b2221448b8ed6e8eb47b7ee05c7536b3fd"
+    },
+    "local2": {
+      "title": "旧卡查　QX",
+      "original": "http://cncgcg.com:80/card_season.asp?seid=11",
+      "capture_utc": "2009-11-18T06:26:44Z",
+      "archive": "https://web.archive.org/web/20091118062644id_/http://cncgcg.com:80/card_season.asp?seid=11",
+      "http_status": 200,
+      "sha256": "9f4af12d865c4ae4fa9d6976752c810c2327aa76c1ff9867dac9aab247480c66"
+    },
+    "local3": {
+      "title": "旧卡查　SA",
+      "original": "http://cncgcg.com:80/card_season.asp?seid=2",
+      "capture_utc": "2009-11-18T06:26:49Z",
+      "archive": "https://web.archive.org/web/20091118062649id_/http://cncgcg.com:80/card_season.asp?seid=2",
+      "http_status": 200,
+      "sha256": "92c05fc6b4b56d146bfa0d33cd8218f7dd7dc17a7b93d57aff3bacd54fb3058b"
+    },
+    "local4": {
+      "title": "旧卡查　AS",
+      "original": "http://cncgcg.com:80/card_season.asp?seid=4",
+      "capture_utc": "2009-11-18T06:26:54Z",
+      "archive": "https://web.archive.org/web/20091118062654id_/http://cncgcg.com:80/card_season.asp?seid=4",
+      "http_status": 200,
+      "sha256": "e0f125cc4e435b522dd7eeed30e1f6529a1ef69b82bd0fc4f50b6592c61baa6f"
+    },
+    "local5": {
+      "title": "旧卡查　WD",
+      "original": "http://cncgcg.com:80/card_season.asp?seid=5",
+      "capture_utc": "2009-11-18T06:26:59Z",
+      "archive": "https://web.archive.org/web/20091118062659id_/http://cncgcg.com:80/card_season.asp?seid=5",
+      "http_status": 200,
+      "sha256": "1d52d19f69e2620d80688646cd9e9a4a96680f339396f1c54451e74d57b020ee"
+    },
+    "local6": {
+      "title": "旧卡查　SF",
+      "original": "http://cncgcg.com:80/card_season.asp?seid=6",
+      "capture_utc": "2009-11-18T06:27:03Z",
+      "archive": "https://web.archive.org/web/20091118062703id_/http://cncgcg.com:80/card_season.asp?seid=6",
+      "http_status": 200,
+      "sha256": "4988846edfbe0bb8a3180d4a5bf4945613b51dab040e29b2fe76f325d1442b1b"
+    },
+    "local7": {
+      "title": "旧卡查　EL",
+      "original": "http://cncgcg.com:80/card_season.asp?seid=7",
+      "capture_utc": "2009-11-18T06:27:08Z",
+      "archive": "https://web.archive.org/web/20091118062708id_/http://cncgcg.com:80/card_season.asp?seid=7",
+      "http_status": 200,
+      "sha256": "5878d0b81af816c5ca94a73b56b7115feb82042a38ada06ccaa48c2a38bb89f3"
+    },
+    "local8": {
+      "title": "旧卡查　SX",
+      "original": "http://cncgcg.com:80/card_season.asp?seid=8",
+      "capture_utc": "2009-11-18T06:27:13Z",
+      "archive": "https://web.archive.org/web/20091118062713id_/http://cncgcg.com:80/card_season.asp?seid=8",
+      "http_status": 200,
+      "sha256": "96b3ec34ef7892defb061efb7bbb4f327f5083846d65cfa3eb1d9c90fecb0c7b"
+    },
+    "local9": {
+      "title": "旧卡查　DF",
+      "original": "http://cncgcg.com:80/card_season.asp?seid=9",
+      "capture_utc": "2009-11-18T06:27:19Z",
+      "archive": "https://web.archive.org/web/20091118062719id_/http://cncgcg.com:80/card_season.asp?seid=9",
+      "http_status": 200,
+      "sha256": "e8e3903ab26ad75078412c846e759180e363eda99b5f84b1ba58893b8a984a0c"
+    },
+    "local10": {
+      "title": "旧卡查　EL",
+      "original": "http://www.cncgcg.com:80/el/card/131073/edit",
+      "capture_utc": "2010-09-02T07:53:17Z",
+      "archive": "https://web.archive.org/web/20100902075317id_/http://www.cncgcg.com:80/el/card/131073/edit",
+      "http_status": 200,
+      "sha256": "4043bf308adb222c7a2a4939859523ac4792a19b8965c47e7334f348153bb863"
+    },
+    "local11": {
+      "title": "旧卡查　SX",
+      "original": "http://www.cncgcg.com:80/el/card/131074/edit",
+      "capture_utc": "2010-09-02T07:53:22Z",
+      "archive": "https://web.archive.org/web/20100902075322id_/http://www.cncgcg.com:80/el/card/131074/edit",
+      "http_status": 200,
+      "sha256": "0df603b141a5b26a0a8511512206cd9f1edbd5a2fa8b057994e7c116eef4fada"
+    },
+    "local12": {
+      "title": "旧卡查　SS",
+      "original": "http://www.cncgcg.com:80/el/card/131076/edit",
+      "capture_utc": "2010-09-02T07:53:32Z",
+      "archive": "https://web.archive.org/web/20100902075332id_/http://www.cncgcg.com:80/el/card/131076/edit",
+      "http_status": 200,
+      "sha256": "c6c184923aacf66a729e3dafd1699062f493221ab7802698abb06bc600d7a49d"
+    },
+    "local13": {
+      "title": "旧卡查　SD",
+      "original": "http://www.cncgcg.com:80/el/card/131077/edit",
+      "capture_utc": "2010-09-02T07:53:37Z",
+      "archive": "https://web.archive.org/web/20100902075337id_/http://www.cncgcg.com:80/el/card/131077/edit",
+      "http_status": 200,
+      "sha256": "7fc23fb04f3ff08ca9ccff0fe90d8bd961e22305719d32f8871ffdb6bda1315c"
+    },
+    "local14": {
+      "title": "旧卡查　GG",
+      "original": "http://www.cncgcg.com:80/el/card/131078/edit",
+      "capture_utc": "2010-09-02T07:53:42Z",
+      "archive": "https://web.archive.org/web/20100902075342id_/http://www.cncgcg.com:80/el/card/131078/edit",
+      "http_status": 200,
+      "sha256": "2db9287be49508f86f1d97eda6e62115e98e536d839ffc4c26049428562cd62e"
+    },
+    "local15": {
+      "title": "旧卡查　BX",
+      "original": "http://www.cncgcg.com:80/el/card/131079/edit",
+      "capture_utc": "2010-09-02T07:53:47Z",
+      "archive": "https://web.archive.org/web/20100902075347id_/http://www.cncgcg.com:80/el/card/131079/edit",
+      "http_status": 200,
+      "sha256": "ff032385c18bfce0846fd88db3493f696c2837eb7381cb8394591b031a02151e"
+    },
+    "local16": {
+      "title": "旧卡查　S1",
+      "original": "http://www.cncgcg.com:80/el/card/65546/edit",
+      "capture_utc": "2010-09-02T07:54:47Z",
+      "archive": "https://web.archive.org/web/20100902075447id_/http://www.cncgcg.com:80/el/card/65546/edit",
+      "http_status": 200,
+      "sha256": "98179f4abaf6a2d19a854d7467795c9efcb2b6597f2a7f2a616065090626a52c"
+    },
+    "local17": {
+      "title": "旧卡查　S3",
+      "original": "http://www.cncgcg.com:80/el/card/65549/edit",
+      "capture_utc": "2010-09-02T07:55:05Z",
+      "archive": "https://web.archive.org/web/20100902075505id_/http://www.cncgcg.com:80/el/card/65549/edit",
+      "http_status": 200,
+      "sha256": "7aaa8a778f3c5eb8c9d6d3ab57da2deb278a0405bf7a9d716c293c03fc6ad03e"
+    },
+    "local18": {
+      "title": "旧卡查　ST",
+      "original": "http://www.cncgcg.com:80/el/card/65551",
+      "capture_utc": "2010-09-02T07:55:14Z",
+      "archive": "https://web.archive.org/web/20100902075514id_/http://www.cncgcg.com:80/el/card/65551",
+      "http_status": 200,
+      "sha256": "beb25194f861ec5c5aa51bfef7957a773cf3d295ff05cd63c2f054f0d18b7064"
+    },
+    "local19": {
+      "title": "旧卡查　ST2",
+      "original": "http://www.cncgcg.com:80/el/card/65555/edit",
+      "capture_utc": "2010-09-02T07:55:29Z",
+      "archive": "https://web.archive.org/web/20100902075529id_/http://www.cncgcg.com:80/el/card/65555/edit",
+      "http_status": 200,
+      "sha256": "6115fcc6dfa1073f7efe7f86b1bc8392c9759acd3c381690b81322ab052777dd"
+    },
+    "local20": {
+      "title": "旧卡查　KS",
+      "original": "http://www.cncgcg.com:80/el/card/65556/edit",
+      "capture_utc": "2010-09-02T07:55:34Z",
+      "archive": "https://web.archive.org/web/20100902075534id_/http://www.cncgcg.com:80/el/card/65556/edit",
+      "http_status": 200,
+      "sha256": "a022c1e8960976f2d31a8747985b40d233999bcbbe1a39e35a9f5ad56875db4a"
+    },
+    "local21": {
+      "title": "旧卡查　ST3",
+      "original": "http://www.cncgcg.com:80/el/card/65558/edit",
+      "capture_utc": "2010-09-02T07:55:45Z",
+      "archive": "https://web.archive.org/web/20100902075545id_/http://www.cncgcg.com:80/el/card/65558/edit",
+      "http_status": 200,
+      "sha256": "5d1ae138ef1bcf3348d8ae4bae4147cc25caf8e9ea7d2f1ed75e906d3e89fe39"
+    },
+    "local22": {
+      "title": "旧卡查　MR",
+      "original": "http://www.cncgcg.com:80/el/card/65559/edit",
+      "capture_utc": "2010-09-02T07:56:05Z",
+      "archive": "https://web.archive.org/web/20100902075605id_/http://www.cncgcg.com:80/el/card/65559/edit",
+      "http_status": 200,
+      "sha256": "10a11f43c9fe9f4e127d582c80ce192d1ad2ea4be73002b3b9dab912e9e5e68f"
+    },
+    "local23": {
+      "title": "旧卡查　GT",
+      "original": "http://www.cncgcg.com:80/el/card/163840",
+      "capture_utc": "2010-10-24T17:18:55Z",
+      "archive": "https://web.archive.org/web/20101024171855id_/http://www.cncgcg.com:80/el/card/163840",
+      "http_status": 200,
+      "sha256": "790a41402b1b3e377dafeb814eb822f3a2392c2051a11a20d9dfa8add17087e5"
+    },
+    "local24": {
+      "title": "旧卡查　S4",
+      "original": "http://www.cncgcg.com:80/el/card/196609/edit",
+      "capture_utc": "2010-12-12T08:30:55Z",
+      "archive": "https://web.archive.org/web/20101212083055id_/http://www.cncgcg.com:80/el/card/196609/edit",
+      "http_status": 200,
+      "sha256": "995f715362d52bebc65a4629423210bcf95eb4029165f6c433e58360a5bb8155"
+    },
+    "local25": {
+      "title": "旧卡查　S5",
+      "original": "http://www.cncgcg.com:80/el/card/196610/edit",
+      "capture_utc": "2010-12-12T08:31:05Z",
+      "archive": "https://web.archive.org/web/20101212083105id_/http://www.cncgcg.com:80/el/card/196610/edit",
+      "http_status": 200,
+      "sha256": "4564f5222dab7d67cc48496d504527455d7580a90c089ff21ca28124071bc2fe"
+    },
+    "local26": {
+      "title": "旧卡查　S6",
+      "original": "http://www.cncgcg.com:80/el/card/196611/edit",
+      "capture_utc": "2010-12-12T08:31:12Z",
+      "archive": "https://web.archive.org/web/20101212083112id_/http://www.cncgcg.com:80/el/card/196611/edit",
+      "http_status": 200,
+      "sha256": "5b80b12a56dc0e57a2899722f40c44cfc37486abc113993733ddb3f5397e7726"
+    },
+    "local27": {
+      "title": "旧卡查　M1",
+      "original": "http://www.cncgcg.com:80/el/card/229377/edit",
+      "capture_utc": "2011-06-28T23:12:41Z",
+      "archive": "https://web.archive.org/web/20110628231241id_/http://www.cncgcg.com:80/el/card/229377/edit",
+      "http_status": 200,
+      "sha256": "ce9b0ad570f401234d04c7cd94a85a7c0c9b8f724f9e7c440ca53706ac12769a"
+    },
+    "local35": {
+      "title": "官方单卡　P3-X01",
+      "original": "http://el.cncgcg.com/search.php?act=details&id=2001",
+      "capture_utc": "2016-05-15T16:09:54Z",
+      "archive": "https://web.archive.org/web/20160515160954id_/http://el.cncgcg.com/search.php?act=details&id=2001",
+      "http_status": 200,
+      "sha256": "c5c2b395bce2729ab5d8a4ce7076390791f307d34792f6cc4aa506bed82dc531"
+    },
+    "local36": {
+      "title": "官方单卡　P3-S03",
+      "original": "http://el.cncgcg.com/search.php?act=details&id=1992",
+      "capture_utc": "2016-05-15T18:51:06Z",
+      "archive": "https://web.archive.org/web/20160515185106id_/http://el.cncgcg.com/search.php?act=details&id=1992",
+      "http_status": 200,
+      "sha256": "5696858dfc02764c1053bdcf2cbb1691452569dc7b493a47fd828d59c748b0c9"
+    },
+    "local37": {
+      "title": "官方单卡　P3-S14",
+      "original": "http://el.cncgcg.com/search.php?act=details&id=1996",
+      "capture_utc": "2016-05-15T19:40:42Z",
+      "archive": "https://web.archive.org/web/20160515194042id_/http://el.cncgcg.com/search.php?act=details&id=1996",
+      "http_status": 200,
+      "sha256": "0e3be8b00668b7bbe9d3b0a8ed000e60ff971ce50aac028a3d854277427ad21a"
+    },
+    "local38": {
+      "title": "官方单卡　P3-S15",
+      "original": "http://el.cncgcg.com/search.php?act=details&id=2003",
+      "capture_utc": "2019-12-15T22:04:54Z",
+      "archive": "https://web.archive.org/web/20191215220454id_/http://el.cncgcg.com/search.php?act=details&id=2003",
+      "http_status": 200,
+      "sha256": "a1b29159e19dcc2104c19503a5bbb7c146ef40c6e723d4854c1a6d8e22f052e6"
+    },
+    "product3": {
+      "title": "商品页　M9 幻典战灵",
+      "original": "http://el.cncgcg.com/product.php?id=3",
+      "capture_utc": "2016-05-15T19:47:15Z",
+      "archive": "https://web.archive.org/web/20160515194715id_/http://el.cncgcg.com/product.php?id=3",
+      "http_status": 200,
+      "sha256": "4fda683d9d74a41623f1393a23d040d5be853efa357f059810d09b702f2c1647"
+    },
+    "media_product3_0": {
+      "title": "商品图　M9 幻典战灵",
+      "original": "http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230360320048.gif",
+      "capture_utc": "2016-08-21T02:04:25Z",
+      "archive": "https://web.archive.org/web/20160821020425id_/http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230360320048.gif",
+      "http_status": 200,
+      "sha256": "9ffdc9e59537ed0eb41308def622e2b12f7388362bfaed3ef4fcbdd406ff13db"
+    },
+    "product1": {
+      "title": "商品页　M10 元气幻兽",
+      "original": "http://el.cncgcg.com/product.php?id=1",
+      "capture_utc": "2016-05-15T22:56:42Z",
+      "archive": "https://web.archive.org/web/20160515225642id_/http://el.cncgcg.com/product.php?id=1",
+      "http_status": 200,
+      "sha256": "d297fb72abc06f26f263e9d8750ea3ad2646f0e5c88a55d7dbc1a3bfafbbe7de"
+    },
+    "media_product1_0": {
+      "title": "商品图　M10 元气幻兽",
+      "original": "http://el.cncgcg.com/static/uploadfiles/pic/20150131/14227216848033.gif",
+      "capture_utc": "2016-08-21T08:08:05Z",
+      "archive": "https://web.archive.org/web/20160821080805id_/http://el.cncgcg.com/static/uploadfiles/pic/20150131/14227216848033.gif",
+      "http_status": 200,
+      "sha256": "53094dd45504492b041306595e34e8767ea879d86d37c405c84bcd5d09f3faf5"
+    },
+    "product2": {
+      "title": "商品页　M11 英灵盛宴",
+      "original": "http://el.cncgcg.com/product.php?id=2",
+      "capture_utc": "2019-12-15T22:05:38Z",
+      "archive": "https://web.archive.org/web/20191215220538id_/http://el.cncgcg.com/product.php?id=2",
+      "http_status": 200,
+      "sha256": "cf08c8a1454333fed56774d3b8c6bf8cb7e448bb9c073c447db3fc479bc283e7"
+    },
+    "media_product2_0": {
+      "title": "商品图　M11 英灵盛宴",
+      "original": "http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230359258935.gif",
+      "capture_utc": "2016-08-21T08:56:45Z",
+      "archive": "https://web.archive.org/web/20160821085645id_/http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230359258935.gif",
+      "http_status": 200,
+      "sha256": "b5cfa233dffe055af4301b5180b1427d57ca5d91ba638f503ac146cd6036fa1b"
+    },
+    "product7": {
+      "title": "商品页　M12 二重命运",
+      "original": "http://el.cncgcg.com/product.php?id=7",
+      "capture_utc": "2016-05-15T23:35:02Z",
+      "archive": "https://web.archive.org/web/20160515233502id_/http://el.cncgcg.com/product.php?id=7",
+      "http_status": 200,
+      "sha256": "ec7f30fca5e3544d1a4b6fb6876903cfdbbdc8929a73e807eb10f3db53de1feb"
+    },
+    "media_product7_0": {
+      "title": "商品图　M12 二重命运",
+      "original": "http://el.cncgcg.com/static/uploadfiles/pic/20150401/14278583517735.png",
+      "capture_utc": "2016-08-21T00:04:48Z",
+      "archive": "https://web.archive.org/web/20160821000448id_/http://el.cncgcg.com/static/uploadfiles/pic/20150401/14278583517735.png",
+      "http_status": 200,
+      "sha256": "1f938ac937f498e281c9c43e68eb89e351306c55bf79f5f59c7eb68abf8576b0"
+    },
+    "media_home2012_1": {
+      "title": "旧首页图（资源序号 1）",
+      "original": "http://s.cncgcg.com/el/upload/flash/1012241821257411.jpg",
+      "capture_utc": "2012-06-30T03:21:53Z",
+      "archive": "https://web.archive.org/web/20120630032153id_/http://s.cncgcg.com/el/upload/flash/1012241821257411.jpg",
+      "http_status": 200,
+      "sha256": "9a693a2c71d7d1b0f3de5cfb5ddc96dd35e57ba9682fbea202c1ca4b76a99dfe"
+    },
+    "media_home2012_2": {
+      "title": "旧首页图（资源序号 2）",
+      "original": "http://s.cncgcg.com/el/upload/flash/1011181231385621.jpg",
+      "capture_utc": "2012-06-30T03:21:28Z",
+      "archive": "https://web.archive.org/web/20120630032128id_/http://s.cncgcg.com/el/upload/flash/1011181231385621.jpg",
+      "http_status": 200,
+      "sha256": "f397ea06fefdb0a07c1a0b8ac52cde5b5104d2fa1172f5f09062cd401db253bb"
+    },
+    "media_home2012_3": {
+      "title": "旧首页图（资源序号 3）",
+      "original": "http://s.cncgcg.com/el/upload/flash/1107091754435367.jpg",
+      "capture_utc": "2012-06-30T03:20:29Z",
+      "archive": "https://web.archive.org/web/20120630032029id_/http://s.cncgcg.com/el/upload/flash/1107091754435367.jpg",
+      "http_status": 200,
+      "sha256": "6ba34857a2b558d35567213cf71d0b037fe45e48c3a9f4d5afd59a3cf6c0c0b8"
+    },
+    "media_home2012_8": {
+      "title": "旧首页图（资源序号 8）",
+      "original": "http://s.cncgcg.com/el/upload/flash/1107091742312100.jpg",
+      "capture_utc": "2012-06-30T03:17:04Z",
+      "archive": "https://web.archive.org/web/20120630031704id_/http://s.cncgcg.com/el/upload/flash/1107091742312100.jpg",
+      "http_status": 200,
+      "sha256": "40735ba743ae9c6e6303864295d5e6dbde4b9b4adefedb814ff42e8b184ad64e"
+    },
+    "media_home2012_9": {
+      "title": "旧首页图（资源序号 9）",
+      "original": "http://s.cncgcg.com/el/upload/flash/1107091740575032.jpg",
+      "capture_utc": "2012-06-30T03:19:53Z",
+      "archive": "https://web.archive.org/web/20120630031953id_/http://s.cncgcg.com/el/upload/flash/1107091740575032.jpg",
+      "http_status": 200,
+      "sha256": "b2b49e4cd75e696de76b477b75794ad34954e18b8fb6220d81dc12f92b822816"
+    },
+    "media_home2012_10": {
+      "title": "旧首页图（资源序号 10）",
+      "original": "http://s.cncgcg.com/el/upload/flash/1101181634462713.jpg",
+      "capture_utc": "2012-06-30T03:17:23Z",
+      "archive": "https://web.archive.org/web/20120630031723id_/http://s.cncgcg.com/el/upload/flash/1101181634462713.jpg",
+      "http_status": 200,
+      "sha256": "01cc097190ac85fa9298c767dc774696678b303a9c41910682962f6d241ffc8c"
+    },
+    "media_home2012_11": {
+      "title": "旧首页图（资源序号 11）",
+      "original": "http://s.cncgcg.com/el/upload/flash/1101181635512385.jpg",
+      "capture_utc": "2012-06-30T03:21:15Z",
+      "archive": "https://web.archive.org/web/20120630032115id_/http://s.cncgcg.com/el/upload/flash/1101181635512385.jpg",
+      "http_status": 200,
+      "sha256": "2959590d93adb4d634a0d71d269be27c10dc1970721f9df5f117a2462b7d8e7f"
+    },
+    "bio01": {
+      "title": "漫画子帖（只核页面与标题，附件未核）",
+      "original": "http://www.eltcg.cn/showtopic-4835.aspx",
+      "capture_utc": "2011-02-02T08:23:43Z",
+      "archive": "https://web.archive.org/web/20110202082343id_/http://www.eltcg.cn/showtopic-4835.aspx",
+      "http_status": 200,
+      "sha256": "c0458eb8c5e6b34d6f5c7018597753d3e375a33a8c183543c8026ae3d52a7cfb"
+    },
+    "bio03": {
+      "title": "漫画子帖（只核页面与标题，附件未核）",
+      "original": "http://www.eltcg.cn/showtopic-4840.aspx",
+      "capture_utc": "2011-02-02T08:55:20Z",
+      "archive": "https://web.archive.org/web/20110202085520id_/http://www.eltcg.cn/showtopic-4840.aspx",
+      "http_status": 200,
+      "sha256": "2e9115d3ce99ad7beeaf63f5c635e6625ff2886b528334cd38a8a84cc29e873a"
+    },
+    "bio04": {
+      "title": "漫画子帖（只核页面与标题，附件未核）",
+      "original": "http://www.eltcg.cn/showtopic-5366.aspx",
+      "capture_utc": "2011-02-02T08:55:32Z",
+      "archive": "https://web.archive.org/web/20110202085532id_/http://www.eltcg.cn/showtopic-5366.aspx",
+      "http_status": 200,
+      "sha256": "91a297e31bb971e0fb2e086c615dfaf4f2bd05d4661c53a124225bdf2ecb9b7c"
+    },
+    "bio05": {
+      "title": "漫画子帖（只核页面与标题，附件未核）",
+      "original": "http://www.eltcg.cn/showtopic-5583.aspx",
+      "capture_utc": "2011-02-02T08:51:04Z",
+      "archive": "https://web.archive.org/web/20110202085104id_/http://www.eltcg.cn/showtopic-5583.aspx",
+      "http_status": 200,
+      "sha256": "fa6604c6fda18ea9708f43fc833e2dd759ad1acb2c8f4164f313fa1744d02f41"
+    },
+    "bio06": {
+      "title": "漫画子帖（只核页面与标题，附件未核）",
+      "original": "http://www.eltcg.cn/showtopic-5713.aspx",
+      "capture_utc": "2011-02-02T09:07:03Z",
+      "archive": "https://web.archive.org/web/20110202090703id_/http://www.eltcg.cn/showtopic-5713.aspx",
+      "http_status": 200,
+      "sha256": "427dc102ef170fc09de1149a2f633617b498155fe41b8547205b0eb9a37554dd"
+    },
+    "bio07": {
+      "title": "漫画子帖（只核页面与标题，附件未核）",
+      "original": "http://www.eltcg.cn/showtopic-5964.aspx",
+      "capture_utc": "2011-02-02T09:18:13Z",
+      "archive": "https://web.archive.org/web/20110202091813id_/http://www.eltcg.cn/showtopic-5964.aspx",
+      "http_status": 200,
+      "sha256": "497e544a4bdc746874a3f15f040050b47d56d7ea33683835bef04813a3a4b786"
+    },
+    "bio08": {
+      "title": "漫画子帖（只核页面与标题，附件未核）",
+      "original": "http://www.eltcg.cn/showtopic-6020.aspx",
+      "capture_utc": "2011-02-02T09:22:37Z",
+      "archive": "https://web.archive.org/web/20110202092237id_/http://www.eltcg.cn/showtopic-6020.aspx",
+      "http_status": 200,
+      "sha256": "b3c72bfcbfa43ba7ef8e6c705e2dc0a62d4809a6b897c16a43500d0e863c51d4"
+    },
+    "bio09": {
+      "title": "漫画子帖（只核页面与标题，附件未核）",
+      "original": "http://www.eltcg.cn/showtopic-6115.aspx",
+      "capture_utc": "2011-02-02T08:54:19Z",
+      "archive": "https://web.archive.org/web/20110202085419id_/http://www.eltcg.cn/showtopic-6115.aspx",
+      "http_status": 200,
+      "sha256": "8844a30207f3c19d0e569e14b8a1676d0180bedd8ce5fe78d6ea0b94ac8653d3"
+    },
+    "comic4834": {
+      "title": "漫画子帖（只核页面与标题，附件未核）",
+      "original": "http://www.eltcg.cn/showtopic-4834.aspx",
+      "capture_utc": "2011-01-27T11:55:08Z",
+      "archive": "https://web.archive.org/web/20110127115508id_/http://www.eltcg.cn/showtopic-4834.aspx",
+      "http_status": 200,
+      "sha256": "da37c5e4925f830d592229cad7f5c5a4209256e07876a4f444d461f76289a9a9"
+    },
+    "comic4837": {
+      "title": "漫画子帖（只核页面与标题，附件未核）",
+      "original": "http://www.eltcg.cn/showtopic-4837.aspx",
+      "capture_utc": "2011-02-02T09:07:15Z",
+      "archive": "https://web.archive.org/web/20110202090715id_/http://www.eltcg.cn/showtopic-4837.aspx",
+      "http_status": 200,
+      "sha256": "981b98ff27e4de4ab17a114cf1a277b179b32abc5d24c431a8fd51777820f36a"
+    },
+    "comic4839": {
+      "title": "漫画子帖（只核页面与标题，附件未核）",
+      "original": "http://www.eltcg.cn/showtopic-4839.aspx",
+      "capture_utc": "2011-02-02T09:07:20Z",
+      "archive": "https://web.archive.org/web/20110202090720id_/http://www.eltcg.cn/showtopic-4839.aspx",
+      "http_status": 200,
+      "sha256": "4e26ecd2895cdc1a1eede76db7afc2ef8146f5ce0f2854572837ed5c9ecc5ddd"
+    },
+    "comic4907": {
+      "title": "漫画子帖（只核页面与标题，附件未核）",
+      "original": "http://www.eltcg.cn/showtopic-4907.aspx",
+      "capture_utc": "2011-02-02T09:20:28Z",
+      "archive": "https://web.archive.org/web/20110202092028id_/http://www.eltcg.cn/showtopic-4907.aspx",
+      "http_status": 200,
+      "sha256": "f7da3694c25b47e81fa2478e977fcd29200f70087091e95d4962c0e352f11024"
+    },
+    "comic5367": {
+      "title": "漫画子帖（只核页面与标题，附件未核）",
+      "original": "http://www.eltcg.cn/showtopic-5367.aspx",
+      "capture_utc": "2011-02-02T09:20:33Z",
+      "archive": "https://web.archive.org/web/20110202092033id_/http://www.eltcg.cn/showtopic-5367.aspx",
+      "http_status": 200,
+      "sha256": "01316205012587eda588d9fb2c9d477f3a84897eb542236b858d8700ac653fb1"
+    },
+    "comic5590": {
+      "title": "漫画子帖（只核页面与标题，附件未核）",
+      "original": "http://www.eltcg.cn/showtopic-5590.aspx",
+      "capture_utc": "2011-02-02T08:51:15Z",
+      "archive": "https://web.archive.org/web/20110202085115id_/http://www.eltcg.cn/showtopic-5590.aspx",
+      "http_status": 200,
+      "sha256": "a9f4260ee31c8db8d6b08da05d8a27f57f448dc16f29854dcef51186baf5bac9"
+    },
+    "comic5732": {
+      "title": "漫画子帖（只核页面与标题，附件未核）",
+      "original": "http://www.eltcg.cn/showtopic-5732.aspx",
+      "capture_utc": "2011-02-02T08:32:28Z",
+      "archive": "https://web.archive.org/web/20110202083228id_/http://www.eltcg.cn/showtopic-5732.aspx",
+      "http_status": 200,
+      "sha256": "619c64daa3023754ee455e4d6a3c8f360889d4c2407ae2fe0f8267b6eed9bb88"
+    },
+    "comic5966": {
+      "title": "漫画子帖（只核页面与标题，附件未核）",
+      "original": "http://www.eltcg.cn/showtopic-5966.aspx",
+      "capture_utc": "2011-02-02T09:18:37Z",
+      "archive": "https://web.archive.org/web/20110202091837id_/http://www.eltcg.cn/showtopic-5966.aspx",
+      "http_status": 200,
+      "sha256": "fee8e8ed0c461edd88c4429a7ac38bfd7d6e998c07aca071169e501159c806ee"
+    },
+    "supp4838": {
+      "title": "漫画子帖（只核页面与标题，附件未核）",
+      "original": "http://www.eltcg.cn/showtopic-4838.aspx",
+      "capture_utc": "2011-02-02T09:20:19Z",
+      "archive": "https://web.archive.org/web/20110202092019id_/http://www.eltcg.cn/showtopic-4838.aspx",
+      "http_status": 200,
+      "sha256": "aa208f9b6953839863ff1120aca6e5e7609eed5aad2e0a74c206028eb3b1b01c"
+    },
+    "m1anniv": {
+      "title": "千智桌游二周年纪念包与附赠 SP 公告",
+      "original": "http://www.cncgcg.com/el/article/524288",
+      "capture_utc": "2012-06-30T03:19:40Z",
+      "archive": "https://web.archive.org/web/20120630031940id_/http://www.cncgcg.com/el/article/524288",
+      "http_status": 200,
+      "sha256": "4446b17d420563da2549eedca1a6a6aea1345fc079fe41d2503a49b04e48957f",
+      "published_local": "2011-01-11 16:27:21"
+    },
+    "m1old": {
+      "title": "千智桌游卡查 M1 系列第一页",
+      "original": "http://www.cncgcg.com/el/card/229376",
+      "capture_utc": "2011-08-29T16:47:03Z",
+      "archive": "https://web.archive.org/web/20110829164703id_/http://www.cncgcg.com/el/card/229376",
+      "http_status": 200,
+      "sha256": "84dafda6c1277bde234af65eb6c6cb1836989eed52ba5818a53653a01c90a7d9"
+    },
+    "article491528": {
+      "title": "千智桌游第二届国冠赛与 M1 现开赛报告",
+      "original": "http://www.cncgcg.com/el/article/491528",
+      "capture_utc": "2011-06-29T04:33:44Z",
+      "archive": "https://web.archive.org/web/20110629043344id_/http://www.cncgcg.com/el/article/491528",
+      "http_status": 200,
+      "sha256": "02cbb7424d3a593d73d31e1c5ee4ad70ac5a23bab7f01919ef2a4f22eed18d04",
+      "published_local": "2011-01-03 18:36:47"
+    },
+    "article491525": {
+      "title": "千智桌游十版闪卡宣传页（附件未回放）",
+      "original": "http://www.cncgcg.com/el/article/491525",
+      "capture_utc": "2010-12-26T21:31:17Z",
+      "archive": "https://web.archive.org/web/20101226213117id_/http://www.cncgcg.com/el/article/491525",
+      "http_status": 200,
+      "sha256": "1ee4120a832c2f7476a9d5838ada31a1be051f692a4709fdbba1e4392c02b409",
+      "published_local": "2010-12-21 09:56:14"
+    },
+    "article622592": {
+      "title": "千智桌游虚华组卡活动",
+      "original": "http://www.cncgcg.com/el/article/622592",
+      "capture_utc": "2012-06-30T03:22:43Z",
+      "archive": "https://web.archive.org/web/20120630032243id_/http://www.cncgcg.com/el/article/622592",
+      "http_status": 200,
+      "sha256": "203c695768ac69abb0c581282fcb878cfb7ade615bce34849403cdca6ad5cda4",
+      "published_local": "2011-05-27 11:51:46"
+    },
+    "blogs": {
+      "title": "千智桌游永恒之轮博客列表（仅目录）",
+      "original": "http://www.cncgcg.com/el/blogshow/1/findByDate",
+      "capture_utc": "2012-06-30T03:21:51Z",
+      "archive": "https://web.archive.org/web/20120630032151id_/http://www.cncgcg.com/el/blogshow/1/findByDate",
+      "http_status": 200,
+      "sha256": "3b25442fe069f00ccd5a233f180290c6acfa4b8f4afac70f7dc71d29660e58a3"
+    },
+    "officialQA": {
+      "title": "千智桌游永恒问问（仅目录）",
+      "original": "http://www.cncgcg.com/el/qanda",
+      "capture_utc": "2012-06-30T03:22:38Z",
+      "archive": "https://web.archive.org/web/20120630032238id_/http://www.cncgcg.com/el/qanda",
+      "http_status": 200,
+      "sha256": "2690d33cf0ecc69db153baad5fef7fbdd96d472bc4432bb070b879b561179966"
+    },
+    "media_w1_0": {
+      "title": "旧官网题图 · 昼夜行者",
+      "original": "http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230353268454.png",
+      "capture_utc": "2016-08-21T02:50:56Z",
+      "archive": "https://web.archive.org/web/20160821025056id_/http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230353268454.png",
+      "http_status": 200,
+      "sha256": "1808bdae6d4f9a46b75a3d88abb07d945f9ee994b54ed86f66a9ffb7a67aec6b"
+    },
+    "media_w2_0": {
+      "title": "旧官网题图 · 元气幻兽",
+      "original": "http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230352957522.png",
+      "capture_utc": "2016-04-24T08:27:46Z",
+      "archive": "https://web.archive.org/web/20160424082746id_/http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230352957522.png",
+      "http_status": 200,
+      "sha256": "3268a0ac77292bb4da8c2369f6bbb4b6205cf64577e56dd055e02461f05cd690"
+    },
+    "media_w3_0": {
+      "title": "旧官网题图 · 星武装机",
+      "original": "http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230352546083.png",
+      "capture_utc": "2016-04-24T09:25:12Z",
+      "archive": "https://web.archive.org/web/20160424092512id_/http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230352546083.png",
+      "http_status": 200,
+      "sha256": "750ff47893a480495100fa8719139fdcb83c2c1bbdeb6c52c7c4a268e3d94062"
+    },
+    "media_w4_0": {
+      "title": "旧官网题图 · 使魔",
+      "original": "http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230351764153.png",
+      "capture_utc": "2016-04-24T05:04:04Z",
+      "archive": "https://web.archive.org/web/20160424050404id_/http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230351764153.png",
+      "http_status": 200,
+      "sha256": "427f9c0991ac37ac5d0f9bb79e84740c943e3c920db8d0e0503da289e55dd4b0"
+    },
+    "media_w5_0": {
+      "title": "旧官网题图 · 命运二重奏",
+      "original": "http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230351346685.png",
+      "capture_utc": "2016-04-24T01:46:35Z",
+      "archive": "https://web.archive.org/web/20160424014635id_/http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230351346685.png",
+      "http_status": 200,
+      "sha256": "177627e10b5dde1c61b94e5f10f31c9116918a5e2c2909d3d307b11523812cc8"
+    },
+    "media_w6_0": {
+      "title": "旧官网题图 · 幻典战灵",
+      "original": "http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230350704014.png",
+      "capture_utc": "2016-04-24T03:18:01Z",
+      "archive": "https://web.archive.org/web/20160424031801id_/http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230350704014.png",
+      "http_status": 200,
+      "sha256": "0471db98c7bf5fddc3596ee9bffb1adbae77d5cef548a034f11db26ad8cee590"
+    },
+    "media_w7_0": {
+      "title": "旧官网题图 · 梦境の魔女—艾伦",
+      "original": "http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230350031821.png",
+      "capture_utc": "2016-04-24T06:06:42Z",
+      "archive": "https://web.archive.org/web/20160424060642id_/http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230350031821.png",
+      "http_status": 200,
+      "sha256": "a77ea90324d1bec30cf070808f564b7007baf6f19e487bb9892fa61fefa073db"
+    },
+    "media_w8_0": {
+      "title": "旧官网题图 · 童话",
+      "original": "http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230349648116.png",
+      "capture_utc": "2016-04-24T08:09:25Z",
+      "archive": "https://web.archive.org/web/20160424080925id_/http://el.cncgcg.com/static/uploadfiles/pic/20150204/14230349648116.png",
+      "http_status": 200,
+      "sha256": "59e04c2697fbf6f2a3c5c2dd465477dfcbe6a00fb67e1d4813fcc0b45ae0b0b3"
+    },
+    "media_w9_0": {
+      "title": "旧官网题图 · 封魔猎手",
+      "original": "http://el.cncgcg.com/static/uploadfiles/pic/20150402/14279612907242.png",
+      "capture_utc": "2016-04-24T08:09:00Z",
+      "archive": "https://web.archive.org/web/20160424080900id_/http://el.cncgcg.com/static/uploadfiles/pic/20150402/14279612907242.png",
+      "http_status": 200,
+      "sha256": "b6443288e337beefbbefaff3157d793bb784770dee7f34d58f61942fcdbd140a"
+    },
+    "ninth": {
+      "title": "千智桌游第九版图透及八部众塑料卡盒赠品说明",
+      "original": "http://www.cncgcg.com:80/el/article/327680",
+      "capture_utc": "2011-01-27T07:22:47Z",
+      "archive": "https://web.archive.org/web/20110127072247id_/http://www.cncgcg.com:80/el/article/327680",
+      "http_status": 200,
+      "sha256": "271bc26e94ad9a4db2c5a74979a51725116312fcd2b2b1109a65f13f79f7855c",
+      "published_local": "2010-09-16 16:32:31"
+    },
+    "goddess": {
+      "title": "旧官网所链接的第九版图透帖，第三楼起始套装与三副卡组",
+      "original": "http://www.eltcg.cn/showtopic-3058.aspx",
+      "capture_utc": "2011-01-28T03:36:25Z",
+      "archive": "https://web.archive.org/web/20110128033625id_/http://www.eltcg.cn/showtopic-3058.aspx",
+      "http_status": 200,
+      "sha256": "1655724a91f78f126645a96b6ecb1689e0499eced3f6bb7b40f252e2eabe709d",
+      "published_local": "2010-09-04 18:24"
+    },
+    "article458753": {
+      "title": "热血沸腾！《永恒之轮》漫画横空出世！",
+      "original": "http://www.cncgcg.com:80/el/article/458753",
+      "archive": "https://web.archive.org/web/20101121040834id_/http://www.cncgcg.com:80/el/article/458753",
+      "http_status": 200,
+      "published_local": "2010-11-16 10:09:40",
+      "capture_utc": "2010-11-21T04:08:34Z",
+      "sha256": "4e573a791812cb5f202666ade83721928968dd17c0daed5dd3a499f73fef030f"
+    },
+    "article491526": {
+      "title": "第十版《新的世界》2011年1月7日正式发售！！！",
+      "original": "http://www.cncgcg.com:80/el/article/491526",
+      "archive": "https://web.archive.org/web/20101226095104id_/http://www.cncgcg.com:80/el/article/491526",
+      "http_status": 200,
+      "published_local": "2010-12-24 14:11:34",
+      "capture_utc": "2010-12-26T09:51:04Z",
+      "sha256": "1799fde9241ec67f84b32aeec3b1bac198afac88e534e7e1c70134fac23b5604"
+    },
+    "anniv2011": {
+      "title": "强者重生，再创天地！《永恒之轮》2周年纪念包1月15号隆重发售！",
+      "original": "http://www.cncgcg.com:80/el/article/524288",
+      "archive": "https://web.archive.org/web/20110629021002id_/http://www.cncgcg.com:80/el/article/524288",
+      "http_status": 200,
+      "published_local": "2011-01-11 16:27:21",
+      "capture_utc": "2011-06-29T02:10:02Z",
+      "sha256": "4446b17d420563da2549eedca1a6a6aea1345fc079fe41d2503a49b04e48957f"
+    },
+    "article557058": {
+      "title": "【广州】2011.3.26(周六)Freedom【第二季聚会赛】",
+      "original": "http://www.cncgcg.com:80/el/article/557058",
+      "archive": "https://web.archive.org/web/20110629043355id_/http://www.cncgcg.com:80/el/article/557058",
+      "http_status": 200,
+      "published_local": "2011-03-21 10:32:01",
+      "capture_utc": "2011-06-29T04:33:55Z",
+      "sha256": "942d90399600b525459cc8a96d87e5ce84eca692f6608a3066431509819fff5d"
+    },
+    "article655360": {
+      "title": "《永恒之轮》第十一版战云翻涌7月10日正式发售",
+      "original": "http://www.cncgcg.com/el/article/655360",
+      "archive": "https://web.archive.org/web/20120630032253id_/http://www.cncgcg.com/el/article/655360",
+      "http_status": 200,
+      "published_local": "2011-07-09 12:18:04",
+      "capture_utc": "2012-06-30T03:22:53Z",
+      "sha256": "04f9f3a460d4eb1e1087155af9cc3d299aaf30930b816daa81eebf4089cf2412"
+    },
+    "article688128": {
+      "title": "集结吧！英雄们！现世英雄篇1，9月28日正式发售！",
+      "original": "http://www.cncgcg.com/el/article/688128",
+      "archive": "https://web.archive.org/web/20120630031653id_/http://www.cncgcg.com/el/article/688128",
+      "http_status": 200,
+      "published_local": "2011-09-28 17:42:22",
+      "capture_utc": "2012-06-30T03:16:53Z",
+      "sha256": "e2cff330f384a7f3a714b5c855849bdf96e4a18722dbf859a040ff616b79b2a4"
+    },
+    "novel5667": {
+      "title": "《永恒之轮》小说系列（每周六更新）",
+      "original": "http://www.eltcg.cn/showtopic-5667.aspx",
+      "archive": "https://web.archive.org/web/20110715132617id_/http://www.eltcg.cn/showtopic-5667.aspx",
+      "http_status": 200,
+      "published_local": "2010-12-29 10:41",
+      "capture_utc": "2011-07-15T13:26:17Z",
+      "sha256": "7907f59da8c7214d8df9c069c02d90d20c08637ac013f690448df6b3e2b372d7"
+    },
+    "cards3384": {
+      "title": "【永恒之轮】卡表/效果调整/Q&A、教学汇总/星卡兑换（最新更新第十版新的世界）",
+      "original": "http://www.eltcg.cn/showtopic-3384.aspx",
+      "archive": "https://web.archive.org/web/20110715130753id_/http://www.eltcg.cn/showtopic-3384.aspx",
+      "http_status": 200,
+      "published_local": "2010-09-24 09:15",
+      "capture_utc": "2011-07-15T13:07:53Z",
+      "sha256": "2de961a4a05d958a9e5d7fb3810d800564b4462a43b6ef9e8d3d8fd073d08f7d"
+    },
+    "anniv1064": {
+      "title": "永恒之轮一周年纪念包12月28日隆重上市：八仙齐贺庆新春，百万巨奖等你拿",
+      "original": "http://www.eltcg.cn/showtopic-1064.aspx",
+      "archive": "https://web.archive.org/web/20101018034549id_/http://www.eltcg.cn/showtopic-1064.aspx",
+      "http_status": 200,
+      "published_local": "2009-12-22 14:07",
+      "capture_utc": "2010-10-18T03:45:49Z",
+      "sha256": "23ee24c351dd5cb91eb25d85599f06923c78b995957a21be82a275abf9f871c3"
+    },
+    "article131072": {
+      "title": "关于永恒之轮部分卡牌效果更改的通知",
+      "original": "http://www.cncgcg.com:80/el/article/131072",
+      "archive": "https://web.archive.org/web/20100903020655id_/http://www.cncgcg.com:80/el/article/131072",
+      "http_status": 200,
+      "published_local": "2010-08-19 17:00:54",
+      "capture_utc": "2010-09-03T02:06:55Z",
+      "sha256": "1536ad471d641668d7d5d5af0f84cc2c095749a2990da4eb817717dce6eb482e"
+    },
+    "newsJan2011": {
+      "title": "新闻公告",
+      "original": "http://www.eltcg.cn/showforum-2.aspx",
+      "archive": "https://web.archive.org/web/20110128232352id_/http://www.eltcg.cn/showforum-2.aspx",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2011-01-28T23:23:52Z",
+      "sha256": "9b5f323513732c22519adfc0cabef37df971c72dc5590d981050699f2e14adfc"
+    },
+    "newsNov2010": {
+      "title": "新闻公告",
+      "original": "http://www.eltcg.cn/showforum-2.aspx",
+      "archive": "https://web.archive.org/web/20101108053657id_/http://www.eltcg.cn/showforum-2.aspx",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2010-11-08T05:36:57Z",
+      "sha256": "f43c8982f5d842eb3f646f4e9643422afc92c8ce84100954c8f137b777d20aad"
+    },
+    "rules7752": {
+      "title": "《永恒之轮》规则白皮书1.01",
+      "original": "http://www.eltcg.cn/showtopic-7752.aspx",
+      "archive": "https://web.archive.org/web/20110715132231id_/http://www.eltcg.cn/showtopic-7752.aspx",
+      "http_status": 200,
+      "published_local": "2011-06-23 15:47",
+      "capture_utc": "2011-07-15T13:22:31Z",
+      "sha256": "d8c81a33d25696d4e6d380cc2b20e98acabb2d2ccd90fe5a0866efbd1d170251"
+    },
+    "u17_2010": {
+      "title": "有妖气连载《永恒之轮》首回时的作品简介",
+      "original": "http://www.u17.com:80/comic/9404.html",
+      "archive": "https://web.archive.org/web/20101122075526id_/http://www.u17.com:80/comic/9404.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2010-11-22T07:55:26Z",
+      "sha256": "96780b6ba49993bb7b2b043f581f01bf04afdd4db24d4a847c3f9eff22df391f"
+    },
+    "u17_2011": {
+      "title": "有妖气连载《永恒之轮》2011 年 12 月目录与简介（列至第 37 回）",
+      "original": "http://www.u17.com:80/comic/9404.html",
+      "archive": "https://web.archive.org/web/20111227002506id_/http://www.u17.com:80/comic/9404.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2011-12-27T00:25:06Z",
+      "sha256": "e65960da8a2906595c77266bfbbcca6d26ba1bb0daad821da47d875dc56af48f"
+    },
+    "u17_Aug": {
+      "title": "有妖气连载《永恒之轮》连载期间的目录与简介",
+      "original": "http://www.u17.com/comic/9404.html",
+      "archive": "https://web.archive.org/web/20110820070258id_/http://www.u17.com/comic/9404.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2011-08-20T07:02:58Z",
+      "sha256": "6639a2a33f0b3d63ab529f73b0d1fd6d4029947560d71ec06882128f76b9cbd4"
+    },
+    "u17_first": {
+      "title": "有妖气第一回《交错的命运》阅读页与更新公告",
+      "original": "http://www.u17.com/comic_show/c32256_m0.html",
+      "archive": "https://web.archive.org/web/20101122075251id_/http://www.u17.com/comic_show/c32256_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2010-11-22T07:52:51Z",
+      "sha256": "a360a24e9e0cca86e268fc321ff2cba0b2595e7aa9296e54efcc6709112412f6"
+    },
+    "u17_yi2011": {
+      "title": "易飘扬谈《永恒之轮》第 19 回黑白画面及读者反馈",
+      "original": "http://i.u17.com/38975/diary/14677.html",
+      "archive": "https://web.archive.org/web/20140821093141id_/http://i.u17.com/38975/diary/14677.html",
+      "http_status": 200,
+      "published_local": "2011-05-01 11:37",
+      "capture_utc": "2014-08-21T09:31:41Z",
+      "sha256": "baccbdb7ad843484b732ca20c32994f306315b8f678a5915a0dae068282467af"
+    },
+    "u17_yi2012": {
+      "title": "易飘扬《关于〈永恒之轮〉的事，这里说一下0 30》",
+      "original": "http://i.u17.com/38975/diary/55410.html",
+      "archive": "https://web.archive.org/web/20120225042543id_/http://i.u17.com/38975/diary/55410.html",
+      "http_status": 200,
+      "published_local": "2012-02-22 12:46",
+      "capture_utc": "2012-02-25T04:25:43Z",
+      "sha256": "f39af27537cbccadd036ec28f21a677be812b337a365e41cda66c42488ef3ca3"
+    },
+    "zymk_elist": {
+      "title": "漫客栈电子单行本《永恒之轮》四册目录",
+      "original": "http://ebook.zymk.cn/ebook/elist/24-0-1.html",
+      "archive": "https://web.archive.org/web/20150304085823id_/http://ebook.zymk.cn/ebook/elist/24-0-1.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2015-03-04T08:58:23Z",
+      "sha256": "98514da87e79870a17b4cbc213fdf7cb035d51600b8f130e4b634a37d7bc98ef"
+    },
+    "zymk_1": {
+      "title": "漫客栈《永恒之轮》电子单行本①（第 1 至 6 章）",
+      "original": "http://ebook.zymk.cn/ebook/show/242.html",
+      "archive": "https://web.archive.org/web/20150415001526id_/http://ebook.zymk.cn/ebook/show/242.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2015-04-15T00:15:26Z",
+      "sha256": "78092c0a76678d0f04cdfde50ec47708effcb9936b9e8b792bd3aed8b58aeee2"
+    },
+    "zymk_2": {
+      "title": "漫客栈《永恒之轮》电子单行本②（第 7 至 14 章）",
+      "original": "http://ebook.zymk.cn/ebook/show/243.html",
+      "archive": "https://web.archive.org/web/20150415001811id_/http://ebook.zymk.cn/ebook/show/243.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2015-04-15T00:18:11Z",
+      "sha256": "51893bb20b7f553786236e60b97360e4dbc8e26a5a3bb3420cf8b03e655c6d62"
+    },
+    "zymk_3": {
+      "title": "漫客栈《永恒之轮》电子单行本③（第 15 至 22 章）",
+      "original": "http://ebook.zymk.cn/ebook/show/244.html",
+      "archive": "https://web.archive.org/web/20150415001047id_/http://ebook.zymk.cn/ebook/show/244.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2015-04-15T00:10:47Z",
+      "sha256": "71fbd57264afeae8b89905eb56d10791b93bd55a1d67bbce29200a25116b56bf"
+    },
+    "zymk_4": {
+      "title": "漫客栈《永恒之轮》电子单行本④（第 23 至 29 章）",
+      "original": "http://ebook.zymk.cn/ebook/show/245.html",
+      "archive": "https://web.archive.org/web/20150414224457id_/http://ebook.zymk.cn/ebook/show/245.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2015-04-14T22:44:57Z",
+      "sha256": "57caf66bab51c8c47bf1227c5c711c7478caccc99347a8ff5f2c0be444549197"
+    },
+    "zymk_early": {
+      "title": "漫客栈《永恒之轮》四册目录（2012 年 1 月）",
+      "original": "http://ebook.zymk.cn/ebook/elist/24-0-1.html",
+      "archive": "https://web.archive.org/web/20120112035326id_/http://ebook.zymk.cn/ebook/elist/24-0-1.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-12T03:53:26Z",
+      "sha256": "175c3d8e9f55196f236a97a96ef38ada6398eea653f4745f6da859eb15bc4c4f"
+    },
+    "zymk_late": {
+      "title": "漫客栈《永恒之轮》四册目录（2016 年 4 月）",
+      "original": "http://ebook.zymk.cn/ebook/elist/24-1-1.html",
+      "archive": "https://web.archive.org/web/20160402084211id_/http://ebook.zymk.cn/ebook/elist/24-1-1.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2016-04-02T08:42:11Z",
+      "sha256": "74d2139ef4c882f855c736e5d733ee7941f61887bbcca9d457df5132a99428ec"
+    },
+    "chuapp_yi": {
+      "title": "触乐访易飘扬等｜涉足游戏行业的漫画家，是“逃难”还是“融合”？",
+      "original": "https://www.chuapp.com/article/290762.html",
+      "archive": "https://web.archive.org/web/20250809063312id_/https://www.chuapp.com/article/290762.html",
+      "http_status": 200,
+      "published_local": "2025-07-18 18:12",
+      "capture_utc": "2025-08-09T06:33:12Z",
+      "sha256": "de638531d63ab8ce213523c347ec43514484dcb9343e0e6c5fbad64a5bdf5e3c"
+    },
+    "zymk_cover1": {
+      "title": "漫客栈电子单行本第1册封面",
+      "original": "http://img1.comic.zymk.cn/ecover/2011-08-25/20110825112317.jpg",
+      "archive": "https://web.archive.org/web/20160629101706id_/http://img1.comic.zymk.cn/ecover/2011-08-25/20110825112317.jpg",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2016-06-29T10:17:06Z",
+      "sha256": "ff770b758df6d64330c1c33d94644d353db915ea368272b9fb1c734c9c951338"
+    },
+    "zymk_cover2": {
+      "title": "漫客栈电子单行本第2册封面",
+      "original": "http://img1.comic.zymk.cn/ecover/2011-08-25/20110825113845.jpg",
+      "archive": "https://web.archive.org/web/20160629044448id_/http://img1.comic.zymk.cn/ecover/2011-08-25/20110825113845.jpg",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2016-06-29T04:44:48Z",
+      "sha256": "163daf7b9a3b4314d6cf95df9c393b6114f311903bda0fd49ad9be67070e056e"
+    },
+    "zymk_cover3": {
+      "title": "漫客栈电子单行本第3册封面",
+      "original": "http://img1.comic.zymk.cn/ecover/2011-08-25/20110825115412.jpg",
+      "archive": "https://web.archive.org/web/20140814235111id_/http://img1.comic.zymk.cn/ecover/2011-08-25/20110825115412.jpg",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2014-08-14T23:51:11Z",
+      "sha256": "5c0d986d75aefb13d90e9a14cfa075883bd032c9767ef2d8abc28ca48bd6c81e"
+    },
+    "zymk_cover4": {
+      "title": "漫客栈电子单行本第4册缩略封面",
+      "original": "http://img1.comic.zymk.cn/ecover/2011-08-25/20110825115429.small.jpg",
+      "archive": "https://web.archive.org/web/20150321035258id_/http://img1.comic.zymk.cn/ecover/2011-08-25/20110825115429.small.jpg",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2015-03-21T03:52:58Z",
+      "sha256": "4d234fd7f590a936b1aec98d70904add240e718888da336e57d2e497048b25ab"
+    },
+    "u17_ch30": {
+      "title": "有妖气《永恒之轮》第三十回 黑纹圣盾，阅读器列 17 页",
+      "original": "http://www.u17.com/comic_show/c73588_m0.html",
+      "archive": "https://web.archive.org/web/20120109171919id_/http://www.u17.com/comic_show/c73588_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-09T17:19:19Z",
+      "sha256": "7beb84e2d212a39797addac06379d6ec48f2b80a5a5cd885f97a04818c713878"
+    },
+    "u17_ch31": {
+      "title": "有妖气《永恒之轮》第三十一回 盾VS盾，阅读器列 17 页",
+      "original": "http://www.u17.com/comic_show/c74652_m0.html",
+      "archive": "https://web.archive.org/web/20120108174434id_/http://www.u17.com/comic_show/c74652_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-08T17:44:34Z",
+      "sha256": "b13aee3ab44ab63077c7242b965c6b5eabb24298deaad7667a3a8d92892fd8f5"
+    },
+    "u17_ch32": {
+      "title": "有妖气《永恒之轮》第三十二回 泛滥之钢，阅读器列 17 页",
+      "original": "http://www.u17.com/comic_show/c77626_m0.html",
+      "archive": "https://web.archive.org/web/20120107191747id_/http://www.u17.com/comic_show/c77626_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-07T19:17:47Z",
+      "sha256": "6b03e17e0eed3316db98cf6f3acac614dd2f02777f7688fa47caf91373e5e7ea"
+    },
+    "u17_ch33": {
+      "title": "有妖气《永恒之轮》第三十三回 旧日之躯，阅读器列 17 页",
+      "original": "http://www.u17.com/comic_show/c79726_m0.html",
+      "archive": "https://web.archive.org/web/20120107190752id_/http://www.u17.com/comic_show/c79726_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-07T19:07:52Z",
+      "sha256": "538c3840a93a9734f3415b16eb74645b40c873141055c1389157bd1d22c52b15"
+    },
+    "u17_ch34": {
+      "title": "有妖气《永恒之轮》第三十四回 攻击封印，阅读器列 18 页",
+      "original": "http://www.u17.com/comic_show/c82597_m0.html",
+      "archive": "https://web.archive.org/web/20120108172451id_/http://www.u17.com/comic_show/c82597_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-08T17:24:51Z",
+      "sha256": "f2655539675d89b66a3dda0c3c28a207e8bda20672d9bf24b46a095f269f49e0"
+    },
+    "u17_ch35": {
+      "title": "有妖气《永恒之轮》第三十五回 致命曙光，阅读器列 17 页",
+      "original": "http://www.u17.com/comic_show/c84779_m0.html",
+      "archive": "https://web.archive.org/web/20120101050829id_/http://www.u17.com/comic_show/c84779_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-01T05:08:29Z",
+      "sha256": "1fb45fe7eeff0782cb31e0fe3fe41b7b44cb7f0506a4321afb5c21a93e3b2ee7"
+    },
+    "u17_ch36": {
+      "title": "有妖气《永恒之轮》第三十六回 不约而同，阅读器列 18 页",
+      "original": "http://www.u17.com/comic_show/c86877_m0.html",
+      "archive": "https://web.archive.org/web/20120104042824id_/http://www.u17.com/comic_show/c86877_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-04T04:28:24Z",
+      "sha256": "13b2d218f38f28708f05de5bf7977934ad16e4e1b6f7e06103097145a9ebc2f3"
+    },
+    "u17_ch37": {
+      "title": "有妖气《永恒之轮》第三十七回 相信未来，阅读器列 35 页",
+      "original": "http://www.u17.com/comic_show/c88998_m0.html",
+      "archive": "https://web.archive.org/web/20120107195110id_/http://www.u17.com/comic_show/c88998_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-07T19:51:10Z",
+      "sha256": "fd09f437ac568fda4183467b738f3eb7a6640d32fbe605dceb7b88a69eadf6fc"
+    },
+    "zymk_1_2012": {
+      "title": "2012 年 1 月漫客栈《永恒之轮》第一册简介",
+      "original": "http://ebook.zymk.cn/ebook/show/242.html",
+      "archive": "https://web.archive.org/web/20120119214742id_/http://ebook.zymk.cn/ebook/show/242.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-19T21:47:42Z",
+      "sha256": "bcd730716a410632ed8a26cecf48ec1508edc4f157c9731219583a1e7b0d7601"
+    },
+    "zymk_2_2012": {
+      "title": "2012 年 1 月漫客栈《永恒之轮》第二册简介",
+      "original": "http://ebook.zymk.cn/ebook/show/243.html",
+      "archive": "https://web.archive.org/web/20120119201617id_/http://ebook.zymk.cn/ebook/show/243.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-19T20:16:17Z",
+      "sha256": "f9c8f3ebf7e4436d0400c95ac74e4c66917b03ec1403cf9d176da37cea83ab25"
+    },
+    "zymk_3_2012": {
+      "title": "2012 年 1 月漫客栈《永恒之轮》第三册简介",
+      "original": "http://ebook.zymk.cn/ebook/show/244.html",
+      "archive": "https://web.archive.org/web/20120108214854id_/http://ebook.zymk.cn/ebook/show/244.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-08T21:48:54Z",
+      "sha256": "abc0a1c00d3abf67145560f0f54e772bf911ed9fba024146d61a7f902fbed15d"
+    },
+    "zymk_4_2012": {
+      "title": "2012 年 1 月漫客栈《永恒之轮》第四册简介",
+      "original": "http://ebook.zymk.cn/ebook/show/245.html",
+      "archive": "https://web.archive.org/web/20120108201332id_/http://ebook.zymk.cn/ebook/show/245.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-08T20:13:32Z",
+      "sha256": "5e469a99857c890fc0b3ec9bf88fd46d4be8e9b11c6aac6b940fed1c6e690ae2"
+    },
+    "zymk_next": {
+      "title": "漫客栈商品 246《知音漫客》第 3 期",
+      "original": "http://ebook.zymk.cn/ebook/show/246.html",
+      "archive": "https://web.archive.org/web/20160107003747id_/http://ebook.zymk.cn/ebook/show/246.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2016-01-07T00:37:47Z",
+      "sha256": "d93d94f38c2e577d53f67f8a8e4f35fcc86e1941b8d39a8e6c90e91eb23733e7"
+    },
+    "u17_yi2012_rep": {
+      "title": "易飘扬 2012 年主笔自述，同篇日志的 2014 年回放",
+      "original": "http://i.u17.com/38975/diary/55410.html",
+      "archive": "https://web.archive.org/web/20140821091713id_/http://i.u17.com/38975/diary/55410.html",
+      "http_status": 200,
+      "published_local": "2012-02-22 12:46",
+      "capture_utc": "2014-08-21T09:17:13Z",
+      "sha256": "0bca5916c797f3ed5e07f7a7c88af1ac41bff42d53b1c61680ab1b51d19256eb"
+    },
+    "dmzj_mirror": {
+      "title": "动漫之家旧作品转录，仅作异文核对",
+      "original": "http://manhua.dmzj.com/yonghengzhilun/",
+      "archive": "https://web.archive.org/web/20131206061551id_/http://manhua.dmzj.com/yonghengzhilun/",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2013-12-06T06:15:51Z",
+      "sha256": "cf3c4d0b46bfb29a60929715ae4f4da4491414d051a1b6726921dbdc4579bcfa"
+    },
+    "dmzj_cover": {
+      "title": "动漫之家转载的《永恒之轮》作品封面，150 × 200 像素",
+      "original": "http://imgfast.dmzj.com/webpic/15/yonghengzhilun20101119.jpg",
+      "archive": "https://web.archive.org/web/20131025152942id_/http://imgfast.dmzj.com/webpic/15/yonghengzhilun20101119.jpg",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2013-10-25T15:29:42Z",
+      "sha256": "1f26d64df76d49cf803c3c8bd830c29ed58beab1c86eb262b6f616dc4627bd00"
+    },
+    "u17_c32254": {
+      "title": "有妖气《永恒之轮》作品相关图片，阅读器列 23 页",
+      "original": "http://www.u17.com/comic_show/c32254_m0.html",
+      "archive": "https://web.archive.org/web/20120108000616id_/http://www.u17.com/comic_show/c32254_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-08T00:06:16Z",
+      "sha256": "a832b11d4e61d8ccc425a2648229e1ec55ec14815803ea80ef9c686512a92768"
+    },
+    "u17_c32256": {
+      "title": "有妖气《永恒之轮》第一回 2012 年回放，阅读器列 45 页",
+      "original": "http://www.u17.com/comic_show/c32256_m0.html",
+      "archive": "https://web.archive.org/web/20120107201155id_/http://www.u17.com/comic_show/c32256_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-07T20:11:55Z",
+      "sha256": "59788650ea0de29fa4da41ff8e9543cc86cbd08c1f593635013b852a15f07bd4"
+    },
+    "u17_c33024": {
+      "title": "有妖气《永恒之轮》第二回 怒气冲天，阅读器列 22 页",
+      "original": "http://www.u17.com/comic_show/c33024_m0.html",
+      "archive": "https://web.archive.org/web/20111017043403id_/http://www.u17.com/comic_show/c33024_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2011-10-17T04:34:03Z",
+      "sha256": "2b60ba3fc2c1c9d0d3c50945012bcd09f7408b5c6667ea10006fc3dd6d55e1da"
+    },
+    "u17_c33919": {
+      "title": "有妖气《永恒之轮》第三回 逆转之拳，阅读器列 28 页",
+      "original": "http://www.u17.com/comic_show/c33919_m0.html",
+      "archive": "https://web.archive.org/web/20111017043020id_/http://www.u17.com/comic_show/c33919_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2011-10-17T04:30:20Z",
+      "sha256": "bf0812224725882e88c0bceecf41a8ca6d4be1c9155a5e62e396bd0a5cd31de9"
+    },
+    "u17_c44535": {
+      "title": "有妖气《永恒之轮》人物介绍＋图透，阅读器列 8 页",
+      "original": "http://www.u17.com/comic_show/c44535_m0.html",
+      "archive": "https://web.archive.org/web/20120108000656id_/http://www.u17.com/comic_show/c44535_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-08T00:06:56Z",
+      "sha256": "62b5922188ec3603a232d5e42f9db8f7373261773af8fe7ae0c56beabfe27655"
+    },
+    "u17_c48158": {
+      "title": "有妖气《永恒之轮》苍雷人物介绍，阅读器列 6 页",
+      "original": "http://www.u17.com/comic_show/c48158_m0.html",
+      "archive": "https://web.archive.org/web/20120107184527id_/http://www.u17.com/comic_show/c48158_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-07T18:45:27Z",
+      "sha256": "143c588b7bbefa21d008e34fdbf99431548153c153de04061a22797ac671b62f"
+    },
+    "u17_c53177": {
+      "title": "有妖气《永恒之轮》第二十回 魔兽的邀请，阅读器列 17 页",
+      "original": "http://www.u17.com/comic_show/c53177_m0.html",
+      "archive": "https://web.archive.org/web/20120108000325id_/http://www.u17.com/comic_show/c53177_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-08T00:03:25Z",
+      "sha256": "ab02ff4752a8935cc93f6f74a9524a1dff017c996a8ce5c08ade6fd1b03ca9ec"
+    },
+    "u17_c54187": {
+      "title": "有妖气《永恒之轮》第二十一回 光之统帅，阅读器列 17 页",
+      "original": "http://www.u17.com/comic_show/c54187_m0.html",
+      "archive": "https://web.archive.org/web/20120109174716id_/http://www.u17.com/comic_show/c54187_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-09T17:47:16Z",
+      "sha256": "ed9eaaced2be3bd9e10e84df44425ab0a5801c3bf6986d591adea4c38b5cfc16"
+    },
+    "u17_c56086": {
+      "title": "有妖气《永恒之轮》第二十二回 真理太阳，阅读器列 19 页",
+      "original": "http://www.u17.com/comic_show/c56086_m0.html",
+      "archive": "https://web.archive.org/web/20120107184620id_/http://www.u17.com/comic_show/c56086_m0.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-07T18:46:20Z",
+      "sha256": "990e388564184c2868bc1670439b893f02573ab7bd6a431ef49f207b8742c4c4"
+    },
+    "u17_p282840": {
+      "title": "有妖气《永恒之轮》作品相关图片，第 20 页浏览界面",
+      "original": "http://www.u17.com/comic_show/c32254_m0_i282840.html",
+      "archive": "https://web.archive.org/web/20120107183051id_/http://www.u17.com/comic_show/c32254_m0_i282840.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-07T18:30:51Z",
+      "sha256": "60dc07684c9b2b0f55e17bcfddd95ee55399c9a0de97235c322c9c7f888dcae7"
+    },
+    "u17_p282841": {
+      "title": "有妖气《永恒之轮》作品相关图片，第 21 页浏览界面",
+      "original": "http://www.u17.com/comic_show/c32254_m0_i282841.html",
+      "archive": "https://web.archive.org/web/20120107194145id_/http://www.u17.com/comic_show/c32254_m0_i282841.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-07T19:41:45Z",
+      "sha256": "7ebe1dfc5c84117a5b9f40d3703c9ce257bd7c35ba20539555d8ed66ea427afb"
+    },
+    "u17_p282842": {
+      "title": "有妖气《永恒之轮》作品相关图片，第 22 页浏览界面",
+      "original": "http://www.u17.com/comic_show/c32254_m0_i282842.html",
+      "archive": "https://web.archive.org/web/20120109172219id_/http://www.u17.com/comic_show/c32254_m0_i282842.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-09T17:22:19Z",
+      "sha256": "4e05cca7fdb8ce0bdadcd3e595ba5ae139465976fec7402934e429939d0f6e6e"
+    },
+    "u17_p282843": {
+      "title": "有妖气《永恒之轮》作品相关图片，第 23 页浏览界面",
+      "original": "http://www.u17.com/comic_show/c32254_m0_i282843.html",
+      "archive": "https://web.archive.org/web/20120107183231id_/http://www.u17.com/comic_show/c32254_m0_i282843.html",
+      "http_status": 200,
+      "published_local": null,
+      "capture_utc": "2012-01-07T18:32:31Z",
+      "sha256": "34d2fc88be750e32f0f80062f4c1d688f53cc645172d38b806dbcbd18f44f43b"
+    }
+  },
+  "comic_links": [
+    {
+      "kind": "chapter",
+      "order": 1,
+      "thread": 4834,
+      "url": "http://www.eltcg.cn/showtopic-4834.aspx"
+    },
+    {
+      "kind": "intro",
+      "order": 1,
+      "thread": 4835,
+      "url": "http://www.eltcg.cn/showtopic-4835.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 2,
+      "thread": 4837,
+      "url": "http://www.eltcg.cn/showtopic-4837.aspx"
+    },
+    {
+      "kind": "intro",
+      "order": 2,
+      "thread": 4838,
+      "url": "http://www.eltcg.cn/showtopic-4838.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 3,
+      "thread": 4839,
+      "url": "http://www.eltcg.cn/showtopic-4839.aspx"
+    },
+    {
+      "kind": "intro",
+      "order": 3,
+      "thread": 4840,
+      "url": "http://www.eltcg.cn/showtopic-4840.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 4,
+      "thread": 4907,
+      "url": "http://www.eltcg.cn/showtopic-4907.aspx"
+    },
+    {
+      "kind": "intro",
+      "order": 4,
+      "thread": 5366,
+      "url": "http://www.eltcg.cn/showtopic-5366.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 5,
+      "thread": 5367,
+      "url": "http://www.eltcg.cn/showtopic-5367.aspx"
+    },
+    {
+      "kind": "intro",
+      "order": 5,
+      "thread": 5583,
+      "url": "http://www.eltcg.cn/showtopic-5583.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 6,
+      "thread": 5590,
+      "url": "http://www.eltcg.cn/showtopic-5590.aspx"
+    },
+    {
+      "kind": "intro",
+      "order": 6,
+      "thread": 5713,
+      "url": "http://www.eltcg.cn/showtopic-5713.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 7,
+      "thread": 5732,
+      "url": "http://www.eltcg.cn/showtopic-5732.aspx"
+    },
+    {
+      "kind": "intro",
+      "order": 7,
+      "thread": 5964,
+      "url": "http://www.eltcg.cn/showtopic-5964.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 8,
+      "thread": 5966,
+      "url": "http://www.eltcg.cn/showtopic-5966.aspx"
+    },
+    {
+      "kind": "intro",
+      "order": 8,
+      "thread": 6020,
+      "url": "http://www.eltcg.cn/showtopic-6020.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 9,
+      "thread": 6021,
+      "url": "http://www.eltcg.cn/showtopic-6021.aspx"
+    },
+    {
+      "kind": "intro",
+      "order": 9,
+      "thread": 6115,
+      "url": "http://www.eltcg.cn/showtopic-6115.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 10,
+      "thread": 6116,
+      "url": "http://www.eltcg.cn/showtopic-6116.aspx"
+    },
+    {
+      "kind": "intro",
+      "order": 10,
+      "thread": 6268,
+      "url": "http://www.eltcg.cn/showtopic-6268.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 11,
+      "thread": 6271,
+      "url": "http://www.eltcg.cn/showtopic-6271.aspx"
+    },
+    {
+      "kind": "intro",
+      "order": 11,
+      "thread": 6280,
+      "url": "http://www.eltcg.cn/showtopic-6280.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 12,
+      "thread": 6303,
+      "url": "http://www.eltcg.cn/showtopic-6303.aspx"
+    },
+    {
+      "kind": "intro",
+      "order": 12,
+      "thread": 6358,
+      "url": "http://www.eltcg.cn/showtopic-6358.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 13,
+      "thread": 6484,
+      "url": "http://www.eltcg.cn/showtopic-6484.aspx"
+    },
+    {
+      "kind": "intro",
+      "order": 13,
+      "thread": 6529,
+      "url": "http://www.eltcg.cn/showtopic-6529.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 14,
+      "thread": 6546,
+      "url": "http://www.eltcg.cn/showtopic-6546.aspx"
+    },
+    {
+      "kind": "intro",
+      "order": 14,
+      "thread": 6579,
+      "url": "http://www.eltcg.cn/showtopic-6579.aspx"
+    },
+    {
+      "kind": "extra",
+      "order": 1,
+      "thread": 6601,
+      "url": "http://www.eltcg.cn/showtopic-6601.aspx"
+    },
+    {
+      "kind": "intro",
+      "order": 15,
+      "thread": 6631,
+      "url": "http://www.eltcg.cn/showtopic-6631.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 15,
+      "thread": 6650,
+      "url": "http://www.eltcg.cn/showtopic-6650.aspx"
+    },
+    {
+      "kind": "intro",
+      "order": 16,
+      "thread": 6695,
+      "url": "http://www.eltcg.cn/showtopic-6695.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 16,
+      "thread": 6713,
+      "url": "http://www.eltcg.cn/showtopic-6713.aspx"
+    },
+    {
+      "kind": "intro",
+      "order": 17,
+      "thread": 6746,
+      "url": "http://www.eltcg.cn/showtopic-6746.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 17,
+      "thread": 6760,
+      "url": "http://www.eltcg.cn/showtopic-6760.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 18,
+      "thread": 6838,
+      "url": "http://www.eltcg.cn/showtopic-6838.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 19,
+      "thread": 6883,
+      "url": "http://www.eltcg.cn/showtopic-6883.aspx"
+    },
+    {
+      "kind": "extra",
+      "order": 2,
+      "thread": 6932,
+      "url": "http://www.eltcg.cn/showtopic-6932.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 20,
+      "thread": 6965,
+      "url": "http://www.eltcg.cn/showtopic-6965.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 21,
+      "thread": 7055,
+      "url": "http://www.eltcg.cn/showtopic-7055.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 22,
+      "thread": 7447,
+      "url": "http://www.eltcg.cn/showtopic-7447.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 23,
+      "thread": 7626,
+      "url": "http://www.eltcg.cn/showtopic-7626.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 24,
+      "thread": 7695,
+      "url": "http://www.eltcg.cn/showtopic-7695.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 25,
+      "thread": 7831,
+      "url": "http://www.eltcg.cn/showtopic-7831.aspx"
+    },
+    {
+      "kind": "chapter",
+      "order": 26,
+      "thread": 7930,
+      "url": "http://www.eltcg.cn/showtopic-7930.aspx"
+    }
+  ]
+}

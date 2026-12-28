@@ -5,6 +5,8 @@ const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const VERDANDI := "M12-32"
 const BOARDING := -2
+const Groups := preload("res://core/VehicleGroups.gd")
+const Arthur := "M11-21"
 
 ## 919.3 搭载次数跟随这辆载具，换区不刷新。同名的另一辆载具独立计数。
 static func _mount_key(vehicle: UnitInstance) -> String:
@@ -17,7 +19,9 @@ static func _key(unit: UnitInstance, index: int) -> String:
 	if index == BOARDING: return "verdandi_" + _mount_key(unit)
 	# 804.4–6。已改写的解放跟随武装本身，不绑定承载它的战魂或位置。
 	if index < 0: return "verdandi_unit_%d" % unit.get_instance_id()
-	return "verdandi_arm_%d" % unit.attached_arms[index].identity.get_instance_id()
+	var info := unit.attached_arms[index]
+	if not info.has("identity"): info.identity = RefCounted.new()
+	return "verdandi_arm_%d" % info.identity.get_instance_id()
 
 ## 804.4。保留旧键供已经入链的起动使用。新载具继承已生效的改写。
 static func inherit_boarding_rewrite(s: GameState, old: UnitInstance, replacement: UnitInstance) -> void:
@@ -38,6 +42,7 @@ class Command extends RefCounted:
 	var effect: Callable
 	var declared := false
 	var completed := false
+	var controller := -1
 
 	func declare(player: int, card: CardData, source: UnitInstance) -> bool:
 		if declared or completed or turn != state.current_turn or state.used.has(use_key): return false
@@ -51,6 +56,7 @@ class Command extends RefCounted:
 		# 209.3.e / 305.8 起动入链即用掉次数。改写或丢失对象均不退还。
 		state.used[use_key] = true
 		declared = true
+		controller = player
 		return true
 
 	func execute(_keep: RefCounted) -> void:
@@ -59,7 +65,7 @@ class Command extends RefCounted:
 		if not declared and (state.effect_chain.is_open or not declare(p,unit.card_data,unit)): return
 		completed = true
 		if state.used.has(rewrite_key):
-			state.apply_damage_to_player(1-p,1,false,p)
+			state.apply_damage_to_player(1-controller,1,false,controller,false,true)
 		elif effect.is_valid():
 			effect.call()
 
@@ -78,12 +84,10 @@ static func _command(s: GameState, u: UnitInstance, index: int, action: Callable
 
 static func _can_board(s: GameState, vehicle: UnitInstance, rider: UnitInstance, declaring: bool) -> bool:
 	var p := vehicle.owner_id
-	if rider not in s.boards[p].face_up_units(): return false
+	if rider.owner_id != p: return false
 	var c := vehicle.card_data
-	if vehicle.mounted_spirits.size() >= c.boarding_capacity: return false
-	if not c.accepts_rider(rider.card_data): return false
-	if declaring and c.id == "SP-95" and (s.mana_zone[p].size() < 4 or not s.mana_zone[p].has(Enums.Element.WATER)): return false
-	return rider.allows_enchant(p,c)
+	if declaring and (vehicle.effects_suppressed_this_turn or (c.id == "SP-95" and (s.mana_count(p) < 4 or not s.mana_zone[p].has(Enums.Element.WATER)))): return false
+	return Groups.can_attach(s,vehicle,rider.card_data,rider) and rider.allows_enchant(p,c)
 
 static func boarding_options(s: GameState, vehicle: UnitInstance) -> Dictionary:
 	var options := {}
@@ -96,25 +100,72 @@ static func boarding_options(s: GameState, vehicle: UnitInstance) -> Dictionary:
 		return options
 	for rider: UnitInstance in s.boards[p].face_up_units(true):
 		if not _can_board(s,vehicle,rider,true): continue
-		var label := "搭载战魂 · %s · %s区%d (%d/%d)" % [rider.card_data.card_name,"攻" if rider.current_zone == ATK else "防",rider.slot_index+1,vehicle.mounted_spirits.size()+1,vehicle.card_data.boarding_capacity]
+		var label := "搭载战魂 · %s · %s%d (%d/%d)" % [rider.card_data.card_name,"攻" if rider.current_zone == ATK else "防",rider.slot_index+1,vehicle.mounted_spirits.size()+1,vehicle.card_data.boarding_capacity]
 		options[label] = _command(s,vehicle,BOARDING,_board.bind(s,vehicle,rider),_can_board.bind(s,vehicle,rider,true))
 	return options
 
 static func _board(s: GameState, vehicle: UnitInstance, rider: UnitInstance) -> void:
-	var b := s.boards[vehicle.owner_id]
 	rider = rider.current_target()
-	if vehicle not in b.face_up_units() or not _can_board(s,vehicle,rider,false): return
-	b.remove_unit(rider.current_zone,rider.slot_index)
-	vehicle.add_mounted_spirit(rider.card_data,rider)
+	# 209.3.f、804.5。仅乘员是目标，载具离场后原搭载不能作用到新载具。
+	if _can_board(s,vehicle,rider,false): Groups.attach(s,vehicle,rider.card_data,rider)
 
 ## 先检查武装自身的限制，再检查亚瑟王的组群限制。宣言与结算都要复核。
 static func _can_release(s: GameState, host: UnitInstance, arm: CardData) -> bool:
 	if arm.id in ["M10-59","DF-61"]: return false
-	if host.card_data.id != "M11-21" or PrintDuel.FantasyDamage.non_keyword_suppressed(s,host): return true
+	if host.card_data.id != Arthur or PrintDuel.FantasyDamage.non_keyword_suppressed(s,host): return true
 	return not CardEffectRuntime._can_pay_cost(s,host.owner_id,host,host.card_data,{"mana":{"风":2}})
 
+static func _arthur_ready(s: GameState, p: int, u: UnitInstance) -> bool:
+	return u.owner_id == p and u in s.boards[p].face_up_units() and not u.effects_suppressed_this_turn \
+		and not PrintDuel.FantasyDamage.non_keyword_suppressed(s,u) \
+		and CardEffectRuntime._can_pay_cost(s,p,u,u.card_data,{"mana":{"风":2}})
+
+static func _arthur_grave_target(s: GameState, p: int, u: UnitInstance, arm: CardData, copy: int) -> bool:
+	return s.graveyard[p].count(arm) >= copy and s.can_move_grave(p,arm,"field",p) \
+		and PrintDuel.Arms.can_equip(s,p,u.current_target(),arm)
+
+static func _arthur_options(s: GameState, u: UnitInstance) -> Dictionary:
+	var p := u.owner_id
+	var out := {}
+	var key := "arthur_arm:%d" % u.get_instance_id()
+	var ready := _arthur_ready.bind(s,p,u)
+	if int(s.used.get(key,0)) >= 2 or not s.has_priority(p) or not ready.call(): return out
+	# 手牌只宣言来源区域，具体手牌在结算时选择。墓地为公开区域，入链前指定。
+	if not _arthur_hand_choices(s,p,u).is_empty():
+		var hand_ready := func() -> bool: return ready.call() and not _arthur_hand_choices(s,p,u).is_empty()
+		out.merge(EffectChain.ActivatedModel.wrap(s,p,key,{"起动2 · 从手牌结界灵魂武装，然后抽一张":_arthur_hand_choices.bind(s,p,u)},2,hand_ready,Callable(),u))
+	var copies := {}
+	for i in s.graveyard[p].size():
+		var arm: CardData = s.graveyard[p][i]
+		var copy := int(copies.get(arm,0))+1
+		copies[arm] = copy
+		if not _arthur_grave_target(s,p,u,arm,copy): continue
+		var title := "起动2 · 墓地%d · %s 结界，然后抽一张" % [i+1,arm.card_name]
+		var grave_ready := func() -> bool: return ready.call() and _arthur_grave_target(s,p,u,arm,copy)
+		out.merge(EffectChain.ActivatedModel.wrap(s,p,key,{title:_arthur_grave.bind(s,p,u,arm,copy)},2,grave_ready,Callable(),u))
+	return out
+
+static func _arthur_hand_choices(s: GameState, p: int, u: UnitInstance) -> Dictionary:
+	var out := {}
+	for i in s.hand[p].size():
+		var arm: CardData = s.hand[p][i]
+		if PrintDuel.Arms.can_equip(s,p,u.current_target(),arm):
+			out["手牌%d · 结界 %s" % [i+1,arm.card_name]] = _arthur_equip.bind(s,p,u,arm,s.hand[p])
+	return out
+
+static func _arthur_grave(s: GameState, p: int, u: UnitInstance, arm: CardData, copy: int) -> void:
+	if _arthur_grave_target(s,p,u,arm,copy):
+		_arthur_equip(s,p,u,arm,s.graveyard[p])
+
+static func _arthur_equip(s: GameState, p: int, u: UnitInstance, arm: CardData, pile: Array) -> void:
+	var host := u.current_target()
+	if arm not in pile or not PrintDuel.Arms.can_equip(s,p,host,arm): return
+	pile.erase(arm)
+	PrintDuel.attach_arm(host,arm,p,null,s)
+	s.draw_batch(p,1)
+
 static func field_options(s: GameState, u: UnitInstance) -> Dictionary:
-	var options := {}
+	var options := _arthur_options(s,u) if u.card_data.id == Arthur else {}
 	var p := u.owner_id
 	if not timing(s,p) or s.used.has("soul_arm_%d" % p): return options
 	var board := s.boards[p]
@@ -124,6 +175,7 @@ static func field_options(s: GameState, u: UnitInstance) -> Dictionary:
 		else:
 			for host: UnitInstance in board.face_up_units(true):
 				if host == u or host.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or host.attached_arms.size() >= 2: continue
+				if not host.allows_enchant(p,u.card_data): continue
 				var label := "灵魂武装结界 → %s区%d %s (%s)" % ["攻" if host.current_zone == ATK else "防",host.slot_index+1,host.card_data.card_name,u.card_data.arm_bonus_label()]
 				options[label] = _command(s,u,-1,_equip.bind(s,u,host))
 	for index in u.attached_arms.size():
@@ -144,10 +196,10 @@ static func _equip(s: GameState, u: UnitInstance, host: UnitInstance) -> void:
 	var b := s.boards[u.owner_id]
 	host = host.current_target()
 	if not u.attached_arms.is_empty() or u not in b.face_up_units() or host not in b.face_up_units(): return
-	if host == u or host.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or host.attached_arms.size() >= 2: return
+	if host == u or host.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or host.attached_arms.size() >= 2 or not host.allows_enchant(u.owner_id,u.card_data): return
 	s.clear_attached_enchantments(u)
 	b.remove_unit(u.current_zone,u.slot_index)
-	PrintDuel.attach_arm(host,u.card_data,s)
+	PrintDuel.attach_arm(host,u.card_data,u.true_owner(),u,s)
 
 static func _liberate(s: GameState, host: UnitInstance, index: int, info: Dictionary, zone: Enums.ZoneType, slot: int) -> void:
 	host = host.current_target()
@@ -158,13 +210,20 @@ static func _liberate(s: GameState, host: UnitInstance, index: int, info: Dictio
 	if not _can_release(s,host,arm): return
 	if not is_same(host.attached_arms[index],info) or not b.allows_unit(arm,info) or not b.is_slot_empty(zone,slot): return
 	var u := UnitInstance.new(arm,p,slot,zone)
-	u.entered_turn = s.current_turn
-	if not b.place_unit(u,zone,slot): return
+	u.original_owner_id = info.get("owner_id",host.true_owner())
+	u.entered_turn = info.get("entered_turn",host.entered_turn)
+	var marks: Array[Dictionary] = []
+	marks.assign(info.get("marks",[]))
+	u.receive_counters(marks)
+	host.attached_arms.remove_at(index)
+	if not b.place_unit(u,zone,slot):
+		host.attached_arms.insert(index,info)
+		return
 	host.current_ap -= int(info.ap)
 	host.current_dp -= int(info.dp)
 	host.max_dp -= int(info.dp)
-	host.attached_arms.remove_at(index)
-	if host.is_destroyed(): s.leave_field(host,s.graveyard[p])
+	s.refresh_print_effects()
+	if host.is_destroyed(): PrintDuel.M1Units.leave(s,host,s.graveyard[p],null,true)
 	PrintDuel.queue_placement_entry(s,u)
 
 ## M12-32 可选已经入链的起动，或另一张本回合尚未起动的卡。

@@ -105,14 +105,15 @@ func run() -> void:
 	assert(s.hand[0].has(deck_filler))
 	print("  OK G1-09 结界崩坏 destroy magic + draw")
 
-	# 8. Verify G2-02 轰巴 activation (+1/-1 + stealth)
+	# 8. G2-02 轰巴放置持久的+1/-1指示物，本回合防止伤害。
 	var g2_02 := CardDatabase.get_card("G2-02")
 	var u_g2_02 := UnitInstance.new(g2_02, 0, 0, DEF)
 	s.boards[0].place_unit(u_g2_02, DEF, 0)
 	var a_02 := PrintDuel.activation_options(s, u_g2_02)
 	assert(a_02.size() == 1)
 	PrintDuel.resolve(a_02.values()[0])
-	assert(u_g2_02.current_ap == g2_02.attack_power + 1 and u_g2_02.current_dp == g2_02.defense_power - 1 and u_g2_02.has_stealth)
+	assert(u_g2_02.current_ap == g2_02.attack_power + 1 and u_g2_02.current_dp == g2_02.defense_power - 1 and not u_g2_02.has_stealth)
+	assert(u_g2_02.counter_list().size() == 1 and DamageResolver.adjusted_amount(s,u_g2_02,4) == 0)
 	print("  OK G2-02 轰巴 activation")
 
 	# 8b. Verify G1-01 exact 『玄兵』 recovery + draw, G1-05 +2 aura, G1-17 Water Dragon token, G1-04 elder search, G1-20 zone move, G1-21 bounce
@@ -139,6 +140,8 @@ func run() -> void:
 	assert(found_token, "G1-17 should summon a 4/4 水龙指示物")
 	print("  OK G1-17 激流术·瀑白龙 Water Dragon token 4/4")
 
+	s = GameState.new()
+	s.print_mode = true
 	var g1_04 := CardDatabase.get_card("G1-04")
 	var elder := CardDatabase.get_card("G2-07") # 斗龙长老—怒苍
 	s.deck[0] = [elder, deck_filler]
@@ -146,8 +149,11 @@ func run() -> void:
 	var u_04 := UnitInstance.new(g1_04, 0, 1, DEF)
 	s.boards[0].place_unit(u_04, DEF, 1)
 	var e_04 := PrintDuel.entry_options(s, u_04)
-	assert(e_04.size() == 1, "G1-04 should find 斗龙长老—怒苍 in top 10")
-	PrintDuel.resolve(e_04.values()[0])
+	assert(e_04.size() == 2 and "斗龙长老—怒苍" not in str(e_04.keys()),"同意检视前不透露是否有长老")
+	e_04 = PrintDuel.resolve(e_04["检视卡组 · 长老"])
+	var elders := e_04.keys().filter(func(text: String) -> bool: return "斗龙长老—怒苍" in text)
+	assert(elders.size() == 1 and e_04.size() == 1, "833.1 确认检视且只有一位长老时须取一张")
+	PrintDuel.resolve(e_04[elders[0]])
 	assert(s.hand[0].has(elder), "G1-04 should add 斗龙长老—怒苍 to hand")
 	print("  OK G1-04 龙王—辰轩 top-10 elder search")
 

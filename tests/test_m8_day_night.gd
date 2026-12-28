@@ -88,13 +88,16 @@ func run() -> void:
 	var duel := state()
 	var ice := unit(duel,0,"M8-07",ATK,0)
 	var target := unit(duel,1,"M1-07",ATK,0)
-	assert(duel.boards[0].place_magic(day,0) and duel.boards[0].place_magic(night,1))
+	# 911.2 同一方不能同时维持两张圣域。通过一次变幻分别起动。
+	assert(duel.boards[0].place_magic(day,0) and not duel.boards[0].place_magic(night,1))
 	var abilities := PrintDuel.activation_options(duel,ice)
 	var day_key := find_key(abilities,"昼 · 对手")
 	var night_key := find_key(abilities,"夜 · 敌方")
-	assert(day_key != "" and night_key != "")
+	assert(day_key != "" and night_key == "")
 	PrintDuel.resolve(abilities[day_key])
 	assert(duel.player_hp[1] == 25)
+	assert(PrintDuel.activation_options(duel,ice).is_empty())
+	_to_night(duel,ice.owner_id)
 	abilities = PrintDuel.activation_options(duel,ice)
 	assert(find_key(abilities,"昼 ·") == "" and find_key(abilities,"夜 ·") != "")
 	var hp_before := target.current_dp
@@ -114,13 +117,25 @@ func run() -> void:
 	ai.active_player_id = 1
 	var ai_ice := unit(ai,1,"M8-07",ATK,0)
 	var ai_target := unit(ai,0,"M1-07",ATK,0)
-	ai.boards[1].place_magic(day,0)
-	ai.boards[1].place_magic(night,1)
+	assert(ai.boards[1].place_magic(day,0))
 	ai.deck[1] = [CardDatabase.get_card("M1-01")]
 	var logs: Array[String] = []
+	PrintDuel.prepare(ai,1,logs,1)
+	assert(ai.player_hp[0] == 25 and not ai_target.is_frozen)
+	_to_night(ai,ai_ice.owner_id)
 	PrintDuel.prepare(ai,1,logs,1)
 	assert(ai.player_hp[0] == 25 and ai_target.is_frozen)
 	assert(not logs.is_empty() and ai_ice in ai.boards[1].attack_slots)
 
 	print("PASS M8 day/night spells, shift, deck restriction, cooker trigger and AI")
 	quit()
+
+func _to_night(s: GameState,p: int) -> void:
+	var night := CardDatabase.get_card("M8-72")
+	s.hand[p].append(night)
+	s.mana_zone[p] = [Enums.Element.FIRE,Enums.Element.WATER]
+	var options: Dictionary = Spells.choices(s,p,night)
+	var label := find_key(options,"变幻")
+	assert(not label.is_empty())
+	PrintDuel.resolve(options[label])
+	assert(s.boards[p].magic_slots[0] == night and s.hand[p].has(CardDatabase.get_card("M8-69")))

@@ -1,0 +1,31 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M2-67.blocked|a=* A=M10-20 l=21|battle.a1||ok=1 l=21 L=26 count=0|M2 旧版经官网调整为触发，敌方繁花圣母禁止颅的伤害治疗
+M2-67.both|a=* A=M10-20 l=21 h=M2-75 T=07,13,24|discard.h battle.a1||ok=11 T=G1-07,G1-13,G1-24 l=21 L=26 g=M2-75 count=0|送墓观察与伤害治疗同样受失去触发式效果约束
+M2-67.after|a=* A=M10-20 l=21|silence.A1 battle.a1|治疗|ok=11 l=25 L=26 count=1|禁止来源先失效，治疗触发恢复
+M2-67.reprint|a=G2-153 A=M10-20 l=21 h=M2-75 T=07,13,24|discard.h battle.a1||ok=11 T=G1-07,G1-13,G1-24 l=25 L=26 count=0|G2 同名原印自动治疗，不入触发队列，送墓部分仍是触发
+M2-67.suppress_reprint|a=G2-153 l=21|silence.a1 battle.a1||ok=11 l=21 L=26 count=0|失去全部效果时 G2 自动治疗也消失
+M2-71.m1_drain|a=* g=M1-92 l=19|skill.a1 battle.a1|逐月侯爵>治疗|ok=11 a1.flies=1 l=23 L=26 count=2 events=*|得到飞翔与等量治疗，触发的实际来源为菲斯特
+M2-71.ronia|a=* G=M1-93 l=19|skill.a1 battle.a1|罗尼亚>治疗|ok=11 l=23 L=26 count=2 events=*|可得到对方墓地罗尼亚等量治疗，不追溯进场伤害
+M2-71.ronia_reprint|a=* g=G2-150 l=19|skill.a1 battle.a1|罗尼亚>治疗|ok=11 l=23 L=26 count=2 events=*|罗尼亚复刻同文也由获得者触发
+M2-71.m1_block|a=* g=M1-92 l=19 A=M10-20|skill.a1 battle.a1|逐月侯爵|ok=11 a1.flies=1 l=19 L=26 count=1|失去触发不等于失去飞翔
+M2-71.skull|a=* g=M2-67 h=M2-75 l=19 T=07,13,24|skill.a1 discard.h battle.a1|暴躁心律>舍弃对方>治疗|ok=111 a1.pierce=1 l=23 L=26 T=G1-24 G=G1-07,G1-13 events=*,*|同一份复制包括战魂两个触发和突袭，保留墓地实体
+M2-71.rock|a=* G=M2-69 h=M2-109 t=13,M2-108,07,M2-75,24,13,M2-110|skill.a1 discard.h|锐舞>检视>继续>Moon|ok=11 h=M2-108 g=M2-109 t.n=6 absent=Endless events=*|对方墓地锐舞让己方送墓摇滚可检视六张，不能选第七张
+M2-71.rock_reprint|a=* g=G2-154 h=M2-109 t=13,M2-108,07,M2-75,24,13,M2-110|skill.a1 discard.h|锐舞>检视>继续>Moon|ok=11 h=M2-108 g=G2-154,M2-109 t.n=6 events=*|复刻锐舞同效，复刻原卡不离开墓地
+M2-71.rock_other|a=* G=M2-69 h=M2-75 t=M2-109|skill.a1 discard.h|锐舞|ok=11 h=- t=M2-109 count=1|其他特征魔法不满足摇滚条件
+M2-71.clean_trigger|a=* g=M2-67 h=M2-75 T=07,13,24 mark=a1:血红|skill.a1 skill.a1|暴躁心律>移除场上所有战魂>暴怒龙卷>舍弃对方|ok=11 a1.counters=0 h=- g=M2-67,M2-75 T=G1-24 G=G1-07,G1-13 events=*|菲斯特先取得颅，再以另一起动舍弃魔法，原效果完成后触发所学能力
+M2-71.reprint|a=* G=G2-153 h=M2-75 T=07,13,24 l=19|skill.a1 discard.h battle.a1|暴躁心律>舍弃对方|ok=111 a1.pierce=1 l=23 L=26 T=G1-24 G=G2-153,G1-07,G1-13 events=*|复制 G2 版本，只有舍弃魔法一段进入触发队列
+M2-71.skull_mute|a=* g=M2-67 l=19 A=M10-20|skill.a1 battle.a1|暴躁心律|ok=11 l=19 L=26 count=1|丧失触发效果时不得运行 M2 颅的治疗
+M2-71.skull_auto|a=* g=G2-153 l=19 A=M10-20|skill.a1 battle.a1|暴躁心律|ok=11 l=23 L=26 count=1|丧失触发效果时可保留 G2 颅的自动治疗
+M3-67.skull|a=* A=M2-67 l=21|skill.a1 battle.a1|暴躁心律>治疗|ok=11 l=24 L=27 count=2 events=* a1.ap=3 A1.ap=4|造成三点实伤按三点治疗，不能误用颅的印刷攻击力
+M3-67.battle|a=* A=M2-30 g=07,13|skill.a1 engage.a1 resume end|弧丽金龟>杰克|ok=1111 L=27 g=G1-07 r=G1-13,* A1=M2-30 a1=-|得到发生战斗时移出一张墓牌与己回合结束时移出自己的触发
+M3-67.battle_muted|a=* A=M2-30,M10-20 g=07,13|skill.a1 battle.a1 end|弧丽金龟|ok=111 L=27 g=G1-07,G1-13 r=- a1=*|敌方繁花圣母使战斗和回合末的触发均不发生
+M3-67.move|a=* A=M3-117 l=25|skill.a1 move.a1.d1|对方攻1>治疗|ok=11 l=27 d1=* events=*|实际移动战区后按获得者的控制者治疗
+M3-67.stone|a=* A=M3-10 h=07 f=-|skill.a1 stone.h|对方攻1>+0/+3>+0/+3|ok=11 a1.power=3/6 A1.power=1/6 s=G1-07 events=*,M3-10|双方均观察本次放石，壁影和寒炉铁卫各自加三防
+M3-67.depart|a=* A=M2-09|skill.a1 back.a1|对方攻1>对方玩家|ok=11 h=* L=27 A1=M2-09 events=*|获得离场触发，实体仍是壁影，回手不追随旧技能
+M3-67.spell|a=* A=M2-56 h=M2-75|skill.a1 discard.h|对方攻1>对方玩家>不发动|ok=11 g=M2-75 a1.shield=7 L=28 l=30 events=*,M2-56|护盾四与护盾三叠加。双方均观察魔法送墓，壁影发动，圣菲利亚拒绝
+M3-67.ward|a=* A=M3-58,13 d=13|skill.a1 hit.a1.4|菲莎>我方防1|ok=11 a1.dp=2 d1.spirit=0 d1.magic=0 events=*|原护盾三后实际受伤一，触发菲莎保护己战魂
+M3-67.no_damage|a=* A=M3-58 d=13|skill.a1 hit.a1.3|菲莎|ok=11 a1.dp=3 d1.spirit=1 d1.magic=1 count=1|完全防止的伤害不满足受到伤害
+M3-67.guard|a=* A=M2-55,13|skill.a1 combat_hit.a1.5.A2|恐惧天使>对方攻2|ok=11 a1.dp=3 a1.shield=6 a1.def=1 H=G1-13 events=*|护盾叠加且触发防止战斗伤害后指定战魂回手
+M2-56.suppression_walled|a=* A=M10-20 D=M3-07|battle.a1.D1||ok=1 D1.silent=0 a1.dp=1|失去触发能力后不得使战斗对手失去效果，护盾依然有效
+M2-09.lost_trigger|a=* A=M10-20|back.a1||ok=1 h=* L=30 count=0|场上失去触发式效果的战魂离场时按816.2不触发
+M3-10.lost_trigger|a=* A=M10-20 h=07 f=-|stone.h||ok=1 a1.max=3 s=G1-07 count=0|失去触发式效果时法力石进场不会提供加防

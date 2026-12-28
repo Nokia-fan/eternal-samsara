@@ -24,7 +24,7 @@ static func check_mana_threshold(card: CardData, mana_zone: Array, stones: Array
 		return false
 	
 	# 法力石总数必须满足最低门槛
-	if mana_zone.size() < card.total_cost:
+	if mana_zone.size()-mana_zone.count(-1) < card.total_cost:
 		return false
 	
 	var water := int(card.element_cost.get(Enums.Element.WATER,0))
@@ -35,7 +35,7 @@ static func check_mana_threshold(card: CardData, mana_zone: Array, stones: Array
 
 ## 925.2 盖放只核对合计费用，明置和翻开另查属性。
 static func can_pay_ambush(card: CardData,mana: Array) -> bool:
-	return card.has_ambush and card.card_type == Enums.CardType.BATTLE_SPIRIT and not card.variable_cost and mana.size() >= card.total_cost
+	return card.has_ambush and card.card_type == Enums.CardType.BATTLE_SPIRIT and not card.variable_cost and mana.size()-mana.count(-1) >= card.total_cost
 
 ## 2. 检验出牌/下怪合法性
 static func can_play_card(
@@ -51,6 +51,8 @@ static func can_play_card(
 	
 	if face_down and (not game_state.print_mode or not card.has_ambush or card.card_type != Enums.CardType.BATTLE_SPIRIT):
 		return Enums.ActionResult.FAIL_INVALID_TARGET
+	if not face_down and card.is_round_unique and game_state.used.has("ru_%d_%s" % [player_id,card.card_name]):
+		return Enums.ActionResult.FAIL_UNIQUE_RESTRICTION
 	var m1_11_special_deploy := is_m1_11_special_deploy(game_state,player_id,card)
 	if not game_state.permits_card(player_id,card,face_down) and not (m1_11_special_deploy and game_state.has_priority(player_id)):
 		return Enums.ActionResult.FAIL_INVALID_TARGET
@@ -58,6 +60,7 @@ static func can_play_card(
 	if game_state.print_mode:
 		if not face_down and card.card_name in game_state.boards[player_id].forbidden_names: return Enums.ActionResult.FAIL_INVALID_TARGET
 		var unit_play := card.card_type in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.VEHICLE]
+		if unit_play and not face_down and game_state.boards[player_id].forbids_unit(card): return Enums.ActionResult.FAIL_INVALID_TARGET
 		var magic_play := card.card_type == Enums.CardType.CONTINUOUS_SPELL and target_zone == Enums.ZoneType.MAGIC_ZONE
 		if not game_state.has_play_source(player_id,card) or not (unit_play or magic_play) or target_slot < 0 or (unit_play and target_slot >= 3):
 			return Enums.ActionResult.FAIL_INVALID_TARGET
@@ -67,12 +70,10 @@ static func can_play_card(
 			return Enums.ActionResult.FAIL_LIMIT_REACHED
 	# 战魂每回合限部署 1 张 (【闪现】词条可豁免一回合一战魂限制)
 	if card.card_type == Enums.CardType.BATTLE_SPIRIT and game_state.spirit_used(player_id):
-		if not card.has_flash and not m1_11_special_deploy:
+		if not game_state.free_deployment(card,player_id) and not m1_11_special_deploy:
 			return Enums.ActionResult.FAIL_LIMIT_REACHED
 	
 	# 白皮书 909【回合唯一】
-	if card.is_round_unique and game_state.used.has("ru_%d_%s" % [player_id, card.card_name]):
-		return Enums.ActionResult.FAIL_UNIQUE_RESTRICTION
 	# 白皮书 911【圣域】
 	if not face_down and card.is_sanctuary and game_state.boards[player_id].has_sanctuary():
 		return Enums.ActionResult.FAIL_UNIQUE_RESTRICTION
@@ -94,13 +95,7 @@ static func can_play_card(
 		if face_down:
 			if not can_pay_ambush(card,game_state.mana_zone[player_id]):
 				return Enums.ActionResult.FAIL_MANA_INSUFFICIENT
-		elif card.id == "M12-44" and card in game_state.hand[player_id]:
-			var discount := 0
-			for removed: CardData in game_state.removed[player_id]:
-				if removed.card_type == Enums.CardType.BATTLE_SPIRIT and "恶魔" in removed.subtypes: discount += 1
-			var mana := game_state.mana_zone[player_id]
-			if mana.count(Enums.Element.DARK) < 2 or mana.size()+discount < card.total_cost: return Enums.ActionResult.FAIL_MANA_INSUFFICIENT
-		elif not m1_11_special_deploy and not game_state.meets_mana(player_id,card):
+		elif not m1_11_special_deploy and not game_state.can_pay_hand(player_id,card):
 			return Enums.ActionResult.FAIL_MANA_INSUFFICIENT
 
 	# 槽位空余核验 (战魂可进攻或防，载具进攻，持续魔法入魔法区)
@@ -117,7 +112,7 @@ static func can_play_card(
 ## spirits reach the owner's graveyard; treat that route as a special summon.
 static func is_m1_11_special_deploy(game_state: GameState,player_id: int,card: CardData) -> bool:
 	if not game_state.print_mode or game_state.effect_chain.is_resolving: return false
-	if not card or card.id != "M1-11" or card not in game_state.hand[player_id]: return false
+	if not card or CardDatabase.canonical_id(card) != "M1-11" or card not in game_state.hand[player_id]: return false
 	var count := 0
 	for dead: CardData in game_state.graveyard[player_id]:
 		if dead.card_type == Enums.CardType.BATTLE_SPIRIT and "赤炎" in dead.subtypes:
@@ -126,18 +121,19 @@ static func is_m1_11_special_deploy(game_state: GameState,player_id: int,card: C
 
 ## 进击只允许从防守区出击，仍按目标方护卫限制选择对象。
 static func has_advance(s: GameState, u: UnitInstance) -> bool:
-	if not u or not u.card_data or u.face_down or u.effects_suppressed_this_turn or Fantasy.david_blocks(s,u): return false
-	var advance := u.card_data.has_advance
-	if advance and u.card_data.id == "G2-133" and s.mana_zone[u.owner_id].count(Enums.Element.LIGHT) < 2:
-		advance = false
-	return advance or u.temporary_attack_from_defense or Fantasy.hannibal_applies(s,u)
+	if not u or not u.card_data or u.face_down: return false
+	# 翱翔之阵直接允许防守区攻击，飞马自身失去效果不关闭阵型。
+	if preload("res://core/M1Formation.gd").attack_from_defense(s,u): return true
+	if u.effects_suppressed_this_turn or Fantasy.david_blocks(s,u): return false
+	var advance := u.has_advance_keyword() or preload("res://core/VehicleGroups.gd").rider_keyword(u,&"has_advance")
+	return advance or u.rock_defense or Fantasy.hannibal_applies(s,u)
 
 ## 余太君只在己方回合且水2无2成立时可攻击十次，法力改变后即时重算。
 static func refresh_attack_limit(s: GameState, u: UnitInstance) -> void:
 	if not u or not u.card_data or u.card_data.id != "SP-29": return
 	var mana := s.mana_zone[u.owner_id]
 	var active := u.owner_id == s.active_player_id and not u.face_down and not Fantasy.non_keyword_suppressed(s,u)
-	if active and mana.size() >= 4 and mana.count(Enums.Element.WATER) >= 2:
+	if active and s.mana_count(u.owner_id) >= 4 and mana.count(Enums.Element.WATER) >= 2:
 		u.temporary_max_attacks_per_turn = 10
 	elif u.temporary_max_attacks_per_turn == 10:
 		u.temporary_max_attacks_per_turn = 0
@@ -179,7 +175,7 @@ static func can_declare_attack(
 		return Enums.ActionResult.FAIL_GUARD_BLOCKED
 	
 	# 【飞翔】关键字：无视防守区护卫屏障，直接穿透攻击玩家本体！
-	var has_flying: bool = attacker.card_data != null and (attacker.card_data.has_flying or attacker.temporary_flying) and not attacker.effects_suppressed_this_turn
+	var has_flying := attacker.flies() or preload("res://core/VehicleGroups.gd").rider_keyword(attacker,&"has_flying")
 	if has_flying and target_type == Enums.TargetType.PLAYER:
 		return Enums.ActionResult.SUCCESS
 	
@@ -188,7 +184,7 @@ static func can_declare_attack(
 	if has_sniper and target_type == Enums.TargetType.ATTACK_ZONE:
 		if target_slot < 0 or target_slot > 2 or opponent_board.attack_slots[target_slot] == null:
 			return Enums.ActionResult.FAIL_INVALID_TARGET
-		if opponent_board.attack_slots[target_slot].has_stealth:
+		if opponent_board.attack_slots[target_slot].attack_target_forbidden():
 			return Enums.ActionResult.FAIL_INVALID_TARGET
 		return Enums.ActionResult.SUCCESS
 	
@@ -211,7 +207,7 @@ static func can_declare_attack(
 				return Enums.ActionResult.FAIL_GUARD_BLOCKED
 			if target_slot < 0 or target_slot > 2 or opponent_board.attack_slots[target_slot] == null:
 				return Enums.ActionResult.FAIL_INVALID_TARGET
-			if opponent_board.attack_slots[target_slot].has_stealth:
+			if opponent_board.attack_slots[target_slot].attack_target_forbidden():
 				return Enums.ActionResult.FAIL_INVALID_TARGET
 	
 	return Enums.ActionResult.SUCCESS

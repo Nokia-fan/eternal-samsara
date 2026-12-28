@@ -6,6 +6,7 @@ const LABELS := ["墓地","移出","额外","牌库"]
 var kind: Kind = Kind.GRAVE
 var _count := 0
 var _caption: String = ""
+var _badge: String = ""
 
 func _ready() -> void:
 	texture_filter = CanvasItem.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
@@ -22,9 +23,10 @@ func _ready() -> void:
 		if state == "focus": style.draw_center = false
 		add_theme_stylebox_override(state,style)
 
-func display(count: int, caption: String = "") -> void:
+func display(count: int, caption: String = "", badge: String = "") -> void:
 	_count = count
 	_caption = caption
+	_badge = badge
 	accessibility_name = "%s %d 张  %s" % [LABELS[kind],_count,caption]
 	queue_redraw()
 
@@ -46,10 +48,10 @@ func _draw() -> void:
 	if compact:
 		var h := minf(size.y-56,101)
 		Style.deck(self,Vector2(center.x+3,h/2+4),h,_count)
-		if kind == Kind.EXTRA and not _caption.is_empty():
+		if (kind == Kind.EXTRA and not _caption.is_empty()) or not _badge.is_empty():
 			var badge := Rect2(2,h/2-18,size.x-4,44)
 			draw_rect(badge,Color("123e3afa"))
-			Style.caption(self,_caption,badge.get_center(),26,Color("a5f3c3"),badge.size.x)
+			Style.caption(self,_caption if _badge.is_empty() else _badge,badge.get_center(),26,Color("a5f3c3"),badge.size.x)
 		Style.caption(self,info,Vector2(center.x,size.y-24),26,ink,size.x)
 		return
 	var h := minf(size.y-19,113)

@@ -4,6 +4,7 @@ extends RefCounted
 ## - Data-driven resolution for common damage, draw, heal, destroy, bounce, and buff texts
 
 const Magic := preload("res://core/FieldMagic.gd")
+const Early := preload("res://core/EarlyRules.gd")
 const Damage := preload("res://core/DamageResolver.gd")
 const Runtime := preload("res://core/CardEffectRuntime.gd")
 # 同文异版按编号识别。其他版本的「贝壳精灵」有不同的送墓触发。
@@ -19,6 +20,7 @@ static func is_g1g2(c: CardData) -> bool:
 	return c != null and c.art_source == "archive" and CardData.is_print_id(c.id)
 
 static func has_spell_menu(c: CardData) -> bool:
+	if PrintDuel.EarlySpells.handles(c): return true
 	if c and c.id in PrintDuel.Spells.Draw.IDS: return true
 	if not is_g1g2(c):
 		return false
@@ -48,16 +50,15 @@ static func _pending_magic(s: GameState, p: int, link: Dictionary) -> bool:
 	var card: CardData = link.card
 	if not card or card.card_type not in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]: return false
 	if link.controller != p:
-		if card.id == "S11-C00": return false
-		for magic: CardData in s.boards[link.controller].magic_slots:
-			if magic and magic.id in RAINBOW: return false
+		if card.is_sanctuary or card.id in ["S11-C00","M2-111","G2-255"]: return false
+		if not preload("res://core/HandCost.gd").muted(s):
+			for magic: CardData in s.boards[link.controller].magic_slots:
+				if magic and magic.id in RAINBOW: return false
 	return true
 
 static func _counter_target(s: GameState,p: int,c: CardData,link: Dictionary) -> bool:
 	if c.id not in SPIRIT_COUNTERS: return _pending_magic(s,p,link)
-	if link.source_zone != "hand" or link.face_down: return false
-	var card: CardData = link.card
-	return card != null and card.card_type == Enums.CardType.BATTLE_SPIRIT and not card.variable_cost and card.total_cost <= 4
+	return PrintDuel.EarlySpells._pending_spirit(link)
 
 static func _counter_options(s: GameState, p: int, c: CardData) -> Dictionary:
 	var options := {}
@@ -73,19 +74,13 @@ static func _counter_options(s: GameState, p: int, c: CardData) -> Dictionary:
 
 static func _counter(s: GameState, p: int, c: CardData, target: Dictionary) -> void:
 	if not s.effect_chain.is_resolving or not s.permits_card(p,c) or not s.has_spell_source(p,c): return
-	for i in s.effect_chain.items.size():
-		var link: Dictionary = s.effect_chain.items[i]
-		# 多张同名牌共用 CardData。目标消失时不能改选另一份副本。
-		if not is_same(link,target): continue
-		if not _counter_target(s,p,c,link): return
-		s.effect_chain.items.remove_at(i)
-		var dest: Array = s.removed[link.controller] if c.id in EXILE_COUNTERS else s.graveyard[link.controller]
-		dest.append(link.card)
-		s.consume_play_source(p,c)
-		s.graveyard[p].append(c)
-		return
+	if not _counter_target(s,p,c,target): return
+	if not s.cancel_hand_link(target,"removed" if c.id in EXILE_COUNTERS else "grave"): return
+	s.consume_play_source(p,c)
+	s.send_spell_to_grave(p,c)
 
 static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
+	if PrintDuel.EarlySpells.handles(c): return PrintDuel.EarlySpells.choices(s,p,c)
 	if c and c.id in PrintDuel.Spells.Draw.IDS: return PrintDuel.Spells.Draw.choices(s,p,c)
 	var options := {}
 	if not is_g1g2(c):
@@ -116,34 +111,33 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 			return options
 		"G1-09":
 			# 结界崩坏：破坏对方场上一张合计法力费用 2 的魔法。然后，抽一张牌。
-			for item: Dictionary in Magic.entries(s,1-p):
-				if item.card.variable_cost or item.card.total_cost != 2 or item.card.is_sanctuary: continue
-				options["破坏魔法 · %s 并抽1牌" % item.label] = _play_spell.bind(s,p,c,_destroy_magic_and_draw.bind(s,1-p,item,p,1))
+			for item: Dictionary in Magic.entries(s,1-p,true,c,true):
+				if item.card.total_cost != 2 or item.card.is_sanctuary: continue
+				options["破坏魔法 · %s 并抽1牌" % item.label] = _play_spell.bind(s,p,c,_destroy_magic_and_draw.bind(s,1-p,item,c,p,1),_breakable.bind(s,p,c,item))
 			return options
 		"G1-10", "G1-10-SP37":
 			# 火种：对场上的一张战魂或者对方玩家造成1点火焰伤害，抽一张牌。
-			options["对对方玩家造成 1 点火焰伤害，抽 1 张牌"] = _play_spell.bind(s, p, c, _damage_player_and_draw.bind(s, 1 - p, 1, p, 1))
-			for owner: int in [1 - p, p]:
-				for u: UnitInstance in s.boards[owner].face_up_units(true):
-					if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
-						continue
-					if not u.allows_effect(p,c) or (owner != p and s.boards[owner].immune_to_opponent_magic_effects(u,c)):
-						continue
-					var label := "对 %s · %s%s%d 造成 1 点火焰伤害，抽 1 牌" % [u.card_data.card_name, "己" if owner == p else "敌", "攻" if u.current_zone == ATK else "防", u.slot_index + 1]
-					options[label] = _play_spell.bind(s, p, c, _damage_unit_and_draw.bind(s, u, 1, p, 1, c))
+			if not s.player_immune_to(1-p,p):
+				options["对对方玩家造成 1 点火焰伤害，抽 1 张牌"] = _play_spell.bind(s,p,c,_damage_player_and_draw.bind(s,1-p,1,p,1),_player_target.bind(s,p))
+			for owner: int in [1-p,p]:
+				for u: UnitInstance in Early.Members.all_units(s.boards[owner],true):
+					if not Early.target(s,p,c,u): continue
+					var label := "对 %s 造成 1 点火焰伤害，抽 1 牌" % Early.Members.label(p,u)
+					options[label] = _play_spell.bind(s,p,c,_damage_unit_and_draw.bind(s,u,1,p,1,c),_unit_target.bind(s,p,c,u))
 			return options
+
 		"G1-17":
 			# 激流术·瀑白龙：放置一个水龙指示物（战魂、水、4/4、特征：龙）进我方战区
 			for zone: Enums.ZoneType in [ATK, DEF]:
 				for slot in 3:
 					if s.boards[p].is_slot_empty(zone, slot):
 						var zname := "攻击" if zone == ATK else "防守"
-						options["召唤水龙指示物(4/4) · %s区 %d" % [zname, slot + 1]] = _play_spell.bind(s, p, c, _spawn_water_dragon_token.bind(s, p, zone, slot))
+						options["召唤水龙指示物(4/4) · %s区 %d" % [zname, slot + 1]] = _play_spell.bind(s,p,c,_spawn_water_dragon_token.bind(s,p,zone,slot),s.boards[p].is_slot_empty.bind(zone,slot))
 			return options
 
 	# Compiled atomic DSL takes priority over legacy regex fallback
 	var dsl_spell := Runtime.spell_choices(s, p, c)
-	if not dsl_spell.is_empty() or c.id in Runtime.P3.IDS:
+	if not dsl_spell.is_empty() or c.id in Runtime.P3.SPELLS:
 		return dsl_spell
 
 	# Generic data-driven spell resolver for other G1/G2 spells
@@ -181,9 +175,9 @@ static func spell_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 
 	if options.is_empty() and text.contains("破坏"):
 		if text.contains("魔法"):
-			for item: Dictionary in Magic.entries(s,1-p):
+			for item: Dictionary in Magic.entries(s,1-p,true,c,true):
 				if not item.card.is_sanctuary:
-					options["破坏魔法 · "+item.label] = _play_spell.bind(s,p,c,_destroy_magic_and_draw.bind(s,1-p,item,p,draw_n))
+					options["破坏魔法 · "+item.label] = _play_spell.bind(s,p,c,_destroy_magic_and_draw.bind(s,1-p,item,c,p,draw_n))
 		if text.contains("战魂"):
 			for u: UnitInstance in s.boards[1 - p].face_up_units(true):
 				if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
@@ -218,56 +212,11 @@ static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
 		return options
 
 	match c.id:
-		"G1-01":
-			# 柏骥：进场时把墓地中一张特征『玄兵』的卡牌移回手牌，然后抽一张牌
-			for card: CardData in s.graveyard[p]:
-				if "玄兵" in card.subtypes:
-					options["回收玄兵 · %s 并抽1牌" % card.card_name] = _recover_grave_and_draw.bind(s, p, card, 1)
-			return options
-		"G1-04":
-			# 龙王—辰轩：检视卡组顶10张，选任意张名称含『长老』的战魂加入手牌并洗牌
-			var found_elders: Array[CardData] = []
-			for card: CardData in s.deck[p].slice(0, 10):
-				if card.card_type == Enums.CardType.BATTLE_SPIRIT and card.card_name.contains("长老"):
-					found_elders.append(card)
-			if not found_elders.is_empty():
-				options["检视顶10 · 全部『长老』(%d张)加入手牌并洗牌" % found_elders.size()] = _g1_04_add_elders.bind(s, p, found_elders)
-			return options
-		"G1-11":
-			# 絮飞：进场防止我方玩家本回合将受到的所有伤害
-			options["防止我方本回合将受到的所有伤害"] = func() -> void: s.used["prevent_player_dmg%d" % p] = true
-			return options
-		"G1-20":
-			# 雨艺：进场可以把我方场上的一张战魂移动战区
-			for ally: UnitInstance in s.boards[p].face_up_units(true):
-				if ally.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
-					continue
-				var dest: Enums.ZoneType = DEF if ally.current_zone == ATK else ATK
-				for slot in 3:
-					if s.boards[p].is_slot_empty(dest, slot):
-						var dname := "防守" if dest == DEF else "攻击"
-						options["移动 %s → %s区 %d" % [ally.card_data.card_name, dname, slot + 1]] = _move_ally_zone.bind(s, ally, dest, slot)
-						break
-			return options
-		"G1-21":
-			# 独臂勇者—且风：进场可以把场上的一张战魂移回手牌
-			for owner: int in [1 - p, p]:
-				for target: UnitInstance in s.boards[owner].face_up_units(true):
-					if target.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
-						continue
-					if owner != p and target.immune_to_opponent_battle_spirit_effects():
-						continue
-					var label := "移回手牌 · %s (%s)" % [target.card_data.card_name, "己" if owner == p else "敌"]
-					options[label] = _bounce_unit_and_draw.bind(s, target, p, 0)
-			return options
+		"G1-01","G1-04","G1-11","G1-20","G1-21":
+			return PrintDuel.EarlyEntry.choices(s,u,true)
+
 		"G2-05":
-			# 烈焰锻造师：检视卡组选择『复燃』或火属性牌加入手牌
-			for card: CardData in s.deck[p]:
-				if card.card_name.contains("复燃") or card.primary_element == Enums.Element.FIRE:
-					options["检索 · %s" % card.card_name] = _search_deck_card.bind(s, p, card)
-					if options.size() >= 8:
-						break
-			return options
+			return PrintDuel.M23Entry.options(s,u,true)
 
 	# Compiled atomic DSL takes priority over legacy regex fallback
 	var dsl_entry := Runtime.entry_options(s, u)
@@ -322,42 +271,10 @@ static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
 	return options
 
 static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
-	var c := u.card_data
-	var p := u.owner_id
-	var options := {}
-	if not is_g1g2(c) or not s.has_priority(p):
-		return options
-	match c.id:
-		"G2-01":
-			# 查查：起动1 舍弃卡组顶1张牌，奇数费对任一战魂造成13点火焰伤害，偶数费对我方玩家造成2点伤害
-			if not s.deck[p].is_empty() and not s.used.has("g2_01_%d" % u.get_instance_id()):
-				for target: UnitInstance in s.boards[1 - p].face_up_units(true):
-					if target.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
-						continue
-					options["起动 · 舍弃顶牌赌奇数(13伤 %s)" % target.card_data.card_name] = _g2_01_activate.bind(s, u, target)
-		"G2-02":
-			# 轰巴：起动2 获得 +1/-1（当前 DP >= 2）
-			var count_key := "g2_02_%d" % u.get_instance_id()
-			if int(s.used.get(count_key, 0)) < 2 and u.current_dp >= 2:
-				options["起动 · +1/-1 并本回合保护自身"] = _g2_02_activate.bind(s, u, count_key)
-		"G2-10":
-			# 少年怒帝—李玄飞：起动1 破坏我方机械战魂，本回合 +3/+3
-			if not s.used.has("g2_10_%d" % u.get_instance_id()):
-				for ally: UnitInstance in s.boards[p].face_up_units(true):
-					if ally == u or ally.card_data.card_type != Enums.CardType.BATTLE_SPIRIT:
-						continue
-					if "机械" in ally.card_data.subtypes:
-						options["起动 · 破坏 %s，自身 +3/+3" % ally.card_data.card_name] = _g2_10_activate.bind(s, u, ally)
-		"G2-100", "G2-101":
-			# 丝丝美 / 凯文：起动1 移入法力区并换回法力区圣骸
-			if not s.used.has("g2_relic_%d" % u.get_instance_id()):
-				for i in s.stones[p].size():
-					var stone: CardData = s.stones[p][i]
-					if "圣骸" in stone.subtypes and stone.card_type == Enums.CardType.BATTLE_SPIRIT:
-						options["起动 · 换装圣骸 %s · 法力石%d" % [stone.card_name,i+1]] = _g2_swap_relic.bind(s, u, s.stone_id(p,i))
-	if options.is_empty():
-		return Runtime.activation_options(s, u)
-	return options
+	if not u or not is_g1g2(u.card_data) or not s.has_priority(u.owner_id): return {}
+	if u.card_data.id in ["G2-01","G2-02","G2-10"]: return PrintDuel.M23Units.abilities(s,u)
+	if u.card_data.id in ["G2-100","G2-101"]: return preload("res://core/G2Effects.gd").abilities(s,u)
+	return Runtime.activation_options(s,u)
 
 static func support_tags(c: CardData) -> Array[String]:
 	var tags: Array[String] = []
@@ -385,14 +302,24 @@ static func support_tags(c: CardData) -> Array[String]:
 
 # --- Helpers ---
 
-static func _play_spell(s: GameState, p: int, c: CardData, action: Callable) -> Dictionary:
-	if not s.has_spell_source(p,c):
+static func _breakable(s: GameState,p: int,c: CardData,item: Dictionary) -> bool:
+	return Magic.present(s,1-p,item,c,true) and item.card.total_cost == 2
+
+static func _player_target(s: GameState,p: int) -> bool:
+	return not s.player_immune_to(1-p,p)
+
+static func _unit_target(s: GameState,p: int,c: CardData,old: UnitInstance) -> bool:
+	return Early.target(s,p,c,old.current_target())
+
+## 303.5、305.7。目标失效或战位已被占时让连锁将卡送墓，不派发“成功使用”。
+static func _play_spell(s: GameState, p: int, c: CardData, action: Callable, valid: Callable = Callable()) -> Dictionary:
+	if not s.has_spell_source(p,c) or (valid.is_valid() and valid.call() != true):
 		return {}
 	s.consume_play_source(p,c)
-	s.graveyard[p].append(c)
 	if c.is_round_unique:
 		s.used["ru_%d_%s" % [p, c.card_name]] = true
 	action.call()
+	s.send_spell_to_grave(p,c)
 	return {}
 
 static func _g1_08_summon(s: GameState, p: int, cand: CardData, zone: Enums.ZoneType, slot: int) -> void:
@@ -404,7 +331,8 @@ static func _g1_08_summon(s: GameState, p: int, cand: CardData, zone: Enums.Zone
 		s.used["banish_at_end_%d" % u.get_instance_id()] = true
 		if PrintDuel.Exchange.is_spirit(cand): PrintDuel.queue_placement_entry(s,u)
 
-static func _destroy_magic_and_draw(s: GameState, owner: int, item: Dictionary, drawer: int, draw_n: int) -> void:
+static func _destroy_magic_and_draw(s: GameState, owner: int, item: Dictionary, source: CardData, drawer: int, draw_n: int) -> void:
+	if not Magic.present(s,owner,item,source,drawer != owner): return
 	Magic.destroy(s,owner,item,false,drawer,true,_draw_only.bind(s,drawer,draw_n))
 
 static func _damage_player_and_draw(s: GameState, victim: int, amount: int, drawer: int, draw_n: int) -> void:
@@ -415,11 +343,11 @@ static func _damage_player_and_draw(s: GameState, victim: int, amount: int, draw
 
 static func _damage_unit_and_draw(s: GameState, target: UnitInstance, amount: int, drawer: int, draw_n: int, spell: CardData = null) -> void:
 	if spell:
-		if not target or target not in s.boards[target.owner_id].face_up_units(): return
-		if target.owner_id != drawer and s.boards[target.owner_id].immune_to_opponent_magic_effects(target,spell): return
+		if target: target = target.current_target()
+		if not Early.target(s,drawer,spell,target): return
 	if target and target.current_dp > 0:
 		if Damage.deal(s, target, amount):
-			s.leave_field(target, s.graveyard[target.owner_id], null, false, true)
+			Early.Members.leave(s,target,s.graveyard[target.owner_id],null,true,false,drawer)
 	for i in draw_n:
 		s.draw_card(drawer)
 
@@ -486,60 +414,13 @@ static func _spawn_water_dragon_token(s: GameState, p: int, zone: Enums.ZoneType
 		return
 	var token := CardData.new("TOKEN-WATER-DRAGON", "水龙指示物", Enums.CardType.BATTLE_SPIRIT, Enums.Element.WATER, 0, 4, 4)
 	token.subtypes.assign(["龙"])
-	var u := UnitInstance.new(token, p, slot, zone)
-	s.boards[p].place_unit(u, zone, slot)
+	var u := UnitInstance.new(token,p,slot,zone)
+	u.entered_turn = s.current_turn
+	if s.boards[p].place_unit(u,zone,slot): PrintDuel.queue_placement_entry(s,u)
 
 static func _move_ally_zone(s: GameState, ally: UnitInstance, dest: Enums.ZoneType, slot: int) -> void:
 	if ally and s.boards[ally.owner_id].is_slot_empty(dest, slot):
 		s.move_unit(ally, dest, slot)
-
-static func _search_deck_card(s: GameState, p: int, card: CardData) -> void:
-	if s.deck[p].has(card):
-		s.deck[p].erase(card)
-		s.hand[p].append(card)
-		s.deck[p].shuffle()
-
-static func _g2_01_activate(s: GameState, u: UnitInstance, target: UnitInstance) -> void:
-	var p := u.owner_id
-	if s.deck[p].is_empty():
-		return
-	s.used["g2_01_%d" % u.get_instance_id()] = true
-	var milled: CardData = s.deck[p].pop_back()
-	s.graveyard[p].append(milled)
-	if not milled.variable_cost and milled.total_cost % 2 == 1:
-		if Damage.deal(s, target, 13):
-			s.leave_field(target, s.graveyard[target.owner_id], u, false, true)
-	else:
-		s.apply_damage_to_player(p, 2, false, p)
-
-static func _g2_02_activate(s: GameState, u: UnitInstance, count_key: String) -> void:
-	s.used[count_key] = int(s.used.get(count_key, 0)) + 1
-	u.current_ap += 1
-	u.current_dp -= 1
-	u.max_dp -= 1
-	u.has_stealth = true
-
-static func _g2_10_activate(s: GameState, u: UnitInstance, ally: UnitInstance) -> void:
-	s.used["g2_10_%d" % u.get_instance_id()] = true
-	s.leave_field(ally, s.graveyard[u.owner_id])
-	u.current_ap += 3
-	u.current_dp += 3
-	u.max_dp += 3
-	u.temporary_ap_bonus += 3
-	u.temporary_dp_bonus += 3
-
-static func _g2_swap_relic(s: GameState, u: UnitInstance, serial: int) -> void:
-	var p := u.owner_id
-	var idx := s.stone_index(p,serial)
-	if idx < 0 or u not in s.boards[p].face_up_units():
-		return
-	s.used["g2_relic_%d" % u.get_instance_id()] = true
-	var zone := u.current_zone
-	var slot := u.slot_index
-	if not s.leave_field(u, s.stones[p]): return
-	var stone := s.take_stone(p,idx)
-	var replacement := UnitInstance.new(stone, p, slot, zone)
-	s.boards[p].place_unit(replacement, zone, slot)
 
 # --- Text parsers ---
 

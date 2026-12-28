@@ -7,10 +7,13 @@ from __future__ import annotations
 
 import json
 import re
+import sys
 from collections import Counter
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+import reviewed_prints
 CATALOG_SRC = ROOT / "docs/cards/lookup/dist/catalog.json"
 PRINTS_PATH = ROOT / "data/cards/prints.json"
 EXPANSION_PATH = ROOT / "data/cards/expansion.json"
@@ -172,6 +175,10 @@ def main() -> None:
             row["reprint_of"] = reprints[cid]
         exported.append(row)
 
+    for row in exported:
+        if not row.get("reprint_of"):
+            reprints.pop(row["id"], None)
+    reviewed_prints.apply(exported, "m_series", reprints)
     exported.sort(key=card_sort_key)
 
     OUT_M.write_text(

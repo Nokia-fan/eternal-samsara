@@ -1,0 +1,82 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M2-13.members|a=*,M3-20,M2-25|hit.a2.2 hit.a3.2||a2.dp=4 a3.dp=3|黄道卫士特别伤害全防，其他英灵仍扣
+M2-13.leave|a=*,M3-20|back.a1 hit.a2.2||a2.dp=2 h=*|光环来源离场立即失去
+M2-14.captain|a=M2-15 w=a1:*|||a1.power=7/5 a1.mount=*|结界的载具得到一攻一防
+M2-14.alone|a=*,M2-15|||a1.power=4/4 a2.power=6/4|只站在旁边不提供加值
+M2-17.no_prevent|a=* w=a1:M2-16 D=M2-15|||a1.forecast.D1=4 D1.dp=4|造成的战斗伤害穿透护盾二，预估不改盘
+M2-18.block|a=* w=a1:M2-16|hit.a1.4||a1.power=2/6 a1.mount=M2-16|载具组群免疫特殊伤害
+M2-18.combat|d=* A=M2-03 v=1|||A1.forecast.d1=3|普通战斗伤害不属特殊伤害
+M2-20.claws|a=M2-24 w=a1:*,*|||a1.power=7/7 a1.face=9|两名铁甲蟹兵只抬实伤，不改载具攻防
+M2-20.pierce|a=M2-24 w=a1:* D=13|||a1.forecast.D1=8 a1.overflow.D1=6 D1.dp=2|贯穿余量不可把蟹兵奖励重复相加
+M2-20.special|a=M2-24 w=a1:* A=M2-37|ability_hit.A1.2.a1||A1.dp=4 a1.ap=7|载具主动效果伤害同样加一
+M2-24.turn|a=* A=* w=a1:M2-20 W=A1:M2-20|||a1.limit=2 A1.limit=1|只有回合方海煞号改可二攻
+M2-24.transfer|a=* A=* w=a1:M2-20 W=A1:M2-20 v=1|||a1.limit=1 A1.limit=2|对手回合方向正确
+M2-37.advance|d=*,13,M2-17|||d1.advance=1 d2.advance=1 d3.advance=0|仅战魂进击，含自己
+M2-37.leave|d=*,13|back.d1||d2.advance=0 h=*|光环离场后不可从防守区攻击
+M2-38.boost|a=*,13,M2-15 f=33333000|||a1.power=8/13 a2.power=6/7 a3.power=6/4|地五无三光环覆盖自己与战魂，载具不加
+M2-38.short|a=*,13 f=3333300|||a1.power=3/8 a2.power=1/2|地五但缺一点总法力
+M2-38.color|a=*,13 f=33330000|||a1.power=3/8 a2.power=1/2|总数八但缺地
+M2-38.remove|a=*,M2-37 f=33333000|hit.a2.2 back.a1||a2.power=5/5 a2.max=7 h=*|移除五防加成时保留原来两点伤害
+M2-38.lethal|a=*,13 f=33333000|hit.a2.2 back.a1||a2=- g=G1-13 h=*|光环撤掉后防御归零自动离场
+M2-44.ordinary|a=* D=M2-15|||a1.forecast.D1=5|本体未结界也构成组群，越过护盾
+M2-44.suppressed|a=* D=M2-15|silence.a1||a1.forecast.D1=3|失去效果后护盾恢复作用
+M2-51.spirit|a=*|||a1.spirit=0 a1.ally=1 a1.magic=1|只免疫对方战魂效果
+M2-59.fragile|h=*|deploy.a1|没有结界|ok=1 a1=- g=*|通常进场没有结界，触发破坏
+M2-59.attached|a=* k=a1:M2-103|||a1=* a1.power=6/6 g=- queue=0|有灵魂结界能保留
+M2-59.dispel|a=* k=a1:M2-103|breakmagic.m1|没有结界|a1=- g=M2-103,*|最后的结界被破坏，状态触发破坏基础战魂
+M2-65.count|a=* r=13,07 R=13|||a1.power=6/6|双方移出区各张卡均计入
+M2-65.update|a=* r=13 g=07|banish.g||a1.power=5/5 r=G1-13,G1-07|效果移出后立即刷新
+M2-76.enchant|a=M2-01 k=a1:*|||a1.power=5/6 a1.first=1|龙骨枪的+2/+2与先攻同时生效
+M2-76.dispel|a=M2-01 k=a1:*|breakmagic.m1||a1.power=3/4 a1.first=0|独立破坏龙骨枪移除修正和先攻
+M2-79.stop|m=* A=M3-01,M2-32,M2-03 D=M2-13|||A1.first=0 A1.pierce=1 A2.flies=0 A2.advance=1 D1.defend=0|失去三项关键词，不影响突袭和进击
+M2-79.friend|m=* a=M3-01,M2-32 d=M2-13|||a1.first=1 a2.flies=1 d1.defend=1|己方关键词不受影响
+M2-79.release|m=* A=M3-01,M2-32 D=M2-13|breakmagic.m1||g=* A1.first=1 A2.flies=1 D1.defend=1|持续魔法离场恢复关键词
+M2-79.crew|m=* A=M2-15 W=A1:13|||A1.passenger_first=0|乘员失去先攻，不向组群提供
+M2-79.immune|m=* A=M3-47|||A1.first=1|免疫对方效果的战魂保留先攻
+M2-81.shell|a=M2-24 k=a1:*|||a1.power=7/9|结界在黑潮载具，防御上限加二
+M2-83.sword|a=M2-25 k=a1:*|||a1.power=6/7|战士战魂得到二攻二防
+M2-93.guard|a=M2-52 k=a1:*|||a1.power=3/5 a1.defend=1|盾加战斗力及防守
+M2-94.pierce|a=M2-52 k=a1:* D=13|||a1.power=3/5 a1.pierce=1 a1.overflow.D1=1|矛赋予突袭并进入真实贯穿预估
+M2-95.advance|d=M2-52 k=d1:*|||d1.power=3/5 d1.advance=1 d1.face=3|铳让单位可从防守区攻击
+M2-100.advance|d=M2-13 k=d1:*|||d1.power=6/7 d1.advance=1|创世提升英灵并提供进击
+M2-103.up|a=M2-58 k=a1:*|||a1.power=4/5|碧眼凭依给银鬃战魂一攻一防
+M2-112.guard|m=* a=M2-13,13 A=M2-13|||a1.power=5/5 a2.power=1/2 A1.power=4/5|英灵殿仅己方英灵加一攻
+M3-01.special|a=*|hit.a1.3||a1.power=4/4|自身防止所有特殊伤害
+M3-01.battle|a=* D=M2-37|||a1.forecast.D1=4|实际战斗并非特殊伤害
+M3-21.instant|a=* h=M3-21|||instant=1|其他手牌人鱼得到瞬间
+M3-21.none|a=* h=M2-03|||instant=0|非人鱼手牌不会获得瞬间
+M3-21.lost|a=* h=M3-21|silence.a1||instant=0|失效时手牌公主不再获得瞬间
+M3-26.aboard|a=M2-24 w=a1:*,*|||a1.power=9/9 a1.mount=*,*|两张深渊魔人各给载具加一
+M3-31.empty|a=*|||a1.power=12/6 a1.max=6|未载入战魂时防御减六
+M3-31.loaded|a=* w=a1:M2-16|||a1.power=12/12 a1.max=12|载有战魂时撤回负修正
+M3-32.jan|a=* month=1|||a1.power=3/3|开局月份一月
+M3-32.dec|a=* month=12|||a1.power=3/3|开局月份十二月
+M3-32.other|a=* month=2|||a1.power=1/3|二月无额外加成
+M3-40.knight|a=M3-39 j=a1:*|hit.a1.2||a1.power=3/5 a1.m4=1|圆桌骑士获得再生三和魔法抗性四，武装自身防御加二
+M3-40.other|a=M2-03 j=a1:*|hit.a1.2||a1.power=3/3 a1.m4=0|其他战魂只有武装的防御修正
+M3-47.ward|a=*|||a1.spirit=0 a1.magic=0 a1.ally=1|免疫对方卡牌效果，己方不受限制
+M3-52.plants|a=*,M2-36,13 A=M2-36|||a1.power=1/5 a2.power=2/4 a3.power=1/2 A1.power=2/3|植物战魂防御加一，包含本人
+M3-54.ward|a=*|||a1.spirit=0 a1.ally=0 a1.magic=1|双方战魂效果均免疫，不阻止魔法
+M3-56.both|d=* f=01|||d1.power=4/10 d1.advance=1 d1.pierce=1 d1.defend=1|火水各一点，两条独立自动能力叠加
+M3-56.fire|d=* f=0|||d1.power=2/8 d1.advance=1 d1.pierce=0|只有火时只有进击
+M3-56.water|d=* f=1|||d1.power=2/8 d1.advance=0 d1.pierce=1|只有水时只有突袭
+M3-56.none|d=* f=3|||d1.power=0/6 d1.advance=0 d1.pierce=0|无火水时维持印刷值
+M3-70.grave|g=*,* a=M3-71,M2-13 A=13|||a1.power=6/6 a1.field.a2=0 a1.field.A1=0 a2.power=4/5|墓地两张各加一，免疫双方场上战魂效果
+M3-70.hand|h=* a=M3-71 A=13|||a1.power=4/4 a1.field.A1=1|手牌位置不提供墓地能力
+M3-70.loss|g=* a=M3-71 A=13 M=M2-91|||a1.power=4/4 a1.field.A1=1|树海使墓地战法师失效
+M3-76.regen|a=M2-01 k=a1:*|hit.a1.3||a1.dp=3 a1.max=4|承受三再生二，最终只损一点
+M3-81.trigger|a=M2-01 k=a1:* H=M3-43 v=1 F=22222|deploy.D1||ok=1 a1.power=3/4 D1=M3-43 count=0|来自对手的进场触发不能指定受保护组群
+M3-81.rule|a=M2-01 k=a1:* H=M3-05|discard.H||ok=1 a1.power=3/4 G=M3-05 count=0|来自对手的规则式火焰伤害无合法目标
+M3-81.ally|a=M2-01 k=a1:* h=M2-01|deploy.d1|我方攻1|a1.power=5/4|对我方触发没有免疫
+M3-95.fly|a=M2-52 k=a1:*|||a1.power=3/5 a1.flies=1|羽的飞翔与修正同时有效
+M3-104.dark|a=M3-01 k=a1:* f=555|||a1.power=9/9|三暗达到魔剑血门槛
+M3-104.short|a=M3-01 k=a1:* f=550|||a1.power=4/4|总数三但仅二暗
+M3-113.dec|h=* month=12|||instant=1|圣诞少年十二月手牌有瞬间
+M3-113.jan|h=* month=1|||instant=1|一月同样有瞬间
+M3-113.feb|h=* month=2|||instant=0|二月没有
+M3-116.dark|a=M3-01 k=a1:* f=555|||a1.power=14/14|同名处理不把魔剑骨加成误用成血
+M3-119.earth|a=* f=3|||a1.power=6/6 a1.first=1 a1.cost=5|地一获得二攻二防与先攻，费用不减
+M3-119.water|a=* f=1|||a1.power=4/4 a1.first=0 a1.cost=4|水一仅场上与手牌无属性减一
+G2-26.under|a=*|||a1.power=12/6|潜龙再版空载防御六
+G2-90.fire|d=* f=0|||d1.power=2/8 d1.advance=1 d1.pierce=0|岩龟再版
+G2-92.shield|a=*|||a1.spirit=0 a1.ally=0|再版黑钻圣甲也免疫双方战魂效果

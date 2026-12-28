@@ -1,0 +1,30 @@
+[gd_resource type="Resource" script_class="StarStage" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/StarStage.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "descent"
+title = "谁来断后"
+place = "撤离演练   /   预告后的假设"
+art = "heroes/mecha"
+rival = "vanguard"
+opponent_label = "演练靶机"
+attackers = Array[String](["M10-41"])
+formation = "寡宿是模拟靶机，攻 6 防 9。把防守牌留到回合末，给撤离的人留出通路。"
+cards = Array[String](["M8-04", "M8-03", "M8-32", "M9-19", "M10-41"])
+evidence = "校园线 06:09 静让星轮先走。09:42 起的预告才提到贯索压制天机、星轮觉醒与天魁圣临。实卡另有星轮接下一击。本关假设天魁已可出动，用寡宿当靶，演练三次警报。"
+scene = "演练屏上，出口只剩一条窄路。诸葛静把寡宿调到路口当靶机。星轮还记得她催他先走的那一声。这一次，轮到你们给撤离的人断后。"
+speaker = "轩辕星轮"
+invitation = "「{name}，天魁还要一回合。先让他们过去，我来接你的班。」"
+goal = "第 2 至 4 个己方回合末各响一次警报。留防、打出掩护，或本回合先充能再让天魁迎击寡宿。挡住两次就能护送撤离。"
+aid_title = "由我来挡"
+aid_image = "M8-03"
+condition = "第 2 个己方回合，天魁到位，星轮送来一次掩护。"
+aid_line = "撤离的光点还没走完。天魁停在路口，星轮接通了通讯。「这一次攻击，由我来挡下！」"
+aid_effect = "替你挡住本回合末的警报。与防守区合计最多一次。仅用于警报，对局伤害照常结算。"
+ending = "演练结束，最后一个光点越过出口。星轮还守着路口。静在通讯里说：「断后的人也该回来了。」"
+endings = Dictionary[String, String]({
+"cover": "最后一个光点离开时，天魁还在路口。「到齐了吗？」星轮问。你在演练图上点了点回程的路。「还差一个。你。」"
+})
+retry_tip = "没有合适的守卫时，先充能，再让天魁迎击寡宿。即使天魁被反击击破，这次也算拦截。下次警报时再打出「由我来挡」。"

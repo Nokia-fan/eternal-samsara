@@ -6,6 +6,13 @@ const CONFIG_PATH := "user://settings.cfg"
 static var _loaded: bool = false
 static var _data: Dictionary = {
 	"theme_id": "samsara",
+	"lobby_landscape": false,
+	"star_dijie": false,
+	"star_auto": true,
+	"ronia_auto": true,
+	"blades_auto": true,
+	"ronia_frame": -1,
+	"blades_frame": -1,
 	"master_volume": 0.85,
 	"bgm_volume": 0.70,
 	"sfx_volume": 0.85,
@@ -39,7 +46,21 @@ static func load_settings() -> void:
 				_data[key] = cfg.get_value("prefs", key, _data[key])
 		var old_count: Variant = cfg.get_value("prefs","opening_hand_size") if cfg.has_section_key("prefs","opening_hand_size") else null
 		_data.mana_rule_mode = DuelRules.from_settings(str(_data.mana_rule_mode),old_count)
+		_restore_hall(cfg)
 	apply_audio()
+
+static func _restore_hall(cfg: ConfigFile) -> void:
+	# The short-lived branch setting only belonged to the active Sanctuary theme.
+	# The next regular save drops it. Returning to Sanctuary then always selects Finis.
+	if _data.theme_id == "sanctuary" and cfg.has_section_key("prefs", "sanctuary_branch"):
+		match cfg.get_value("prefs", "sanctuary_branch"):
+			1: _data.theme_id = "ronia"
+			2: _data.theme_id = "blades"
+	for id: String in ["ronia", "blades"]:
+		if not cfg.has_section_key("prefs", id + "_auto") or typeof(_data[id + "_auto"]) != TYPE_BOOL:
+			_data[id + "_auto"] = _data.star_auto
+		if typeof(_data[id + "_frame"]) != TYPE_INT:
+			_data[id + "_frame"] = 0
 
 static func save_settings() -> bool:
 	load_settings()
@@ -93,6 +114,13 @@ static func reset_defaults() -> void:
 	_loaded = true
 	_data = {
 		"theme_id": "samsara",
+		"lobby_landscape": false,
+		"star_dijie": false,
+		"star_auto": true,
+		"ronia_auto": true,
+		"blades_auto": true,
+		"ronia_frame": -1,
+		"blades_frame": -1,
 		"master_volume": 0.85,
 		"bgm_volume": 0.70,
 		"sfx_volume": 0.85,

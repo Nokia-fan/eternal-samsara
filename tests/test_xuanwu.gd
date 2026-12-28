@@ -20,6 +20,7 @@ func run() -> void:
 	_vehicle_rewrite()
 	_arm_edges()
 	_arm_cards()
+	_arthur_arms()
 	_before_activation()
 	arena = load("res://scenes/DuelArena.tscn").instantiate()
 	root.add_child(arena)
@@ -155,7 +156,7 @@ func _rewrite(id: String, release: bool) -> void:
 	var s := _state()
 	var host := _place(s,"M1-08",0)
 	var source := host
-	if release: PrintDuel.attach_arm(host,card(id),s)
+	if release: PrintDuel.attach_arm(host,card(id),-1,null,s)
 	else: source = _place(s,id,1)
 	var label := "解放武装" if release else "灵魂武装结界"
 	var action := _choose(PrintDuel.activation_options(s,source),label)
@@ -224,7 +225,7 @@ func _vehicles() -> void:
 		assert(s.boards[1-p].place_unit(UnitInstance.new(card("G1-13"),1-p),DEF,0))
 		var opts := _boarding(s,a)
 		assert(opts.size() == 2)
-		assert(s.queue_chain_effect(p,a.card_data,"field","搭载",_choose(opts,"防区2"),false,a))
+		assert(s.queue_chain_effect(p,a.card_data,"field","搭载",_choose(opts,"· 防2 ("),false,a))
 		assert(a.mounted_spirits.is_empty())
 		assert(not s.pass_response_priority(1-p))
 		assert(_boarding(s,b).is_empty())
@@ -233,8 +234,8 @@ func _vehicles() -> void:
 		s.finish_chain_resolution()
 		assert(board.defense_slots[1] == null and board.defense_slots[0] and a.mounted_spirits == [card("G1-13")])
 		assert(a.card_data.boarding_capacity > 1 and _boarding(s,a).is_empty())
-		PrintDuel.resolve(_choose(opts,"防区1"))
-		assert(s.queue_chain_effect(p,b.card_data,"field","搭载",_choose(_boarding(s,b),"防区1"),false,b))
+		PrintDuel.resolve(_choose(opts,"· 防1 ("))
+		assert(s.queue_chain_effect(p,b.card_data,"field","搭载",_choose(_boarding(s,b),"· 防1 ("),false,b))
 		_finish(s,p)
 		assert(b.mounted_spirits == [card("G1-13")] and a.mounted_spirits.size() == 1)
 		assert(not s.used.has("soul_arm_%d" % p))
@@ -242,7 +243,7 @@ func _vehicles() -> void:
 		assert(_boarding(s,a).is_empty() and _boarding(s,b).is_empty())
 		s.used.clear()
 		s.current_turn += 2
-		assert(s.queue_chain_effect(p,a.card_data,"field","搭载",_choose(_boarding(s,a),"防区3"),false,a))
+		assert(s.queue_chain_effect(p,a.card_data,"field","搭载",_choose(_boarding(s,a),"· 防3 ("),false,a))
 		assert(s.leave_field(board.defense_slots[2],s.hand[p]))
 		assert(board.place_unit(UnitInstance.new(card("G1-13"),p),DEF,2))
 		_finish(s,p)
@@ -260,7 +261,7 @@ func _vehicle_rewrite() -> void:
 	PrintDuel.resolve(_choose(PrintDuel.activation_options(s,a),"神圣伤害"))
 	assert(s.player_hp[1] == 29 and a.mounted_spirits.is_empty() and rider in s.boards[0].face_up_units())
 	assert(PrintDuel.activation_options(s,a).is_empty())
-	PrintDuel.resolve(_choose(_boarding(s,b),"攻区3"))
+	PrintDuel.resolve(_choose(_boarding(s,b),"· 攻3 ("))
 	assert(b.mounted_spirits == [rider.card_data] and a.mounted_spirits.is_empty())
 
 func _touch_rewrite(vehicle: bool) -> void:
@@ -320,7 +321,7 @@ func _lost_bonus(p: int, action: String, damage: int) -> void:
 func _shift_armed(rewrite: bool) -> void:
 	var s := _state()
 	var host := _place(s,"M8-01",0)
-	PrintDuel.attach_arm(host,card(QIAN),s)
+	PrintDuel.attach_arm(host,card(QIAN),-1,null,s)
 	s.hand[0] = [card("M8-02")]
 	var label := "解放武装 · 玄武·乾 → 防区1"
 	if rewrite:
@@ -355,7 +356,7 @@ func _arm_edges() -> void:
 	for id: String in ["P3-S28","M13-14"]:
 		var s := _state()
 		var host := _place(s,id,0)
-		PrintDuel.attach_arm(host,card(QIAN),s)
+		PrintDuel.attach_arm(host,card(QIAN),-1,null,s)
 		var opts := PrintDuel.activation_options(s,host)
 		assert(_choose(opts,"重新盖放").is_valid() and _choose(opts,"解放武装").is_valid())
 	_shift_armed(false)
@@ -370,7 +371,7 @@ func _swap_threshold() -> void:
 	for id: String in ["M8-36","MS-WIND","MS-WATER","MS-WATER"]: s.add_stone(0,card(id))
 	var host := _place(s,KUN,0)
 	var changing := _place(s,"M10-03",1)
-	PrintDuel.attach_arm(host,card(QIAN),s)
+	PrintDuel.attach_arm(host,card(QIAN),-1,null,s)
 	assert(host.max_dp == 12 and not host.take_damage(6))
 	PrintDuel.resolve(_choose(PrintDuel.stone_options(s,0,0),"替换"))
 	assert(changing.card_data.id == "M8-36" and host in s.boards[0].face_up_units() and host.current_dp == 6)
@@ -383,7 +384,7 @@ func _colony_threshold() -> void:
 	var queen := _place(s,"SP-95",0)
 	var host := UnitInstance.new(card(KUN),1,0,DEF)
 	assert(s.boards[1].place_unit(host,DEF,0))
-	PrintDuel.attach_arm(host,card(QIAN),s)
+	PrintDuel.attach_arm(host,card(QIAN),-1,null,s)
 	var colony := _choose(PrintDuel.activation_options(s,queen),"殖民 · 对方法力石1")
 	assert(s.queue_chain_effect(0,queen.card_data,"field","殖民",colony,false,queen))
 	_finish(s,0)
@@ -421,7 +422,7 @@ func _arm_cards() -> void:
 	assert(s.boards[0].is_slot_empty(ATK,0) and card("DF-61") in s.graveyard[0] and card("M1-08") in s.graveyard[0])
 	s = _state()
 	var king := _place(s,"M11-21",0)
-	PrintDuel.attach_arm(king,card("AS-06"),s)
+	PrintDuel.attach_arm(king,card("AS-06"),-1,null,s)
 	s.mana_zone[0] = [Enums.Element.WIND,Enums.Element.WIND,FIRE,FIRE]
 	assert("解放武装" not in str(PrintDuel.activation_options(s,king).keys()))
 	s.mana_zone[0][1] = FIRE
@@ -431,3 +432,58 @@ func _arm_cards() -> void:
 	_finish(s,0)
 	assert(king.attached_arms.size() == 1 and s.used.has("soul_arm_0"))
 	print("PASS 单值战魂、双斜线武装、解放限制、负防御修正和结算时复核")
+
+func _arthur_arms() -> void:
+	var s := _state()
+	var king := _place(s,"M11-21",0)
+	var first := card("AS-06")
+	var second := card("M4-01")
+	var draw := card("G1-07")
+	s.hand[0] = [first]
+	s.graveyard[0] = [second]
+	s.deck[0] = [draw,draw]
+	assert(PrintDuel.activation_options(s,king).is_empty())
+	s.mana_zone[0] = [Enums.Element.WIND,Enums.Element.WIND]
+	s.used["soul_arm_0"] = true
+	var from_hand := _choose(PrintDuel.activation_options(s,king),"从手牌结界")
+	assert(s.queue_chain_effect(0,king.card_data,"field","从手牌结界",from_hand,false,king))
+	assert(not s.pass_response_priority(1) and s.pass_response_priority(0))
+	var choices := PrintDuel.resolve(s.pop_chain_effect().effect)
+	assert(s.hand[0] == [first] and s.deck[0].size() == 2 and king.attached_arms.is_empty())
+	PrintDuel.resolve(_choose(choices,first.card_name))
+	s.finish_chain_resolution()
+	assert(king.attached_arms.size() == 1 and king.attached_arms[0].card == first)
+	assert(s.hand[0] == [draw] and s.deck[0] == [draw])
+	var from_grave := _choose(PrintDuel.activation_options(s,king),"墓地1")
+	assert(s.queue_chain_effect(0,king.card_data,"field","从墓地结界",from_grave,false,king))
+	_finish(s,0)
+	assert(king.attached_arms.size() == 2 and king.attached_arms[1].card == second)
+	assert(s.hand[0] == [draw,draw] and s.deck[0].is_empty() and s.graveyard[0].is_empty())
+	assert(int(s.used.get("arthur_arm:%d" % king.get_instance_id(),0)) == 2)
+	s.current_turn += 1
+	s.hand[0].append(card("DF-61"))
+	assert(PrintDuel.activation_options(s,king).is_empty())
+	king.attached_arms.clear()
+	assert(PrintDuel.activation_options(s,king).is_empty())
+	s.used.clear()
+	s.active_player_id = 1
+	assert(s.begin_priority_window(0))
+	assert("从手牌结界" in str(PrintDuel.activation_options(s,king).keys()))
+	for id: String in ["AS-02","ST3-15"]:
+		var shifted := _place(s,id,1)
+		assert("从手牌结界" not in str(PrintDuel.activation_options(s,shifted).keys()))
+		s.boards[0].remove_unit(ATK,1)
+
+	s = _state()
+	king = _place(s,"M11-21",0)
+	s.mana_zone[0] = [Enums.Element.WIND,Enums.Element.WIND]
+	s.deck[0] = [draw]
+	assert(PrintDuel.activation_options(s,king).is_empty())
+	s.graveyard[0].append(first)
+	from_grave = _choose(PrintDuel.activation_options(s,king),"墓地1")
+	assert(s.queue_chain_effect(0,king.card_data,"field","从墓地结界",from_grave,false,king))
+	s.graveyard[0] = [second]
+	_finish(s,0)
+	assert(king.attached_arms.is_empty() and s.deck[0] == [draw] and s.graveyard[0] == [second])
+	assert(int(s.used.get("arthur_arm:%d" % king.get_instance_id(),0)) == 1)
+	print("PASS 亚瑟王起动2 · 手牌选择、墓地指定、结界后抽牌、对象失效与独立次数")

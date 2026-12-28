@@ -53,6 +53,7 @@ func set_perspective(amount: float, depth_bias: float = 0.14, lane_offset: float
 			art.material = CARD_FILTER if _shown_card else null
 		if panel and _flat_panel:
 			panel.add_theme_stylebox_override("panel",_flat_panel)
+		_update_caption()
 		_position_status()
 		queue_redraw()
 		return
@@ -62,9 +63,10 @@ func set_perspective(amount: float, depth_bias: float = 0.14, lane_offset: float
 	_tilt_mat.set_shader_parameter("tilt_amount", _tilt_amount)
 	_tilt_mat.set_shader_parameter("depth_bias", _tilt_depth)
 	_tilt_mat.set_shader_parameter("lane_offset", _tilt_lane)
+	_update_caption()
 	_sync_tilt_size()
 	if art:
-		art.material = _tilt_mat
+		art.material = CARD_FILTER if _uses_full_face() else _tilt_mat
 	if panel:
 		panel.add_theme_stylebox_override("panel", _empty_panel_sb)
 	queue_redraw()
@@ -76,13 +78,75 @@ func _sync_tilt_size() -> void:
 
 func _position_status() -> void:
 	var lane := _tilt_lane*0.04
-	var inset := size.x*(_tilt_depth+(lane if _right_tag else -lane))*_tilt_amount
-	status_label.position.x = maxf(6,size.x-6-inset-status_label.size.x) if _right_tag else 6+inset
+	var right_align := _right_tag or (_uses_full_face() and art.texture != null)
+	var inset := size.x*(_tilt_depth+(lane if right_align else -lane))*_tilt_amount
+	status_label.position.x = maxf(6 + inset,size.x - 6 - inset - status_label.size.x) if right_align else 6 + inset
+
+func _uses_full_face() -> bool:
+	return (_shown_card != null and _shown_card.card_type == Enums.CardType.BATTLE_SPIRIT
+		and not preload("res://scenes/ArtFraming.gd").has_slot_override(_shown_card.id))
+
+# 只旋转卡面。战位本身仍是原来的点击与拖放区域，文字和实时攻防保持正向。
+func _layout_spirit() -> void:
+	portrait_backdrop.visible = _tilt_amount <= 0.005
+	var sideways := zone_type == Enums.ZoneType.DEFENSE_ZONE
+	var inset := ceilf(size.x * (_tilt_depth + absf(_tilt_lane) * 0.04) * _tilt_amount)
+	var margin := 6.0 + inset
+	var room := size.x - 2.0 * margin
+	var info_w := clampf(roundf(room * 0.40), minf(room * 0.5, 96), 132)
+	var bounds := Vector2(maxf(1, room - info_w - 6), maxf(1, size.y - 12))
+	var native := art.texture.get_size()
+	var oriented := Vector2(native.y, native.x) if sideways else native
+	var fit := minf(bounds.x / oriented.x, bounds.y / oriented.y)
+	art.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	art.size = native * fit
+	art.pivot_offset = art.size * 0.5
+	art.rotation = PI * 0.5 if sideways else 0.0
+	art.position = Vector2(margin + bounds.x * 0.5, size.y * 0.5) - art.pivot_offset
+	art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	art.material = CARD_FILTER
+	var left := size.x - margin - info_w
+	var span := minf(info_w, 123)
+	var base := roundf(span * 0.35)
+	badge.offset_right = -margin
+	badge.offset_left = -margin - span
+	badge.offset_top = -base - 6
+	badge.offset_bottom = -6
+	var icon := clampf(info_w * 0.22, 18, 28)
+	var mid := minf(size.y * 0.50, size.y - base - 23)
+	_attribute.offset_left = left
+	_attribute.offset_right = left + icon
+	_attribute.offset_top = mid - size.y - icon * 0.5
+	_attribute.offset_bottom = mid - size.y + icon * 0.5
+	_caption.offset_left = left + icon + 3
+	_caption.offset_right = -margin
+	_caption.offset_top = mid - size.y - 16
+	_caption.offset_bottom = mid - size.y + 16
+	_caption.add_theme_font_size_override("font_size",clampi(roundi(info_w * 0.17),16,22))
+	_caption.visible = true
 
 func _update_caption() -> void:
 	var visible_card := _shown_card != null
 	_attribute.texture = Style.attribute(_shown_card.primary_element) if visible_card else null
 	_attribute.visible = _attribute.texture != null
+	if _uses_full_face() and art.texture:
+		_layout_spirit()
+		return
+	if art and art.anchor_right == 0.0:
+		art.rotation = 0
+		art.pivot_offset = Vector2.ZERO
+		art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		art.offset_left = 6
+		art.offset_top = 6
+		art.offset_right = -6
+		art.offset_bottom = -6
+		badge.offset_right = -4
+		badge.offset_bottom = -4
+		_attribute.offset_left = 4
+		_attribute.offset_bottom = -4
+		_caption.offset_bottom = -4
+		if _tilt_amount > 0.005:
+			art.material = _tilt_mat
 	_caption.visible = visible_card and art.texture != null and size.x >= 232
 	if not visible_card: return
 	var span := clampf(roundf(size.x*0.38),96,129)
@@ -140,6 +204,7 @@ func _ready() -> void:
 	unit_container.offset_right = -6
 	unit_container.alignment = BoxContainer.ALIGNMENT_CENTER
 	art.reparent(panel,false)
+	art.custom_minimum_size = Vector2.ZERO
 	art.resized.connect(_sync_tilt_size)
 	resized.connect(_update_caption)
 	art.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -211,7 +276,10 @@ func _apply_slot_texture(source_texture: Texture2D) -> void:
 	var crop := AtlasTexture.new()
 	crop.atlas = source_texture
 	var card_id := _shown_card.id if _shown_card else ""
-	crop.region = preload("res://scenes/ArtFraming.gd").region(crop.atlas,"slot",Vector2.ZERO,card_id)
+	if _uses_full_face():
+		crop.region = Rect2(Vector2.ZERO, source_texture.get_size())
+	else:
+		crop.region = preload("res://scenes/ArtFraming.gd").region(crop.atlas,"slot",Vector2.ZERO,card_id)
 	art.texture = crop
 	art.visible = true
 	_update_caption()
@@ -248,7 +316,7 @@ func set_unit(unit: UnitInstance, state: GameState = null) -> void:
 	if art and (changed or art.texture == null):
 		art.texture = null
 		art.set_meta("on_tex_loaded", Callable())
-		var portrait := unit.card_data.id == "M8-01"
+		var portrait := _uses_full_face()
 		art.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED if portrait else TextureRect.STRETCH_KEEP_ASPECT_COVERED
 		portrait_backdrop.color = Color.WHITE
 		portrait_backdrop.visible = portrait

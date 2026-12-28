@@ -1,9 +1,10 @@
 extends RefCounted
-## 需要同时检查使用条件、效果归属与明置状态的 P3 瞬间魔法。
+## P3 与 SP 瞬间魔法。检查使用条件、效果归属与明置状态。
 const Damage := preload("res://core/DamageResolver.gd")
 const KNIFE := "P3-S38"
 const HAVOC := "P3-X35"
 const IDS := [KNIFE,HAVOC]
+const SPELLS := IDS + ["SP-141","SP-150","SP-124"]
 
 static func _spirits(s: GameState,p: int) -> Array[UnitInstance]:
 	var result: Array[UnitInstance] = []
@@ -27,6 +28,16 @@ static func _label(u: UnitInstance,p: int) -> String:
 static func choices(s: GameState,p: int,c: CardData,preferred: UnitInstance = null) -> Dictionary:
 	var options := {}
 	if not s.permits_card(p,c) or not s.has_spell_source(p,c): return options
+	if c.id == "SP-124":
+		if _knife_condition(s,p): options["火烧藤甲兵 · 对方所有翻开战魂"] = _havoc.bind(s,p,c)
+		return options
+	if c.id in ["SP-141","SP-150"]:
+		if c.id == "SP-150" and CardDatabase.get_card("M14-36") not in s.removed[p]: return {}
+		for side in [p,1-p]:
+			for u: UnitInstance in s.boards[side].face_up_units():
+				if preferred and preferred != u: continue
+				if _legal_target(s,p,c,u): options[_label(u,p)] = _strike.bind(s,p,c,u)
+		return options
 	if c.id == HAVOC:
 		for u: UnitInstance in _spirits(s,p):
 			if "逆行者" in u.card_data.subtypes and u.card_data.total_cost >= 6:
@@ -58,16 +69,43 @@ static func _knife(s: GameState,p: int,c: CardData,target: UnitInstance,referenc
 		s.leave_field(target,s.graveyard[1-p],null,false,true)
 	return Damage.choices(s,0)
 
+static func _legal_target(s: GameState,p: int,c: CardData,u: UnitInstance) -> bool:
+	if u not in s.boards[u.owner_id].face_up_units() or not s.boards[u.owner_id].accepts_effect(u,p,c): return false
+	if c.id == "SP-141": return u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and u.current_dp < u.max_dp
+	return u.owner_id != p and u.card_data.card_type in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.VEHICLE]
+
+static func _strike(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictionary:
+	if not s.permits_card(p,c) or not s.has_spell_source(p,c): return {}
+	s.consume_play_source(p,c)
+	s.send_magic_to_grave(p,c)
+	if c.id == "SP-150":
+		var star := CardDatabase.get_card("M14-36")
+		if star not in s.removed[p]: return {}
+		s.removed[p].erase(star)
+		s.hand[p].append(star)
+	if not _legal_target(s,p,c,u): return {}
+	if c.id == "SP-141" or Damage.deal(s,u,10):
+		s.leave_field(u,s.graveyard[u.owner_id],null,false,true,p)
+	return Damage.choices(s,0)
+
 static func _havoc(s: GameState,p: int,c: CardData) -> Dictionary:
 	if not s.permits_card(p,c) or not s.has_spell_source(p,c): return {}
 	s.consume_play_source(p,c)
-	s.removed[p].append(c)
-	s.queue_banish_trigger(p,c,"chain")
+	if c.id == HAVOC:
+		s.removed[p].append(c)
+		s.queue_banish_trigger(p,c,"chain")
+	else:
+		s.send_magic_to_grave(p,c)
 	# 303.3.b：“所有”在结算时确定，整批受伤后再处理破坏离场。
 	var destroyed: Array[UnitInstance] = []
 	for target: UnitInstance in _spirits(s,1-p):
-		# 实际伤害包仍处理受伤触发，禁用防止与转移，不消耗替代承受次数。
-		var hit := Damage.hit(s,target,12,null,false,true,true,{},false)
+		# 只有大闹天宫禁用防止和转移。火烧藤甲兵无视免疫，仍允许防止。
+		var modified := target.current_ap != target.card_data.attack_power or target.max_dp != target.card_data.defense_power
+		var attached := not target.attached_arms.is_empty() or not target.attached_enchantments.is_empty()
+		for board: BoardState in s.boards:
+			if target in board.shield_targets.values(): attached = true
+		var amount := 12 if c.id == HAVOC else (13 if modified or attached else 3)
+		var hit := Damage.hit(s,target,amount,null,false,true,c.id == HAVOC,{},c.id != HAVOC)
 		if Damage.apply_hit(s,target,hit):
 			destroyed.append(target)
 	for target: UnitInstance in destroyed:

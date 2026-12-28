@@ -5,86 +5,184 @@ const GameState = preload("res://core/GameState.gd")
 const UnitInstance = preload("res://core/UnitInstance.gd")
 const Enums = preload("res://core/Enums.gd")
 
+const Protect := preload("res://core/M23Protection.gd")
+const M23Combat := preload("res://core/M23Combat.gd")
+const EarlyBattle := preload("res://core/EarlyCombat.gd")
 const Fantasy := preload("res://core/FantasyDamage.gd")
 const FantasyHits := preload("res://core/FantasyHits.gd")
+const Units := preload("res://core/M1Units.gd")
+const Rules := preload("res://core/EarlyRules.gd")
 
 ## 预览和结算共用伤害去向。仅在实际结算时消耗一次性转移、防止和伤害上限。
 class Hit:
 	var target: Variant
 	var amount := 0
 	var prevented := 0
+	var minus_ap_counters := 0
 	var unpreventable := false
 	var combat := false
 	var spent: Dictionary
+	var magic_item: Dictionary
 
 	func received_by(who: Variant) -> int:
 		return amount if is_same(target,who) else 0
 
-## 829.2–3：最近的转移优先，互相转移时仍由原对象承受。
-static func _receiver(s: GameState, original: Variant, consume: bool, spent: Dictionary) -> Variant:
-	var target: Variant = original
+static func set_redirect(s: GameState, protected: Variant, receiver: UnitInstance) -> void:
+	Protect.new_transfer(s,protected)
+	if protected is UnitInstance: protected.redirect_next_to_owner = false
+	s.damage_transfers[protected] = receiver
+
+static func set_redirect_to_owner(s: GameState, target: UnitInstance) -> void:
+	Protect.new_transfer(s,target)
+	s.damage_transfers.erase(target)
+	target.redirect_next_to_owner = true
+
+## 829.2–3。最近的转移优先，互相转移时仍由原对象承受。
+static func _receiver(s: GameState, original: Variant, consume: bool, spent: Dictionary,
+		source: UnitInstance = null,combat: bool = false) -> Variant:
+	var target: Variant = source.owner_id if combat and Protect.to_owner(s,source,original) else original
 	var seen := {}
 	while not seen.has(target):
 		seen[target] = true
+		var special := Protect.special_receiver(s,target) if not combat else null
+		if special and not spent.has(target):
+			spent[target] = true
+			if consume: Protect.consume_special(s,target)
+			target = special
+			continue
+		var next: UnitInstance = s.damage_transfers.get(target)
+		if next and not spent.has(target) and next in Units.all_units(s.boards[next.owner_id]):
+			spent[target] = true
+			if consume: s.damage_transfers.erase(target)
+			target = next
+			continue
 		if target is UnitInstance:
 			var unit: UnitInstance = target
-			if unit.is_fantasy_reader():
+			if unit.redirect_next_to_owner and not spent.has(unit):
+				spent[unit] = true
+				if consume: unit.redirect_next_to_owner = false
 				target = unit.owner_id
 				continue
-			var next: UnitInstance = s.damage_transfers.get(unit)
-			if next and not spent.has(unit) and next in s.boards[unit.owner_id].face_up_units():
-				spent[unit] = true
-				if consume: s.damage_transfers.erase(unit)
-				target = next
+			if unit.is_fantasy_reader():
+				target = unit.owner_id
 				continue
 		var other := Fantasy.receiver(s,target)
 		if not other: return target
 		target = other
 	return original
 
+## 魔法药剂修改实际承受者的特殊伤害。先确定伤害去向，随后计算防止。
+static func special_damage_bonus(s: GameState, target: Variant) -> int:
+	if not s.print_mode: return 0
+	var unit: UnitInstance = target if target is UnitInstance else null
+	if unit and unit.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return 0
+	var owner: int = unit.owner_id if unit else target
+	if not unit and s.used.has("player_opponent_immunity_%d" % owner): return 0
+	var bonus := 0
+	for potion: CardData in s.boards[1-owner].magic_slots:
+		if not potion or potion.id != "M5-89" or not Rules.magic_active(s,potion): continue
+		if unit and (Rules.shielded(s,1-owner,potion,unit) or not unit.allows_effect(1-owner,potion,false,"automatic")): continue
+		bonus += 1
+	return bonus
+
+## 824.2。甲骨真经的防止量跨次累积。先预估同一场交战的多次命中，只有结算会扣减。
+static func player_amount(s: GameState, p: int, amount: int, unpreventable: bool, consume: bool, spent: Dictionary = {}, combat: bool = false) -> int:
+	if amount <= 0 or unpreventable: return amount
+	if s.prevents_player_damage(p): return 0
+	if not combat and s.print_mode and preload("res://core/G2Fleet.gd").protects_player(s,p): return 0
+	var key := "M13-27:next:%d" % p
+	if s.used.has(key) and not spent.has(key):
+		spent[key] = true
+		if consume: s.used.erase(key)
+		return 0
+	key = "M1-106:%d" % p
+	var left := int(spent.get(key,s.used.get(key,0)))
+	if left <= 0: return amount
+	var blocked := mini(left,amount)
+	left -= blocked
+	spent[key] = left
+	if consume:
+		if left > 0: s.used[key] = left
+		else: s.used.erase(key)
+	return amount-blocked
+
 static func hit(s: GameState, target: Variant, amount: int, source: UnitInstance = null,
-		combat: bool = false, consume: bool = false, unpreventable: bool = false, spent: Dictionary = {}, allow_transfer: bool = true) -> Hit:
+		combat: bool = false, consume: bool = false, unpreventable: bool = false, spent: Dictionary = {}, allow_transfer: bool = true, divine: bool = false, magic_item: Dictionary = {}) -> Hit:
 	var result := Hit.new()
 	result.target = target
 	result.combat = combat
 	result.spent = spent
+	result.magic_item = magic_item
 	if amount <= 0 or not Fantasy.can_deal(s,source,combat,spent): return result
 	if target is UnitInstance and (target.face_down or target.is_destroyed()): return result
 	if target is UnitInstance and Fantasy.forbids_friendly_damage(s,source,target): return result
+	if not combat: amount += preload("res://core/M23Auras.gd").additional_damage(s,source)
+	if source and source.get_meta("m23_unpreventable",false): unpreventable = true
 	if source and source.card_data and not source.effects_suppressed_this_turn:
 		var innate := source.card_data.damage_unpreventable and (source.card_data.id != "M10-01" or s.mana_zone[source.owner_id].has(Enums.Element.FIRE))
 		unpreventable = unpreventable or source.temporary_unpreventable or innate or preload("res://core/PrintArms.gd").axe(source) != null
+		unpreventable = unpreventable or (combat and source.has_skill("G2-105"))
+	if source and source.temporary_untransferable: allow_transfer = false
 	result.unpreventable = unpreventable
-	if allow_transfer: result.target = _receiver(s,target,consume,spent)
+	if allow_transfer: result.target = _receiver(s,target,consume,spent,source,combat)
+	if not combat: amount += special_damage_bonus(s,result.target)
 	if result.target is int:
-		if unpreventable or not s.prevents_player_damage(result.target):
-			result.amount = Fantasy.player_amount(s,source,amount,consume)
+		if not combat and (divine or preload("res://core/G2Divine.gd").identify(s,source)) and preload("res://core/G2Divine.gd").forbidden(s,result.target):
+			return result
+		var limited := Fantasy.player_amount(s,source,amount,false)
+		if not unpreventable and (EarlyBattle.stops(s,result.target,source,combat) or (combat and Protect.stops_player_hit(s,result.target,source))):
+			result.prevented = limited
+			return result
+		result.amount = player_amount(s,result.target,limited,unpreventable,consume,spent,combat)
+		if consume and result.amount > 0: Fantasy.player_amount(s,source,result.amount,true)
+		result.prevented = limited-result.amount
 		return result
 	var u: UnitInstance = result.target
 	if not is_same(u,target) and Fantasy.forbids_friendly_damage(s,source,u): return result
-	var modified := amount + Fantasy.group_bonus(source,u,s,spent)
-	for enemy: UnitInstance in s.boards[1-u.owner_id].face_up_units(true):
-		if not enemy.effects_suppressed_this_turn and enemy.card_data and enemy.card_data.id == "G1-05":
-			modified += 2
+	var active_armor := s.print_mode and u.has_skill("P1-60") and not Fantasy.non_keyword_suppressed(s,u,spent)
+	if active_armor and not combat: amount += 2
+	var modified := EarlyBattle.amount(s,u,amount+Fantasy.group_bonus(source,u,s,spent))
 	result.amount = modified
-	if not unpreventable:
-		if Fantasy.prevents(s,u,combat,consume,spent):
+	if not unpreventable and modified > 0:
+		if EarlyBattle.stops(s,u,source,combat) or Fantasy.prevents(s,u,combat,consume,spent):
 			result.amount = 0
 		else:
 			result.amount = maxi(0,modified-s.boards[u.owner_id].shield_value_for(u))
+			result.amount = Protect.absorb(s,u,result.amount,consume,spent)
 		result.prevented = modified-result.amount
+	# 824.5、915.2。先防止，只把本可造成的部分改为指示物。
+	if result.amount > 0 and EarlyBattle.replaces(s,u,source if source else EarlyBattle.enchant_host(s,magic_item)):
+		result.minus_ap_counters = result.amount
+		result.amount = 0
+	elif result.amount > 0:
+		var reduction := EarlyBattle.reduction(s,u,combat)
+		if active_armor and combat: reduction += 2
+		result.amount = maxi(0,result.amount-reduction)
+
 	return result
 
 static func adjusted_amount(s: GameState,u: UnitInstance,amount: int,source: UnitInstance = null,combat: bool = false) -> int:
 	if not u or not u.card_data: return maxi(0,amount)
 	return hit(s,u,amount,source,combat).received_by(u)
 
+## 指定玩家的战魂效果保留来源。转移、防止和造成伤害的触发都看到实际来源。
+static func player_target(s: GameState, p: int, source: UnitInstance) -> bool:
+	if s.deck_immune_to_activation(p): return false
+	if not source or p == source.owner_id: return true
+	return not preload("res://core/FantasyEvents.gd").protects_player_and_deck(s,p,source.card_data)
+
+static func from_unit_to_player(s: GameState, p: int, amount: int, source: UnitInstance) -> void:
+	if not player_target(s,p,source): return
+	apply_hit(s,p,hit(s,p,amount,source,false,true),source)
+
 ## 非战斗玩家伤害仍经 GameState 入口。岳飞指定的承受者已离场则回到原结算。
-static func redirect_player_damage(s: GameState,p: int,amount: int,unpreventable: bool = false) -> bool:
-	if not Fantasy.receiver(s,p): return false
-	var result := hit(s,p,amount,null,false,true,unpreventable)
-	if result.target is int: return false
-	apply_hit(s,p,result)
+static func redirect_player_damage(s: GameState,p: int,amount: int,unpreventable: bool = false,source_owner: int = -1,divine: bool = false) -> bool:
+	if not s.damage_transfers.has(p) and not Fantasy.receiver(s,p) and not Protect.special_receiver(s,p): return false
+	var result := hit(s,p,amount,null,false,true,unpreventable,{},true,divine)
+	if result.target is int:
+		s.apply_damage_to_player(result.target,result.amount,unpreventable,source_owner,true)
+	else:
+		apply_hit(s,p,result)
 	return true
 
 static func deal_natural(s: GameState,u: UnitInstance,amount: int,source: UnitInstance = null) -> bool:
@@ -101,163 +199,83 @@ static func apply_hit(s: GameState, original: Variant, result: Hit, source: Unit
 	if s.is_game_over: return false
 	if result.target is int:
 		var before := s.player_hp[result.target]
-		s.apply_damage_to_player(result.target,result.amount,result.unpreventable,source.owner_id if source else -1)
+		s.apply_damage_to_player(result.target,result.amount,result.unpreventable,source.owner_id if source else -1,true)
 		if s.player_hp[result.target] < before:
+			preload("res://core/M1Dark.gd").drain(s,source,before-s.player_hp[result.target])
+			if result.combat:
+				EarlyBattle.dealt(s,source,result.target,result.spent)
+				preload("res://core/M1Units.gd").dealt(s,source,result.spent)
 			FantasyHits.dealt(s,source,result.target,result.combat,result.spent)
+			M23Combat.on_damage(s,source,result.target,before-s.player_hp[result.target],result.combat,result.spent)
+			preload("res://core/G2Effects.gd").on_damage(s,source,result.target,before-s.player_hp[result.target],result.combat,result.spent)
 		return false
 	var u: UnitInstance = result.target
 	if not u or u.is_destroyed(): return false
 	var applied := result.amount
 	var prevented := result.prevented
 	if s.print_mode and prevented > 0:
-		if u.card_data and u.card_data.id in ["M1-67","M1-68","M1-69"] and not u.effects_suppressed_this_turn:
-			s.pending_damage_prevention_triggers.append({"owner_id":u.owner_id,"card_id":u.card_data.id,"source":u,"shield":s.boards[u.owner_id].shield_value_for(u)})
-		for ally: UnitInstance in s.boards[u.owner_id].face_up_units():
-			if ally.card_data.id == "M1-74" and not ally.effects_suppressed_this_turn:
-				s.pending_damage_prevention_triggers.append({"owner_id":u.owner_id,"card_id":"M1-74","source":ally,"prevented_unit":u})
+		M23Combat.prevented(s,u,result.combat)
+		preload("res://core/G2Angels.gd").prevented(s,u,result.combat)
+		preload("res://core/M1Light.gd").prevented(s,u)
+	if result.minus_ap_counters > 0:
+		u.adjust_counters(-1,0,result.minus_ap_counters)
+		return false
 	if applied <= 0: return false
 	if s.print_mode: Fantasy.sync_stats(s,u)
 	var destroyed := u.take_damage(applied)
+	if result.combat: preload("res://core/M1Field.gd").hurt(s,u)
+	EarlyBattle.hurt_unit(s,u,source,result.magic_item)
+	if result.combat: EarlyBattle.dealt(s,source,u,result.spent)
+	if result.combat: preload("res://core/M1Units.gd").dealt(s,source,result.spent)
 	FantasyHits.dealt(s,source,u,result.combat,result.spent)
+	M23Combat.on_damage(s,source,u,applied,result.combat,result.spent)
+	preload("res://core/G2Effects.gd").on_damage(s,source,u,applied,result.combat,result.spent)
 	FantasyHits.received(s,u,source,applied,result.combat)
+	if u.card_data.id == "SP-163": preload("res://core/DiyCao.gd").received(s,u,applied,result.combat)
 	if natural: Fantasy.natural_hit(s,u)
 	# 白皮书 916.2–3：再生(X) 在每次受到伤害但未破坏时触发治疗
-	if not destroyed and u.card_data != null and not u.effects_suppressed_this_turn and u.card_data.regeneration_value > 0:
-		u.current_dp = mini(u.max_dp, u.current_dp + u.card_data.regeneration_value)
-	if s.print_mode and u.card_data and u.card_data.id == "M1-03" and not u.effects_suppressed_this_turn:
-		s.pending_unit_damage_triggers.append({"owner_id":u.owner_id,"card_name":u.card_data.card_name})
+	if not destroyed and EarlyBattle.regeneration(u) > 0:
+		u.current_dp = mini(u.max_dp,u.current_dp+EarlyBattle.regeneration(u))
+	if s.print_mode and u.card_data and Units.key(u.card_data) == "M1-03" and not u.effects_suppressed_this_turn:
+		s.pending_unit_damage_triggers.append({"owner_id":u.owner_id,"card_name":u.card_data.card_name,"source":u})
+	if destroyed and not result.magic_item.is_empty():
+		EarlyBattle.group_destroyed(s,u,EarlyBattle.enchant_host(s,result.magic_item))
 	if destroyed and not is_same(u,original):
-		s.leave_field(u,s.graveyard[u.owner_id],source,false,source == null)
+		if result.combat and M23Combat.remove_hit(s,source,result): return false
+		if not result.combat or not preload("res://core/G2Effects.gd").defer_combat_destroy(s,u,source):
+			Units.leave(s,u,s.graveyard[u.owner_id],source,true,false,-1,result.combat)
 		return false
 	return destroyed
 
 ## Resolves AI-owned triggers and exposes the next human-owned trigger as choices.
 ## The trigger stays queued until the player chooses a target or declines it.
-static func choices(s: GameState,human_player_id: int) -> Dictionary:
+static func choices(s: GameState,human_player_id: int, dispatch: bool = false) -> Dictionary:
+	if s.manual_damage_queue and not dispatch: return {}
 	if s.is_game_over:
 		s.pending_unit_damage_triggers.clear()
 		s.pending_damage_prevention_triggers.clear()
 		return {}
-	while not s.pending_damage_prevention_triggers.is_empty():
-		var trigger: Dictionary = s.pending_damage_prevention_triggers[0]
-		var owner := int(trigger.owner_id)
-		if owner != human_player_id:
-			_resolve_ai_prevention(s,trigger)
-			if s.is_game_over:
-				s.pending_damage_prevention_triggers.clear()
-				return {}
-			continue
-		return _prevention_options(s,trigger)
 	while not s.pending_unit_damage_triggers.is_empty():
 		var trigger: Dictionary = s.pending_unit_damage_triggers[0]
 		var owner := int(trigger.owner_id)
 		if owner != human_player_id:
 			s.pending_unit_damage_triggers.pop_front()
-			s.apply_damage_to_player(1-owner,1,false,owner)
+			from_unit_to_player(s,1-owner,1,trigger.get("source"))
 			if s.is_game_over:
 				s.pending_unit_damage_triggers.clear()
 				return {}
 			continue
 		var source_name := str(trigger.card_name)
-		return {
-			"对手玩家 · %s 造成 1 点火焰伤害" % source_name: _resolve.bind(s,human_player_id,1-owner),
-			"己方玩家 · %s 造成 1 点火焰伤害" % source_name: _resolve.bind(s,human_player_id,owner),
-			"不发动 · %s 受伤触发" % source_name: _resolve.bind(s,human_player_id,-1)
-		}
+		var offers := {}
+		if player_target(s,1-owner,trigger.get("source")):
+			offers["对手玩家 · %s 造成 1 点火焰伤害" % source_name] = _resolve.bind(s,human_player_id,1-owner)
+		offers["己方玩家 · %s 造成 1 点火焰伤害" % source_name] = _resolve.bind(s,human_player_id,owner)
+		offers["不发动 · %s 受伤触发" % source_name] = _resolve.bind(s,human_player_id,-1)
+		return offers
 	return {}
-
-static func _prevention_options(s: GameState,trigger: Dictionary) -> Dictionary:
-	var owner := int(trigger.owner_id)
-	var card_id := str(trigger.card_id)
-	var source: UnitInstance = trigger.source
-	var options := {}
-	match card_id:
-		"M1-67":
-			var amount := int(trigger.shield)
-			options["不发动 · 妒恨天使防止伤害"] = _skip_prevention.bind(s,trigger)
-			options["神圣伤害 %d · 对方玩家" % amount] = _m1_67_damage_player.bind(s,trigger,1-owner,amount)
-			options["神圣伤害 %d · 己方玩家" % amount] = _m1_67_damage_player.bind(s,trigger,owner,amount)
-			for target_owner: int in [1-owner,owner]:
-				for target: UnitInstance in s.boards[target_owner].face_up_units():
-					if target.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: continue
-					if target_owner != owner and target.immune_to_opponent_battle_spirit_effects(): continue
-					if s.boards[target_owner].prevents_special_damage(target): continue
-					var zone := "攻" if target.current_zone == Enums.ZoneType.ATTACK_ZONE else "防"
-					options["神圣伤害 %d · %s%s%d · %s" % [amount,"敌方" if target_owner != owner else "己方",zone,target.slot_index+1,target.card_data.card_name]] = _m1_67_damage_unit.bind(s,trigger,target,amount)
-		"M1-68":
-			options["不发动 · 盲怒天使防止伤害"] = _skip_prevention.bind(s,trigger)
-			if not s.deck[owner].is_empty():
-				options["移出卡组顶端最多 %d 张牌" % mini(int(trigger.shield),s.deck[owner].size())] = _m1_68_exile.bind(s,trigger)
-		"M1-69":
-			options["不发动 · 菲薄天使防止伤害"] = _skip_prevention.bind(s,trigger)
-			var board := s.boards[owner]
-			for card: CardData in s.hand[owner]:
-				if card.card_type != Enums.CardType.BATTLE_SPIRIT or card.total_cost > 4 or "虚华" not in card.subtypes: continue
-				if card.is_unique_on_field and board.has_unit_named(card.card_name): continue
-				for zone: Enums.ZoneType in [Enums.ZoneType.ATTACK_ZONE,Enums.ZoneType.DEFENSE_ZONE]:
-					for slot in 3:
-						if board.is_slot_empty(zone,slot):
-							options["放置虚华战魂 %s · %s区%d，然后抽一张牌" % [card.card_name,"攻" if zone == Enums.ZoneType.ATTACK_ZONE else "防",slot+1]] = _m1_69_place.bind(s,trigger,card,zone,slot)
-		"M1-74":
-			return {"自动 · 鲁西菲尔德触发抽二张牌":_m1_74_draw.bind(s,trigger)}
-	return options
-
-static func _pop_prevention(s: GameState,trigger: Dictionary) -> bool:
-	if s.pending_damage_prevention_triggers.is_empty() or s.pending_damage_prevention_triggers[0] != trigger: return false
-	s.pending_damage_prevention_triggers.pop_front()
-	return true
-
-static func _skip_prevention(s: GameState,trigger: Dictionary) -> void:
-	_pop_prevention(s,trigger)
-
-static func _m1_67_damage_player(s: GameState,trigger: Dictionary,target: int,amount: int) -> void:
-	if not _pop_prevention(s,trigger): return
-	s.apply_damage_to_player(target,amount,false,trigger.owner_id)
-
-static func _m1_67_damage_unit(s: GameState,trigger: Dictionary,target: UnitInstance,amount: int) -> Dictionary:
-	if not _pop_prevention(s,trigger): return {}
-	if target and target in s.boards[target.owner_id].attack_slots+s.boards[target.owner_id].defense_slots and not s.boards[target.owner_id].prevents_special_damage(target):
-		var destroyed := deal(s,target,amount)
-		if destroyed: s.leave_field(target,s.graveyard[target.owner_id],null,false,true)
-	return choices(s,0)
-
-static func _m1_68_exile(s: GameState,trigger: Dictionary) -> void:
-	if not _pop_prevention(s,trigger): return
-	var owner := int(trigger.owner_id)
-	for i in mini(int(trigger.shield),s.deck[owner].size()): s.removed[owner].append(s.deck[owner].pop_front())
-
-static func _m1_69_place(s: GameState,trigger: Dictionary,card: CardData,zone: Enums.ZoneType,slot: int) -> Dictionary:
-	if not _pop_prevention(s,trigger): return {}
-	var owner := int(trigger.owner_id)
-	if card not in s.hand[owner] or card.card_type != Enums.CardType.BATTLE_SPIRIT or card.total_cost > 4 or "虚华" not in card.subtypes: return choices(s,0)
-	var board := s.boards[owner]
-	if not board.place_unit(UnitInstance.new(card,owner,slot,zone),zone,slot): return choices(s,0)
-	s.hand[owner].erase(card)
-	s.draw_card(owner)
-	return choices(s,0)
-
-static func _m1_74_draw(s: GameState,trigger: Dictionary) -> void:
-	if not _pop_prevention(s,trigger): return
-	var owner := int(trigger.owner_id)
-	for i in 2:
-		if not s.draw_card(owner): break
-
-static func _resolve_ai_prevention(s: GameState,trigger: Dictionary) -> void:
-	var options := _prevention_options(s,trigger)
-	if options.is_empty():
-		_pop_prevention(s,trigger)
-		return
-	var selected := ""
-	for label: String in options:
-		if not label.begins_with("不发动"):
-			selected = label
-			break
-	if selected.is_empty(): selected = str(options.keys()[0])
-	var action: Callable = options[selected]
-	action.call()
 
 static func _resolve(s: GameState,human_player_id: int,target_player: int) -> Dictionary:
 	if s.pending_unit_damage_triggers.is_empty(): return {}
 	var trigger: Dictionary = s.pending_unit_damage_triggers.pop_front()
-	if target_player >= 0: s.apply_damage_to_player(target_player,1,false,trigger.owner_id)
+	if target_player >= 0: from_unit_to_player(s,target_player,1,trigger.get("source"))
 	return choices(s,human_player_id)

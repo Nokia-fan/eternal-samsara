@@ -41,8 +41,18 @@ func run() -> void:
 	assert(v_u.mounted_spirits.size() == 1 and s_v.boards[0].attack_slots[1] == null)
 	s_v.deck[0] = [CardDatabase.get_card("G1-07")]
 	s_v.leave_field(v_u, s_v.graveyard[0])
-	assert(s_v.hand[0].has(rider_c), "M1-28 leave must return mounted rider to hand")
-	print("  OK Vehicle boarding (919/842) + M1-28 rider bounce & draw")
+	assert(s_v.graveyard[0].has(rider_c) and s_v.hand[0].is_empty() and s_v.deck[0].size() == 1)
+	assert(s_v.pending_leave_triggers.is_empty(), "没有破坏的送墓不触发蓝海豚")
+	var ship := UnitInstance.new(v_card,0,0,Enums.ZoneType.ATTACK_ZONE)
+	s_v.boards[0].place_unit(ship,Enums.ZoneType.ATTACK_ZONE,0)
+	assert(PrintDuel.Groups.attach(s_v,ship,rider_c))
+	s_v.graveyard[0].erase(rider_c)
+	s_v.leave_field(ship,s_v.graveyard[0],null,false,true)
+	var rescue := PrintDuel.leave_trigger_options(s_v)
+	assert(rescue.size() == 2 and str(rescue.keys()[0]).contains("移回手牌"))
+	PrintDuel.resolve(rescue.values()[0])
+	assert(s_v.hand[0] == [rider_c,CardDatabase.get_card("G1-07")] and s_v.deck[0].is_empty())
+	print("  OK Vehicle boarding (919/842) + M1-28 destruction, optional rider bounce & draw")
 
 	# 3. Soul Arm (830): equip from field -> liberate -> max 2 limit
 	var s_sa := GameState.new()

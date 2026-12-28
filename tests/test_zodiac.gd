@@ -64,6 +64,10 @@ func _init() -> void:
 	assert(report.success and report.piercing_damage_dealt==2 and s.player_hp[1]==28)
 	s.deck[0]=[next]
 	s.leave_field(host,s.graveyard[0])
+	var draw := PrintDuel.leave_trigger_options(s)
+	assert(draw.size()==1 and s.hand[0].has(next)==false)
+	PrintDuel.resolve(draw.values()[0])
+	assert(s.pending_leave_triggers.is_empty())
 	assert(s.hand[0].has(next) and s.graveyard[0].has(spear) and s.player_hp[0]==29)
 	print("PASS all presets, zodiac, spear draw and piercing")
 	quit()

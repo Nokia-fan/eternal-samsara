@@ -20,6 +20,10 @@ static func _decks_dir() -> String:
 	return "user://decks/"
 const CODE_PREFIX: String = "ES://"
 
+static func copy_name(card: CardData) -> String:
+	# QX-05 的卡表使用半角连字符，P1-01 和 SP-163 使用破折号。
+	return "乱世奸雄—曹操" if card.id == "QX-05" else card.card_name
+
 ## 判断单卡在当前卡组环境下可放入主卡组 / 额外卡组的权限
 ## 覆盖：SP-154 银河空刃（神键魔法进额外）、M14-74 魔幻城堡（5费以下公主战魂进额外）、花神（可进额外）
 static func card_zone_permission(card: CardData, context_ids: Array) -> Dictionary:
@@ -58,7 +62,7 @@ static func validate_deck(main_card_ids: Array, extra_card_ids: Array, side_card
 		if CardData.is_print_id(str(id)) != prints:
 			errors.append("实卡与旧版演示卡请分开构筑")
 			break
-	if extra_card_ids.count("M1-145") > 2: errors.append("零距离射击限两张")
+	# 206.5.b 的额外卡组同名限一另在下方检查。卡牌的两张限制只适用于副卡组。
 	if side_card_ids.count("M1-145") + side_card_ids.count("G2-257") > 2:
 		errors.append("【零距离射击】在备牌（副卡组）中最多放入 2 张")
 	
@@ -99,11 +103,16 @@ static func validate_deck(main_card_ids: Array, extra_card_ids: Array, side_card
 			else:
 				errors.append("【%s】是额外卡组专属卡，禁止放入主卡组" % card.card_name)
 		
-		if not names.has(card.card_name): names[card.card_name] = card.id
-		var key: String = names[card.card_name]
+		var name_key := copy_name(card)
+		if not names.has(name_key): names[name_key] = card.id
+		var key: String = names[name_key]
 		card_counts[key] = card_counts.get(key, 0) + 1
 		var c_elem: int = card.primary_element as int
 		element_counts[c_elem] = element_counts.get(c_elem, 0) + 1
+		# 203.4。双色卡只占一个牌位，在两种属性下各计一张。
+		if card.secondary_element >= 0 and card.secondary_element != c_elem:
+			var other := card.secondary_element
+			element_counts[other] = element_counts.get(other,0)+1
 		var c_type: int = card.card_type as int
 		type_counts[c_type] = type_counts.get(c_type, 0) + 1
 		total_cost_sum += card.total_cost
@@ -119,8 +128,9 @@ static func validate_deck(main_card_ids: Array, extra_card_ids: Array, side_card
 		var perm := card_zone_permission(card, context_ids)
 		if not bool(perm.can_extra):
 			errors.append("【%s】是主卡组卡牌，禁止放入额外卡组" % card.card_name)
-		if not names.has(card.card_name): names[card.card_name] = card.id
-		var key: String = names[card.card_name]
+		var name_key := copy_name(card)
+		if not names.has(name_key): names[name_key] = card.id
+		var key: String = names[name_key]
 		card_counts[key] = card_counts.get(key, 0) + 1
 		if card.card_type == Enums.CardType.FORMATION:
 			formation_counts[card.card_name] = formation_counts.get(card.card_name, 0) + 1
@@ -134,8 +144,12 @@ static func validate_deck(main_card_ids: Array, extra_card_ids: Array, side_card
 		if card == null:
 			errors.append("备牌包含未知的卡牌 ID: %s" % card_id)
 			continue
-		if not names.has(card.card_name): names[card.card_name] = card.id
-		var key: String = names[card.card_name]
+		# 924.5。只按额外构筑能力判断，阵型另按 206.5.b 处理。
+		if card.is_extra_deck and "额外构筑" in card.effect_text.get_slice("\n",0):
+			errors.append("【%s】具有额外构筑，不能放入备牌" % card.card_name)
+		var name_key := copy_name(card)
+		if not names.has(name_key): names[name_key] = card.id
+		var key: String = names[name_key]
 		card_counts[key] = card_counts.get(key, 0) + 1
 
 	# 同名卡限制核验 (白皮书 100.2：主卡组+额外卡组同名合共最多 3 张；卡组唯一最多 1 张；军团 X 最多 X 张)
@@ -178,8 +192,12 @@ static func validate_deck(main_card_ids: Array, extra_card_ids: Array, side_card
 			var matched := 0
 			for id_val in main_card_ids:
 				var cand: CardData = CardDatabase.get_card(str(id_val))
-				if cand and cand.card_type == Enums.CardType.BATTLE_SPIRIT and trait_name in cand.subtypes:
-					matched += 1
+				if not cand or cand.card_type != Enums.CardType.BATTLE_SPIRIT: continue
+				var allowed := or_traits if not or_traits.is_empty() else [trait_name]
+				for allowed_trait: String in allowed:
+					if allowed_trait in cand.subtypes:
+						matched += 1
+						break
 			if matched < min_count:
 				errors.append("【%s】要求主卡组至少放入 %d 张「%s」特征战魂 (当前: %d 张)" % [rule.source, min_count, trait_name, matched])
 			continue
@@ -271,11 +289,16 @@ static func _element_from_cn(ch: String) -> int:
 static func _is_spell_card(c: CardData) -> bool:
 	return c != null and c.card_type in [Enums.CardType.SPELL, Enums.CardType.CONTINUOUS_SPELL]
 
+static func _color_count(cards: Array[CardData]) -> int:
+	var colors := {}
+	for c: CardData in cards:
+		if c.primary_element != Enums.Element.NEUTRAL: colors[c.primary_element] = true
+		if c.secondary_element >= 0 and c.secondary_element != Enums.Element.NEUTRAL:
+			colors[c.secondary_element] = true
+	return colors.size()
+
 static func _validate_source_code(main: Array[CardData], extra: Array[CardData], errors: Array[String]) -> void:
-	var elements := {}
-	for c: CardData in main:
-		if c.primary_element != Enums.Element.NEUTRAL: elements[c.primary_element] = true
-	if elements.size() < 2: return
+	if _color_count(main) < 2: return
 	var spells := {}
 	var spirits := {}
 	for c: CardData in extra:
@@ -343,17 +366,16 @@ static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, e
 			var m_attr := rx_attr_limit.search(line)
 			if m_attr:
 				var max_e := _parse_cn_int(m_attr.get_string(1))
-				var elems := {}
-				for c: CardData in main_cards:
-					if c.primary_element != Enums.Element.NEUTRAL:
-						elems[c.primary_element] = true
-				if max_e > 0 and elems.size() > max_e:
-					errors.append("【%s】规则要求主卡组最多只能有 %d 种属性（当前 %d 种）" % [src.card_name, max_e, elems.size()])
+				var count := _color_count(main_cards)
+				if max_e > 0 and count > max_e:
+					errors.append("【%s】规则要求主卡组最多只能有 %d 种属性（当前 %d 种）" % [src.card_name, max_e, count])
 
+			# 836.1。数量要求默认只计主卡组，规则来源仍可在额外卡组。
+			var counted := extra_cards if "额外卡组中" in line else main_cards
 			# 2. 必须放入 N 张以上特征 X 的战魂/魔法/卡牌
 			var m_nt := rx_need_trait.search(line)
 			if m_nt:
-				var scope := main_cards if m_nt.get_string(1) == "主卡组" else all_cards
+				var scope := counted
 				var req_n := maxi(1, _parse_cn_int(m_nt.get_string(2)))
 				var terms := _extract_quoted_terms(m_nt.get_string(3))
 				var kind := m_nt.get_string(4)
@@ -372,7 +394,7 @@ static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, e
 			# 3. 必须放入 N 张以上名称含有 X 的战魂/魔法/卡牌
 			var m_nn := rx_need_name.search(line)
 			if m_nn:
-				var scope := main_cards if m_nn.get_string(1) == "主卡组" else all_cards
+				var scope := counted
 				var req_n := maxi(1, _parse_cn_int(m_nn.get_string(2)))
 				var terms := _extract_quoted_terms(m_nn.get_string(3))
 				var kind := m_nn.get_string(4)
@@ -391,13 +413,13 @@ static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, e
 			# 4. 必须放入 N 张以上某属性卡牌
 			var m_ne := rx_need_elem.search(line)
 			if m_ne:
-				var scope := main_cards if m_ne.get_string(1) == "主卡组" else all_cards
+				var scope := counted
 				var req_n := _parse_cn_int(m_ne.get_string(2))
 				var elem_id := _element_from_cn(m_ne.get_string(3))
 				if req_n > 0 and elem_id >= 0:
 					var cnt := 0
 					for c: CardData in scope:
-						if c.primary_element == elem_id:
+						if c.has_element(elem_id):
 							cnt += 1
 					if cnt < req_n:
 						errors.append("【%s】规则要求%s至少放入 %d 张%s属性卡牌（当前 %d 张）" % [src.card_name, m_ne.get_string(1), req_n, m_ne.get_string(3), cnt])
@@ -405,7 +427,7 @@ static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, e
 			# 5. 必须放入 N 张以上魔法
 			var m_ns := rx_need_spell.search(line)
 			if m_ns:
-				var scope := main_cards if m_ns.get_string(1) == "主卡组" else all_cards
+				var scope := counted
 				var req_n := _parse_cn_int(m_ns.get_string(2))
 				if req_n > 0:
 					var cnt := 0
@@ -496,20 +518,20 @@ static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, e
 				for c: CardData in all_cards:
 					if _is_spell_card(c):
 						var colored := 0
-						for ek: Variant in c.mana_requirements:
+						for ek: Variant in c.element_cost:
 							if int(ek) != Enums.Element.NEUTRAL:
-								colored += int(c.mana_requirements[ek])
+								colored += int(c.element_cost[ek])
 						if colored <= 1:
 							errors.append("【%s】规则禁止放入特定费用1以下的魔法，当前含有【%s】" % [src.card_name, c.card_name])
 							break
 			if line.contains("不能放入合计法力费用为3的水属性战魂"):
 				for c: CardData in all_cards:
-					if c.card_type == Enums.CardType.BATTLE_SPIRIT and c.primary_element == Enums.Element.WATER and c.total_cost == 3:
+					if c.card_type == Enums.CardType.BATTLE_SPIRIT and c.has_element(Enums.Element.WATER) and c.total_cost == 3:
 						errors.append("【%s】规则禁止放入合计费用3的水属性战魂，当前含有【%s】" % [src.card_name, c.card_name])
 						break
 			if line.contains("不能放入合计法力费用4以下的、特征『神』的非地属性战魂"):
 				for c: CardData in all_cards:
-					if c.card_type == Enums.CardType.BATTLE_SPIRIT and c.total_cost <= 4 and "神" in c.subtypes and c.primary_element != Enums.Element.EARTH:
+					if c.card_type == Enums.CardType.BATTLE_SPIRIT and c.total_cost <= 4 and "神" in c.subtypes and not c.has_element(Enums.Element.EARTH):
 						errors.append("【%s】规则禁止放入费用4以下的非地属性「神」战魂，当前含有【%s】" % [src.card_name, c.card_name])
 						break
 			var m_mn := rx_max_name_cards.search(line)
@@ -517,7 +539,7 @@ static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, e
 				var max_n := _parse_cn_int(m_mn.get_string(1))
 				var kw := m_mn.get_string(2).strip_edges()
 				var cnt := 0
-				for c: CardData in all_cards:
+				for c: CardData in counted:
 					if c.card_name.contains(kw): cnt += 1
 				if max_n > 0 and cnt > max_n:
 					errors.append("【%s】规则要求名称含「%s」的卡牌最多放入 %d 张（当前 %d 张）" % [src.card_name, kw, max_n, cnt])
@@ -541,7 +563,7 @@ static func _validate_rule_line_constraints(main_ids: Array, extra_ids: Array, e
 				var tr_nm := m_mc.get_string(2).strip_edges()
 				var kind := m_mc.get_string(3)
 				var cnt := 0
-				for c: CardData in all_cards:
+				for c: CardData in counted:
 					var kind_ok := (kind == "卡牌") or (kind == "战魂" and c.card_type == Enums.CardType.BATTLE_SPIRIT) or (kind == "魔法" and _is_spell_card(c))
 					if kind_ok and tr_nm in c.subtypes:
 						cnt += 1

@@ -350,7 +350,9 @@ func _check_order_ui(arena: DuelArena) -> void:
 	arena._deploy_card_to_slot(general,arena.p0_atk_slots[0])
 	assert(s.hand[0].is_empty() and s.boards[0].attack_slots[0].card_data == general)
 	assert(not s.effect_chain.is_open and not s.spirit_used(0))
-	if arena.effect_choice_open: await _click(arena,"放弃")
+	assert(arena.effect_choice_open)
+	await _click(arena,"不发动 · 炎狱督军")
+	assert(not arena.effect_choice_open and s.boards[0].attack_slots[0].current_dp == general.defense_power)
 	arena.ai_opponent_toggle.button_pressed = true
 	s = _state(1)
 	arena.game_state = s

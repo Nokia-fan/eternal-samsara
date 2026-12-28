@@ -2,6 +2,7 @@ extends "res://tools/audit_priority_rules.gd"
 
 ## 只统计能观察到的实卡入口。同一条效果两边都没有选项时，不能推断其可用。
 const Runtime := preload("res://core/CardEffectRuntime.gd")
+const Denial := preload("res://core/M23Denial.gd")
 var direction := RegEx.new()
 
 func run() -> void:
@@ -160,7 +161,11 @@ func isolate(opts: Dictionary,card: CardData,index: int,count: int) -> Dictionar
 	var selected := {}
 	var rules := Runtime.rules_for_trigger(card,"ACTIVATE")
 	for label: String in opts:
-		var args: Array = opts[label].get_bound_arguments()
+		var command: Callable = opts[label]
+		# 反制系统把魔法来源记在外层，起动编号仍由内层命令提供。
+		if command.get_object() is Denial.SlotCommand:
+			command = command.get_object().command
+		var args: Array = command.get_bound_arguments()
 		if args.is_empty() or not args.back() is String: continue
 		var idx := int(str(args.back()).get_slice("_",str(args.back()).count("_")))
 		if idx >= rules.size(): continue

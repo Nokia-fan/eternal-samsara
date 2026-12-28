@@ -1,0 +1,160 @@
+extends Node
+
+## 仅在独立 Web 检验构建中使用。每次把目标区域交给浏览器，等待真实的 canvas 触摸事件。
+const ATK := Enums.ZoneType.ATTACK_ZONE
+const DEF := Enums.ZoneType.DEFENSE_ZONE
+@onready var root: Window = get_tree().root
+@onready var host: JavaScriptObject = JavaScriptBridge.get_interface("window")
+var arena: DuelArena
+var serial := 0
+var real_touch := 0
+var real_drag := 0
+var panel_test := {}
+var preview_readings: Array[Dictionary] = []
+
+func _ready() -> void:
+	if bool(host.g1Panels):
+		review_panels.call_deferred()
+	else:
+		run.call_deferred()
+
+func frame() -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventScreenTouch and event.pressed: real_touch += 1
+	if event is InputEventScreenDrag: real_drag += 1
+
+func send(kind: String, value: Variant) -> void:
+	serial += 1
+	host.g1Step = JSON.stringify({"n":serial,"key":case_id,"type":kind,"data":value})
+	while int(host.g1Ack) < serial:
+		await get_tree().process_frame
+	await frame()
+
+func fractions(node: Control) -> Array:
+	var t := root.get_final_transform()
+	var rect: Rect2 = t * node.get_global_rect()
+	var size := Vector2(root.size)
+	return [rect.position.x/size.x,rect.position.y/size.y,rect.size.x/size.x,rect.size.y/size.y]
+
+func press(control: Control, _touch: bool = true) -> void:
+	await frame()
+	var pos := fractions(control)
+	await send("tap",{"rect":pos, "step":trace.steps[-1]})
+
+func read_scroll(detail: RichTextLabel, preview: TextureRect) -> void:
+	var bar := detail.get_v_scroll_bar()
+	panel_test = {"bar":fractions(bar),"rect":fractions(detail),"visible":bar.visible,
+		"page":bar.page,"max":bar.max_value,"start":bar.value,"art":preview.texture!=null}
+	if not bar.visible: return
+	var previous_drag := real_drag
+	await send("swipe",panel_test.rect)
+	await get_tree().create_timer(0.35).timeout
+	panel_test["after_swipe"] = bar.value
+	panel_test["received"] = real_drag-previous_drag
+	bar.value = 0
+	await frame()
+	await send("handle",panel_test.bar)
+	await get_tree().create_timer(0.35).timeout
+	panel_test["after_bar"] = bar.value
+	bar.value = 0
+	await frame()
+	await send("wheel",panel_test.rect)
+	await get_tree().create_timer(0.35).timeout
+	panel_test["after_wheel"] = bar.value
+
+# 使用相同场景、手牌或额外卡组。与对局试次分开，使滚动操作不会改变出牌轨迹。
+func tap_detail(control: Control, label: String) -> void:
+	await frame()
+	await send("tap",{"rect":fractions(control),"step":label})
+	await get_tree().create_timer(0.55).timeout
+
+func review_panels() -> void:
+	CardDatabase.initialize()
+	GameSettings.set_val("auto_pass_empty",false,false)
+	var total := 0
+	for id: String in str(host.g1Keys).split(",",false):
+		case_id = id
+		seed(122700+int(id.left(2)))
+		var c := Fix.data(id)
+		arena = scene_resource.instantiate()
+		root.add_child(arena)
+		await frame()
+		TurnSteps.keep_opening(arena)
+		await frame()
+		arena.game_state = Fix.scene(id,"e=*" if id=="44" else "h=*")
+		arena.ai_opponent_toggle.button_pressed = false
+		arena.log_text.clear()
+		arena._refresh_ui()
+		await get_tree().create_timer(0.6).timeout
+		var label: Label
+		var detail: RichTextLabel
+		var preview: TextureRect
+		if id == "44":
+			await tap_detail(arena.pile_buttons[2],"额外卡组")
+			var pile := arena.get_node("PileView")
+			await tap_detail(pile.find_child("PileCard0",true,false),"查看首张")
+			label = pile.find_child("PileCardTitle",true,false)
+			detail = pile.find_children("*","RichTextLabel",true,false)[0]
+			preview = label.get_parent().find_children("*","TextureRect",false,false)[0]
+		else:
+			await tap_detail(arena.hand_container.get_child(0),"手牌 "+c.card_name)
+			label = arena.get_node("SidePanel/PanelTitle")
+			detail = arena.details
+			preview = arena.preview
+		var time_limit := 0
+		while preview.texture == null and time_limit < 15:
+			await get_tree().create_timer(0.1).timeout
+			time_limit += 1
+		await RenderingServer.frame_post_draw
+		await send("photo",["panel","浏览器详情"])
+		var text := detail.get_parsed_text().strip_edges()
+		var last := text.find(c.effect_text.strip_edges())+c.effect_text.strip_edges().length()-1
+		var line := detail.get_character_line(maxi(last,0))
+		await read_scroll(detail,preview)
+		await send("detail",{"title":label.text,"named":c.card_name in label.text,"text":text,
+			"content":c.effect_text.strip_edges() in text,"visible":detail.is_visible_in_tree(),
+			"last_edge":detail.get_line_offset(line)+detail.get_line_height(line),
+			"art":preview.texture!=null and preview.is_visible_in_tree(),"scroll":panel_test,
+			"touch":real_touch,"drag":real_drag})
+		real_drag = 0
+		real_touch = 0
+		panel_test = {}
+		total += 1
+		arena.queue_free()
+		await frame()
+	await send("complete",total)
+
+func photo(key: String, title: String) -> void:
+	if counts.has(key): return
+	counts[key] = true
+	await get_tree().create_timer(0.22).timeout
+	# 仅在专项复拍时追加一次读数。保留原始时点，以免把加载滞后算成首次就绪。
+	if bool(host.g1ReadPreview) and key in ["field","start"] and arena.inspected_card:
+		var ref: CardData = arena.inspected_card
+		var initial := arena.preview.texture != null
+		var elapsed := Time.get_ticks_msec()
+		while arena.inspected_card == ref and arena.preview.texture == null and Time.get_ticks_msec()-elapsed < 1500:
+			await frame()
+		preview_readings.append({"id":ref.id,"initial":initial,"settled":arena.preview.texture != null,
+			"same":arena.inspected_card == ref,"extra_ms":Time.get_ticks_msec()-elapsed})
+	if case_id not in str(host.g1Photos).split(",",false): return
+	await RenderingServer.frame_post_draw
+	await send("photo", [key,title])
+	if key == "start" and case_id in ["01","60"]:
+		await read_scroll(arena.details,arena.preview)
+
+func report() -> void:
+	trace["browser"] = {"touch":real_touch,"drag":real_drag,"scroll":panel_test}
+	if bool(host.g1ReadPreview):
+		trace.browser["preview_readings"] = preview_readings.duplicate(true)
+		preview_readings.clear()
+	await send("result",trace)
+	real_drag = 0
+	real_touch = 0
+	panel_test = {}
+
+# 以下部分由 web_export.py 从同批次的桌面测试脚本取出，沿用布阵、选项、动作与读数。
+# G1_TEST_ACTIONS

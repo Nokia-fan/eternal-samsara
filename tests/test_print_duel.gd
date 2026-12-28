@@ -2,6 +2,7 @@ extends SceneTree
 
 const ATTACK := Enums.ZoneType.ATTACK_ZONE
 const DEFENSE := Enums.ZoneType.DEFENSE_ZONE
+const Inventory := preload("res://tests/PrintInventory.gd")
 
 func _init() -> void:
 	run.call_deferred()
@@ -34,19 +35,28 @@ func run() -> void:
 		if not title.begins_with("M"): continue
 		for game in 10:
 			var state := GameState.new()
-			PrintDuel.start(state,presets[title].main)
+			var rival := PrintDuel.start(state,presets[title].main)
 			assert(state.hand[0].size()==5 and state.hand[1].size()==5 and state.deck[0].size()==46)
+			var initial := Inventory.capture(state)
 			for player in 2:
+				var expected := (presets[title].main if player == 0 else presets[rival].main) as Array
+				assert(expected.size() == 51)
+				var ids := expected.duplicate()
+				if player == 1: ids.append_array(presets[rival].extra)
+				var physical := {}
+				for id: String in ids: physical[id] = int(physical.get(id,0))+1
+				assert(physical == initial[player],Inventory.difference(physical,initial[player]))
 				state.choose_opening_hand(player,BattleAI.wants_opening_redraw(state.hand[player]))
 			TurnSteps.pass_start(state)
 			assert(state.current_phase == Enums.Phase.ACTION)
 			while not state.is_game_over and state.current_turn < 120:
 				var p := state.active_player_id
 				BattleAI.take_ai_turn(state,p)
+				var now := Inventory.capture(state)
 				for side in 2:
-					var b := state.boards[side]
-					var total: int = state.hand[side].size()+state.graveyard[side].size()+state.removed[side].size()+state.stones[side].size()+state.deck[side].size()+b.get_guard_units().size()+b.get_attack_units().size()+b.magic_slots.size()-b.magic_slots.count(null)
-					assert(total == 51 and state.stones[side].size()==state.mana_zone[side].size(), "conservation fail %s game=%d turn=%d side=%d total=%d stones=%d mana=%d" % [title, game, state.current_turn, side, total, state.stones[side].size(), state.mana_zone[side].size()])
+					var report := "conservation fail %s game=%d turn=%d side=%d" % [title,game,state.current_turn,side]
+					assert(initial[side] == now[side],report+" "+Inventory.difference(initial[side],now[side]))
+					assert(state.stones[side].size()+state.free_mana_count[side] == state.mana_zone[side].size(),report+" 法力石与法力记录不符")
 				TurnSteps.end_turn(state)
 				TurnSteps.pass_start(state)
 			assert(state.is_game_over and state.winner_id in [0,1])
@@ -98,8 +108,13 @@ func run() -> void:
 	s.has_summoned_spirit_this_turn = false
 	assert(PrintDuel.deploy(s,0,pilot,ATTACK,1))
 	var options := PrintDuel.activation_options(s,s.boards[0].attack_slots[1])
-	assert(options.size()==1)
-	PrintDuel.resolve(options.values()[0])
+	# 601.4。旧场景仍选原格，还能选择其他任一空位。
+	assert(options.size()==6)
+	var selected := ""
+	for label: String in options:
+		if label.ends_with("攻击区2"): selected = label
+	assert(not selected.is_empty())
+	PrintDuel.resolve(options[selected])
 	assert(s.stones[0][0]==pilot and s.boards[0].attack_slots[1].card_data==relic)
 	var machine := UnitInstance.new(CardDatabase.get_card("M8-32"),0,1,DEFENSE)
 	s.boards[0].place_unit(machine,DEFENSE,1)

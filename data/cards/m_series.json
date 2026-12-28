@@ -1,23 +1,27 @@
 [
   {
     "id": "M1-34SP",
-    "name": "蠊兵（异画）",
+    "name": "蠊兵",
     "series": "M1",
     "type": "战魂",
     "element": "地",
     "cost": {
-      "地": 1
+      "地": 1,
+      "无": 1
     },
-    "ap": 1,
-    "dp": 1,
+    "ap": 2,
+    "dp": 2,
     "traits": [
-      "昆虫"
+      "虫人",
+      "甲系",
+      "沙怒"
     ],
-    "effect": "M1-34 蠊兵 SP 异画版本。",
-    "flavor": "本小姐才不是\"小强\"！",
+    "effect": "瞬间 突袭\n触发 此卡离场时，可以把我方的一张法力石移回手牌，然后，把我方卡组顶的一张牌放置进法力区。",
+    "flavor": "本小姐才不是“小强”！",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "reprint_of": "M1-34"
   },
   {
     "id": "M1-147",
@@ -37,7 +41,7 @@
       "王",
       "逆行者"
     ],
-    "effect": "场上唯一 突袭 先攻 瞬间 1火1暗2无变幻『怒帝』（触发）：此卡破坏战魂时，可以对一张战魂造成5点火焰伤害。（触发）：场上的火属性战魂破坏时，可以对一位玩家造成1点火焰伤害。",
+    "effect": "场上唯一 突袭 先攻 瞬间 [火1][暗1][无2]变幻『怒帝』\n触发 此卡破坏战魂时，可以对一张战魂造成5点火焰伤害。\n触发 场上的火属性战魂破坏时，可以对一位玩家造成1点火焰伤害。",
     "flavor": "",
     "data_status": "reviewed",
     "extra": false,
@@ -61,7 +65,7 @@
       "星舰",
       "『达克尔』专用"
     ],
-    "effect": "场上唯一 载具（∞） 飞翔 突袭 护盾（3）（规则）：若我方场上存在名称叙述含有『达克尔』的战魂，此卡得到无属性法力费用-3。（起动1）：把此卡移出游戏，然后，于回合结束时把此卡放置进场，并把任意张被移出游戏的战魂结界于此卡。",
+    "effect": "场上唯一 载具（∞） 飞翔 突袭 护盾（3）\n规则 若我方场上存在名称叙述含有『达克尔』的战魂，此卡得到无属性法力费用-3。\n起动1 把此卡移出游戏，然后，于回合结束时把此卡放置进场，并把任意张被移出游戏的战魂结界于此卡。",
     "flavor": "",
     "data_status": "reviewed",
     "extra": false,
@@ -183,7 +187,8 @@
     "flavor": "虽从未看过毒蛇，但鬼火术士对怨毒的诠释与自然界的毒蟒不谋而合。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "暗"
   },
   {
     "id": "M2-06",
@@ -207,7 +212,8 @@
     "flavor": "鬼火不是火，但只要有足够的媒介——恐惧，同样能烧毁你的意志。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "暗"
   },
   {
     "id": "M2-07",
@@ -231,7 +237,8 @@
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
-    "reprint_of": "G2-17"
+    "reprint_of": "G2-17",
+    "secondary_element": "暗"
   },
   {
     "id": "M2-08",
@@ -255,7 +262,8 @@
     "flavor": "瞬间的光亮，伴随着永远的黑暗——死亡。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "暗"
   },
   {
     "id": "M2-09",
@@ -279,7 +287,8 @@
     "flavor": "起初只会觉得热，当发觉被点燃时或已身处地狱。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "暗"
   },
   {
     "id": "M2-10",
@@ -302,7 +311,8 @@
     "flavor": "这已是受诅咒的火焰能够形成的最好看模样。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "暗"
   },
   {
     "id": "M2-11",
@@ -370,12 +380,11 @@
       "海盗",
       "远程"
     ],
-    "effect": "场上唯一 突袭 进击\n自动 此卡结界的载具得到+1/+1。\n起动1 把手牌中一张『时空先锋-突击奋进号』放置进我方战区。",
+    "effect": "场上唯一 突袭 进击\n自动 此卡结界的载具得到+1/+1。\n起动1 把手牌中一张『时空先锋—突击奋进号』放置进我方战区。",
     "flavor": "希路德！我可不是跟着你哦！当你到达宇宙的尽头开始远航时，我就在你的前方了！",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true,
-    "reprint_of": "G2-53"
+    "has_image": true
   },
   {
     "id": "M2-15",
@@ -390,9 +399,11 @@
     "ap": 6,
     "dp": 4,
     "traits": [
-      "UR"
+      "机械",
+      "星舰",
+      "『基德』专用"
     ],
-    "effect": "场上唯一 载具（3） 突袭 护盾（2）\n触发 此卡造成战斗伤害时，可以把一个卡组顶的二张卡牌移出游戏。\n起动1 对场上的一张战魂或载具造成3点火焰伤害。",
+    "effect": "场上唯一 『海盗』载具（3） 突袭 护盾（2）\n触发 此卡造成战斗伤害时，可以把一个卡组顶的二张卡牌移出游戏。\n起动1 对场上的一张战魂或载具造成3点火焰伤害。",
     "flavor": "突击！突击！突击！——奋进号处女航基德致辞",
     "data_status": "reviewed",
     "extra": false,
@@ -459,8 +470,8 @@
       "机械",
       "海底人"
     ],
-    "effect": "『海底人』载具（4） 闪现 防守\n自动 防止此组群将受到的所有特殊伤害。\n起动3 把我方场上的一张战魂结界于此卡。",
-    "flavor": "仿生迷彩与力场护盾结合的大型登录舰。",
+    "effect": "『海底人』载具（4） 闪现 防守\n自动 防止此组群将受到的所有特殊伤害。\n起动1 把我方场上的一张战魂结界于此卡。",
+    "flavor": "仿生迷彩与力场护盾结合的大型登陆舰。",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
@@ -784,7 +795,7 @@
       "嫣红"
     ],
     "effect": "闪现 飞翔 进击\n触发 我方回合结束时，把此卡移出游戏。",
-    "flavor": "气若幽兰，诡秘无踪。",
+    "flavor": "飞若幽兰，隐化无踪。",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true
@@ -922,7 +933,7 @@
       "木灵",
       "神"
     ],
-    "effect": "防守\n触发 此卡使用进场时，可以把我方墓地中的所有卡牌洗入卡组，然后，治疗我方玩家30点伤害，并抽7张牌。\n自动 [地5][无3]→我方场上所有战魂得到+5/+5。",
+    "effect": "防守 防守 防守 防守 防守\n触发 此卡使用进场时，可以把我方墓地中的所有卡牌洗入卡组，然后，治疗我方玩家30点伤害，并抽七张牌。\n自动 [地5][无3]→我方场上所有战魂得到+5/+5。",
     "flavor": "沿着根须可以回到更牢不可破的最初之时。",
     "data_status": "reviewed",
     "extra": false,
@@ -1176,7 +1187,7 @@
       "人类",
       "神眷"
     ],
-    "effect": "突袭 防守\n触发 此卡进场时，可以破坏我方场上的一张魔法，然偶胡，对一位玩家造成3点神圣伤害。",
+    "effect": "突袭 防守\n触发 此卡进场时，可以破坏我方场上的一张魔法，然后，对一位玩家造成3点神圣伤害。",
     "flavor": "吾魂即阁下之剑。",
     "data_status": "reviewed",
     "extra": false,
@@ -1197,12 +1208,11 @@
       "人类",
       "神眷"
     ],
-    "effect": "瞬间 闪现\n触发 此卡进场时，可以舍弃手牌中一张特征『神键』的魔法，然后，一张使用中的、合计法力费用3以下的战魂或魔法无效并移出游戏。",
+    "effect": "瞬间 闪现\n触发 此卡进场时，可以舍弃手牌中一张特征『神键』的魔法，然后，一张使用中的、合计法力费用3以下的战魂或魔法无效并移回卡组底。",
     "flavor": "吾血即阁下之言。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true,
-    "reprint_of": "G2-119"
+    "has_image": true
   },
   {
     "id": "M2-51",
@@ -1322,7 +1332,7 @@
   },
   {
     "id": "M2-57",
-    "name": "蛮牙战狂",
+    "name": "蛮牙狂暴者",
     "series": "M2",
     "type": "战魂",
     "element": "暗",
@@ -1334,7 +1344,7 @@
     "dp": 5,
     "traits": [
       "狼人",
-      "蛮牙"
+      "反抗军"
     ],
     "effect": "突袭 再生（2） [暗2][无2]变幻『沉寂噬咬』\n触发 此卡造成战斗伤害时，可以检视我方卡组顶四张牌，从中选择一张特征『蛮牙』的卡牌，展示并加入手牌，其余的卡牌按任意顺序放回卡组顶。",
     "flavor": "锁链不是武器，是为稍稍降低我的狂怒。",
@@ -1452,8 +1462,7 @@
     "flavor": "虚无的世界中，暗藏无尽的恐惧。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true,
-    "reprint_of": "G2-160"
+    "has_image": true
   },
   {
     "id": "M2-63",
@@ -1517,7 +1526,7 @@
       "幽冥",
       "铠战士"
     ],
-    "effect": "场上唯一 突袭 防守\n规则 [暗2][无3]→把我方场上中的三张战魂移出游戏，然后，把此卡从手牌放置进我方战区。\n自动 每有一张被移出游戏的卡牌，此卡便得到+1/+1。",
+    "effect": "场上唯一 突袭 防守\n规则 [暗2][无3]→把我方场上的三张战魂移出游戏，然后，把此卡从手牌放置进我方战区。\n自动 每有一张被移出游戏的卡牌，此卡便得到+1/+1。",
     "flavor": "他的胃是一片虚空，将无数灵魂消化。",
     "data_status": "reviewed",
     "extra": false,
@@ -1541,7 +1550,7 @@
       "灰瞳",
       "歌手"
     ],
-    "effect": "场上唯一 瞬间 突袭\n触发 我方每有一张魔法送往墓地时，可以舍弃对方卡组顶的二张牌。\n自动 此卡对玩家造成伤害时，治疗我方玩家等量的伤害。",
+    "effect": "场上唯一 瞬间 突袭\n触发 我方每有一张魔法送往墓地时，可以舍弃对方卡组顶的二张牌。\n触发 此卡对玩家造成伤害时，治疗我方玩家等量的伤害。",
     "flavor": "Here is bloody encore！",
     "data_status": "reviewed",
     "extra": false,
@@ -1661,7 +1670,8 @@
     "flavor": "恶意之火永世不熄。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "火"
   },
   {
     "id": "M2-73",
@@ -1681,7 +1691,8 @@
     "flavor": "突如其来的邪恶预示着凶险的未来。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "火"
   },
   {
     "id": "M2-74",
@@ -1763,7 +1774,7 @@
     "traits": [
       "玄术"
     ],
-    "effect": "瞬间\n把我方场上的一张战魂移出游戏，于回合结束时把该战魂放置进我方战区。",
+    "effect": "瞬间\n把我方场上的一张战魂移出游戏，然后，于回合结束时把该战魂放置进我方战区，此效果不会触发其他效果。",
     "flavor": "踏浪东海游。",
     "data_status": "reviewed",
     "extra": false,
@@ -1811,7 +1822,8 @@
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
-    "reprint_of": "G2-191"
+    "reprint_of": "G2-191",
+    "secondary_element": "火"
   },
   {
     "id": "M2-80",
@@ -1974,7 +1986,7 @@
     "ap": 0,
     "dp": 0,
     "traits": [],
-    "effect": "瞬间 持续\n自动 我方使用中的魔法免疫对方卡牌效果。\n规则 [风1]→此卡因为对方卡牌效果送往墓地时，可以把场上的一张卡牌移回卡组底。",
+    "effect": "瞬间 持续\n自动 我方使用中的魔法免疫对方卡牌效果。\n规则 [风1]→此卡因对方卡牌效果送往墓地时，可以把场上的一张卡牌移回卡组底。",
     "flavor": "彩虹会保护信仰她的人。",
     "data_status": "reviewed",
     "extra": false,
@@ -2133,16 +2145,15 @@
     "traits": [
       "秩序"
     ],
-    "effect": "瞬间\n检视我方卡组顶的六张牌，从中选择一张特征『虚华』的卡牌，展示并加入手牌，其余的卡牌按任意顺序放回卡组底。然后，把一张战斗中的战魂或载具移回手牌。",
+    "effect": "瞬间\n检视我方卡组顶的六张牌，从中选择一张特征『虚华』的卡牌，展示并加入手牌，其余的卡牌按任意顺序放回卡组底。然后，把一张攻击中的战魂或载具移回手牌。",
     "flavor": "任何污秽都会从圣域中抹除。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true,
-    "reprint_of": "G2-218"
+    "has_image": true
   },
   {
     "id": "M2-98",
-    "name": "COME",
+    "name": "COME ON！",
     "series": "M2",
     "type": "魔法",
     "element": "光",
@@ -2277,7 +2288,9 @@
     },
     "ap": 0,
     "dp": 0,
-    "traits": [],
+    "traits": [
+      "混乱"
+    ],
     "effect": "把我方墓地中一张特征『银鬃』的战魂移回手牌。",
     "flavor": "牺牲小你，完成大我。",
     "data_status": "reviewed",
@@ -2287,6 +2300,28 @@
   },
   {
     "id": "M2-105",
+    "name": "虚空伏击",
+    "series": "M2",
+    "type": "魔法",
+    "element": "暗",
+    "cost": {
+      "无": 2,
+      "暗": 2
+    },
+    "ap": 0,
+    "dp": 0,
+    "traits": [
+      "混乱"
+    ],
+    "effect": "瞬间\n把我方一张被移出游戏、特征『幽冥』的战魂放置进场。",
+    "flavor": "直到冥之机见证有。",
+    "data_status": "reviewed",
+    "extra": false,
+    "has_image": true,
+    "reprint_of": "G2-253"
+  },
+  {
+    "id": "M2-106",
     "name": "生灵涂炭",
     "series": "M2",
     "type": "魔法",
@@ -2331,7 +2366,7 @@
   },
   {
     "id": "M2-108",
-    "name": "Moon",
+    "name": "Moon Moves",
     "series": "M2",
     "type": "魔法",
     "element": "暗",
@@ -2345,7 +2380,7 @@
       "摇滚"
     ],
     "effect": "瞬间\n破坏场上的一张战魂或魔法。",
-    "flavor": "Fare Well，My Moon。",
+    "flavor": "FareWell, My Moon.",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
@@ -2452,13 +2487,15 @@
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
-    "reprint_of": "G2-199"
+    "reprint_of": "G2-199",
+    "secondary_element": "地"
   },
   {
     "id": "M2-114",
     "name": "热浪舞台",
     "series": "M2",
     "type": "阵型",
+    "has_stone_emblem": false,
     "element": "无",
     "cost": {},
     "ap": 0,
@@ -2476,6 +2513,7 @@
     "name": "人手补给",
     "series": "M2",
     "type": "阵型",
+    "has_stone_emblem": false,
     "element": "无",
     "cost": {},
     "ap": 0,
@@ -2493,6 +2531,7 @@
     "name": "星之海洋",
     "series": "M2",
     "type": "阵型",
+    "has_stone_emblem": false,
     "element": "无",
     "cost": {},
     "ap": 0,
@@ -2507,20 +2546,23 @@
   },
   {
     "id": "M2-117",
-    "name": "WAR SOUIL",
+    "name": "恶梦领主—憎恨",
     "series": "M2",
     "type": "战魂",
-    "element": "无",
-    "cost": {},
-    "ap": null,
-    "dp": null,
+    "element": "暗",
+    "cost": {
+      "无": 3,
+      "暗": 2
+    },
+    "ap": 5,
+    "dp": 4,
     "traits": [
       "恶魔",
       "骑兵"
     ],
-    "effect": "恶梦领主一憎恨场上唯一突袭Qe变幻『梦』\n触发 我方名称叙述含有【梦』的卡牌使用并结算时，可以对对方玩家造成1点黑暗伤害。\n触发 此卡进场或离场时，可以把墓地中一张暗属性以外的卡牌移出游戏。",
-    "flavor": "增恨的火焰永不熄灭！",
-    "data_status": "ocr",
+    "effect": "场上唯一 突袭 [暗2][无2]变幻『梦』\n触发 我方名称叙述含有『梦』的卡牌使用并结算时，可以对对方玩家造成1点黑暗伤害。\n触发 此卡进场或离场时，可以把墓地中一张暗属性以外的卡牌移出游戏。",
+    "flavor": "憎恨的火焰永不熄灭！",
+    "data_status": "reviewed",
     "extra": false,
     "has_image": true
   },
@@ -2566,7 +2608,8 @@
     "flavor": "果味奶牛奶味果。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "地"
   },
   {
     "id": "M2-120",
@@ -2584,7 +2627,7 @@
       "妖精",
       "岩石"
     ],
-    "effect": "突袭 防守\n规则 把我方墓地中二张特征『妖精』或『岩石』的战魂移回卡组底，然后，把此卡从手牌放置进场。\n起动1 我方场上的一张卡牌不能被对方的卡牌效果移动。",
+    "effect": "场上唯一 突袭 防守\n规则 把我方墓地中二张特征『妖精』或『岩石』的战魂移回卡组底，然后，把此卡从手牌放置进场。\n起动1 我方场上的一张卡牌不能被对方的卡牌效果移动。",
     "flavor": "黑山老妖的奴仆远远不止两个。",
     "data_status": "reviewed",
     "extra": false,
@@ -2663,7 +2706,7 @@
     "element": "火",
     "cost": {
       "无": 3,
-      "暗": 2
+      "火": 2
     },
     "ap": 2,
     "dp": 5,
@@ -2671,7 +2714,7 @@
       "英灵",
       "魔法师"
     ],
-    "effect": "场上唯一 瞬间\n起动1 对一位玩家或场上的一张战魂造成3点火焰伤害。\n起动1 把我方墓地中的一张『火球术』移出游戏，然后，对对方场上的所有战魂造成4点火焰伤害。",
+    "effect": "场上唯一 瞬间\n起动1 对一位玩家或场上的一张战魂造成3点火焰伤害。\n起动1 把我方墓地中的一张『火球术』移出游戏，然后，对对方场上的所有战魂各造成4点火焰伤害。",
     "flavor": "即使最简单的魔法，也可以威力无穷。",
     "data_status": "reviewed",
     "extra": false,
@@ -2738,7 +2781,7 @@
       "妖精"
     ],
     "effect": "瞬间 [火1][无1]变幻『火狐』\n规则 此卡送往墓地时，可以对场上的一张战魂造成3点火焰伤害。",
-    "flavor": "还有进步的空间！",
+    "flavor": "还有更多的空间！",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
@@ -2808,11 +2851,12 @@
       "苍炎",
       "魔兽"
     ],
-    "effect": "先攻 闪现 军团（30）\n军团（30）我们可以楚烧世界。族苍炎魔兽",
+    "effect": "先攻 闪现 军团（30）",
     "flavor": "我们可以焚烧世界。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "火"
   },
   {
     "id": "M3-09",
@@ -2836,7 +2880,8 @@
     "flavor": "苍炎犹如群狼一样流淌在他的身旁。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "水"
   },
   {
     "id": "M3-10",
@@ -2859,7 +2904,8 @@
     "flavor": "最炎热的火焰同时也是最坚固的盾牌。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "水"
   },
   {
     "id": "M3-11",
@@ -2883,7 +2929,8 @@
     "flavor": "感知了深海的愤怒，进攻如箭在弦。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "水"
   },
   {
     "id": "M3-12",
@@ -2906,7 +2953,8 @@
     "flavor": "伴随着翻滚的海水，骑士冲锋在前。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "水"
   },
   {
     "id": "M3-13",
@@ -2929,7 +2977,8 @@
     "flavor": "大海回应了他的召唤，蓝色的火焰从冰冷的海床中升起。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "水"
   },
   {
     "id": "M3-14",
@@ -2953,7 +3002,8 @@
     "flavor": "破坏与创作，就如冷与热一样矛盾。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "火"
   },
   {
     "id": "M3-15",
@@ -2999,7 +3049,8 @@
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
-    "reprint_of": "G2-58"
+    "reprint_of": "G2-58",
+    "secondary_element": "火"
   },
   {
     "id": "M3-17",
@@ -3023,7 +3074,8 @@
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
-    "reprint_of": "G2-59"
+    "reprint_of": "G2-59",
+    "secondary_element": "火"
   },
   {
     "id": "M3-18",
@@ -3048,11 +3100,12 @@
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
-    "reprint_of": "G2-60"
+    "reprint_of": "G2-60",
+    "secondary_element": "火"
   },
   {
     "id": "M3-19",
-    "name": "黄道卫士—玛莉蒂斯",
+    "name": "黄道卫士—玛莉蒂丝",
     "series": "M3",
     "type": "战魂",
     "element": "水",
@@ -3275,7 +3328,7 @@
       "黑潮",
       "深渊"
     ],
-    "effect": "场上唯一 『黑潮』载具（3） 先攻 闪现\n触发 我方场上特征『黑潮』的载具对卡牌战斗伤害时，把该卡牌移出游戏。",
+    "effect": "场上唯一 『黑潮』载具（3） 先攻 闪现\n触发 我方场上特征『黑潮』的载具对卡牌造成战斗伤害时，把该卡牌移出游戏。",
     "flavor": "来自海底的恐怖，会把一切拖入深渊。",
     "data_status": "reviewed",
     "extra": false,
@@ -3300,7 +3353,7 @@
       "鲨齿",
       "星舰"
     ],
-    "effect": "场上唯一 突袭 进击 [水2][无4]变幻『海煞号』\n触发 被此组群破坏的卡牌，移出游戏。\n起动1 把我方场上和我方墓地中任意张特征『黑潮』的战魂结界于此卡。",
+    "effect": "场上唯一 『黑潮』载具（∞） 突袭 进击 [水2][无4]变幻『海煞号』\n触发 被此组群破坏的卡牌，移出游戏。\n起动1 把我方场上和我方墓地中任意张特征『黑潮』的战魂结界于此卡。",
     "flavor": "这才是海煞号的最强形态！什么！？只是C牌！？",
     "data_status": "reviewed",
     "extra": false,
@@ -3345,7 +3398,7 @@
       "海底人",
       "龙"
     ],
-    "effect": "场上唯一 『谋士』载具（6） 瞬间 突袭 防守 进击 再生（3）\n规则 若我方玩家已受到20点以上的伤害，手牌中的此卡便得到无属性法力费用-3。\n自动 若此卡没有被战魂结界，此卡得到+0/-6。",
+    "effect": "场上唯一 『海底人』或『谋士』载具（6） 瞬间 突袭 防守 进击 再生（3）\n规则 若我方玩家已受到20点以上的伤害，手牌中的此卡便得到无属性法力费用-3。\n自动 若此卡没有被战魂结界，此卡得到+0/-6。",
     "flavor": "由雪凌神秘的逆行者师傅所制造的终极兵器。",
     "data_status": "reviewed",
     "extra": false,
@@ -3468,7 +3521,7 @@
       "妖精",
       "道"
     ],
-    "effect": "场上唯一 飞翔\n触发 此卡从场上送往墓地时，可以依次展示我方卡组顶的卡牌，直至展示到名称叙述含有『娘娘』的卡牌为止，从展示的卡牌中选择一张特征『妖精』的卡牌加入手牌。此后将卡组洗牌。",
+    "effect": "场上唯一 飞翔\n触发 此卡从场上送往墓地时，可以依次序展示我方卡组顶的卡牌，直至展示到名称叙述含有『娘娘』的卡牌为止，从展示的卡牌中选择一张特征『妖精』的卡牌加入手牌。此后将卡组洗牌。",
     "flavor": "青鸾不独去，更有携手人。",
     "data_status": "reviewed",
     "extra": false,
@@ -3492,7 +3545,7 @@
       "妖精",
       "道"
     ],
-    "effect": "场上唯一 瞬间 飞翔\n触发 此卡从场上送往墓地时，可以依次序展示我方卡组顶的卡牌，直至展示到名称叙述含有『娘娘』的卡牌为止，从展示的卡牌中选择而张特征『妖精』的卡牌舍弃，并将卡组洗牌，然后，抽二张牌。",
+    "effect": "场上唯一 瞬间 飞翔\n触发 此卡从场上送往墓地时，可以依次序展示我方卡组顶的卡牌，直至展示到名称叙述含有『娘娘』的卡牌为止，从展示的卡牌中选择二张特征『妖精』的卡牌舍弃，并将卡组洗牌，然后，抽二张牌。",
     "flavor": "艳丽的花翎会让你眼花缭乱。",
     "data_status": "reviewed",
     "extra": false,
@@ -3557,7 +3610,7 @@
       "无": 2,
       "风": 2
     },
-    "ap": null,
+    "ap": 0,
     "dp": 5,
     "traits": [
       "精灵",
@@ -3568,7 +3621,8 @@
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
-    "arm_dp": 2
+    "arm_dp": 2,
+    "arm_ap": 0
   },
   {
     "id": "M3-41",
@@ -3791,7 +3845,7 @@
     "traits": [
       "木灵",
       "植物",
-      "刺客"
+      "剑客"
     ],
     "effect": "闪现\n起动1 对对方场上的一张战魂或载具造成2点自然伤害。",
     "flavor": "美丽的樱花，也可能附带致命的伤害。",
@@ -3888,7 +3942,7 @@
       "琥珀",
       "铠战士"
     ],
-    "effect": "突袭 防守\n自动 此卡免疫战魂效果。\n起动1 灵石：[地2][无1]→把法力区的此卡和我方战区中一张特征『虫人』的战魂替换。",
+    "effect": "突袭 防守\n自动 此卡免疫战魂效果。\n起动1 灵石：[地2][无1]→把法力区中的此卡和我方战区中一张特征『虫人』的战魂替换。",
     "flavor": "圣甲一出，脱胎换骨。",
     "data_status": "reviewed",
     "extra": false,
@@ -3935,7 +3989,7 @@
       "岩石",
       "四灵"
     ],
-    "effect": "场上唯一 防守\n自动 [火1]→此卡得到+2/+2和特殊能力『进击』。\n自动 [水1]→此卡得到+2/+2和特殊能力『突袭』。\n起动1 [风1]→我方场上的一张战魂本回合免疫对方卡牌效果。",
+    "effect": "场上唯一 防守 防守\n自动 [火1]→此卡得到+2/+2和特殊能力『进击』。\n自动 [水1]→此卡得到+2/+2和特殊能力『突袭』。\n起动1 [风1]→我方场上的一张战魂本回合免疫对方卡牌效果。",
     "flavor": "龙人族的守护神兽之一，受到神灵的护佑，身体坚如磐石。",
     "data_status": "reviewed",
     "extra": false,
@@ -4100,7 +4154,8 @@
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
-    "reprint_of": "G2-104"
+    "reprint_of": "G2-104",
+    "has_stone_emblem": false
   },
   {
     "id": "M3-64",
@@ -4140,7 +4195,7 @@
       "幽冥",
       "影"
     ],
-    "effect": "闪现\n规则 [暗1]→此卡被移出游戏时，可以舍弃个卡组顶的二张牌。",
+    "effect": "闪现\n规则 [暗1]→此卡被移出游戏时，可以舍弃一个卡组顶的二张牌。",
     "flavor": "附骨之疽",
     "data_status": "reviewed",
     "extra": false,
@@ -4418,7 +4473,8 @@
     "flavor": "火山之灰与冰冷海水，铸成了不破之要塞。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "火"
   },
   {
     "id": "M3-78",
@@ -4437,7 +4493,8 @@
     "flavor": "玫瑰碎落之音，强敌粉身之时。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "火"
   },
   {
     "id": "M3-79",
@@ -4457,7 +4514,8 @@
     "flavor": "用火焰换取火焰。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "火"
   },
   {
     "id": "M3-80",
@@ -4501,7 +4559,8 @@
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
-    "reprint_of": "G2-190"
+    "reprint_of": "G2-190",
+    "secondary_element": "火"
   },
   {
     "id": "M3-82",
@@ -4618,7 +4677,8 @@
     "flavor": "生命的新开始。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "地"
   },
   {
     "id": "M3-88",
@@ -4692,7 +4752,7 @@
     "ap": 0,
     "dp": 0,
     "traits": [],
-    "effect": "圣域 持续\n起动1 把我方场上的一张战魂移动战区。\n触发 我方每有一张特征『飘雨』的魔法送往墓地，便可以把我方墓地中一张『飘雨』的战魂移回手牌。",
+    "effect": "圣域 持续\n起动1 把我方场上的一张战魂移动战区。\n触发 我方每有一张特征『飘雨』的魔法送往墓地，便可以把我方墓地中一张特征『飘雨』的战魂移回手牌。",
     "flavor": "英雄的精神永垂不朽。",
     "data_status": "reviewed",
     "extra": false,
@@ -4716,7 +4776,8 @@
     "flavor": "让信物归来。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "风"
   },
   {
     "id": "M3-93",
@@ -4773,7 +4834,7 @@
       "结界",
       "神键"
     ],
-    "effect": "瞬间 持续 飞翔\n结界于我方场上一张特征『神眷』的战魂。\n自动 此卡结界的战魂得到+1/+1。\n触发 此卡从场上送往墓地时，可以把对方战区的一张合计法力费用4以下的卡牌移回卡组底。",
+    "effect": "瞬间 持续 飞翔\n结界于我方场上一张特征『神眷』的战魂。\n自动 此卡结界的战魂得到+1/+1。\n触发 此卡从场上送往墓地时，可以把对方战区中的一张合计法力费用4以下的卡牌移回卡组底。",
     "flavor": "用神赐予的翅膀驰骋天际。",
     "data_status": "reviewed",
     "extra": false,
@@ -4797,7 +4858,8 @@
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
-    "reprint_of": "G2-219"
+    "reprint_of": "G2-219",
+    "has_stone_emblem": false
   },
   {
     "id": "M3-97",
@@ -4814,7 +4876,7 @@
     "traits": [
       "秩序"
     ],
-    "effect": "瞬间\n对方场上一张本来种类为魔法的卡牌的\n起动式效果起动无效，然后，把该卡牌移回卡组顶，并且对方玩家本回合不能从手牌中使用卡牌。",
+    "effect": "瞬间\n对方场上一张本来种类为魔法的卡牌的起动式效果起动无效，然后，把该卡牌移回卡组顶，并且对方玩家本回合不能从手牌中使用卡牌。",
     "flavor": "力量支撑信仰。",
     "data_status": "reviewed",
     "extra": false,
@@ -4946,7 +5008,7 @@
   },
   {
     "id": "M3-104",
-    "name": "魔剑·古尔达雷·血",
+    "name": "魔剑—古尔达雷·血",
     "series": "M3",
     "type": "魔法",
     "element": "暗",
@@ -4968,7 +5030,7 @@
   },
   {
     "id": "M3-105",
-    "name": "WAKE",
+    "name": "WAKE UP！",
     "series": "M3",
     "type": "魔法",
     "element": "暗",
@@ -4982,7 +5044,7 @@
       "摇滚"
     ],
     "effect": "瞬间\n场上的一张战魂本回合得到+0/+6。",
-    "flavor": "抱着”自信打不死的心态“往前冲吧！",
+    "flavor": "抱着“自信打不死的心态”往前冲吧！",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true,
@@ -4995,6 +5057,7 @@
     "type": "魔法",
     "element": "暗",
     "cost": {
+      "无": "X",
       "暗": 2
     },
     "ap": 0,
@@ -5021,7 +5084,7 @@
     "dp": 0,
     "traits": [],
     "effect": "把我方墓地中的X张卡牌移出游戏，然后，治疗我方玩家X点伤害。",
-    "flavor": "你们的灵魂将成为为的力量！",
+    "flavor": "你们的灵魂将成为我的力量！",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true
@@ -5081,13 +5144,15 @@
     "flavor": "冥河的怨灵汇聚成无底的漩涡，妄图吞噬所有亡者。",
     "data_status": "reviewed",
     "extra": false,
-    "has_image": true
+    "has_image": true,
+    "secondary_element": "水"
   },
   {
     "id": "M3-111",
     "name": "马其顿方阵",
     "series": "M3",
     "type": "阵型",
+    "has_stone_emblem": false,
     "element": "无",
     "cost": {},
     "ap": 0,
@@ -5115,7 +5180,7 @@
       "魔兽",
       "岩石"
     ],
-    "effect": "突袭\n起动 灵石：[地2][无1]→把此卡从法力区移到战区，然后，把对方场上最多二张战魂移到防守区。",
+    "effect": "突袭\n起动1 灵石：[地2][无1]→把此卡从法力区移到战区，然后，把对方场上最多二张战魂移到防守区。",
     "flavor": "玛娜之石的力量汇聚到它的角上，随时在沙地中伏击敌人。",
     "data_status": "reviewed",
     "extra": false,
@@ -5137,8 +5202,8 @@
       "精灵",
       "魔法师"
     ],
-    "effect": "场上唯一 飞翔（触发）：此卡使用进场时，我方玩家抽二张牌，然后，舍弃一张手牌。（触发）：此卡离场时，对方玩家抽一张牌。（规则）：若现在是12月或1月，此卡得到特殊能力『瞬间』。",
-    "flavor": "",
+    "effect": "场上唯一 飞翔\n触发 此卡使用进场时，我方玩家抽二张牌，然后，舍弃一张手牌。\n触发 此卡离场时，对方玩家抽一张牌。\n规则 若现在是12月或1月，此卡得到特殊能力『瞬间』。",
+    "flavor": "Merry Christmas！",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true
@@ -5191,7 +5256,7 @@
   },
   {
     "id": "M3-116",
-    "name": "魔剑·古尔达雷·骨",
+    "name": "魔剑—古尔达雷·骨",
     "series": "M3",
     "type": "魔法",
     "element": "暗",
@@ -5205,7 +5270,7 @@
       "结界",
       "『阿斯卡特』专用"
     ],
-    "effect": "场上唯一 瞬间 持续 [暗2][无3]变幻『古尔达雷』\n结界于我方场上一张特征『逆行者』的战魂。\n自动 [暗3]→此卡结界的战魂得到+10+/10。\n规则 此卡的名称视为『魔剑—古尔达雷·血』。",
+    "effect": "场上唯一 瞬间 持续 [暗2][无3]变幻『古尔达雷』\n结界于我方场上一张特征『逆行者』的战魂。\n自动 [暗3]→此卡结界的战魂得到+10/+10。\n规则 此卡的名称视为『魔剑—古尔达雷·血』。",
     "flavor": "转生之魔剑，化于阿斯卡特骨骼之中。",
     "data_status": "reviewed",
     "extra": false,
@@ -5225,7 +5290,8 @@
     "dp": 4,
     "traits": [
       "天行者",
-      "飘雨"
+      "飘雨",
+      "歌手"
     ],
     "effect": "瞬间 飞翔\n触发 若此卡移动战区，可以治疗我方玩家2点伤害。",
     "flavor": "轻轻飘雨未必拥有强大的力量，却能治愈人的心灵。",
@@ -5250,7 +5316,7 @@
       "兽",
       "战士"
     ],
-    "effect": "突袭\n触发 若此卡进场，我方场上的一张战魂本回合得到+2/+2，并且免疫对方魔法效果。",
+    "effect": "突袭\n触发 若此卡进场，我方场上的一张战魂本回合得到+2/+2，并且不能成为对方魔法效果的对象。",
     "flavor": "金牛宫的尊严强悍而执着。",
     "data_status": "reviewed",
     "extra": false,
@@ -5262,18 +5328,21 @@
     "name": "岚龙",
     "series": "M3",
     "type": "战魂",
-    "element": "无",
-    "cost": {},
-    "ap": null,
-    "dp": null,
+    "element": "风",
+    "cost": {
+      "无": 4,
+      "风": 1
+    },
+    "ap": 4,
+    "dp": 4,
     "traits": [
       "神",
       "龙",
       "四灵"
     ],
-    "effect": "场上唯一 瞬间 突袭\n触发 +此卡进场时，可以把场上的一张战魂或魔法移回手牌。+场上和手牌中的此卡得到无属性法力\n规则 费用-1。+此卡得到+2/+2和特殊能力「先攻」",
+    "effect": "场上唯一 瞬间 突袭\n触发 [火1]→此卡进场时，可以把场上的一张战魂或魔法移回手牌。\n规则 [水1]→场上和手牌中的此卡得到无属性法力费用-1。\n自动 [地1]→此卡得到+2/+2和特殊能力『先攻』。",
     "flavor": "龙人族的守护神兽之一，亦是出现变化风云之主。",
-    "data_status": "ocr",
+    "data_status": "reviewed",
     "extra": false,
     "has_image": true,
     "reprint_of": "G2-61"
@@ -5293,8 +5362,8 @@
     "traits": [
       "英灵"
     ],
-    "effect": "防守 2无变幻『黄道卫士』（触发）：此卡进场时，可以治疗一位玩家或场上的一张战魂3点伤害。",
-    "flavor": "",
+    "effect": "防守 [无2]变幻『黄道卫士』\n触发 此卡进场时，可以治疗一位玩家或场上的一张战魂3点伤害。",
+    "flavor": "处女宫的鲜花完美而纯洁。",
     "data_status": "reviewed",
     "extra": false,
     "has_image": true
@@ -18498,7 +18567,7 @@
     "effect": "持续\n『幻典战灵』、『瓦尔基莉』或『英灵』限定\n规则 [暗2][无2]→可以把我方手牌或我方墓地中一张名称含有『汉尼拔』的战魂放置进我方战区，然后，把此卡从额外卡组放置进我方魔法区。\n自动 即使防守区存在卡牌，我方战魂也能选择对方攻击区中合计法力费用4以上的战魂为攻击对象。",
     "flavor": "在“四角大战”中汉尼拔会把每一个对手想象成强大的罗马帝国，那制定一套战略可以使用三次！",
     "data_status": "reviewed",
-    "extra": false,
+    "extra": true,
     "has_image": true
   },
   {

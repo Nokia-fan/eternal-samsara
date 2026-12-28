@@ -24,10 +24,11 @@ static func on_reveal(s: GameState, u: UnitInstance) -> void:
 
 ## 关索是额外战魂，不能套用潜穴吞食对额外魔法的限制。
 static func on_entry(s: GameState, u: UnitInstance) -> void:
+	preload("res://core/ExtraMagicEvents.gd").entered(s,u)
 	if not u.face_down and u.card_data.id == "P1-39": _guan_suo(s,u.owner_id)
 
 static func _guan_suo(s: GameState, p: int) -> void:
-	if s.mana_zone[p].size() >= 4 and s.mana_count(p,Enums.Element.WIND) >= 2:
+	if s.mana_count(p) >= 4 and s.mana_count(p,Enums.Element.WIND) >= 2:
 		_queue(s,p,"P3-S19")
 
 static func _queue(s: GameState, p: int, id: String) -> void:

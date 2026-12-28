@@ -73,7 +73,9 @@ func _check_reveal() -> void:
 			var label: String = reveal.keys()[0]
 			assert(s.queue_chain_effect(0,turtle.card_data,"field",label,reveal[label],true,turtle))
 			_pass_both(s)
-			PrintDuel.resolve(s.pop_chain_effect().effect)
+			var follow := PrintDuel.resolve(s.pop_chain_effect().effect)
+			assert(follow.size() == 1 and lion.card_name in follow.keys()[0])
+			PrintDuel.resolve(follow.values()[0])
 		PrintDuel.resolve(s.pop_chain_effect().effect)
 		s.finish_chain_resolution()
 		assert(s.hand[0].size() == count-1 and s.boards[0].defense_slots[0].card_data == lion)
@@ -187,11 +189,16 @@ func _check_spell() -> void:
 	s.hand[0] = [spell,spell]
 	s.mana_zone[0] = [0,0,2,2]
 	var choices: Dictionary = Responses.options(s,0)[spell]
-	_play(s,0,spell,choices.keys()[0])
+	# 303.2.b、826.3。先指定战魂，再指定玩家，最后才把一份手牌送入连锁。
+	var stage: Callable = choices.values()[0]
+	assert(EffectChain.awaiting_targets(stage))
+	assert(not s.queue_chain_effect(0,spell,"hand",choices.keys()[0],stage,true))
+	var follow := EffectChain.additional_choices(stage)
+	assert(follow.size() == 2 and s.hand[0] == [spell,spell] and s.effect_chain.items.is_empty())
+	assert(s.queue_chain_effect(0,spell,"hand",follow.keys()[0],follow.values()[0],true))
+	assert(s.hand[0]==[spell] and s.hand[1].is_empty() and s.player_hp[1]==30)
 	_pass_both(s)
-	var follow := PrintDuel.resolve(s.pop_chain_effect().effect)
-	assert(follow.size() == 2 and s.hand[0] == [spell])
-	PrintDuel.resolve(follow.values()[0])
+	assert(PrintDuel.resolve(s.pop_chain_effect().effect).is_empty())
 	s.finish_chain_resolution()
 	assert(s.graveyard[0] == [spell] and s.hand[0] == [spell])
 	assert(s.hand[1] == [target.card_data] and s.player_hp[1] == 27)

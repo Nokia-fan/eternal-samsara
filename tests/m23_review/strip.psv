@@ -1,0 +1,22 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M2-80.sea|h=* a=M2-17 A=M3-56 F=01 t=13|cast.h|对方攻1|ok=1 h=G1-13 g=* A1.power=0/6 A1.silent=1 A1.stats_lost=1 A1.advance=0 A1.pierce=0|海底人载具即使空载也满足条件，敌方岩龟的修正和效果全部失去，抽一
+M2-80.end|h=* a=M2-17 A=M3-56 F=01 t=13|cast.h end|对方攻1|ok=11 A1.power=4/10 A1.silent=0 A1.stats_lost=0 A1.advance=1 A1.pierce=1|回合结束后恢复两条水火条件的修正和效果
+M2-80.vehicle|h=* a=M2-17 A=M2-24 t=13|cast.h|对方攻1|ok=1 h=G1-13 g=* A1.silent=1 A1.stats_lost=1 absent=我方|目标也可以是载具
+M2-80.trait|h=* a=M2-22 A=M3-56 F=01|cast.h||ok=0 h=* g=- A1.power=4/10|黑潮载具不属于海底人
+M2-80.unit|h=* a=M2-16 A=M3-56 F=01|cast.h||ok=0 h=* g=- A1.power=4/10|只有海底人战魂不属于载具
+M2-80.own|h=* a=M2-17,M3-56 f=1100|cast.h||ok=0 h=* g=-|只有己方对象时不能使用
+M2-80.resist|h=* a=M2-17 A=M3-74|cast.h||ok=0 h=* g=-|不能选择敌方魔法抗性九的柏拉图斯
+M2-80.lost|h=* a=M2-17 A=M3-56 F=01 t=13|cast.h+back.A1|对方攻1|ok=11 h=- g=* H=M3-56 t=G1-13|目标在结算前消失，303.5 失败送墓不抽牌
+M2-80.paid|h=* a=M2-17 A=M3-56 F=01 t=13|cast.h+back.a1|对方攻1|ok=11 h=M2-17,G1-13 g=* A1.stats_lost=1|使用时已满足条件，载具结算前离场不影响已使用魔法
+G2-174.sea|h=* a=M2-17 A=M3-56 F=01 t=13|cast.h|对方攻1|A1.power=0/6 h=G1-13 A1.silent=1|同名复刻兼容
+M2-103.pre|a=M3-74 k=a1:* D=M3-56 F=01|||a1.counter.D1=0 a1.forecast.D1=3 D1.power=4/10 D1.silent=0 D1.stats_lost=0|预估反击按失去修正预估为零，不提前写入状态
+M2-103.attack|a=M3-74 k=a1:* D=M3-56 F=01|battle.a1.D1||ok=1 a1.power=3/7 D1.power=0/3 D1.silent=0 D1.stats_lost=1 D1.advance=1 D1.pierce=1|战斗修正归零，水火赋予的进击与突袭仍在
+M2-103.defend|a=M3-56 D=M3-74 K=D1:* f=01|battle.a1.D1||ok=1 a1.power=0/3 a1.silent=0 a1.stats_lost=1 D1.power=3/7|被攻击的组群也令对面失去修正
+M2-103.ends|a=M3-74 k=a1:* D=M3-56 F=01|battle.a1.D1 end||ok=11 D1.power=4/10 D1.silent=0 D1.stats_lost=0|回合清理移除战斗伤害和失去修正，重新计算自动修正
+M2-103.immune|a=M3-74 k=a1:* D=M3-74|||a1.counter.D1=2 D1.power=2/6 D1.stats_lost=0|敌方魔法抗性九不受影响
+M2-103.vehicle|a=M3-74 k=a1:* D=M2-18|battle.a1.D1||ok=1 D1.dp=3 D1.stats_lost=0|与之战斗的载具不是适用对象
+M2-103.others|a=M3-74 k=a1:* D=M3-56 A=M3-07 F=01|battle.a1.D1||D1.stats_lost=1 A1.stats_lost=0 A1.silent=0|不影响旁观战魂
+G2-237.attack|a=M3-74 k=a1:* D=M3-56 F=01|battle.a1.D1||a1.power=3/7 D1.power=0/3 D1.silent=0 D1.stats_lost=1|重印同样只让战斗对手失去修正
+M2-103.immune_actual|a=M3-74 k=a1:* D=M3-74|battle.a1.D1||ok=1 D1.power=2/3 D1.stats_lost=0 a1.dp=5|敌方魔法抗性九实际挡下凭依的失去修正，不影响战斗伤害
+M2-56.keep_bonus|h=M2-01 a=M3-07 D=*|deploy.a2 battle.a1.D1|我方攻1|ok=11 a1.power=6/2 a1.silent=1 a1.stats_lost=0 D1=- G=*|失去效果保留已结算的两攻，区别于失去战斗修正
+M2-103.no_bonus|h=M2-01 a=M3-07 D=M3-74 K=D1:*|deploy.a2 battle.a1.D1|我方攻1|ok=11 a1.power=4/3 a1.silent=0 a1.stats_lost=1 D1.dp=3|只使战斗修正失效，阿紫已经得到的两攻不计入本次战斗

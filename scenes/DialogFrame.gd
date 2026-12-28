@@ -4,6 +4,7 @@ extends "res://scenes/SafeFrame.gd"
 signal close_requested
 
 const Palette := preload("res://core/UITheme.gd")
+const Illustration := preload("res://scenes/Illustration.gd")
 const Settings := preload("res://core/GameSettings.gd")
 const STACK := &"wheel_dialog_frames"
 
@@ -12,6 +13,8 @@ var row_height := 72.0
 var _tabs: TabContainer
 var _close: Button
 var _previous_focus: WeakRef
+var _crest := TextureRect.new()
+var _pulse: Tween
 
 
 func _ready() -> void:
@@ -34,13 +37,19 @@ func _ready() -> void:
 	panel.anchor_bottom = 1.0 - panel.anchor_top
 
 
-func install(tabs: TabContainer, close: Button) -> void:
+func install(tabs: TabContainer, close: Button, header: HBoxContainer) -> void:
 	_tabs = tabs
 	_close = close
 	_close.name = "Dismiss"
 	_close.custom_minimum_size = Vector2(192, row_height)
 	_close.add_theme_font_size_override("font_size", 26)
 	_close.pressed.connect(dismiss)
+	_crest.name = "ThemeCrest"
+	_crest.custom_minimum_size = Vector2(92, 92)
+	_crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	header.add_child(_crest)
+	header.move_child(_crest, 0)
 	tabs.get_tab_bar().focus_mode = FOCUS_ALL
 	refresh_theme()
 	get_viewport().gui_focus_changed.connect(_keep_focus)
@@ -54,6 +63,17 @@ func install(tabs: TabContainer, close: Button) -> void:
 
 func refresh_theme() -> void:
 	var p := Palette.get_palette()
+	var previous := str(_crest.get_meta(&"illustration_key", ""))
+	var key := "crests/" + str(p.id)
+	Illustration.show_on(_crest, key)
+	if not previous.is_empty() and previous != key:
+		if _pulse and _pulse.is_valid():
+			_pulse.kill()
+		_crest.scale = Vector2.ONE
+		if not Settings.get_val("reduce_motion", false):
+			_crest.pivot_offset_ratio = Vector2(0.5, 0.5)
+			_pulse = _crest.create_tween()
+			_pulse.tween_property(_crest, "scale", Vector2.ONE, 0.18).from(Vector2(0.8, 0.8)).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	_close.add_theme_color_override("font_focus_color", p.primary_text)
 	var bar := _tabs
 	var padding := Vector2(30, (row_height - 36) * 0.5)

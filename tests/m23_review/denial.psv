@@ -1,0 +1,16 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M3-97.magic|m=M2-102 a=M2-57 h=07 H=* F=440 t=13,24|magic.m1+reply.H deploy.a2 stone.h|再生>无效起动|ok=1100 m=- t=M2-102,G1-13,G1-24 G=* g=- h=G1-07 a1.power=5/5 a2=- nohand=1|魔法起动被无效，返回卡组顶，没有再生修正，本回合普通战魂和手牌置石均受限
+M3-97.same|m=18,18 H=* F=440 t=13,24|magic.m2+reply.H magic.m1|#2>连锁1>#1|ok=111 m=- g=G1-18 h=G1-18,G1-13 t=G1-24 G=* nohand=1|两张同号魔法只移动起动的第二张，第一张仍能起动抽二
+M3-97.stack|m=18,M2-102 a=M2-57 H=* F=440 t=13,24|magic.m1+yield.A+magic.m2+reply.H|#1>再生>连锁1|ok=1111 m=M2-102 a1.power=5/7 h=- t=G1-18,G1-13,G1-24 G=* has.3=连锁2|可以无效较早的连锁一，保留连锁二的起动效果
+M3-97.use|h=M2-98 H=* F=440 A=13|cast.h+reply.H|对方战魂|ok=10 g=M2-98 G=- H=* nohand=0|一般的使用中的魔法不是起动式效果
+M3-97.spirit|a=M2-04 A=M3-07 H=* F=440 t=10,07|skill.a1+reply.H|对方攻1|ok=10 l=27 H=* G=- nohand=0|场上战魂起动不属于原本种类魔法
+M3-97.self|m=M2-102 a=M2-57 h=*|magic.m1+yield.A+reply.h|再生|ok=110 m=M2-102 a1.power=5/7 h=* g=- nohand=0|自己的起动不是合法对象
+M3-97.none|h=* M=18|cast.h||ok=0 h=* M=G1-18|对方只有在场魔法而没有入链起动
+M3-97.sanctuary|m=M3-77 a=M3-08 counter=1 H=* F=440|magic.m1+reply.H|霜火|ok=10 h=- H=* a1.power=4/3 marks.1=0 m=M3-77|911.4 对方圣域不可作为对象
+M3-97.enchant|h=79 a=63 A=11 H=* F=440 t=07,13|cast.h skill.a1+reply.H|烈爪狼人>絮飞>连锁1|ok=111 a1.enchant=- t=G1-79,G1-07,G1-13 G=* nohand=1 A1=G1-11|结界起动虽然来自战魂菜单，实际来源仍是原本魔法
+M3-97.stone|s=M3-82 a=M2-22 w=a1:M2-20 H=* F=440 t=13,24|sskill.s1+reply.H release.a1.1.d1|乘员1>法力石1|ok=111 s=- t=M3-82,G1-13,G1-24 G=* d1.power=1/4 nohand=1|法力区中的起动灵石原本是持续魔法，按序号返回卡组顶
+M3-97.same_stone|s=M3-82,M3-82 a=M2-22 w=a1:M2-20 H=* F=440 t=13|sskill.s2+reply.H sskill.s1 release.a1.1.d1|乘员1>法力石2>乘员1|ok=1111 s=M3-82 t=M3-82,G1-13 G=* d1.power=4/7|同名另一张石可继续起动，手牌封锁不影响在场灵石
+M3-97.left|m=M2-102 a=M2-57 H=* F=440 t=13,24|magic.m1+reply.H+breakmagic.m1|再生>连锁1|ok=111 g=M2-102 G=* a1.power=5/5 t=G1-13,G1-24 nohand=1|未结算的起动不因来源离场消失。无效起动，已离场的牌不移动
+M3-97.turn|m=M2-102 a=M2-57 H=* F=440|magic.m1+reply.H end|再生>连锁1|ok=111 active=1 nohand=0|回合交接后禁用手牌消除
+M3-97.protected|m=M2-102 a=M2-120,M2-57 H=* F=440|skill.a1 magic.m1+reply.H magic.m1|魔毫铠>进击>连锁1>我方攻2|ok=1111 m=M2-102 G=* nohand=1 a1.advance=0 a2.power=5/7 absent.4=进击|山奴保护来源不移动。被无效的起动仍消耗次数，不能再起动同一项
+M3-97.free|m=18 H=* F=440 t=13,24|magic.m1|#1|ok=1 m=- g=G1-18 h=G1-13,G1-24 H=* nohand=0|对照无响应时原魔法破坏自身抽二

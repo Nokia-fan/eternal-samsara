@@ -10,6 +10,7 @@
   };
 
   const el = (id) => document.getElementById(id);
+  const detailPages = new Set(JSON.parse(el("detail-ids")?.textContent || "[]"));
   const normalize = (value) =>
     String(value || "")
       .toLocaleLowerCase("zh-CN")
@@ -568,6 +569,13 @@
       chips.append(createPill(value, index === 2 ? "element" : ""));
     });
     body.append(id, title, chips);
+    if (detailPages.has(item.id)) {
+      const pageLink = document.createElement("a");
+      pageLink.href = "/cards/" + encodeURIComponent(item.id) + "/";
+      pageLink.className = "detail-original card-permalink";
+      pageLink.textContent = "查看独立图鉴页 →";
+      body.append(pageLink);
+    }
 
     const stats = [];
     if (item.cost && Object.keys(item.cost).length) {

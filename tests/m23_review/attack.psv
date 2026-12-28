@@ -1,0 +1,33 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M3-58.must|a=13 A=*|end||required=G1-13 active=0 phase=ACTION tally=7|对方场上的菲莎令可攻击者不能直接结束回合
+M3-58.own|a=*,13|end||required=- active=1|不限制菲莎控制者自己
+M3-58.guard|d=13 D=*|end||required=- active=1|无进击的防守区单位无合法攻击
+M3-58.advance|d=M2-14 D=*|end||required=M2-14 active=0|防守区进击者有合法目标仍须攻击
+M3-58.seal|a=13 A=*|silence.A1 end||ok=11 active=1|来源失效后不再限制
+M3-58.left|a=13 A=*|kill.A1 end||ok=11 active=1 G=*|来源离场后不继续限制
+M3-58.immune|a=M2-51 A=*|end||active=1|免疫对方战魂的战魂不受菲莎持续效果
+M3-58.no_first|a=13 A=* p=1|end||active=1|先手第一回合不能攻击高于强制
+M3-58.done|a=13 A=*|battle.a1 end||ok=11 active=1 L=29|完成一次攻击即可交接
+M3-58.vehicle|a=M2-17 A=*|end||required=M2-17 active=0|空载舰能够宣言，即使预估伤害为零
+M3-58.double|a=M2-24 A=*|battle.a1 end||ok=11 required=M2-24 active=0 a1.attacks=1|能攻击两次时，第一次后仍不能自主结束
+M3-58.twice|a=M2-24 A=*|battle.a1 battle.a1 end||ok=111 active=1 L=30|空载二次攻击用尽后可交接
+M3-58.ai|a=M2-17 A=*|ai.2 end||ok=11 active=1 L=30|进阶AI在通常策略跳过零伤害时仍执行合法强制攻击
+M3-58.risk|a=07 A=* D=M2-24 W=D1:M2-20|ai.2 end||ok=11 a1=- r=G1-07 active=1|劣势战斗依然需要宣言且护卫拦截
+G2-107.reprint|a=13 A=*|end||active=0 required=G1-13|同文再版
+M2-98.order|h=07 H=* F=4400 a=13|deploy.a2+reply.H move.a1.d1 end|对方战魂|ok=1101 G=* a1=G1-13 d1=- required=G1-13 active=0|响应部署时，对方已有战魂禁止主动移动，尚未进场者不在范围
+M2-98.later|h=07 H=* F=4400 a=13|deploy.a2+reply.H battle.a1 end|对方战魂|ok=1111 G=* L=29 active=1|先结算魔法后登场的新战魂不需要额外攻击
+M2-98.vehicle|h=07 H=* F=4400 a=M2-17|deploy.a2+reply.H move.a1.d1 end|对方战魂|ok=1111 G=* d1=M2-17 active=1|不包含载具
+M2-98.guard|h=07 H=* F=4400 d=13|deploy.a2+reply.H move.d1.a3 end|对方战魂|ok=1101 G=* d1=G1-13 active=1|处于防守区且无进击仍不得主动移动
+M2-98.expire|h=* A=13|cast.h end|对方战魂|ok=11 g=* active=1 required=-|己方回合打出的限制不会延到下一回合
+M2-98.immunity|h=07 H=* F=4400 a=M3-74|deploy.a2+reply.H move.a1.d1 end|对方战魂|ok=1111 G=* d1=M3-74 active=1|高法抗排除对方四费魔法
+M2-98.inherit|h=07,M3-05 H=* F=4400 a=M3-04 f=00000|deploy.a2+reply.H shift.a end|对方战魂>双尾火狐|ok=1111 G=* a1=M3-05 required=M3-05 active=0|已结算命令依804.4随变幻继承
+M2-98.end_effect|h=07,75 H=* F=4400 a=M2-51 f=55000|deploy.a2+reply.H cast.h|对方战魂>破坏双方|ok=111 G=* phase=END|卡效直接结束行动，剩余高费战魂没有自主攻击时机
+M2-19.exile|a=* w=a1:M3-30 D=M2-17|battle.a1.D1|不发动|ok=1 R=M2-17 G=- D1=-|破坏对方载具时先移出，不局限于战魂
+M2-19.mutual|a=* w=a1:M3-30 D=M2-17 W=D1:13 z=a1:1|battle.a1.D1||ok=1 R=M2-17 G=G1-13 g.sort=*,M3-30 a1=- D1=-|双方同时破坏时，铁鳍仍触发，乘员按基础卡破坏规则入墓
+M2-24.exile|a=* w=a1:M2-20 D=13|battle.a1.D1||ok=1 R=G1-13 G=- D1=-|己方海煞号改组群破坏战魂移出
+M2-24.suppressed|a=* w=a1:M2-20 D=13|silence.a1 battle.a1.D1||ok=11 R=- G=G1-13 D1=-|来源效果失效后不移出
+M3-29.exile|d=* w=d1:M2-20 D=M2-17|battle.d1.D1||ok=1 R=M2-17 G=- D1=-|真海煞号从防守区进击，战斗破坏空载载具后移出
+M3-29.bystander|a=*,M2-03 D=13|battle.a2.D1||ok=1 G=G1-13 R=-|其他友军破坏的战魂不受影响
+G2-38.exile|a=* w=a1:M2-20 D=13|battle.a1.D1||ok=1 R=G1-13 G=-|再版真海煞号组群触发
+G2-23.exile|a=* w=a1:M3-30 D=M2-17|battle.a1.D1|不发动|ok=1 R=M2-17 G=-|再版铁鳍
+G2-37.exile|a=* w=a1:M2-20 D=13|battle.a1.D1||ok=1 R=G1-13 G=-|再版海煞号改

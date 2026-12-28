@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """1. Auto-correct verified OCR / anti-filter typos across all playable JSON files
-   (e.g. 木仓->枪, 弓单->弹, 申一海格力斯->神—海格力斯, －->—, 。。->。, 登陆->登录,
+   (e.g. 木仓->枪, 弓单->弹, 申一海格力斯->神—海格力斯, －->—, 。。->。,
     and strip duplicated legacy card-lookup header lines like 'KS-113(稀有度：SP)—— ...').
 2. Promote clear, image-backed Classic sets (SA/WD/AS/DF/FH/QX/KS/MR) and small/promo
    packs (P1/P2/P3/SP/GG/SS/JX/SX/EL/S1/S2/S3/S10/PN/BX/PA/ST1/4TH/5TH/6TH/CB/T0/T2/TW/YY)
@@ -20,6 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
 import compile_card_effects as comp
+import reviewed_prints
 
 PRINTS_PATH = ROOT / "data/cards/prints.json"
 EXPANSION_PATH = ROOT / "data/cards/expansion.json"
@@ -57,7 +58,6 @@ TYPO_MAP = [
     ("游戍", "游戏"),
     ("造戊", "造成"),
     ("造 成", "造成"),
-    ("登陆", "登录"),
     ("－", "—"),
     ("。。", "。"),
     (",,", "，"),
@@ -190,6 +190,11 @@ def main() -> None:
             if st == "unparsed" and r["id"] != "M14-70":
                 shelved.append((r["series"], r["id"], r["name"], f"{src_name} 特殊异能待手写", str(r.get("effect", ""))[:80].replace("\n", " / ")))
 
+    if OUT_PACKS.is_file():
+        promoted = reviewed_prints.merge_catalog(promoted, json.loads(OUT_PACKS.read_text(encoding="utf-8")))
+    reviewed_prints.apply(promoted, "classic_and_packs", reprints)
+    restored = {row["id"] for row in promoted}
+    shelved = [item for item in shelved if item[1] not in restored]
     promoted.sort(key=lambda r: (r["series"], r["id"]))
     OUT_PACKS.write_text(json.dumps(promoted, ensure_ascii=False, indent=2), encoding="utf-8")
     REPRINTS_PATH.write_text(json.dumps(dict(sorted(reprints.items())), ensure_ascii=False, indent=2), encoding="utf-8")
@@ -205,7 +210,7 @@ def main() -> None:
         "本清单汇总**效果不够明确、OCR 残缺、缺少效果正文、缺图或需定制特殊规则**而暂时搁置的卡牌（未强行塞入不准确的逻辑）。",
         "",
         f"- 本次新增升格实卡：**`{len(promoted)}` 张**（经典老卡 + 小卡包，写入 `data/cards/classic_and_packs.json`；新增同名复刻 `{new_reprints}` 张，总复刻 `{len(reprints)}` 张）",
-        f"- 本次自动纠正错别字/防和谐拆字：**`{sum(typo_stats.values())}` 处**（含 `木仓→枪`、`弓单→弹`、`申一海格力斯→神—海格力斯`、`登陆→登录`、`－→—`、`。。→。` 及剥离旧查卡器重复头）",
+        f"- 本次自动纠正错别字/防和谐拆字：**`{sum(typo_stats.values())}` 处**（含 `木仓→枪`、`弓单→弹`、`申一海格力斯→神—海格力斯`、`－→—`、`。。→。` 及剥离旧查卡器重复头）",
         f"- 当前搁置合计：**`{len(shelved)}` 张**",
         "",
         "## 按搁置原因统计",

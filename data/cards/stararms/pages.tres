@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="StarStage" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://core/StarStage.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+key = "pages"
+title = "小黄的两页书"
+place = "《山海经》   /   拟态训练"
+art = "chapters/sortie"
+rival = "air"
+opponent_label = "伊卡洛斯编队"
+guards = Array[String](["M4-28", "M4-27"])
+formation = "伊卡洛斯Ⅰ和代达罗斯守在防守区。白泽适合速攻，鲲鹏能扛住更强的反击。"
+cards = Array[String](["M8-66", "M8-05", "M8-06", "M8-67", "M8-68"])
+evidence = "校园线正篇末尾，星轮说到了河图，后一个词听不清。《山海经》来自白泽和鲲鹏两张实卡。本关让小黄带着两种形态训练，没给它们排先后。伊卡洛斯编队仅供陪练。"
+scene = "训练结束，小黄却不肯合上书。它用嘴把《山海经》推到你面前。左边一页压着羽毛，右边一页夹着书签。星轮把计时器拨回六回合。"
+speaker = "轩辕星轮"
+invitation = "「{name}，这回由你挑。是用白泽的剑，还是试试鲲鹏的光翼？」"
+goal = "在你的第 6 回合结束前完成一次拟态，并把对方生命降到 18 或以下。达成通常胜利也能通关。"
+aid_title = "翻到这一页"
+aid_image = "M8-66"
+condition = "你充能过，天魁也出击过。两件事先后不限。"
+aid_line = "小黄在书上啄了两下。天魁掌心浮出一柄剑的轮廓，背后又亮起一对光翼。星轮在等你的决定。"
+aid_effect = "拟态持续到本局结束，出击次数不重置。攻防为演练设定。"
+ending = "还没选定拟态，演练就已经结束了。小黄把书摊回原处。星轮读懂了它的意思。「行，咱们再来。」"
+endings = Dictionary[String, String]({
+"baize": "白泽图收进掌心。星轮刚把书翻到下一页，小黄已经举起两只小翅膀。「好，知道了。下回陪你飞。」",
+"kunpeng": "光翼慢慢收起。小黄费了好大劲才把一张书签叼给星轮。上面是白泽。「没忘。下回换剑。」"
+})
+retry_tip = "先充能，再让天魁找机会出击。想迅速打穿防线就选白泽，遇到高反击可选鲲鹏。切换形态后本回合不能多攻一次。"

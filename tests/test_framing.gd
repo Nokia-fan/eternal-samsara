@@ -90,10 +90,13 @@ func run() -> void:
 	var star_wheel_tex := load(star_wheel.art_path) as Texture2D
 	arena.arena_mat.spotlight(star_wheel_tex)
 	await create_timer(0.5).timeout
-	assert((arena.p0_atk_slots[2].art.texture as AtlasTexture).region == star_wheel_slot)
+	# 战魂显示整卡，不能把旧的插画取景框用到战位上。
+	var full := board_star_slot.art.texture as AtlasTexture
+	assert(full.atlas == star_wheel_tex and full.region == Rect2(Vector2.ZERO,star_wheel_tex.get_size()))
 	arena.arena_mat.spotlight(null)
 	await create_timer(0.45).timeout
 	await capture("table-focus")
+	await _check_battle_faces(arena)
 	print("FRAMING PASS")
 	quit()
 
@@ -102,3 +105,91 @@ func capture(id: String) -> void:
 		await create_timer(0.3).timeout
 		await RenderingServer.frame_post_draw
 		root.get_texture().get_image().save_png("/tmp/ew-"+id+".png")
+
+func _check_battle_faces(arena: DuelArena) -> void:
+	# 在不改变战场容器的前提下测试最小战位和宽屏战位。
+	var probe := load("res://scenes/BoardSlot.tscn").instantiate() as BoardSlot
+	root.add_child(probe)
+	var test_card := CardDatabase.get_card("M1-07")
+	for extent: Vector2 in [Vector2(172,108),Vector2(260,150),Vector2(360,170)]:
+		probe.size = extent
+		for zone: Enums.ZoneType in [Enums.ZoneType.ATTACK_ZONE,Enums.ZoneType.DEFENSE_ZONE]:
+			probe.zone_type = zone
+			probe.set_unit(UnitInstance.new(test_card,0,0,zone))
+			for tilt: float in [0.0,1.0]:
+				probe.set_perspective(tilt,0.105,1.0)
+				var rect := probe.art.get_transform() * Rect2(Vector2.ZERO,probe.art.size)
+				assert(Rect2(Vector2.ZERO,extent).grow(0.5).encloses(rect))
+				assert(not rect.intersects(probe.badge.get_rect()))
+				assert(not rect.intersects(probe._caption.get_rect()))
+				assert(not rect.intersects(probe._attribute.get_rect()))
+				assert((rect.size.x > rect.size.y) == (zone == Enums.ZoneType.DEFENSE_ZONE))
+	Frame.config.set_value("slot",test_card.id,Vector2(0.1,0.15))
+	probe.clear_slot()
+	probe.set_unit(UnitInstance.new(test_card,0,0,Enums.ZoneType.DEFENSE_ZONE))
+	var cropped := probe.art.texture as AtlasTexture
+	assert(probe.art.rotation == 0 and cropped.region == Frame.region(cropped.atlas,"slot",Vector2.ZERO,test_card.id))
+	Frame.config.erase_section_key("slot",test_card.id)
+	probe.clear_slot()
+	probe.set_unit(UnitInstance.new(test_card,0,0,Enums.ZoneType.DEFENSE_ZONE))
+	assert(is_equal_approx(probe.art.rotation,PI * 0.5))
+	probe.set_unit(UnitInstance.new(CardDatabase.get_card("M1-25"),0,0,Enums.ZoneType.DEFENSE_ZONE))
+	assert(probe.art.rotation == 0 and probe.art.anchor_right == 1 and probe.art.material == probe._tilt_mat)
+	probe.queue_free()
+	var source := arena.p0_atk_slots[0]
+	var guard := arena.p1_def_slots[1]
+	var card := source.occupying_unit.card_data
+	var unit := UnitInstance.new(card,1,1,Enums.ZoneType.DEFENSE_ZONE)
+	guard.set_unit(unit)
+	for tilt: float in [0.0,1.0]:
+		arena._apply_tilt_frame(tilt)
+		for slot: BoardSlot in [source,guard]:
+			var face := slot.art
+			var tex := face.texture as AtlasTexture
+			assert(tex.region == Rect2(Vector2.ZERO,tex.atlas.get_size()))
+			var bounds := face.get_transform() * Rect2(Vector2.ZERO,face.size)
+			assert(Rect2(Vector2.ZERO,slot.size).grow(0.5).encloses(bounds))
+			assert((bounds.size.x > bounds.size.y) == (slot == guard))
+			assert(is_equal_approx(face.size.aspect(),tex.get_size().aspect()))
+			assert(slot._caption.rotation == 0 and slot.badge.rotation == 0)
+			assert(not bounds.intersects(slot.badge.get_rect()))
+			assert(not bounds.intersects(slot._caption.get_rect()))
+			assert(not bounds.intersects(slot._attribute.get_rect()))
+	arena._apply_tilt_frame(0.0)
+	unit.face_down = true
+	guard.set_unit(unit)
+	assert(guard.art.texture == BoardSlot.CARD_BACK and guard.art.rotation == 0.0)
+	assert(not guard.badge.visible and not guard._caption.visible)
+	unit.face_down = false
+	guard.set_unit(unit)
+	assert(is_equal_approx(guard.art.rotation,PI * 0.5))
+	await capture("guard")
+	var before := source.get_global_rect()
+	var hp: int = unit.current_dp
+	GameSettings.set_val("reduce_motion",false,false)
+	arena._strike(source,guard,3,source.occupying_unit)
+	var fx := arena.get_node("CombatFeedback")
+	if DisplayServer.get_name() != "headless":
+		await create_timer(0.19 * GameSettings.get_anim_scale()).timeout
+		await RenderingServer.frame_post_draw
+		root.get_texture().get_image().save_png("/tmp/ew-strike.png")
+	assert(fx.find_children("*","Sprite2D",true,false).size() == 1)
+	assert(fx.find_children("*","Line2D",true,false).size() > 1)
+	assert(source.get_global_rect() == before and unit.current_dp == hp)
+	await create_timer(1.0 * GameSettings.get_anim_scale() + 0.2).timeout
+	assert(not is_instance_valid(fx))
+	arena._strike(source,guard,0,unit)
+	fx = arena.get_node("CombatFeedback")
+	assert(fx.find_children("*","Sprite2D",true,false).is_empty())
+	assert(fx.find_children("*","Line2D",true,false).size() == 1)
+	fx.queue_free()
+	await process_frame
+	GameSettings.set_val("reduce_motion",true,false)
+	arena._strike(guard,arena.p0_hp_label,0)
+	fx = arena.get_node("CombatFeedback")
+	assert(fx.get_child_count() == 1 and fx.get_child(0) is Label)
+	assert(fx.get_child(0).text == "0" and fx.get_child(0).mouse_filter == Control.MOUSE_FILTER_IGNORE)
+	await create_timer(0.8 * GameSettings.get_anim_scale() + 0.2).timeout
+	assert(not is_instance_valid(fx))
+	guard.clear_slot()
+	assert(guard.art.rotation == 0.0 and not guard.art.visible)

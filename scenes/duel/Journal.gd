@@ -18,6 +18,7 @@ var _target := 72.0
 var _show_usage := false
 var _charged := false
 var _summoned := false
+var _story: Control
 
 func _ready() -> void:
 	add_theme_stylebox_override("panel",StyleBoxEmpty.new())
@@ -44,6 +45,7 @@ func _ready() -> void:
 
 func configure(target: float) -> void:
 	_target = target
+	if _story: _story.configure(target)
 	var compact := _target > 94.0
 	log_view.add_theme_font_size_override("normal_font_size",31 if compact else 21)
 	mode.add_theme_font_size_override("font_size",28 if compact else 21)
@@ -68,9 +70,15 @@ func install(art: TextureRect, details: RichTextLabel, choices: ScrollContainer,
 		child.set_anchors_and_offsets_preset(PRESET_TOP_LEFT)
 	arrange()
 
+func mount_story(dock: Control) -> void:
+	_story = dock
+	add_child(dock)
+	inspect(false)
+
 func inspect(value: bool) -> void:
 	_inspecting = value
-	log_view.visible = not value
+	log_view.visible = not value and (_story == null or _expanded)
+	if _story: _story.visible = not value and not _expanded
 	mode.visible = not value and not _expanded
 	_status.visible = mode.visible
 	_see_card.visible = value
@@ -123,6 +131,9 @@ func arrange() -> void:
 	var log_top := title_y+66
 	log_view.position = Vector2(edge,log_top)
 	log_view.size = Vector2(w-2*edge,h-log_top-(0 if _expanded else 124)-(78 if _has_usage() else 0))
+	if _story:
+		_story.position = log_view.position + Vector2(0,9)
+		_story.size = log_view.size - Vector2(0,9)
 	_status.position = Vector2(20,h-108)
 	_status.size = Vector2(w-40,108)
 	var controls_h := 0.0

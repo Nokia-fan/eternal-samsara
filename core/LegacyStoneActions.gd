@@ -23,7 +23,7 @@ static func choices(s: GameState, p: int, serial: int, c: CardData) -> Dictionar
 		"SA-22","ST3-18","KS-59":
 			if not board.allows_unit(c): return {}
 			if c.id == "KS-59":
-				if mana.size() < 5 or mana.count(DARK) < 2 or not PrintDuel.Stones._has_fairy(s,p,true): return {}
+				if s.mana_count(p) < 5 or mana.count(DARK) < 2 or not PrintDuel.Stones._has_fairy(s,p,true): return {}
 			elif mana.count(EARTH) < 3: return {}
 			for zone: Enums.ZoneType in [DEF,ATK]:
 				if zone == ATK and c.id != "KS-59": continue
@@ -67,7 +67,7 @@ static func _target_effect(s: GameState, p: int, u: UnitInstance, c: CardData) -
 	var color := u.temporary_element if u.temporary_element >= 0 else int(u.card_data.primary_element)
 	match c.id:
 		"AS-72":
-			if u.can_receive_stat_modifiers(): return "破坏此石，放置攻击力 -1 指示物"
+			if u.accepts_counters(): return "破坏此石，放置攻击力 -1 指示物"
 		"KS-18":
 			if u.owner_id == p and color == WATER and "豪杰" in u.card_data.subtypes: return "本回合获得防守"
 		"KS-19":
@@ -84,7 +84,7 @@ static func _apply(s: GameState, p: int, serial: int, c: CardData, u: UnitInstan
 	if _target_effect(s,p,u,c).is_empty(): return {}
 	match c.id:
 		"AS-72":
-			if PrintDuel.Stones._destroy(s,p,serial): u.current_ap -= 1
+			if PrintDuel.Stones._destroy(s,p,serial): u.adjust_counters(-1,0)
 		"KS-18": u.temporary_defense = true
 		"KS-19": u.has_stealth = true
 		"ST3-07": PrintDuel._m1_apply_temp_stats(s,u,2,2)
@@ -113,22 +113,23 @@ static func _silence(s: GameState, p: int, target: UnitInstance, song: CardData)
 		if target.is_destroyed(): s.leave_field(target,s.graveyard[target.owner_id])
 
 static func _protect_zhou(s: GameState, p: int, serial: int) -> void:
-	var card := s.take_stone(p,s.stone_index(p,serial))
-	if not card: return
-	s.deck[p].append(card)
+	if not s.move_stone_out(p,s.stone_index(p,serial),"deck"): return
 	for ally: UnitInstance in s.boards[p].face_up_units():
 		if _valid(s,p,ally) and "周瑜" in ally.card_data.card_name: ally.has_stealth = true
 	s.draw_card(p)
 
 static func _can_transfer(s: GameState, target: UnitInstance, receiver: UnitInstance) -> bool:
 	var next := receiver
-	while next and next != target: next = s.damage_transfers.get(next)
+	var seen := {}
+	while next and next != target and not seen.has(next):
+		seen[next] = true
+		next = s.damage_transfers.get(next)
 	return next == null
 
 static func _transfer(s: GameState, p: int, ally: UnitInstance, other: UnitInstance) -> void:
 	if not _valid(s,p,ally) or not _valid(s,p,other) or not _can_transfer(s,ally,other): return
 	if "植物" in ally.card_data.subtypes or "精灵" in ally.card_data.subtypes:
-		s.damage_transfers[ally] = other
+		preload("res://core/DamageResolver.gd").set_redirect(s,ally,other)
 
 ## 仅有攻击声明后的实际战斗对象可被魔导地雷或撼天雷的第二个效果选取。
 static func battle_choices(s: GameState, p: int, serial: int, c: CardData) -> Dictionary:

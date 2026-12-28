@@ -3,6 +3,9 @@ extends RefCounted
 
 const Enums = preload("res://core/Enums.gd")
 const CardData = preload("res://core/CardData.gd")
+const DIY_SERIES := "DIY"
+const DIY_TITLE := "三国 DIY"
+const DIY_CREDIT := "非官方 DIY · 作者 王小刚教了一个神"
 
 static var _registry: Dictionary = {}
 static var _catalog_registry: Dictionary = {}
@@ -15,6 +18,7 @@ static func initialize() -> void:
 		return
 	
 	_load_prints()
+	_load_diy()
 	_load_catalog()
 	# 1. 鬼莲见习战士 萨卡
 	register_card(_create_card(
@@ -521,8 +525,29 @@ static func canonical_id(card: CardData) -> String:
 		return ""
 	return card.reprint_of if not card.reprint_of.is_empty() else card.id
 
+static func diy_credit(card: CardData) -> String:
+	return DIY_CREDIT if card and card.series_code == DIY_SERIES else ""
+
+## 同号资料 PDF 实为 SP-37。仅 G1-10 使用对应编号的原始实拍，另一个印号维持其原图。
+const NUMBERED_PHOTOS := {"G1-10":"res://data/cards/photos/G1-10.jpg"}
+
+static func numbered_photo(id: String) -> Texture2D:
+	if not NUMBERED_PHOTOS.has(id): return null
+	if _archive_tex_cache.has(id): return _archive_tex_cache[id]
+	var path: String = NUMBERED_PHOTOS[id]
+	var texture: Texture2D
+	if ResourceLoader.exists(path) and (OS.has_feature("web") or FileAccess.file_exists(path+".import")):
+		texture = ResourceLoader.load(path) as Texture2D
+	elif FileAccess.file_exists(path):
+		var image := Image.new()
+		if image.load_jpg_from_buffer(FileAccess.get_file_as_bytes(path)) == OK:
+			texture = ImageTexture.create_from_image(image)
+	if texture: _archive_tex_cache[id] = texture
+	return texture
+
 static func get_art_texture(card:CardData) -> Texture2D:
 	if card == null: return null
+	if NUMBERED_PHOTOS.has(card.id): return numbered_photo(card.id)
 	if card.art_source == "archive":
 		if _archive_tex_cache.has(card.id):
 			return _archive_tex_cache[card.id]
@@ -630,8 +655,30 @@ static func _load_prints() -> void:
 			c.art_source = "archive"
 			c.has_archive_art = bool(row.get("has_image", false))
 			c.reprint_of = str(row.get("reprint_of", ""))
-			c.art_path = "res://archive/%s.webp" % cid if c.has_archive_art else ""
+			c.art_path = NUMBERED_PHOTOS.get(cid,"res://archive/%s.webp" % cid if c.has_archive_art else "")
 			register_card(c)
+
+static func _load_diy() -> void:
+	var path := "res://data/cards/three_kingdoms_diy.json"
+	if not FileAccess.file_exists(path):
+		return
+	var rows: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
+	if not rows is Array:
+		return
+	for row: Dictionary in rows:
+		var c := CardData.new()
+		_populate_print_card(c, row, str(row.get("flavor", "")))
+		if _registry.has(c.id):
+			push_error("DIY 卡号与现有卡库重复：" + c.id)
+			continue
+		c.series_code = DIY_SERIES
+		c.data_status = "diy"
+		c.art_path = "res://assets/illustrations/diy_wxg/%s.jpg" % c.id
+		# 曹操能把其他魔法结界于自己，战魂本身仍不是结界。
+		c.is_enchant = "结界" in c.subtypes
+		# 吕布的伤害保护只在进场触发成功后持续至回合结束。
+		c.damage_unpreventable = false
+		register_card(c)
 
 static func _load_catalog() -> void:
 	var path := "res://data/cards/catalog_cards.json"
@@ -682,7 +729,7 @@ static func _ensure_regexes() -> void:
 	_rx_neg = RegEx.new()
 	_rx_neg.compile("非[『「]([^』」]+)[』」]限定")
 	_rx_or = RegEx.new()
-	_rx_or.compile("(?:[『「]([^』」]+)[』」]、)?[『「]([^』」]+)[』」]或[『「]([^』」]+)[』」]限定")
+	_rx_or.compile("(?:[『「]([^』」]+)[』」]、)?[『「]([^』」]+)[』」]或[『「]([^』」]+)[』」]限定(?:[（(](\\d+)[）)])?")
 	_rx_lim = RegEx.new()
 	_rx_lim.compile("[『「]([^』」]+)[』」]限定[（(]?(\\d*)[）)]?")
 	_rx_mr = RegEx.new()
@@ -694,7 +741,7 @@ static func _ensure_regexes() -> void:
 	_rx_army = RegEx.new()
 	_rx_army.compile("军团[（(](\\d+)[）)]")
 	_rx_vehicle = RegEx.new()
-	_rx_vehicle.compile("(?:[「『]([^」』]+)[」』])?载具[（(](\\d+)[）)]")
+	_rx_vehicle.compile("(?:[「『]([^」』]+)[」』](?:([和或])[「『]([^」』]+)[」』])?)?载具[（(](\\d+|∞)[）)]")
 	_rx_dedicated = RegEx.new()
 	_rx_dedicated.compile("[「『]([^」』]+)[」』]专用")
 
@@ -716,6 +763,11 @@ static func _populate_print_card(
 	var elem_str := str(row.get("element", "无"))
 	var elem_idx := "火水风地光暗无".find(elem_str if not elem_str.is_empty() else "无")
 	c.primary_element = (elem_idx if elem_idx >= 0 else 6) as Enums.Element
+	var secondary := str(row.get("secondary_element", ""))
+	var emblem := str(row.get("stone_element", ""))
+	c.secondary_element = "火水风地光暗".find(secondary) if secondary.length() == 1 else -1
+	c.stone_emblem = "火水风地光暗无".find(emblem) if emblem.length() == 1 else -1
+	c.has_stone_emblem = bool(row.get("has_stone_emblem",true))
 	c.is_extra_deck = bool(row.get("extra", false)) or c.card_type == Enums.CardType.FORMATION
 	c.attack_power = int(row.ap if row.get("ap") != null else 0)
 	c.defense_power = int(row.dp if row.get("dp") != null else 0)
@@ -747,7 +799,12 @@ static func _populate_print_card(
 	c.is_deck_unique = header.contains("卡组唯一")
 	c.is_round_unique = header.contains("回合唯一")
 	c.is_sanctuary = header.contains("圣域")
-	c.is_enchant = ("结界" in c.subtypes) or c.effect_text.contains("结界于")
+	# 鬼雾、惊栗漩涡另将一张战魂结界于载具，魔法本身结算后仍送墓。
+	var mounts_rider := c.id in ["M1-107","G2-177","M2-82","G2-179"]
+	c.is_enchant = not mounts_rider and (("结界" in c.subtypes) or c.effect_text.contains("结界于"))
+	# 405.2。提到结界的乘员、灵石和阵型自身并不因此成为结界魔法。
+	if preload("res://core/M23Effects.gd").handles(c):
+		c.is_enchant = preload("res://core/M23Effects.gd").is_enchant(c)
 	# 修复导入数据中误标为普通「魔法」的持续魔法与结界魔法（共 540 张）
 	if c.card_type == Enums.CardType.SPELL and (header.contains("持续") or c.is_enchant):
 		c.card_type = Enums.CardType.CONTINUOUS_SPELL
@@ -774,6 +831,8 @@ static func _populate_print_card(
 				var term := or_m.get_string(i).strip_edges()
 				if not term.is_empty(): c.deck_restriction_or_traits.append(term)
 			c.deck_trait_restriction = "或".join(c.deck_restriction_or_traits)
+			if not or_m.get_string(4).is_empty():
+				c.deck_restriction_min_count = int(or_m.get_string(4))
 		elif lim_m:
 			c.deck_trait_restriction = lim_m.get_string(1).strip_edges()
 			var min_str := lim_m.get_string(2)
@@ -781,7 +840,8 @@ static func _populate_print_card(
 				c.deck_restriction_min_count = int(min_str)
 	c.has_piercing = header.contains("突袭")
 	c.has_flash = header.contains("闪现")
-	c.is_instant = header.contains("瞬间")
+	# M1-146 等阵型左栏独立列条件，右栏的瞬间可能单占下一行。
+	c.is_instant = header.contains("瞬间") or (c.card_type == Enums.CardType.FORMATION and second_line == "瞬间")
 	c.has_advance = header.contains("进击")
 	c.has_defense = header.contains("防守")
 	c.has_flying = header.contains("飞翔") or header.contains("飞行")
@@ -807,13 +867,18 @@ static func _populate_print_card(
 	var army_match := ap.search(header)
 	if army_match:
 		c.army_limit = int(army_match.get_string(1))
-	c.damage_unpreventable = c.effect_text.contains("造成的伤害不能被防止")
+	# 起动、舍弃等赋予的回合效果由结算时写入实例。仅对玩家生效的伤害也不能穿透单位的护盾。
+	for line: String in c.effect_text.split("\n"):
+		if line.contains("造成的伤害不能被防止") and not line.contains("本回合") and not line.contains("对玩家造成"):
+			c.damage_unpreventable = true
+			break
 	# 白皮书 919 / 842：『A』载具(X) 搭载容量与特征
 	if header.contains("载具"):
-		var vm := _rx_vehicle.search(header)
+		var vm := _rx_vehicle.search(header.replace(" ",""))
 		if vm:
 			c.boarding_trait = vm.get_string(1).strip_edges()
-			c.boarding_capacity = int(vm.get_string(2))
+			if not vm.get_string(2).is_empty(): c.boarding_trait += vm.get_string(2) + vm.get_string(3)
+			c.boarding_capacity = 99 if vm.get_string(4) == "∞" else int(vm.get_string(4))
 		elif header.contains("载具（∞）") or header.contains("载具(∞)"):
 			c.boarding_capacity = 99
 		if c.boarding_capacity > 0 and c.card_type == Enums.CardType.BATTLE_SPIRIT:

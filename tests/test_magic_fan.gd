@@ -1,7 +1,8 @@
 extends "res://tests/test_effect_scroll.gd"
 
 const Magic := preload("res://core/FieldMagic.gd")
-const TABLE := ["M1-104","M1-140","M8-79","M8-100","M1-125","M6-92","M8-69","M8-72",
+## 13 张持续魔法中只放一张圣域。昼、夜和炎狱火海不能同时存在。
+const TABLE := ["M1-104","M1-140","M8-79","M8-100","M1-125","M6-92","G1-38","M1-106",
 	"M14-70","S11-C07","M8-74","M1-100","S11-C02"]
 
 func run() -> void:
@@ -29,7 +30,7 @@ func _browse(width: int) -> void:
 	var rival := UnitInstance.new(card("S12-C03"),1,0,DEF)
 	assert(s.boards[1].place_unit(rival,DEF,0))
 	for id: String in ["M1-140","M1-125","M1-100"]: assert(s.boards[1].add_magic(card(id)))
-	for id: String in TABLE: assert(board.add_magic(card(id)))
+	for id: String in TABLE: assert(board.add_magic(card(id)),id)
 	s.mana_zone[0] = [Enums.Element.LIGHT,Enums.Element.LIGHT,Enums.Element.DARK]
 	s.hand[0] = [card("S11-C06")]
 	var options := PrintDuel.player_choices(s,0,s.hand[0][0],rival)

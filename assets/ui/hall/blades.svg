@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 224 224" width="224" height="224">
+<defs>
+ <linearGradient id="blade" x2=".25" y2="1"><stop stop-color="#fff8a4"/><stop offset=".54" stop-color="#ffbd38"/><stop offset="1" stop-color="#bd520c"/></linearGradient>
+ <linearGradient id="leaf" x2="0" y2="1"><stop stop-color="#fdfff2"/><stop offset=".5" stop-color="#9bf1d1"/><stop offset="1" stop-color="#118f9c"/></linearGradient>
+</defs>
+<g stroke="#49240c" stroke-width="4.5" stroke-linejoin="round">
+ <path fill="url(#blade)" d="M11 102L27 62L79 22L56 69Z M88 17L144 14L172 42L126 30Z M180 42L208 88L199 130L185 88Z M195 138L182 173L142 200L156 163Z M109 211L55 196L37 166L77 184Z M27 155L14 111L45 94L37 130Z"/>
+ <path fill="#fffad0" stroke="none" d="M22 84L33 65L65 38Z M106 20L140 19L156 32Z M191 66L202 89L199 111Z M188 155L179 171L155 183Z M86 199L57 191L48 180Z M28 143L19 113L33 105Z"/>
+ <path fill="url(#leaf)" stroke="#123f45" d="M111 171C68 165 55 141 54 112Q73 120 87 131L79 84L109 107L146 71L142 119L177 98Q176 142 111 171Z"/>
+ <path fill="url(#blade)" d="M112 36L133 96L110 154L88 97Z"/>
+ <path fill="#fffaad" stroke="none" d="M112 50L110 139L94 96Z"/>
+ <circle cx="110" cy="102" r="23" fill="url(#blade)"/>
+ <path fill="#1373bf" d="M110 84L126 102L110 120L94 102Z"/>
+ <path fill="#8cffff" stroke="none" d="M110 88V104L99 102Z"/>
+</g>
+</svg>

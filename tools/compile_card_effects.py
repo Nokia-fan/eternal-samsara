@@ -516,6 +516,8 @@ def compile_card(card: dict) -> dict:
         body = ln
 
         if ln.startswith("起动"):
+            if cid == "M11-21":  # SoulArms 先结界再抽牌，不能单独生成抽牌指令
+                continue
             trigger = "ACTIVATE"
             m = re.match(r"^起动\s*(\d*)\s*(.*)$", ln)
             if m:

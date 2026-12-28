@@ -1,0 +1,83 @@
+extends "res://tests/g2_review/basis.gd"
+
+func _init() -> void:
+	CardDatabase.initialize()
+	_grave()
+	_angel()
+	_third_seal()
+	print("G2_ZONES_OK")
+	quit()
+
+func _grave() -> void:
+	var s := state()
+	var regular := card("G2-04")
+	var allowed := card("G2-41")
+	s.graveyard[1] = [regular,allowed]
+	var old := PrintDuel.placement_options(s,0,regular,s.graveyard[1])
+	assert(not old.is_empty())
+	var keeper := unit(s,1,"G2-39")
+	assert(not s.can_move_grave(1,regular))
+	assert(s.can_move_grave(0,regular))
+	assert(s.can_move_grave(1,allowed,"deck"))
+	assert(not s.move_card_to_removed(1,regular,"graveyard"))
+	assert(PrintDuel.placement_options(s,0,regular,s.graveyard[1]).is_empty())
+	first(old)
+	assert(s.graveyard[1] == [regular,allowed])
+	assert(s.move_card_to_removed(1,allowed,"graveyard"))
+	s.leave_field(keeper,s.removed[1])
+	first(PrintDuel.placement_options(s,0,regular,s.graveyard[1]))
+	assert(s.graveyard[1].is_empty() and s.boards[0].defense_slots[0].true_owner() == 1)
+	s.graveyard[1] = [regular,allowed,s.removed[1].pop_back()]
+	assert(not s.can_move_grave(1,regular) and s.can_move_grave(1,allowed))
+	assert(not s.move_card_to_removed(1,keeper.card_data,"graveyard"))
+	assert(s.boards[0].place_magic(card("G2-201"),0))
+	assert(s.can_move_grave(1,regular) and s.can_move_grave(1,keeper.card_data))
+	s.add_stone(1,s.graveyard[1].pop_back())
+	s.boards[0].remove_magic(0)
+	assert(s.can_move_grave(1,regular))
+	print("G2-39 PASS 战区、墓地、法力石及失效，黄道名称豁免、对手放置及结算复核")
+
+func _angel() -> void:
+	var s := state()
+	var angel := unit(s,0,"G2-73")
+	angel.suppress_effects_this_turn()
+	assert(not angel.effects_suppressed_this_turn)
+	assert(not s.leave_field(angel,s.deck[0]))
+	assert(not Units.leave(s,angel,s.deck[0],null,false,true))
+	assert(angel in s.boards[0].face_up_units())
+	assert(s.leave_field(angel,s.hand[0]))
+	var ship := unit(s,0,"G2-50")
+	assert(Groups.attach(s,ship,s.hand[0].pop_front()))
+	var mounted := Groups.passenger(ship,0)
+	assert(not Units.leave(s,mounted,s.deck[0]))
+	assert(Units.leave(s,mounted,s.graveyard[0]))
+	s.graveyard[0].append(card("G2-04"))
+	var earth := unit(s,0,"G2-80",1)
+	s.player_hp[0] = 8
+	for i in 9: s.deck[0].append(card("G2-21"))
+	pick(PrintDuel.entry_options(s,earth,true),"墓地洗入卡组")
+	assert(s.graveyard[0] == [card("G2-73")] and card("G2-04") in s.deck[0])
+	assert(s.player_hp[0] == 8 and s.hand[0].is_empty())
+	assert(s.move_card_to_removed(0,card("G2-73"),"graveyard"))
+	print("G2-73 PASS 保有能力、场与墓不得返库、返手及移出可行、826.2 省略后段")
+
+func _third_seal() -> void:
+	var s := state()
+	var c := card("G2-04")
+	var ship := card("G2-03")
+	s.deck[0] = [c,ship]
+	s.extra_deck[0] = [card("G2-39")]
+	var old := PrintDuel.placement_options(s,0,c,s.deck[0])
+	s.used["g2_seal_iii_0"] = true
+	assert(not s.can_enter_from(0,c,"deck"))
+	assert(not s.can_enter_from(0,card("G2-232"),"extra"))
+	assert(s.can_enter_from(0,c,"hand") and s.can_enter_from(0,c,"grave"))
+	assert(s.can_enter_from(1,c,"deck") and s.can_enter_from(0,ship,"deck"))
+	assert(PrintDuel.placement_options(s,0,card("G2-39"),s.extra_deck[0]).is_empty())
+	first(old)
+	assert(c in s.deck[0] and s.boards[0].face_up_units().is_empty())
+	first(PrintDuel.placement_options(s,0,ship,s.deck[0]))
+	assert(ship not in s.deck[0])
+	end_turn(s)
+	assert(s.can_enter_from(0,c,"deck"))
+	print("G2-227 PASS 仅战魂或魔法、仅卡组和额外、仅本回合。本项验证封锁已经成立后的边界。")

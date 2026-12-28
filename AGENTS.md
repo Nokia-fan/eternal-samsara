@@ -6,7 +6,7 @@
 
 ## 1. 项目定位与核心愿景
 
-本项目以中国早期经典国产原创集换式卡牌游戏（TCG）**《永恒之轮》（Eternal Samsara）**（千骐动漫/奥飞娱乐出品）及其官方剧情漫画《永恒之轮·萨卡篇》（周烈焚编剧、易飘扬主笔）为蓝本，进行现代化的**数字化重构与游戏开发**。
+本项目以中国早期经典国产原创集换式卡牌游戏（TCG）**《永恒之轮》（Eternal Samsara）**（千骐动漫/奥飞娱乐出品）及其官方剧情漫画《永恒之轮·萨卡篇》（易飘扬主笔，编剧的同期署名和后续报道见[漫画资料](docs/worldview/creator_sources.md)）为蓝本，进行现代化的**数字化重构与游戏开发**。
 
 ### 核心建设目标
 1. **纯逻辑卡牌规则引擎（Core Rule Engine）**：解耦表现层，实现具备高鲁棒性、高确定性的状态机引擎，支持完整的法力门槛判定、防守区护卫强制拦截器与战斗序列。
@@ -38,20 +38,38 @@
 
 ## 3. 核心资料速查索引（Knowledge Base）
 
-- [战场美术与布局](docs/design/duel_visuals.md) · [战斗场景](scenes/DuelArena.tscn) · [布局与控件](scenes/duel/) · [原卡背](assets/ui/back.png) · [实卡属性纹章](assets/duel/attributes.webp) · [属性导入](tools/import_duel_marks.gd) · [持续魔法位](scenes/duel/MagicZone.gd) · [手牌缩小采样](assets/duel/hand_card.gdshader) · [布局与触摸回归](tests/test_duel_layout.gd)
+- [多人模式与观战](docs/design/online.md) · [联机架构、构建与复测](docs/architecture/system_design.md#多人模式与服务端裁判) · [主界面桥接](scenes/OnlineGateway.gd) · [浏览器界面](tools/wheel/web/) · [密语与个人空间鉴权](tools/wheel/wheel-location.conf) · [房间服务](tools/wheel/online.py) · [席位、昵称与规则](tools/wheel/rooms.py) · [无头裁判](tools/wheel/engine/Match.gd) · [按视角投影](tools/wheel/engine/Projection.gd) · [实卡对局测试](tests/test_online.gd) · [房间回归](tools/wheel/test_rooms.py) · [触屏联机](tools/wheel/check_web.py) · [联机实测](deliverables/联机实测/对战房间.png)
+
+- [战场美术与布局](docs/design/duel_visuals.md) · [战魂朝向与攻击反馈](docs/design/duel_visuals.md#战魂朝向与攻击反馈) · [战斗场景](scenes/DuelArena.tscn) · [布局与控件](scenes/duel/) · [原卡背](assets/ui/back.png) · [实卡属性纹章](assets/duel/attributes.webp) · [属性导入](tools/import_duel_marks.gd) · [持续魔法位](scenes/duel/MagicZone.gd) · [前版试稿存档](docs/design/art_sources/duel/) · [手牌缩小采样](assets/duel/hand_card.gdshader) · [布局与触摸回归](tests/test_duel_layout.gd)
 
 所有代理在进行功能实现或设计时，必须以官方世界观与规则设定为准：
 
 | 领域 | 核心内容提要 | 详尽参考文档 |
 | :--- | :--- | :--- |
 | **总设计文档 (GDD)** | 项目愿景、玩法规则、系统架构、移动端触控人体工学与路线图总览。 | [`docs/design/gdd_master.md`](docs/design/gdd_master.md) |
-| **世界观设定与来源** | 映界（不稳定平行时空）、永恒之轮（因果主宰）、三大逆行者（圣童·宙、怒帝李玄飞、徘徊之菲朵拉）、三大势力（希望圣域、坏灭、峰渊古境）、反抗军鬼莲小队（萨卡、乌玛、钢多、伊娃）、上古圣骸兵装（亚火、不破）。正史来源、证据级别、缺口及 S12 迪亚比露材料见来源索引。 | [`docs/worldview/lore_and_factions.md`](docs/worldview/lore_and_factions.md) · [`docs/worldview/lore_source_archive.md`](docs/worldview/lore_source_archive.md) |
+| **世界观设定与来源** | 映界（不稳定平行时空）、永恒之轮（因果主宰）、三大逆行者（圣童·宙、怒帝李玄飞、徘徊之菲朵拉）、三大势力（希望圣域、坏灭、峰渊古境）、反抗军鬼莲小队（萨卡、乌玛、钢多、伊娃）、圣骸（实卡名业火、不破、飞断、天启）。正史来源、证据级别、缺口及 S12 迪亚比露材料见来源索引。 | [`docs/worldview/lore_and_factions.md`](docs/worldview/lore_and_factions.md) · [`docs/worldview/lore_source_archive.md`](docs/worldview/lore_source_archive.md) |
 | **TCG 对战规则** | 胜负条件（累计 30 点伤害或牌库摸空）、卡组构筑（50-60 张，同名卡最多 3 张）、六大属性（红/蓝/绿/黄/白/紫）+ 无属性（黑）、法力门槛系统（非消耗制）、双层战场机制（3 格攻击区 + 3 格防守区，防守区护卫锁敌屏障）、四大卡牌类别（战魂、载具、魔法、阵型）、行动阶段内嵌独立战斗子流程。原始规则资料与来源状态见 [`docs/rules/source_archive.md`](docs/rules/source_archive.md)。 | [`docs/rules/tcg_core_rules.md`](docs/rules/tcg_core_rules.md) |
-| **卡牌图鉴与编码** | G1 核心卡池（80卡基盘）、战魂/载具/魔法/阵型/法力石数值、技能效果、卡图占位规范。 | [`docs/cards/card_pool_g1.md`](docs/cards/card_pool_g1.md) / [`docs/cards/series_overview.md`](docs/cards/series_overview.md) |
+| **卡牌图鉴与编码** | 实卡 G1-01 至 G1-83 及 G1-10-SP37 共 84 条。旧 EL-G1 原型图鉴另列 80 张设计样例。 | [逐卡检验](docs/cards/g1_review.md) · [文字校勘](docs/cards/g1_proofreading.md) · [实拍与战场截图](deliverables/G1逐卡检验/index.html) · [独立复测](tests/g1_review/README.md) · [旧原型图鉴](docs/cards/card_pool_g1.md) · [系列编码](docs/cards/series_overview.md) |
+| **八包实卡与结算** | G1、G2、S1 至 S3、M1 至 M3，756 个印号、1,825 个战场用例。 | [八包逐卡复测](docs/cards/pack_review.md) · [待核与异文](docs/cards/pack_pending.md) · [G1 判据复核](docs/cards/g1_transition.md) · [实卡和战场对照](deliverables/八包逐卡复测/index.html) · [可填写用例表](deliverables/八包逐卡复测/八包复测用例.xlsx) · [本机开局与自动复测](tests/pack_review/README.md) |
 | **系统架构规划** | 规则引擎分层、游戏控制器、状态数据模型（GameState/BoardState）、防守区强制拦截器、状态机转换协议。 | [`docs/architecture/system_design.md`](docs/architecture/system_design.md) |
 | **文档同步规范** | 文档驱动开发（Living Docs）、同步原子提交原则、变更自检清单。 | [`docs/workflow/doc_sync_protocol.md`](docs/workflow/doc_sync_protocol.md) |
 
 ---
+
+### 数字美术与复测入口
+
+- [映界图志与美术验收](docs/design/art_review.md) · [离线画册](deliverables/画册/index.html) · [萨卡篇六幅](deliverables/画册/萨卡篇.html) · [造型对照](deliverables/画册/造型对照.html) · [包装图录](deliverables/画册/包装图录.html) · [实机动效](deliverables/动效预览.mp4)
+- [故事分线](docs/worldview/illustrated_story.md) · [漫画署名、四册与回目](docs/worldview/creator_sources.md) · [官网九篇补充](docs/worldview/official_supplements.md) · [官坛补证](docs/worldview/archive_addenda.md) · [实卡逐图核对](docs/cards/checks/README.md) · [人物与物件](data/cards/illustration_cast.json)
+- [星武装机情节梳理](docs/worldview/stararms_outline.md) · [纯文本情节稿](deliverables/星武装机·情节梳理.txt) · [插图阅读版](deliverables/星武装机·情节梳理.pdf)。刑事线、校园线、独立战术通信与实卡旁线分读，区分正篇、预告、断铐结果及试写。
+- [三份剧场录音出处与校读](docs/worldview/stararms_cv.md) · [五段关卡复核](docs/design/stararms_review.md) · [实机图文对照](deliverables/星武装机前期/剧场复核.html)。原声和逐句听校稿在独立资料卷，游戏内提供带出处的转述。
+- [星武同行试演](deliverables/星武同行/index.html) · [12 套对手牌表和卡组码](deliverables/星武同行/敌方专属卡组.txt) · [同行位、援助与过场提案](docs/design/stararms_companions.md)。解开丝结后给小怜让路，等她求助再断铐。另可试演廉贞交锋。两段独立于正式对战。
+- [星武装机旧设与废案补遗 TXT](deliverables/星武装机·旧设与废案补遗.txt) · [逐图线索与实卡对读](docs/worldview/stararms_recollections.md)。回忆、版本差异和项目试写另列，不据此确定人物关系及生死。
+- [星武装机前期三关](docs/design/stararms_opening.md) · [本机直达](试玩星武装机.sh) · [试玩说明](deliverables/星武装机前期/试玩说明.txt) · [修订前实机录像](deliverables/星武装机前期/三关实录.mp4) · [选关](scenes/StarOpening.tscn) · [关卡资源](data/cards/stararms/) · [同行与援助](core/StarBattle.gd) · [对手牌组](data/cards/star_rivals.json) · [触屏通关测试](tests/test_star_ui.gd)。从剧情章节进入，可带自组实卡组。
+- [选关页剧场手记](scenes/StarTheatre.gd) · [12 页分场](data/cards/stararms/theatre.tres) · [分线索引](core/StarBook.gd) · [单页资源](core/StarExcerpt.gd) · [阅读与旧档回归](tests/test_star_theatre.gd)。三场分别为日常番外、撤离演练和拟态训练。
+- [罗尼亚与执刃原卡、实机对照](deliverables/执刃大厅/index.html) · [CB-01 实卡与漫画对照](deliverables/执刃大厅/CB-01复核/index.html) · [上线核验](deliverables/执刃大厅/CB-01复核/上线核验.txt) · [实机轮播](deliverables/执刃大厅/实机轮播.mp4) · [八主题选择页](scenes/HallThemePicker.gd) · [大厅按钮](scenes/EmblemButton.gd) · [按钮与预览图集](tools/pack_hall_previews.sh) · [录制](tools/render_hall.gd) · [切换与迁移测试](tests/test_blade_hall.gd)
+- [三主题大厅实录](deliverables/三主题大厅/实机轮播.mp4) · [双景回归](tests/test_hall_pairs.gd) · [星武双主题实录](deliverables/星武大厅/实机轮播.mp4) · [轮播测试](tests/test_star_lobby.gd) · [大厅与主题切换](scenes/HomeArtwork.gd) · [世界档案](scenes/WorldReader.gd) · [章节](docs/design/chapter_art.md) · [收藏册](docs/design/album_browser.md) · [构筑与预组界面](docs/design/deck_ui.md) · [设置和帮助](docs/design/settings_art.md)
+- [封绘与包装依据](docs/design/pack_art.md) · [陈列盒](scenes/BoxDisplay.gd) · [拆封](scenes/PackOpener.gd) · [按弧线发牌](scenes/PackDeal.gd) · [翻牌](scenes/PackRevealCard.gd) · [过渡](scenes/ScreenMotion.gd)
+- [并发转码](tools/pack_illustrations.sh) · [独立包装渲染](tools/render_packages.gd) · [画册构建](tools/build_art_guide.py) · [画册浏览器测试](tools/test_art_guide.py) · [Web 触控测试](tools/test_ui_web.py) · [九段录像生成](tools/render_ui_tour.sh)
 
 ## 4. Agent 核心执行铁律（Absolute Operational Rules）
 
@@ -113,7 +131,7 @@
 
 - [阵型背景试看](docs/cards/print_play.md) · [半场背景](scenes/ArenaBackground.gd) · [切换测试](tests/test_field_art.gd)
 
-- [主菜单与新绘牌匾](scenes/Home.gd) · [牌匾素材](assets/ui/menu-plaque.png) · [牌堆与计数](scenes/PileButton.gd) · [战位与攻防显示](scenes/BoardSlot.gd) · [界面测试](tests/test_lobby.gd) · [滚动及卡图测试](tests/test_catalog_scroll.gd) · [Web 构建](tools/build_web.sh) · [分发说明](docs/architecture/system_design.md)
+- [主菜单](scenes/Home.gd) · [八套大厅主题](docs/design/art_review.md#罗尼亚与执刃大厅) · [运行插画](assets/illustrations/) · [牌堆与计数](scenes/PileButton.gd) · [战位与攻防显示](scenes/BoardSlot.gd) · [界面测试](tests/test_lobby.gd) · [滚动及卡图测试](tests/test_catalog_scroll.gd) · [Web 构建](tools/build_web.sh) · [分发说明](docs/architecture/system_design.md)
 
 - [PDF 清单](docs/cards/pdf_archive.json) · [扫描图按需加载](scenes/ScanArt.gd) · [攻防徽标](scenes/CombatBadge.gd) · [灵石与图鉴测试](tests/test_expansion.gd) · [AI 难度验证](tests/test_ai_levels.gd)
 
@@ -126,12 +144,13 @@
 - [符文与堕天使规则、50+12 牌表](docs/rules/runes_and_angels.md) · [场上魔法](core/FieldMagic.gd) · [符文](core/PrintRunes.gd) · [额外放置](core/PrintAngels.gd) · [抽牌检索](core/PrintDraw.gd) · [武装组群](core/PrintArms.gd) · [牌组回归](tests/test_rune_deck.gd) · [触屏回归](tests/test_rune_ui.gd)
 - [借刀杀人与大闹天宫](core/PrintP3.gd) · [盖放、攻击力与免疫测试](tests/test_p3_spells.gd)
 - [LIFO 响应连锁](core/EffectChain.gd) · [连锁状态与优先权](core/GameState.gd) · [连锁及 AI 响应回归](tests/test_effect_chain.gd)
+- [回合开始事件](core/TurnStartEffects.gd) · [结算顺序选择](scenes/EffectOrder.gd) · [顺序与耶梦回归](tests/test_turn_start.gd) · [使用中手牌回归](tests/test_chain_use.gd) · [交战响应回归](tests/test_battle_window.gd)
 
 - [取景与卡底小字](docs/cards/print_play.md) · [取景组件](scenes/ArtFraming.gd) · [取景测试](tests/test_framing.gd) · [M1 系列效果](docs/rules/series.md) · [系列测试](tests/test_series.gd)
 - [YGO Mobile、影之诗与 KARDS 界面参考](docs/design/ui_competitor_reference.md) · [PDF WebP 与色彩核查](docs/cards/m8/art_color_check.md) · [卡底小字审计](docs/cards/flavor_audit.md) · [PDF 圆角图导入](tools/pdf_card_art.py)
 - [M8 昼夜行者卡文与待核项](docs/cards/m8/README.md) · [昼夜实装回归](tests/test_m8_day_night.gd)
 - [M1–M14 卡池实装进度](docs/cards/m_series_progress.md) · [M1 连续批次回归](tests/test_m_series_step.gd)
-- [S12 迪亚比露项目试玩牌组与效果边界](docs/cards/s12/README.md) · [规则白皮书 1.22 核对](docs/rules/whitepaper_1.22_audit.md) · [卡牌效果回归](tests/test_s12.gd) · [S12 手动起动与连锁界面走查](tests/test_s12_manual_ui.gd) · [AI 防守与回合交接走查](tests/test_lobby.gd) · [跨区触发回归](tests/test_cross_zone.gd) · [限定构筑回归](tests/test_deck_restriction.gd) · [世界观故事来源索引](docs/worldview/lore_source_archive.md)
+- [S12 迪亚比露项目试玩牌组与效果边界](docs/cards/s12/README.md) · [规则白皮书 1.22 核对](docs/rules/whitepaper_1.22_audit.md) · [卡牌效果回归](tests/test_s12.gd) · [多张移出与同名连锁回归](tests/test_multi_trigger_and_copies.gd) · [S12 手动起动与连锁界面走查](tests/test_s12_manual_ui.gd) · [AI 防守与回合交接走查](tests/test_lobby.gd) · [跨区触发回归](tests/test_cross_zone.gd) · [限定构筑回归](tests/test_deck_restriction.gd) · [世界观故事来源索引](docs/worldview/lore_source_archive.md)
 - [统一单位伤害与受伤触发](core/DamageResolver.gd)
 - [攻击拖拽、防守与启动回归](tests/test_combat_controls.gd) · [插画上角裁切](assets/ui/art_corners.gdshader)
 - [独立公开卡查](docs/cards/lookup/README.md) · [静态查询页](docs/cards/lookup/index.html) · [数据与压缩图片构建](tools/build_card_lookup.py) · [Nginx 端口配置](docs/cards/lookup/nginx.conf) · [项目交接](HANDOFF.md)
@@ -145,3 +164,17 @@
 - [埋伏回归](tests/test_ambush.gd) · [起手与灵石回归](tests/test_opening_stones.gd) · [点选、触屏与响应走查](tests/test_feedback_ui.gd)
 - [重新开局与二重命运](docs/cards/print_play.md) · [重开回归](tests/test_restart.gd) · [二重命运规则](core/DoubleDestiny.gd) · [进场与手牌回归](tests/test_double_destiny.gd) · [命运之海](tests/test_vehicle_arm_destiny.gd)
 - [幻典战灵及谴责](docs/rules/fantasy.md) · [128 个编号核对](docs/rules/fantasy_cases.md) · [结算回归](tests/test_condemn.gd) · [战场操作回归](tests/test_fantasy_ui.gd)
+
+- [黄金守卫双人插画、S8 卡面与 2025 玩家交流版对照](docs/design/art_sources/guards/index.html)（本地原图，未接入公开卡查）
+
+- [免疫与伤害顺序](docs/rules/tcg_core_rules.md#免疫伤害顺序与进场专项) · [效果归属](tests/test_wave_immunity.gd) · [伤害优先级](tests/test_wave_damage.gd) · [格纳库减费](tests/test_wave_cost.gd) · [规则放置与进场触发](tests/test_wave_entry.gd)
+
+- [大厅异画鉴赏 · 黄金守卫与血族九图](docs/cards/alpha_art.md#黄金守卫与血族图册) · [游戏素材](assets/illustrations/guards/) · [翻页与返回测试](tests/test_lobby_art.gd)
+
+- [翱翔之阵双印次、失去效果与护卫回归](tests/test_wave_wings.gd)
+
+- [三国 DIY · 王小刚教了一个神（非官方，SP-162 至 SP-166）](docs/design/art_sources/diy_wxg/index.html) · [独立鉴赏入口](scenes/ArtGallery.gd)
+
+- [三国 DIY 构筑与对战](docs/rules/three_kingdoms_diy.md) · [五张卡数据](data/cards/three_kingdoms_diy.json) · [50 张卡组码](deliverables/三国DIY卡组码.txt) · [双席裁判回归](tests/test_diy_match.gd)
+
+- [额外魔法进场](docs/rules/tcg_core_rules.md#额外魔法进场) · [神键](core/GalaxyExtra.gd) · [圣域](core/SanctuaryExtra.gd) · [规则放置](core/ExtraMagic.gd) · [事件进场](core/ExtraMagicEvents.gd) · [双席回归](tests/test_extra_magic.gd) · [触屏回归](tests/test_extra_magic_ui.gd)

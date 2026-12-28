@@ -1,0 +1,128 @@
+[gd_resource type="Resource" load_steps=15 format=3]
+
+[ext_resource type="Script" path="res://core/StarBook.gd" id="1_book"]
+[ext_resource type="Script" path="res://core/StarExcerpt.gd" id="2_page"]
+
+[sub_resource type="Resource" id="Record_01"]
+script = ExtResource("2_page")
+thread_name = "刑事线"
+title = "第二行痕迹"
+source = "第二弹　正篇　00:34 — 02:52"
+print_id = "M8-40"
+scene = "极乐社两名堂主死了。一个人靠肩膀往前挪了近二十米。沿着那道血迹，刑事课找到另一行脚印。有人一路跟着，始终没有超过他。"
+question = "跟了多久？"
+note = "勘查者估计，走完这段路用了约十分钟。也许有人一直在说话。可死者已发不出声音，根本没法回答。项菲的卡能说明刑事课的归属，不能替脚印的主人报出姓名。"
+
+[sub_resource type="Resource" id="Record_02"]
+script = ExtResource("2_page")
+thread_name = "刑事线"
+title = "先别动手"
+source = "第二弹　正篇　02:52 — 05:00"
+print_id = "M8-42"
+scene = "像是社团寻仇。可刑事课怀疑，带走两名堂主的竟是一个小女孩。隐身、洗脑、空间跳跃，哪一种能让她穿过重重守卫？"
+question = "他们为什么犹豫？"
+note = "有人提起二〇一二年。因为摸不清敌人的能力，他们失去了首领。录音没有说出首领姓名，也没有确认女孩的能力。先把这三个猜想都留在案卷里。"
+
+[sub_resource type="Resource" id="Record_03"]
+script = ExtResource("2_page")
+thread_name = "刑事线"
+title = "换个身份"
+source = "第二弹　独白　05:00 — 05:44"
+print_id = "M10-95"
+scene = "独白者觉得，自己在昙明市的动静太大。三个社团的干部接连死亡，早晚会让人看出是同一人所为。得换个身份了。她的下一站是天海市。"
+question = "她报了姓名吗？"
+note = "独白没有署名。06:22 后才是项菲的代配说明，随后介绍阎沙华的日语特典。地劫的怀表里有两个人的合照。声音和照片都留下线索，姐妹关系仍待核。"
+
+[sub_resource type="Resource" id="Record_04"]
+script = ExtResource("2_page")
+thread_name = "校园线"
+title = "三幺零二"
+source = "第三弹　作战通讯　00:14 — 01:08"
+print_id = "M9-78"
+scene = "天海市，极星学苑。有人下令，把实验体逼过临界值，还得确保目标不会死在混战里。这次作战要的是数据。随后，保健室里有人说了一声，请进。"
+question = "谁在收集数据？"
+note = "M9-18 把编号 3102 与莫怜写在一起。I·N 制造的手铐既能拘束她，也能收集战斗数据。指挥者没有署名。「目标」各指谁也待核。刑事课追查的女孩和小怜之间也缺少直接证据。"
+
+[sub_resource type="Resource" id="Record_05"]
+script = ExtResource("2_page")
+thread_name = "校园线"
+title = "静看见了手铐"
+source = "第三弹　保健室　01:39 — 03:34"
+print_id = "M8-29"
+scene = "老师说伤者快醒了。星轮却想不通，不到半天，怎么连那么重的伤都消失了？静看到镣铐，担心这孩子受过折磨。她试着感受领域，什么也没察觉。"
+question = "静几岁觉醒？"
+note = "静回忆，自己在二〇一〇年七月，十六岁生日那天觉醒。她提到希白姐姐，也提到师父那一批人的例外。看着才十岁出头的孩子，她没法套用过去的经验。"
+
+[sub_resource type="Resource" id="Record_06"]
+script = ExtResource("2_page")
+thread_name = "校园线"
+title = "昨晚八点"
+source = "第三弹　小怜醒来　03:38 — 05:52"
+print_id = "M8-02"
+scene = "星轮告诉她，昨晚八点放学时，自己在学校附近捡到了她。小怜却先问，大哥哥，怎么那么晚还在学校？星轮趁机抱怨学生会的工作。静回了一句，啰嗦。"
+question = "小怜要去哪儿？"
+note = "她只说不能继续留下，以免给两人添麻烦。她凭饥饿估计自己昏迷了至少十八小时。这个估算、伤势恢复的时间和行动方的十六小时，各有不同的起点或口径。"
+
+[sub_resource type="Resource" id="Record_07"]
+script = ExtResource("2_page")
+thread_name = "校园线"
+title = "谁留下来"
+source = "第三弹　遇袭　06:02 — 07:26"
+print_id = "M9-47"
+scene = "静让星轮带小怜离开。星轮偏要留下，真有人要去送死，就让他去。静只好说出一件事。她知道他父亲的研究，也知道他的过去。她来这里，是为了保护他。"
+question = "他们约好了什么？"
+note = "回家以后，要好好说清楚。李希白的卡写出了父亲的名字轩辕宇。静这次没有解释研究内容，更没有说它和小怜的遭遇有什么关系。"
+
+[sub_resource type="Resource" id="Record_08"]
+script = ExtResource("2_page")
+thread_name = "校园线"
+title = "她看见的领域"
+source = "第三弹　交锋　07:26 — 09:12"
+print_id = "M9-19"
+scene = "武装圣临。星轮刚答应相信静，小怜却注意到静的领域。原来，大姐姐也是星继者。小怜忽然害怕起来。她以为，静接近自己，是想把她带回那个地方。"
+question = "为什么突然反击？"
+note = "小怜之前向两人道过谢。她害怕再次被带走。实卡 M9-79 写的是受惊后编成的攻击形态。交锋中的两道呼号可与它及 M9-82「逆命·七星灯」对读。"
+
+[sub_resource type="Resource" id="Record_09"]
+script = ExtResource("2_page")
+thread_name = "校园线"
+title = "那个晚上"
+source = "第三弹　正篇收束　09:13 — 09:32"
+print_id = "M8-66"
+scene = "星轮断断续续地重复着星继者、星武装机。他想起了某个晚上。头疼得厉害，仿佛有什么就要冒出来。他说到河图，后面的话已经很难听清了。"
+question = "他想起了小黄吗？"
+note = "本回正篇停在这里。能确认的是「河图」。卡面上，天魁的河图有自我意识，但不能用这张牌替星轮补出后面那个词，更不能据此认定他提到了《山海经》。"
+
+[sub_resource type="Resource" id="Record_10"]
+script = ExtResource("2_page")
+thread_name = "校园线"
+title = "下一回，天魁圣临"
+source = "第三弹　下回预告　09:42 起"
+print_id = "M8-04"
+scene = "预告提到校内学生，天机无从下手。贯索接连猛攻，诸葛静命悬一线。星轮感觉到一股神秘的力量。报题预告了他的觉醒和天魁的到来。"
+question = "第二关的寡宿呢？"
+note = "天魁在危急关头出现，另有实卡为证。眼下这批录音没有收录下一回的经过。选关里的寡宿是演练用的靶机，三次警报是给玩家练习掩护的安排。"
+
+[sub_resource type="Resource" id="Record_11"]
+script = ExtResource("2_page")
+thread_name = "校园线"
+title = "空出的那只手"
+source = "实卡后续　M9-17　与录音间隔未明"
+print_id = "M9-78"
+scene = "另一张牌写下了结果。星轮打破莫怜的手铐，M-NOVA 洗去了她痛苦的记忆。站在灯下的她，已经能自由地举起双手。"
+question = "她还认得星轮吗？"
+note = "卡里没有回答。谁使用了装置、何时断铐也未交代。这一页用 M9-78 对照那副手铐。让开出口、等她主动伸手，是另一个救援试演为玩家补写的经过。"
+
+[sub_resource type="Resource" id="Record_12"]
+script = ExtResource("2_page")
+thread_name = "战术通信"
+title = "等前锋撤离"
+source = "独立片段　00:05 — 00:30"
+print_id = "M8-77"
+scene = "右翼撤退。左翼保持阵形。前锋要和主要目标拉开距离。等到撤离的回报，指挥者才喊出招式名。天罗八阵图！"
+question = "为什么要先撤？"
+note = "M8-77 写明，天机能把战场和城市隔开，减少附带伤害。录音没报出发令者与地点。文件名里的「战斗场景 1」也不能证明这是剧场第一弹，或是刚才那场校园战。"
+
+[resource]
+script = ExtResource("1_book")
+entries = Array[ExtResource("2_page")]([SubResource("Record_01"), SubResource("Record_02"), SubResource("Record_03"), SubResource("Record_04"), SubResource("Record_05"), SubResource("Record_06"), SubResource("Record_07"), SubResource("Record_08"), SubResource("Record_09"), SubResource("Record_10"), SubResource("Record_11"), SubResource("Record_12")])

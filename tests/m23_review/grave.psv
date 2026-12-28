@@ -1,0 +1,80 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M2-22.deck|f=1 t=*,13,*,07|discard.t|检视>海星炮台|ok=1 h=* g=* t.sort=G1-07,G1-13|从牌顶舍弃也触发检视，展示另一个副本
+M2-22.short|f=0 t=*,13,*|discard.t||g=* t=G1-13,* h=- count=0|水一门槛不满足不触发
+M2-22.stone|s=* t=*,07 f=1|breakstone.s2||g=* h=- count=0|离开法力区前无自身效果
+M2-39.stone|s=*|breakstone.s1|对方玩家|ok=1 g=* s=- L=28 l=30|灵石受效果破坏送墓可以造成两点自然伤害
+M2-39.hand|h=*|discard.h||g=* L=30 count=0|从手牌舍弃不满足从场上送墓
+M2-40.revive|s=* A=M2-03|breakstone.s1|防守区2>对方攻1|ok=1 d2=* g=- A1.dp=1 used=0|灵石复活再伤害，可自行选战位
+M2-40.skip|s=* A=13|breakstone.s1|攻击区3>不发动|a3=* A1.dp=2 g=-|后项有独立的可以
+M2-40.decline|s=* A=13|breakstone.s1|不发动|g=* A1.dp=2 count=1|未完成复活不进入伤害分支
+M2-41.move|s=* A=13|breakstone.s1|攻击区1>杰克_→_防守区3|ok=1 a1=* A1=- D3=G1-13|复活成功后可令对方换区
+M2-41.hand|h=*|discard.h||g=* count=0|手牌舍弃时不复活
+M2-56.enemy|a=* H=M2-75 f=-|discard.H|对方玩家|A1=- L=28 G=M2-75 g=- owner=0|双方任意魔法送墓均可触发
+M2-56.own|a=* h=M2-75 D=M2-03|discard.h|对方防1|D1.dp=1 g=M2-75 L=30|己方送墓可选择敌方战魂
+M2-56.stone|a=* s=M2-75|breakstone.s1||g=M2-75 count=0 L=30|石在原区域已失去魔法种类
+M2-56.spirit|a=* h=13|discard.h||g=G1-13 count=0|战魂不是魔法
+M2-67.own|a=* h=M2-75 T=07,13,24|discard.h|舍弃对方|g=M2-75 G=G1-07,G1-13 T=G1-24|根据勘误按触发处理，实际弃牌而非移出
+M2-67.enemy|a=* H=M2-75 T=07,13,24|discard.H||G=M2-75 T=G1-07,G1-13,G1-24 count=0|对方魔法送墓不触发
+M2-67.decline|a=* h=M2-75 T=07,13|discard.h|不发动|T=G1-07,G1-13 G=-|触发可选
+M2-69.rock|a=* h=M2-109 t=13,M2-108,07,M2-75,24,13,M2-110|discard.h|检视>继续>Moon|h=M2-108 g=M2-109 t.n=6 absent=Endless|只检视顶六并找摇滚魔法，不应选第七张
+M2-69.miss|a=* h=M2-75 t=M2-109|discard.h||h=- t=M2-109 count=0|玄术不符合摇滚
+M2-72.fallen|m=* h=M2-05|discard.h|对方玩家|L=29 g=M2-05|紫炎战魂从手牌进墓也观察
+M2-72.unit|m=* h=M2-05 D=13|discard.h|对方防1|D1.dp=1 g=M2-05 L=30|可选一张战魂作为目标
+M2-72.enemy|m=* A=M2-05|kill.A1||G=M2-05 count=0 L=30|对方紫炎不触发
+M2-79.discard|h=* f=01|discard.h|魔法区3|ok=1 h=- g=- m=*|因卡牌效果弃入墓后可指定空魔法格放置
+M2-79.short|h=* f=11|discard.h||count=0 g=* m=-|缺火不能发动
+M2-79.full|h=* f=01 m=18,18,18|discard.h|放置进魔法区4|ok=1 g=- count=1 m=G1-18,G1-18,G1-18,*|405.1 魔法区容纳第四张，舍弃后可从墓地放置
+M2-79.unique|h=* f=01 m=*|discard.h||g=* count=0 m=*|场上唯一不能再次放置
+M2-79.broken|m=* f=01|breakmagic.m1||g=* count=0 m=-|魔法被破坏非舍弃
+M2-92.wood|m=* a=M2-36 t=07,M2-75,13,24,13,M2-104|kill.a1|展示>继续>暴怒龙卷|g=M2-36 h=M2-75 t.n=5 absent=祭魂召唤|只取展示牌顶五张中的魔法
+M2-92.hand|m=* h=M2-36 t=M2-75|discard.h||count=0 g=M2-36 h=-|手牌木灵不是从场上
+M2-93.broken|a=M2-52 k=a1:* l=26|breakmagic.m1|治疗|g=* a1.enchant=- l=29|独立破坏附着的盾，回三
+M2-93.discard|h=* l=23|discard.h||g=* count=0 l=23|从手牌舍弃盾不回复
+M2-94.broken|a=M2-52 k=a1:* t=13,07|breakmagic.m1|抽一张牌|g=* a1.enchant=- h=G1-13 t=G1-07|矛从结界位入墓固定摸一
+M2-94.discard|h=* t=13|discard.h||g=* h=- t=G1-13 count=0|从手牌舍弃矛不摸
+M2-95.hit|a=M2-52 k=a1:* A=M2-03|breakmagic.m1|对方攻1|g=* A1.dp=1 a1.enchant=- absent=对方玩家|铳只打场上战魂不打玩家
+M2-95.skip|a=M2-52 k=a1:* A=M2-03|breakmagic.m1|不发动|g=* A1.dp=3 a1.enchant=-|后项可选
+M2-100.discard|h=* f=44|discard.h|回手|h=* g=-|舍弃可触发原卡回手
+M2-100.destroy|a=M2-13 k=a1:* f=44|breakmagic.m1||g=* h=- count=0|场上破坏并非舍弃
+M2-112.hero|m=* a=M2-13 h=M3-59,07 t=13|kill.a1|防守区3|g=M2-13 d3=M3-59 h=G1-07,G1-13 t=- used=0|英灵从场上送墓放置瓦尔基莉再摸一
+M2-112.missing|m=* a=M2-13 h=07 t=13|kill.a1||h=G1-07 t=G1-13 count=0|无符合手牌不能单独抽牌
+M3-04.destroy|h=* m=18 M=18|discard.h|对方魔法区1|g=* m=G1-18 G=G1-18 M=- absent=我方魔法区|从手牌送墓可破坏对方一张魔法
+M3-04.tree|h=* M=M2-91,18|discard.h||g=* M=M2-91,G1-18 count=0|树海同时封锁两方墓地
+M3-05.hit|t=* A=M2-20|discard.t|对方攻1|g=* A1.dp=1 L=30|牌库舍弃后可打对手战魂三点
+M3-05.own|a=*,M2-20|kill.a1|我方攻2|g=* a2.dp=1|己方也可选
+M3-06.banish|h=* t=13,07,M3-38,24,13,07,M3-04|discard.h|移出自身>继续>葛叶|g=- h=M3-38 r=* t.n=6 absent=双尾火狐|先移出自身，检视六张，展示并加入一张妖精战魂
+M3-06.decline|h=* t=M3-38|discard.h|不发动|g=* r=- t=M3-38 h=-|拒绝不移出或检视
+M3-18.blade|a=* h=M2-76 t=13|discard.h|我方抽|g=M2-76 h=G1-13|玄兵魔法触发
+M3-18.art|a=* h=M2-75 t=13|discard.h|我方抽|g=M2-75 h=G1-13|玄术同样触发
+M3-18.enemy|a=* H=M2-75 t=13|discard.H||G=M2-75 h=- t=G1-13 count=0|只看己方
+M3-22.self|a=*|kill.a1|回手|g=- h=*|从战区送墓后可将原牌拿回
+M3-22.hand|h=*|discard.h||g=* h=- count=0|手牌舍弃不触发
+M3-33.strategy|a=* h=M3-99 T=13,24,07,13,24,07|discard.h|移出对方|R=G1-13,G1-24,G1-07,G1-13,G1-24 T=G1-07 G=-|计魔法触发对方顶五张移出
+M3-33.wrong|a=* h=M2-75|discard.h||R=- count=0|玄术不代替计
+M3-36.stop|a=* t=07,M3-38,M3-37,M3-04|kill.a1|展示>继续>葛叶|h=M3-38 g=* t.n=3 absent=双尾火狐|展示至首张娘娘，不能越过她取后续妖精
+M3-36.inclusive|a=* t=13,M3-37,07|kill.a1|展示>继续>花翎鸟|h=M3-37 g=* t.n=2|触发停止展示的那张也可被选
+M3-37.two|a=* t=M3-38,13,M3-36,24,07|kill.a1|展示>继续>葛叶>青鸾|g=*,M3-38,M3-36 h.n=2 t.n=1|展示中两妖精先舍弃，洗牌后抽二
+M3-37.few|a=* t=13,M3-36,07|kill.a1|展示>继续>青鸾|g=*,M3-36 h=- t.n=2|仅一妖精仍做可执行部分，未完成两弃不执行然后抽牌
+M3-49.swap|a=* h=* s=07 f=- t=13,24|kill.a1|防守区1>法力石1|g=* d1=* s=G1-13 t=G1-07,G1-24 h=-|放置征服军团后替换法力石与未知牌顶
+M3-49.same|a=* h=* s=07 f=- t=07,24|kill.a1|攻击区2>法力石1|d1=- a2=* s=G1-07 t=G1-07,G1-24|本来名称相同不能替换
+M3-49.fail|a=* h=13 s=07 f=- t=24|kill.a1||h=G1-13 g=* s=G1-07 t=G1-24 count=0|无征服军团手牌则不交换
+M3-76.return|a=M2-01 k=a1:*|breakmagic.m1|回手|h=* g=- a1.enchant=-|从场上破坏才可移回
+M3-76.deck|t=*|discard.t||h=- g=* count=0|牌库舍弃不符合
+M3-91.rain|m=* h=M2-86 g=13,M2-28|discard.h|剑锋|h=M2-28 g=G1-13,M2-86 absent=暴雨箭|飘雨魔法送墓回收飘雨战魂
+M3-91.enemy|m=* H=M2-86 g=M2-28|discard.H||h=- g=M2-28 count=0|对方飘雨不触发
+M3-95.four|a=M2-52 k=a1:* A=M2-18 D=M2-19 T=13|breakmagic.m1|对方攻1|A1=- D1=M2-19 T=G1-13,M2-18 absent=对方防1|对方战区费用四以下含四，载具也可选
+M3-95.enchant|a=M2-52 k=a1:* A=M2-52 K=A1:M2-94 T=13|breakmagic.m1|结界1|A1=M2-52 A1.enchant=- T=G1-13,M2-94 H=-|战区的结界卡可单独移回卡组底，基础卡不动
+M3-100.hostile|A=13 k=A1:* h=M3-65 t=24|breakmagic.m1|攻击区2|a2=M3-65 A1=G1-13 A1.enchant=- h=G1-24 g=*|结界于敌方时仍由拥有者放置影并摸一
+M3-100.grave|a=13 k=a1:* g=M3-66 t=24|breakmagic.m1|墓地|d1=M3-66 h=G1-24 g=*|来自墓地分支
+M2-91.immune|h=M2-43 M=*,18|deploy.a1|对方魔法区2|M=* R=G1-18 absent=安宁树海|树海免疫战魂效果，蚁狮可选列表不应包含树海
+M2-52.lock|h=* g=M2-93 a=G2-39 t=13|deploy.d1||g=M2-93 h=- t=G1-13 count=0|墓地锁定时不得先显示回收再送抽牌
+M2-100.lock|a=G2-39 h=* f=44|discard.h||h=- g=* count=0|舍弃触发也尊重墓地锁定
+M3-06.lock|a=G2-39 h=* t=M3-38|discard.h||g=* h=- r=- t=M3-38 count=0|移出受阻不显示后续检视
+M3-98.protect|m=* g=M2-14,M2-15,13 H=M2-117 F=55000 v=1|deploy.A1|突击奋进号>不发动|ok=1 g=M2-14,G1-13 r=M2-15 absent=钢铁暴风|保护我方机械战魂，不扩展到机械载具
+M3-98.own|m=* g=M2-14 h=M2-117|deploy.a1|钢铁暴风>不发动|ok=1 g=- r=M2-14|只防对方，己方可移出
+G2-220.same|M=* G=M2-14,13 h=M2-117|deploy.a1|杰克>不发动|G=M2-14 R=G1-13 absent=钢铁暴风|雪夜作战计划再版同样保护对应墓地
+
+M2-87.enemy|m=* H=M3-04 f=2 A=13 T=07|discard.H|对方魔法>对方攻1|g=* G=M3-04 A1=- T=G1-07,G1-13 owner=1,0|对方火狐效果破坏彩虹，风一可把场上一张牌移回卡底
+M2-87.stone|m=* H=M3-04 f=2 S=13 T=07|discard.H|对方魔法>对方法力石1|g=* G=M3-04 S=- T=G1-07,G1-13|不限战区，法力石同样合格
+M2-87.own|h=M2-49 m=* f=2440|deploy.a1|我方魔法区1>对方玩家|g=* L=27 count=2|自家战魂破坏自身彩虹不触发
+M2-87.no_wind|m=* H=M3-04 f=1 A=13|discard.H|对方魔法|g=* G=M3-04 A1=G1-13 count=1|敌方破坏但无风一不触发

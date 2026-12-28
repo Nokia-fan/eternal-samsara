@@ -77,17 +77,14 @@ func run() -> void:
 	ui._refresh_catalog()
 	for code in ["G2-117","M2-52","CB-01"]:
 		assert(CardDatabase.get_card(code) in ui._active_cards)
-	ui.series.select(ui.indexed.find("阿尔法"))
-	ui.filter_search = ""
-	ui._refresh_catalog()
-	assert(grid.get_child_count() == 3)
+	for removed: String in ["阿尔法", "同号版本", "扩展实卡", "EL-G1", "无编号专属"] + ui.Scans.THEMES:
+		assert(not ui.indexed.has(removed))
 	ui.series.select(ui.indexed.find("*"))
 	ui.filter_search = "异画"
 	ui._refresh_catalog()
 	assert(grid.get_child_count() >= 2)
 	ui.filter_search = ""
-	ui.series.select(ui.indexed.find("同号版本"))
 	ui._refresh_catalog()
-	assert(ui._active_scan_ids.size() >= 34 and "M5-25" in ui._active_scan_ids and "M5-25v1" in ui._active_scan_ids)
+	assert("M5-25" in ui._active_scan_ids and "M5-25v1" in ui._active_scan_ids)
 	print("PASS catalog scroll and faces")
 	quit()

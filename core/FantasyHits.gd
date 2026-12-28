@@ -1,5 +1,6 @@
 extends RefCounted
 
+const Units := preload("res://core/M1Units.gd")
 const Rules := preload("res://core/FantasyDamage.gd")
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 
@@ -18,14 +19,13 @@ static func dealt(s: GameState, source: UnitInstance, recipient: Variant, combat
 			if is_same(recipient,1-p) and Enums.Element.EARTH in s.mana_zone[p]:
 				s.draw_card(p)
 		"G2-135":
-			if not combat or s.mana_zone[p].count(Enums.Element.LIGHT) < 2: return
+			if not combat or not preload("res://core/M23Effects.gd").meets(s,p,{Enums.Element.LIGHT:2}): return
 			var key := "G2-135:%d" % source.get_instance_id()
 			if spent.has(key): return
 			spent[key] = true
-			for target: UnitInstance in s.boards[1-p].face_up_units():
-				if _eligible(s,source,target) and _neutral(target) <= 5:
-					_queue(s,source)
-					return
+			# 免疫判定使用本次触发的种类，不沿用造成伤害前的起动式或魔法。
+			var menus := s.with_effect_scope("trigger",p,_death_choices.bind(s,source,[],5))
+			if menus.size() > 1: _queue(s,source)
 
 static func received(s: GameState, u: UnitInstance, source: UnitInstance, amount: int, combat: bool) -> void:
 	if not s.print_mode or s.is_game_over or amount <= 0 or Rules.non_keyword_suppressed(s,u): return
@@ -45,10 +45,12 @@ static func _affected(s: GameState, source: UnitInstance, u: UnitInstance) -> bo
 	return u.owner_id == source.owner_id or not u.immune_to_opponent_battle_spirit_effects()
 
 static func _eligible(s: GameState, source: UnitInstance, u: UnitInstance) -> bool:
-	return u.owner_id != source.owner_id and u.card_data.card_type == SPIRIT and not u.card_data.variable_cost and _affected(s,source,u)
+	return u.owner_id != source.owner_id and u.card_data.card_type == SPIRIT and not u.is_destroyed() \
+		and u in Units.all_units(s.boards[u.owner_id]) and Units.targetable(s,source.owner_id,source.card_data,u)
 
 static func _neutral(u: UnitInstance) -> int:
-	var count := u.card_data.total_cost
+	# 104.2、818.2。X 取零，场上的无属性费用变化仍计入。
+	var count := u.field_total_cost()
 	for element: int in u.card_data.element_cost:
 		if element != Enums.Element.NEUTRAL: count -= int(u.card_data.element_cost[element])
 	return maxi(0,count)
@@ -74,19 +76,19 @@ static func choices(s: GameState, event: Dictionary) -> Dictionary:
 ## 确认前不移动任何牌。每步保留已选实例与剩余额度，零无属性费用也允许选择。
 static func _death_choices(s: GameState, source: UnitInstance, selected: Array, budget: int) -> Dictionary:
 	var result := {}
-	var candidates := s.boards[1-source.owner_id].face_up_units()
+	var candidates := Units.all_units(s.boards[1-source.owner_id])
 	candidates.sort_custom(func(a: UnitInstance,b: UnitInstance) -> bool: return _neutral(a) < _neutral(b))
 	for target: UnitInstance in candidates:
 		if target in selected or not _eligible(s,source,target): continue
 		var cost := _neutral(target)
 		if cost > budget: continue
-		var label := "死亡 · 选择对方%s%d %s（无%d，余%d）" % [
-			"攻" if target.current_zone == Enums.ZoneType.ATTACK_ZONE else "防",target.slot_index+1,target.card_data.card_name,cost,budget-cost]
+		var label := "死亡 · 选择%s（无%d，余%d）" % [
+			Units.label(source.owner_id,target).replace("敌方","对方"),cost,budget-cost]
 		result[label] = _death_choices.bind(s,source,selected+[target],budget-cost)
 	if not selected.is_empty():
 		result["确认破坏%d张战魂 · 无属性费用合计%d" % [selected.size(),5-budget]] = _destroy.bind(s,source,selected)
 	result["不发动 · 天启四骑士—死亡"] = func() -> void: pass
-	return result
+	return preload("res://core/M23Actions.gd").once(result)
 
 static func _angel_destroy(s: GameState, source: UnitInstance, target: UnitInstance) -> void:
 	if _affected(s,source,target) and target.card_data.card_type == SPIRIT:
@@ -95,7 +97,7 @@ static func _angel_destroy(s: GameState, source: UnitInstance, target: UnitInsta
 static func _destroy(s: GameState, source: UnitInstance, selected: Array) -> void:
 	for target: UnitInstance in selected:
 		if not s.is_game_over and _eligible(s,source,target):
-			s.leave_field(target,s.graveyard[target.owner_id],source,false,true)
+			Units.leave(s,target,s.graveyard[target.owner_id],source,true)
 
 static func _special(s: GameState, source: UnitInstance, target: UnitInstance, amount: int) -> void:
 	if not _affected(s,source,target) or s.boards[target.owner_id].prevents_special_damage(target): return

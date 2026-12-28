@@ -1,0 +1,26 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M2-34.wait|a=*|skill.a1|移出此卡|ok=1 a1=- r=* g=-|技能结算时已移出，尚不回场
+M2-34.return|a=*|skill.a1 end|移出此卡>攻击区2|ok=11 a1=- a2=* r=- g=- count=2|本回合末由原起动者选空格放置
+M2-34.host|a=* w=a1:M2-29|skill.a1 end|移出此卡>防守区3|ok=11 a1=- d3=* d3.mount=- r=M2-29 g=-|组群非破坏离场，乘员一起移出但只有麟蛾回场
+M2-34.lost|a=*|skill.a1+back.a1 end|移出此卡|ok=111 h=* a1=- r=- count=1|起动入链后原卡先回手，未移出则无待机
+M2-34.full|a=*,13,07 d=M3-07,M2-13,M2-21 h=M2-05|skill.a1 deploy.a1 end|移出此卡|ok=111 a1=M2-05 r=*|回场时无格，保留在移出区，不能挤掉新单位
+M2-77.leave|h=* a=M2-08 A=M3-07|cast.h end|我方攻1>防守区2|ok=11 g=* r=- d2=M2-08 A1.dp=6 count=2|移出闪燃杀手不触发敌方二伤，回合末正常放置
+M2-77.own|h=* a=M2-61 f=1150|cast.h end|我方攻1>攻击区2|ok=11 g=* r=- a2=M2-61 L=30 count=2|即使满足暗一，移出也不触发魔兵规则式伤害
+M2-77.entrance|h=* a=M2-01,13|cast.h end|我方攻1>防守区3|ok=11 a2.power=1/2 d3=M2-01 count=2|回场时也不触发斗龙校尉进场加攻
+M2-77.witness|h=*,M3-20 a=M2-13|cast.h end|我方攻1>攻击区2|ok=11 a2=M2-13 h=M3-20 count=2|手牌奇伦不会因本次回场额外放置
+M2-77.displaced|h=* a=M2-118 t=07|cast.h end|我方攻1>防守区1|ok=11 d1=M2-118 g=* t=G1-07 count=2|己方卡牌效果离场也不抽牌
+M2-77.rider|h=* a=M2-22 w=a1:M2-20|cast.h end|乘员1>防守区2|ok=11 a1=M2-22 a1.mount=- d2=M2-20 count=2|搭载中的战魂也可指定，离开载具后单独回场
+M2-77.existing|h=* a=M2-61 r=M2-61|cast.h end|我方攻1>防守区2|ok=11 d2=M2-61 r=M2-61 count=2|旧移出区的同名卡不得被错误取代
+M2-77.taken|h=*,M2-105 a=M2-61 f=1155|cast.h cast.h end|我方攻1>攻击区2|ok=111 a1=- a2=M2-61 r=- g=*,M2-105 count=2|虚空伏击先取走该牌则不再次回场
+M2-77.invulnerable|h=* a=01,02,M2-17 A=13|cast.h||ok=0 h=* r=- R=-|不能选择魔法移动免疫的两战魂、我方载具或对方战魂
+M2-77.lost|h=* a=13|cast.h+back.a1 end|我方攻1|ok=111 g=* h=G1-13 r=- count=1|连锁中先回手不再登记回场
+M2-77.moved_separately|h=* a=M2-08 A=M3-07|cast.h end kill.d2|我方攻1>防守区2>火焰伤害|ok=111 g=*,M2-08 A1.dp=4 count=3|下一次正常离场不受之前的踏浪履压制
+G2-184.return|h=* a=M2-118 t=07|cast.h end|我方攻1>攻击区2|ok=11 a2=M2-118 t=G1-07 g=* count=2|重印移出不触发小叽并可回场
+M3-90.raise|h=* a=13|cast.h|我方攻1|ok=1 a1.power=6/2 g=*|当前回合增加五攻，尚未破坏
+M3-90.end|h=* a=13|cast.h end|我方攻1|ok=11 a1=- g=*,G1-13|回合结束时破坏
+M3-90.once|h=*,* a=13|cast.h cast.h|我方攻1|ok=10 a1.power=6/2 h=* g=*|回合唯一
+M3-90.source|h=* a=M2-118 t=07|cast.h end|我方攻1>抽一张|ok=11 g=*,M2-118 h=G1-07 t=-|待机破坏保留卡牌效果来源，触发小叽
+M3-90.shift|h=*,M3-05 a=M3-04 f=220000|cast.h shift.a end|我方攻1>双尾火狐|ok=111 a1=- h=M3-04 g=*,M3-05|变幻后的四尾火狐继承旧卡待机并被破坏
+M3-90.gone|h=* a=13|cast.h back.a1 end|我方攻1|ok=111 g=* h=G1-13|正常离场则不追到手牌
+M3-90.devout|h=* a=M2-55|cast.h end|我方攻1|ok=11 a1=M2-55 g=*|虔诚令加攻失败，不执行然后的破坏
+M3-90.enemy|h=* A=13 a=M2-17|cast.h||ok=0 h=* A1=G1-13|对方战魂和己方载具均不是合法目标

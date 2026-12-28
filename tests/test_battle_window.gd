@@ -120,6 +120,13 @@ func _check_hand_magic() -> void:
 		if mode == "sea": s.boards[1].sea_replaces_magic = true
 		if mode == "fourth":
 			for i in 3: assert(s.boards[1].place_magic(_card("M4-92"),i))
+			# 复活必须有合法对象，空墓地不能导致额外响应。
+			s.response_player = 1
+			assert(CardEffectRuntime._magic_abilities(s,1,1,_card("M4-92")).is_empty())
+			s.graveyard[1].append(_card("G2-163"))
+			assert(not CardEffectRuntime._magic_abilities(s,1,1,_card("M4-92")).is_empty())
+			s.response_player = -1
+			s.graveyard[1].clear()
 		var report := CombatResolver.resolve_combat(s,attacker,PLAYER,0,null,true,true)
 		if mode not in ["legal","fourth"]:
 			assert(report.success and not report.has("awaiting_response") and s.hand[1].size() == 2)
@@ -183,7 +190,7 @@ func _check_lone_instant() -> void:
 		s.mana_zone[1] = [L,L,L,D,D,D]
 		s.hand[1] = [_card(id)]
 		if id == "M6-92": s.boards[1].sea_replaces_magic = true
-		if id == "M3-96": s.used["silence1"] = true
+		if id in ["S9-111","M3-96"]: s.used["silence1"] = true
 		if id == "S12-C04": s.used["spirit1"] = true
 		var report := CombatResolver.resolve_combat(s,attacker,PLAYER,0,null,false,true)
 		assert(report.success and not report.has("awaiting_response"),id)

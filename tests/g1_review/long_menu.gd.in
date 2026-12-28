@@ -1,0 +1,133 @@
+extends "res://tests/g1_review/probe.gd"
+
+## 专测命运的相会。手势起点和终点由当前可见的真实按钮决定。
+## 不改滚动偏移，不调用选牌回调，不使用自动定位。
+func run() -> void:
+	CardDatabase.initialize()
+	GameSettings.set_val("auto_pass_empty",false,false)
+	GameSettings.set_val("mana_rule_mode","free_mana",false)
+	for key: String in ["08.long","08.cancel"]:
+		await test_choice(key)
+	await send("complete",2)
+
+func test_choice(key: String) -> void:
+	case_id = key
+	target = "08"
+	answers = 0
+	counts.clear()
+	seed(122708)
+	real_touch = 0
+	real_drag = 0
+	arena = scene_resource.instantiate()
+	root.add_child(arena)
+	await frame()
+	TurnSteps.keep_opening(arena)
+	await frame()
+	var s := Fix.scene("08","h=08,07,11,24")
+	arena.game_state = s
+	arena.ai_opponent_toggle.button_pressed = false
+	arena.log_text.clear()
+	arena._refresh_ui()
+	await get_tree().create_timer(0.56).timeout
+	trace = {"trial":key,"steps":[],"hits":[],"issues":[],"menus":[],"moments":[],
+		"inspected":[],"before":Fix.state(s),"scroll":[]}
+	await tap_button(arena.hand_container.get_child(0),"命运的相会")
+	await tap_button(arena.btn_direct_attack,"施放魔法")
+	await get_tree().create_timer(0.36).timeout
+	var picker := find_panel("EffectPicker")
+	if not picker:
+		trace.issues.append("未出现选项")
+	else:
+		var options := available(picker)
+		# 303.4.b。新版进入连锁前不能公开手牌。旧版快照仍保留初始长菜单的验收路径。
+		if options.size() == 2 and pick(options,"放置手中"):
+			trace["declaration"] = labels(options)
+			await photo("declare","宣言阶段只显示效果及放弃")
+			if key.ends_with("cancel"):
+				await tap_button(pick(options,"放弃"),"放弃")
+			else:
+				await tap_button(pick(options,"放置手中"),"放置手中战魂")
+				await pass_both()
+				await get_tree().create_timer(0.34).timeout
+				var resolving := find_panel("EffectPicker")
+				if not resolving: trace.issues.append("双方让过后未出现放置菜单")
+				else: await exercise(resolving,false)
+		else:
+			await exercise(picker,key.ends_with("cancel"))
+	await get_tree().create_timer(0.5).timeout
+	trace.after = Fix.state(s)
+	trace.hud = read_hud()
+	trace.open = arena.effect_choice_open or arena.response_window_running
+	trace.log = arena.log_text.get_parsed_text().strip_edges()
+	trace.touch = real_touch
+	trace.drag = real_drag
+	await photo("end","停止时的局面" if not trace.issues.is_empty() else "操作后")
+	await send("result",trace)
+	arena.queue_free()
+	await frame()
+
+func tap_button(b: Control, label: String) -> void:
+	trace.steps.append(label)
+	await press(b)
+	await frame()
+
+func exercise(picker: Control, cancel: bool) -> void:
+	var options := available(picker)
+	trace.options = labels(options)
+	var boxes := picker.find_children("*","ScrollContainer",true,false)
+	var delayed := trace.has("declaration")
+	var prior := Fix.state(arena.game_state)
+	if boxes.size() != 1 or options.size() != (18 if delayed else 19):
+		trace.issues.append("选项数或滚动区数量不符")
+		return
+	var list := boxes[0] as ScrollContainer
+	var last: Button = options[17]
+	var bar := list.get_v_scroll_bar()
+	trace.page = bar.page
+	trace.maximum = bar.max_value
+	trace.area = fractions(list)
+	trace.hidden = not list.get_global_rect().intersects(last.get_global_rect())
+	await photo("open","在结算中选择 18 个位置之一" if delayed else "共 18 个放置选项，另有放弃")
+	for i in 24:
+		var area := list.get_global_rect()
+		if area.encloses(last.get_global_rect()): break
+		var start: Button
+		for b: Button in options:
+			if list.is_ancestor_of(b) and area.encloses(b.get_global_rect()):
+				start = b
+		if not start:
+			trace.issues.append("没有可见的整行按钮")
+			return
+		var request := {"start":fractions(start),"area":fractions(list),
+			"origin":start.text,"before":list.scroll_vertical}
+		await send("gesture",request)
+		await get_tree().create_timer(0.4).timeout
+		request["open"] = is_instance_valid(list) and arena.effect_choice_open
+		request["after"] = list.scroll_vertical if request.open else -1
+		request["intact"] = prior == Fix.state(arena.game_state)
+		trace.scroll.append(request)
+		if not request.open or not request.intact:
+			trace.issues.append("拖动松手后菜单已关闭或局面改变")
+			return
+		if i == 0: await photo("swipe","首次从选项文字上划后")
+		if request.after <= request.before:
+			trace.issues.append("从可见按钮上划，滚动条未向下移动")
+			return
+	if not list.get_global_rect().encloses(last.get_global_rect()):
+		trace.issues.append("末项仍不可点")
+		return
+	await photo("bottom","最后一项为小妖精 · 防守区 3")
+	var selected: Button = options.back() if cancel else last
+	await tap_button(selected,selected.text)
+	if not delayed: await pass_both()
+
+func pass_both() -> void:
+	for i in 4:
+		await get_tree().create_timer(0.18).timeout
+		var response := find_panel("InstantResponse")
+		if not response: break
+		var pass_button := pick(available(response),"让过优先权")
+		if not pass_button:
+			trace.issues.append("没有让过按钮")
+			break
+		await tap_button(pass_button,"让过优先权")

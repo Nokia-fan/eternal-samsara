@@ -5,6 +5,8 @@ const UIThemeRef := preload("res://core/UITheme.gd")
 const GameSettingsRef := preload("res://core/GameSettings.gd")
 const CardDatabaseRef := preload("res://data/cards/CardDatabase.gd")
 const ScanArtRef := preload("res://scenes/ScanArt.gd")
+const IllustrationRef := preload("res://scenes/Illustration.gd")
+const PrintShowcase := preload("res://scenes/PrintShowcase.gd")
 const DialogFrame := preload("res://scenes/DialogFrame.gd")
 
 var _frame := DialogFrame.new()
@@ -122,7 +124,7 @@ func _ready() -> void:
 	)
 	footer.add_child(reset_btn)
 
-	_frame.install(tabs, close_btn)
+	_frame.install(tabs, close_btn, header)
 
 func _scroll(content: Control) -> ScrollContainer:
 	var scroll := ScrollContainer.new()
@@ -144,7 +146,7 @@ func _build_theme_tab() -> Control:
 		margin.add_theme_constant_override("margin_" + side, 10)
 	var grid := GridContainer.new()
 	grid.name = "ThemeGrid"
-	grid.columns = 3
+	grid.columns = 4
 	grid.size_flags_horizontal = SIZE_EXPAND_FILL
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 14)
@@ -167,15 +169,11 @@ func _build_theme_tab() -> Control:
 		# 代表卡小图
 		var art_box := TextureRect.new()
 		art_box.name = "SampleCard"
-		art_box.custom_minimum_size = Vector2(178, 200)
+		art_box.custom_minimum_size = Vector2(114, 180)
 		art_box.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 		art_box.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 		hbox.add_child(art_box)
-		var sample_card := CardDatabaseRef.get_card(str(pal.sample_card))
-		if sample_card:
-			art_box.texture = CardDatabaseRef.get_art_texture(sample_card)
-		if not art_box.texture:
-			ScanArtRef.render(art_box, str(pal.sample_card), true)
+		PrintShowcase.render_card(art_box, str(pal.sample_card), true)
 
 		# 文本与色板
 		var info := VBoxContainer.new()
@@ -185,6 +183,14 @@ func _build_theme_tab() -> Control:
 
 		var top_row := HBoxContainer.new()
 		info.add_child(top_row)
+		var crest := TextureRect.new()
+		crest.name = "Crest"
+		crest.custom_minimum_size = Vector2(60, 60)
+		crest.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		crest.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		top_row.add_child(crest)
+		IllustrationRef.show_on(crest, "crests/" + tid)
+
 		var name_lbl := Label.new()
 		name_lbl.text = str(pal.name)
 		name_lbl.size_flags_horizontal = SIZE_EXPAND_FILL
@@ -194,6 +200,7 @@ func _build_theme_tab() -> Control:
 
 		var fac_lbl := Label.new()
 		fac_lbl.text = str(pal.faction)
+		fac_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		fac_lbl.add_theme_font_size_override("font_size", 20)
 		fac_lbl.add_theme_color_override("font_color", pal.secondary)
 		info.add_child(fac_lbl)
@@ -213,7 +220,7 @@ func _build_theme_tab() -> Control:
 
 		for swatch_col: Color in [pal.bg_deep, pal.btn_bg, pal.accent, pal.secondary]:
 			var sw := ColorRect.new()
-			sw.custom_minimum_size = Vector2(32, 16)
+			sw.custom_minimum_size = Vector2(22, 15)
 			sw.size_flags_vertical = SIZE_SHRINK_CENTER
 			sw.color = swatch_col
 			bottom_row.add_child(sw)
@@ -436,7 +443,8 @@ func _build_audio_storage_tab() -> Control:
 	clear_btn.add_theme_font_size_override("font_size", 24)
 	clear_btn.pressed.connect(func() -> void:
 		ScanArtRef.clear_caches()
-		_status_label.text = "已清理卡图缓存"
+		IllustrationRef.clear_cache()
+		_status_label.text = "已清理卡图与插画缓存"
 	)
 	cache_row.add_child(clear_btn)
 

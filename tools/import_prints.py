@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 
 from pdf_card_art import export_print_webps
+import reviewed_prints
 
 ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT/'assets'/'prints'
@@ -113,6 +114,7 @@ for pack,count in [('M1',148),('M8',100)]:
         if pack=='M8': m8(c,int(c['id'][3:]))
         if c['type']=='魔法' and '持续' in c['effect'].splitlines()[0]: c['type']='持续魔法'
         result.append(c)
+reviewed_prints.apply(result, 'prints')
 assert len({c['id'] for c in result})==248
 (ROOT/'data/cards/prints.json').write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n')
 print(len(result))

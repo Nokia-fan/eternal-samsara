@@ -6,9 +6,10 @@ const Rule := preload("res://core/StoneRules.gd")
 const Magic := preload("res://core/FieldMagic.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
-const IDS := ["SP-47","SP-48"]
+const IDS := ["SP-47","SP-48","G1-44"]
 
 static func requirement(c: CardData) -> String:
+	if c.id == "G1-44": return "三张本来6费以上的虚华战魂依次回底"
 	if c.id == "SP-47": return "暗2 光1 任意1 · 移出手牌、战区或墓地共3张恶魔战魂"
 	return "光2 暗1 · 破坏我方场上3张魔法（含结界）"
 
@@ -18,6 +19,12 @@ static func _demon(c: CardData) -> bool:
 static func _materials(s: GameState, p: int, c: CardData) -> Array[Dictionary]:
 	if c.id == "SP-48": return Magic.entries(s,p)
 	var out: Array[Dictionary] = []
+	if c.id == "G1-44":
+		for u: UnitInstance in s.boards[p].face_up_units(true):
+			if u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT or u.card_data.total_cost < 6 or "虚华" not in u.card_data.subtypes: continue
+			if u.card_data.is_extra_deck or s.exile_on_leave.has(u) or not u.allows_effect(p,c) or s.blocks_effect_move(u,p): continue
+			out.append({"zone":"field","unit":u,"card":u.card_data,"label":preload("res://core/EarlyRules.gd").label(p,u)})
+		return out
 	for zone: String in ["graveyard","hand"]:
 		if zone == "graveyard" and not s.can_exile_grave(p,p): continue
 		var pile: Array = s.hand[p] if zone == "hand" else s.graveyard[p]
@@ -46,10 +53,10 @@ static func _blocked(s: GameState, p: int, c: CardData, materials: Array, check_
 	var mana := s.mana_zone[p]
 	var dark := mana.count(Enums.Element.DARK)
 	var light := mana.count(Enums.Element.LIGHT)
-	if c.id == "SP-47" and (dark < 2 or light < 1 or mana.size() < 4): return "需要暗2 光1 任意1"
+	if c.id == "SP-47" and (dark < 2 or light < 1 or s.mana_count(p) < 4): return "需要暗2 光1 任意1"
 	if c.id == "SP-48" and (light < 2 or dark < 1): return "需要光2 暗1"
 	if materials.size() < 3:
-		return "还缺%d张%s" % [3-materials.size(),"可移出的恶魔战魂" if c.id == "SP-47" else "可破坏的我方魔法"]
+		return "还缺%d张%s" % [3-materials.size(),"可移出的恶魔战魂" if c.id == "SP-47" else ("本来6费以上的虚华战魂" if c.id == "G1-44" else "可破坏的我方魔法")]
 	if not _space(s.boards[p],materials): return "战区没有空位"
 	return ""
 
@@ -101,7 +108,7 @@ static func _next(s: GameState, p: int, c: CardData, turn: int, selected: Array)
 		for item: Dictionary in pool:
 			var next := selected + [item]
 			if next.size() == 3 and not _space(board,next): continue
-			var label := "%s %d/3 · %s" % ["移出" if c.id == "SP-47" else "破坏",next.size(),item.label]
+			var label := "%s %d/3 · %s" % ["移出" if c.id == "SP-47" else ("置底" if c.id == "G1-44" else "破坏"),next.size(),item.label]
 			out[label] = Rule.Command.new(Callable(),_next.bind(s,p,c,turn,next)).as_callable()
 		return out
 	for zone: Enums.ZoneType in [ATK,DEF]:
@@ -116,11 +123,11 @@ static func _place(s: GameState, p: int, c: CardData, turn: int, selected: Array
 	if not _can_place(s.boards[p],zone,slot,selected): return
 	# 先按降序清理手牌、墓地，再处理场上离场附带的卡，保留同名副本和其他牌的顺序。
 	var costs := selected.duplicate()
-	costs.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.get("index",-1) > b.get("index",-1))
+	if c.id != "G1-44": costs.sort_custom(func(a: Dictionary,b: Dictionary) -> bool: return a.get("index",-1) > b.get("index",-1))
 	for item: Dictionary in costs:
 		match item.zone:
 			"magic","enchant": Magic.destroy(s,p,item)
-			"field": s.leave_field(item.unit,s.removed[p])
+			"field": s.leave_field(item.unit,s.deck[p] if c.id == "G1-44" else s.removed[p],null,false,false,p)
 			_: s.move_card_to_removed(p,item.card,item.zone,item.index)
 	PrintDuel._place_by_effect(s,p,c,s.extra_deck[p],zone,slot,false,Callable())
 	s.rule_action_resolved(p)

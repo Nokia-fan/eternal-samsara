@@ -160,8 +160,14 @@ func test_destruction(p: int) -> void:
 			var link: Dictionary = s.effect_chain.items[0].duplicate()
 			for invalid: String in ["M1-98","M13-18"]:
 				link.card = c(invalid)
+				link.total_cost = link.card.total_cost
 				assert(not PrintDuel.G1G2._counter_target(s,q,c(pair[1]),link))
 			link.card = c(pair[0])
+			link.total_cost = 4
+			assert(PrintDuel.G1G2._counter_target(s,q,c(pair[1]),link))
+			link.total_cost = 5
+			assert(not PrintDuel.G1G2._counter_target(s,q,c(pair[1]),link))
+			link.total_cost = link.card.total_cost
 			link.face_down = true
 			assert(not PrintDuel.G1G2._counter_target(s,q,c(pair[1]),link))
 			link.face_down = false
@@ -198,11 +204,21 @@ func test_turns(p: int) -> void:
 			if spell:
 				activated = queue(s,p,id,opts)
 				if activated: settle(s)
+			elif id == "M1-15" and exposed:
+				var first: String = opts.keys()[0]
+				assert(EffectChain.awaiting_targets(opts[first]))
+				assert(not s.queue_chain_effect(p,u.card_data,"field",first,opts[first],false,u))
+				assert(s.effect_chain.items.is_empty() and c("M1-98") in s.graveyard[p] and target in s.boards[q].face_up_units())
+				var choices := EffectChain.additional_choices(opts[first])
+				for label: String in choices:
+					if target.card_data.card_name in label:
+						activated = activate(s,u,{label:choices[label]})
+						break
 			else:
 				activated = activate(s,u,opts)
 			var done := false
 			match id:
-				"M1-15": done = target.card_data in s.hand[q]
+				"M1-15": done = target.card_data in s.hand[q] and target not in s.boards[q].face_up_units() and s.graveyard[p].is_empty() and s.removed[p] == [c("M1-98")]
 				"M8-38": done = s.boards[p].face_up_units().size() == 2
 				"M8-57": done = s.hand[q].is_empty() and target.current_dp == 1
 				"SA-05": done = u in s.boards[p].defense_slots
@@ -468,8 +484,7 @@ func test_sunce(p: int) -> void:
 		if mode == "魔法":
 			assert(s.boards[p].add_magic(c("P1-101")))
 			var magic := preload("res://core/FieldMagic.gd")
-			s.effect_chain.current_controller = q
-			magic.destroy(s,p,magic.entries(s,p)[0])
+			magic.destroy(s,p,magic.entries(s,p)[0],false,q)
 		elif mode in ["效果","己方破坏","禁止无效"]:
 			s.leave_field(d,s.graveyard[p],unit(s,p,"M1-04") if mode == "己方破坏" else a,false,true)
 		else:
@@ -576,10 +591,13 @@ func test_groups(p: int) -> void:
 		for ready: bool in [false,true]:
 			var s := state(p)
 			var d := unit(s,p,{"M12-31":"AS-59","SP-144":"SP-144","M12-69":"M12-81"}[id],0,DEF)
+			var original_rider: UnitInstance
 			if ready:
 				match id:
 					"M12-31": s.add_stone(p,c(id))
-					"SP-144": d.mounted_spirits.append(c("M4-40"))
+					"SP-144":
+						original_rider = unit(s,p,"M4-40",1)
+						assert(PrintDuel.Groups.attach(s,d,original_rider.card_data,original_rider))
 					"M12-69":
 						s.hand[p] = [c(id)]
 						assert(queue(s,p,id,play(s,p,id)))
@@ -594,7 +612,7 @@ func test_groups(p: int) -> void:
 				ok = a != null and d.current_dp == d.max_dp and d.card_data not in s.graveyard[p]
 				if id == "M12-31": ok = ok and a.card_data == c(id) and d.card_data in a.mounted_spirits and s.deck[p].size() == 9 and c(id) not in s.stones[p]
 				if id == "M12-69": ok = ok and a == d and d.attached_enchantments.size() == 1
-				if id == "SP-144": ok = ok and d.mounted_spirits.is_empty() and a.card_data == c("M4-40")
+				if id == "SP-144": ok = ok and d.mounted_spirits.is_empty() and a == original_rider
 			check(p,"组群保护 "+id,ok,options.size())
 
 func formation_setup(s: GameState,p: int,card: CardData) -> void:

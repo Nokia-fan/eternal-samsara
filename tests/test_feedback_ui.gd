@@ -138,6 +138,8 @@ func mana_area() -> void:
 	s.add_stone(0,sun)
 	s.add_stone(0,jump)
 	s.graveyard[0] = [boat,jump,jump]
+	var visible := UnitInstance.new(card("M1-07"),1,0,ATK)
+	assert(s.boards[1].place_unit(visible,ATK,0))
 	s.deck[0] = [card("M1-07")]
 	s.add_stone(1,sun)
 	s.graveyard[1] = [boat]

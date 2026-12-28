@@ -24,7 +24,7 @@ static func triggers_blocked(s: GameState, u: UnitInstance) -> bool:
 	if u.effects_suppressed_this_turn or preload("res://core/FantasyDamage.gd").non_keyword_suppressed(s,u): return true
 	if u.card_data.card_type != SPIRIT or u.immune_to_card_effects(): return false
 	for other: UnitInstance in s.boards[1-u.owner_id].face_up_units():
-		if other.card_data.id == "M10-20" and not other.effects_suppressed_this_turn and u.allows_effect(other.owner_id,other.card_data):
+		if other.has_skill("M10-20") and u.allows_effect(other.owner_id,other.card_data,false,"automatic"):
 			return true
 	return false
 
@@ -38,19 +38,26 @@ static func protects_player_and_deck(s: GameState, p: int, source: CardData) -> 
 	return false
 
 static func prevents_magic_healing(s: GameState, p: int) -> bool:
-	for unit: UnitInstance in s.boards[1-p].face_up_units():
+	for unit: UnitInstance in preload("res://core/M1Units.gd").all_units(s.boards[1-p]):
 		if unit.card_data.id == "G2-132" and not unit.effects_suppressed_this_turn: return true
 	return false
 
 static func end_turn(s: GameState) -> void:
 	for p: int in [s.active_player_id,1-s.active_player_id]:
-		for u: UnitInstance in s.boards[p].face_up_units():
+		preload("res://core/ExtraMagic.gd").end_turn(s,p)
+		var board := s.boards[p]
+		for slot in range(board.magic_slots.size()-1,-1,-1):
+			var spell: CardData = board.magic_slots[slot]
+			if spell and spell.id == "M9-71": s.removed[p].append(board.remove_magic(slot))
+		for u: UnitInstance in preload("res://core/M1Units.gd").all_units(s.boards[p]):
 			if s.is_game_over: return
 			if u.card_data.id == "M12-32" and not triggers_blocked(s,u):
 				_event(s,p,u.card_data,"verdandi",u)
 			if u.card_data.id not in ["G2-132","M11-51"] or triggers_blocked(s,u): continue
 			if u.card_data.id == "G2-132":
-				if s.mana_zone[p].count(LIGHT) >= 2: s.apply_damage_to_player(1-p,2,false,p)
+				if preload("res://core/M23Effects.gd").meets(s,p,{LIGHT:2}):
+					var amount := 3 if preload("res://core/G2Seals.gd").grave_active(s,p,"G2-225") else 2
+					DamageResolver.from_unit_to_player(s,1-p,amount,u)
 			elif p == s.active_player_id and s.mana_zone[p].count(DARK) >= 2:
 				var hand := s.hand[1-p]
 				while hand.size() > 6:
@@ -80,7 +87,7 @@ static func on_entry(s: GameState,u: UnitInstance) -> void:
 			_event(s,p,card,"charles")
 			break
 
-static func on_leave(s: GameState, u: UnitInstance, source: UnitInstance, to_grave: bool, destroyed: bool) -> void:
+static func on_leave(s: GameState, u: UnitInstance, source: UnitInstance, to_grave: bool, destroyed: bool, effect_owner: int = -1) -> void:
 	if s.is_game_over: return
 	var p := u.owner_id
 	var c := u.card_data
@@ -89,24 +96,23 @@ static func on_leave(s: GameState, u: UnitInstance, source: UnitInstance, to_gra
 		if source.card_data.id == "M8-23" and c.card_type == SPIRIT and s.mana_zone[actor].count(WATER) >= 2 and not triggers_blocked(s,source):
 			if c.total_cost > 0 and not c.variable_cost and not protects_player_and_deck(s,1-actor,source.card_data):
 				_event(s,actor,source.card_data,"cost_damage",source,c.total_cost)
-		if "爱丽丝" in source.card_data.card_name and s.mana_zone[actor].count(EARTH) >= 2 and s.mana_zone[actor].size() >= 4:
+		if "爱丽丝" in source.card_data.card_name and s.mana_zone[actor].count(EARTH) >= 2 and s.mana_count(actor) >= 4:
 			var queen := _extra(s,actor,"M11-29")
 			if queen: _event(s,actor,queen,"replace",source)
-		if "大灰狼" in source.card_data.card_name and s.mana_zone[actor].count(FIRE) >= 2 and s.mana_zone[actor].size() >= 4:
+		if "大灰狼" in source.card_data.card_name and s.mana_zone[actor].count(FIRE) >= 2 and s.mana_count(actor) >= 4:
 			var wolf := _extra(s,actor,"6TH-02")
 			if wolf: _event(s,actor,wolf,"replace",source)
-	var opposing := source.owner_id == 1-p if source else s.effect_chain.is_resolving and s.effect_chain.current_controller == 1-p
-	var origin: CardData = source.card_data if source else s.effect_chain.current_card
+	var controller := effect_owner if effect_owner >= 0 else (source.owner_id if source else s.current_effect_controller)
+	var opposing := controller == 1-p
+	var origin := source.card_data if source else s.current_effect_card
 	if destroyed and opposing and s.mana_zone[p].count(FIRE) >= 2 and s.boards[p].has_unit_named("死国女王—海拉"):
 		var dragon := _extra(s,p,"M13-03")
 		if dragon: _event(s,p,dragon,"dragon")
-	if c.id == "M12-28" and destroyed and opposing and to_grave and s.mana_zone[p].count(EARTH) >= 2 and s.mana_zone[p].size() >= 3 and not triggers_blocked(s,u):
+	if c.id == "M12-28" and destroyed and opposing and to_grave and s.mana_zone[p].count(EARTH) >= 2 and s.mana_count(p) >= 3 and not triggers_blocked(s,u):
 		_event(s,p,c,"horse")
 	if c.id == "6TH-01" and to_grave and s.mana_zone[p].count(FIRE) >= 2 and not triggers_blocked(s,u):
 		_event(s,p,c,"wolf")
-	if c.id == "G2-134" and opposing and s.mana_zone[p].count(LIGHT) >= 2 and not triggers_blocked(s,u) and s.hand[1-p].size() > 4:
-		_event(s,1-p,c,"famine")
-	if destroyed and opposing and "幻典战灵" in c.subtypes and s.mana_zone[p].count(FIRE) >= 2 and s.mana_zone[p].size() >= 3:
+	if destroyed and opposing and "幻典战灵" in c.subtypes and s.mana_zone[p].count(FIRE) >= 2 and s.mana_count(p) >= 3:
 		for captain: CardData in s.hand[p]:
 			if captain.id == "M13-06":
 				_event(s,p,captain,"captain")
@@ -129,10 +135,10 @@ static func on_leave(s: GameState, u: UnitInstance, source: UnitInstance, to_gra
 	if not opposing: return
 	var id := ""
 	if c.id == "M8-20": id = "M9-14"
-	elif "悟空" in c.card_name and c.total_cost >= 6 and s.mana_zone[p].count(FIRE) >= 2 and s.mana_zone[p].size() >= 4: id = "M10-02"
+	elif "悟空" in c.card_name and c.total_cost >= 6 and s.mana_zone[p].count(FIRE) >= 2 and s.mana_count(p) >= 4: id = "M10-02"
 	elif s.mana_count(p,WIND) >= 2:
-		if "赵云" in c.card_name and s.mana_zone[p].size() >= 4: id = "M10-18"
-		elif "黛玉" in c.card_name and s.mana_zone[p].size() >= 3: id = "M10-20"
+		if "赵云" in c.card_name and s.mana_count(p) >= 4: id = "M10-18"
+		elif "黛玉" in c.card_name and s.mana_count(p) >= 3: id = "M10-20"
 	if id.is_empty(): return
 	var extra := _extra(s,p,id)
 	if extra: _event(s,p,extra,"extra")
@@ -151,13 +157,11 @@ static func choices(s: GameState, event: Dictionary) -> Dictionary:
 			opts = PrintDuel.placement_options(s,p,c,s.extra_deck[p],false,_undead.bind(s,p))
 		"charles":
 			opts = PrintDuel.placement_options(s,p,c,s.hand[p])
-		"famine":
-			return _famine(s,p)
 		"horse":
 			var mount := _extra(s,p,"M12-29")
 			if c not in s.graveyard[p] or not s.can_exile_grave(p) or PrintDuel.placement_options(s,p,mount,s.extra_deck[p]).is_empty(): return {}
 			for target: UnitInstance in s.boards[1-p].face_up_units():
-				if target.card_data.card_type != SPIRIT or not target.allows_effect(p,c) or s.blocks_effect_move(target,p): continue
+				if target.card_data.card_type != SPIRIT or not target.allows_effect(p,c) or s.blocks_effect_move(target,p,c): continue
 				var zone := "攻" if target.current_zone == Enums.ZoneType.ATTACK_ZONE else "防"
 				opts["移出自身和%s%d %s · 放置狮子骢" % [zone,target.slot_index+1,target.card_data.card_name]] = _horse.bind(s,p,c,target,mount)
 		"captain":
@@ -249,7 +253,7 @@ static func _swap_poet(s: GameState,p: int,c: CardData,u: UnitInstance) -> void:
 	if u.is_destroyed(): s.leave_field(u,s.graveyard[p])
 
 static func _horse(s: GameState,p: int,c: CardData,target: UnitInstance,mount: CardData) -> Dictionary:
-	if target not in s.boards[1-p].face_up_units() or not target.allows_effect(p,c) or s.blocks_effect_move(target,p): return {}
+	if target not in s.boards[1-p].face_up_units() or not target.allows_effect(p,c) or s.blocks_effect_move(target,p,c): return {}
 	var choices := PrintDuel.placement_options(s,p,mount,s.extra_deck[p])
 	if choices.is_empty() or not s.move_card_to_removed(p,c,"graveyard"): return {}
 	if not s.leave_field(target,s.removed[1-p]): return {}
@@ -259,19 +263,24 @@ static func _undead(s: GameState,p: int) -> Dictionary:
 	var options := {}
 	for c: CardData in s.extra_deck[p]:
 		if c.card_type == SPIRIT and "亡灵" in c.subtypes:
-			options["舍弃额外 · "+c.card_name] = _drop.bind(s,p,s.extra_deck[p],c,false)
+			options["舍弃额外 · "+c.card_name] = _drop.bind(s,p,s.extra_deck[p],c)
 	if not options.is_empty(): options["不舍弃"] = func() -> void: pass
 	return options
 
 static func _famine(s: GameState,p: int) -> Dictionary:
 	var options := {}
 	if s.hand[p].size() <= 4: return {}
-	for c: CardData in s.hand[p]:
-		options["舍弃 · %s（%s）" % [c.card_name,c.id]] = _drop.bind(s,p,s.hand[p],c,true)
+	for i in s.hand[p].size():
+		var c: CardData = s.hand[p][i]
+		options["舍弃 · 手牌%d · %s（%s）" % [i+1,c.card_name,c.id]] = _famine_drop.bind(s,p,c,i)
 	return options
 
-static func _drop(s: GameState,p: int,zone: Array,c: CardData,repeat: bool) -> Dictionary:
-	if c not in zone or (repeat and zone.size() <= 4): return {}
+static func _famine_drop(s: GameState,p: int,c: CardData,i: int) -> Dictionary:
+	if s.hand[p].size() <= 4 or not s.discard_card(p,c,"hand",i): return {}
+	return _famine(s,p)
+
+static func _drop(s: GameState,p: int,zone: Array,c: CardData) -> Dictionary:
+	if c not in zone: return {}
 	zone.erase(c)
 	s.graveyard[p].append(c)
-	return _famine(s,p) if repeat else {}
+	return {}

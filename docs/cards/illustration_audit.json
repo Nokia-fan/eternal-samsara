@@ -1,0 +1,4922 @@
+{
+  "G1-46": {
+    "title": "执刃—奥迦",
+    "status": "录文",
+    "text": "神眷消散，等于，汝消散。",
+    "source": "archive/G1-46.webp",
+    "archive_sha256": "581685caa74cd5e32ea3abaf78de044d116661102811212729a1fe085895d47e"
+  },
+  "AS-55": {
+    "title": "黑夜猎人-菲斯特",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "be41abffc4a6afe4e4bc8e0761edde576a33880da1e9419b4b922840ead1690d"
+  },
+  "AS-56": {
+    "title": "灵剑-莎蕾丝",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "273ec3bbf9961b864acc08058a1ccab95f79e35ede14c9bf1bbdda2aebb2cb5c"
+  },
+  "BX-04": {
+    "title": "何仙姑",
+    "status": "仅据数字版",
+    "text": "从蓝云荷风间来，素姿自仙境，花影白衣浣。",
+    "source": "2024 WAR SOUL / BX-04.pdf",
+    "note": "仅据当前图所示 2024 年 WAR SOUL 整理版。旧版有不同的文字线索，原印小字待核。",
+    "archive_sha256": "61c76344254631dc30daaf14531b2199eb185e8691320a97294b03e81a4e262e"
+  },
+  "BX-05": {
+    "title": "蓝采和",
+    "status": "仅据数字版",
+    "text": "踏歌蓝花枝，云水散风情。纵借一朵醉，笑谈八仙行。",
+    "source": "2024 WAR SOUL / BX-05.pdf",
+    "note": "仅据当前图所示 2024 年 WAR SOUL 整理版。旧版有不同的文字线索，原印小字待核。",
+    "archive_sha256": "65edf29154b4c1c529658d5ae3a391807f9f7a7f4769d7d4ba5c758d4223e464"
+  },
+  "BX-06": {
+    "title": "吕洞宾",
+    "status": "录文",
+    "text": "一断无明烦恼，二断无明嗔怒，三断无明贪欲。",
+    "change": "补录",
+    "source": "BX/BX-06.pdf",
+    "archive_sha256": "ebf05009853cbc3c5aedb319ef7c87ffc0d82509c66682ce51b1478b8f8ec990"
+  },
+  "BX-07": {
+    "title": "韩湘子",
+    "status": "录文",
+    "text": "云横秦岭家何在？雪拥蓝关马不前。",
+    "change": "补录",
+    "source": "BX/BX-07.pdf",
+    "archive_sha256": "1af3eb14f993f88accae29f035c4ec89d3d18dc2ecc6fc713e3b78e76538732e"
+  },
+  "CB-01": {
+    "title": "执刃—阿尔法（原种）",
+    "status": "录文",
+    "text": "所有的阿尔法，都克隆于她。",
+    "source": "CB/CB-01.pdf",
+    "archive_sha256": "fa9d7fcccfab475df98d81f6677364b7f3dcafda04e5650116ef6ce5d6e38001"
+  },
+  "DF-70": {
+    "title": "恶梦骑士-恐惧",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "816e780f1aead5244799aa97be96ae88b6d2e196e3db16ead59fc3481d0d02ff"
+  },
+  "DF-100": {
+    "title": "恶梦领主-憎恨",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "8d80088139f30d37d6bf66a3f1c611a4055a0fd1098258572fe17de5d08674d7"
+  },
+  "FH-21": {
+    "title": "六尾火狐",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "f9c0fff2f95497579e0e8cd46cc1e5dfea63b041d8e1bd1ee7977672c13b5eed"
+  },
+  "FH-84": {
+    "title": "烽火燎原",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "d040290d86edde4802326a2122dedf8abd13d6d9be3c8496b7f6bc4d6c3268b4"
+  },
+  "G1-01": {
+    "title": "柏骥",
+    "status": "录文",
+    "text": "命若天定谁人怜？竹简随身映界行。",
+    "source": "G1/G1-01.pdf",
+    "archive_sha256": "3db769c853783a17e1ea59f9536f6c16c3559695ac38d58138714a4cc604545d"
+  },
+  "G1-02": {
+    "title": "柏骥（战龙变）",
+    "status": "录文",
+    "text": "解鼎一变空遗恨，家仇未报身已陷！",
+    "note": "按旧照，句末为叹号。数字版作句号。「解鼎」亦见《龙吟篇》第七、十三回。",
+    "change": "校正",
+    "source": "G1/G1-02.pdf",
+    "archive_sha256": "662026387bc01be46bb1ccd664019fff3e92ef957737c547ab0406e744a3190e"
+  },
+  "G1-03": {
+    "title": "柏骥（升龙）",
+    "status": "录文",
+    "text": "心如明镜，龙游虚空。",
+    "source": "G1/G1-03.pdf",
+    "archive_sha256": "6575862a417f96c1fd1be46166db6181cbaed36f3b1545252d889859e825c670"
+  },
+  "G1-04": {
+    "title": "龙王—辰轩",
+    "status": "录文",
+    "text": "潜龙谷中雷电鸣，赤衣龙王踪影迷。",
+    "source": "G1/G1-04.pdf",
+    "archive_sha256": "549f973c7122987a5da9819336fa3d5c5d3822f285555ea3d7d2959fe56f8115"
+  },
+  "G1-05": {
+    "title": "龙王—辰轩（升龙）",
+    "status": "录文",
+    "text": "迷已开，龙王归。",
+    "note": "卡底首字照图作「迷」。升龙形态另列，不能据此代写小说的后续。",
+    "source": "G1/G1-05.pdf",
+    "archive_sha256": "0bc6a604664a78f39c33e20bdf34ab5e4839c8bd0d04fab0c514466a004a279b"
+  },
+  "G1-06": {
+    "title": "墨灵",
+    "status": "录文",
+    "text": "栖身书海枕名篇，烟拂云梢淡墨痕。",
+    "source": "G1/G1-06.pdf",
+    "archive_sha256": "00d4d58e8ab987e6ac676962164df082b169379e834946a907cb11a00f2d2cc9"
+  },
+  "G1-07": {
+    "title": "萤火虫",
+    "status": "录文",
+    "text": "十四期福利真多……",
+    "note": "本卡有「十四期福利」的玩笑，S7-33 同名另写萤火虫的来历。",
+    "change": "校正",
+    "source": "G1/G1-07.pdf",
+    "archive_sha256": "9bd2c730bfcbc572f60b91d2bc15e064ffd61783a9e1f9f4210b6dd6dd94bc0b"
+  },
+  "G1-08": {
+    "title": "命运的相会",
+    "status": "录文",
+    "text": "沿着命运的纺线在此相会。",
+    "note": "此处依高清整理图保留「相会」。同号实拍、王道表和对战版作「相见」。",
+    "change": "校正",
+    "source": "G1/G1-08.pdf",
+    "archive_sha256": "61b905c641e8690190fb309eb64cec3671b068bd6272b567224871be6eaaa51f"
+  },
+  "G1-10": {
+    "title": "火种",
+    "status": "录文",
+    "text": "尽！管！来！",
+    "note": "实拍底边印 G1-10。合并 PDF 收录 SP-37，现按印号分图。",
+    "change": "补录",
+    "archive_sha256": "175bb9229d35bc1899b995f7a51cf3b3b06eec70c4225714b6509dceb478a263"
+  },
+  "G1-11": {
+    "title": "絮飞",
+    "status": "录文",
+    "text": "轰巴！查查！你俩趁我不在又惹祸啦？",
+    "source": "G1/G1-11.pdf",
+    "archive_sha256": "681295cae62e386d8b21f45d24b7bfef4a66e0c67b95e3d6ac000b6a000873fa"
+  },
+  "G1-12": {
+    "title": "水晶龙公主—辰",
+    "status": "录文",
+    "text": "做这种事情，实在是太无礼了！",
+    "note": "本号题作水晶龙公主—辰。龙公主—水莲另见 M3-16 和 G2-58。",
+    "source": "G1/G1-12.pdf",
+    "archive_sha256": "fd2ca87874345db58a678e73d84d1d227926d5f491d810e96e3108b69b33f958"
+  },
+  "G1-13": {
+    "title": "天才领航员—杰克",
+    "status": "录文",
+    "text": "杰克对这片海洋的认知比多诺对海底人全部知识的理解还要深。",
+    "source": "G1/G1-13.pdf",
+    "archive_sha256": "6111679da9eae0a616f114cec62cd999343d35a39fa35df91698ee838b2e8c6d"
+  },
+  "G1-14": {
+    "title": "钢心司令—戈娜",
+    "status": "录文",
+    "text": "攻击！攻击！全面开火！！！",
+    "note": "据 G1 旧照。另版谈及蓝斯和歌声，不能混用。",
+    "change": "校正",
+    "source": "G1/G1-14.pdf",
+    "archive_sha256": "7a8345ae2a6344f4b78f346751f9813a215702e4bc993cb7ddebce3a71dcb1ed"
+  },
+  "G1-15": {
+    "title": "S3000—必沉号",
+    "status": "录文",
+    "text": "我们的船不是上浮的。",
+    "source": "G1/G1-15.pdf",
+    "archive_sha256": "33fba1579c4d3b35d513358359b75cb57459dcbf2fe2919818574993df2bca8e"
+  },
+  "G1-17": {
+    "title": "激流术·瀑白龙",
+    "status": "录文",
+    "text": "泓澄白龙卧。",
+    "note": "依旧照。高清图另作「海底白龙卧」。",
+    "change": "校正",
+    "source": "G1/G1-17.pdf",
+    "archive_sha256": "9ad92c749b1dcc90cd4867b4da2179dd63c44fc333b24e02ccd74c373fb197f2"
+  },
+  "G1-20": {
+    "title": "雨艺",
+    "status": "录文",
+    "text": "移动什么的最讨厌了！",
+    "note": "依旧照。高清重制图写「就讨厌」。",
+    "source": "G1/G1-20.pdf",
+    "archive_sha256": "658079bca7319d7ea27bef18537d45753d82195cef662f4f0269da16039d6c6e"
+  },
+  "G1-21": {
+    "title": "独臂勇者—且风",
+    "status": "局部待核",
+    "text": "移动什么的最讨我们的公主你伤不起！\n厌了！",
+    "note": "原图两行有串文，画册按字位保留。对战版参照王道表和 S7-68 补作「想入侵，从我的尸体上过去！」，尚缺同号修订图。",
+    "change": "校正",
+    "source": "G1/G1-21.pdf",
+    "archive_sha256": "92d35c01789d605b54ecba013a34aa9be2a3890d62e444c2ec8f6eb2b7056ba9"
+  },
+  "G1-22": {
+    "title": "长空护卫—紫风",
+    "status": "录文",
+    "text": "为什么总有人说我赖皮呢？？？",
+    "change": "校正",
+    "source": "G1/G1-22.pdf",
+    "archive_sha256": "437274fd83df0e5978bd8ce941d82211810a633453c03b09b0b5b0cd5bf9ef74"
+  },
+  "G1-23": {
+    "title": "菱光彩蝶—小宇",
+    "status": "录文",
+    "text": "愿以彩翼为祭，祈愿天佑吾皇。",
+    "source": "G1/G1-23.pdf",
+    "archive_sha256": "dbfc15ffae2b43bfcf692371ff8d671f2f7455d05c15a8f6ff1db9f2ba205458"
+  },
+  "G1-24": {
+    "title": "小妖精",
+    "status": "录文",
+    "text": "要珍惜临别的幸运馈赠。",
+    "source": "G1/G1-24.pdf",
+    "archive_sha256": "9e954ac4d80ca673c5abf1b563fd64fca3740ab569d1181837839c069d1b3e55"
+  },
+  "G1-30": {
+    "title": "螳刃—猎戈利",
+    "status": "录文",
+    "text": "我，猎戈利……",
+    "change": "校正",
+    "source": "G1/G1-30.pdf",
+    "archive_sha256": "32151ef78237139ea7f27acedd1d69778aeee1b2443f2e239dafa0fcde08ca86"
+  },
+  "G1-33": {
+    "title": "红叶刺客",
+    "status": "录文",
+    "text": "红叶飘散尽，秋风连复来。",
+    "source": "G1/G1-33.pdf",
+    "archive_sha256": "bd577a02491fcfba975171b98ff2454ed4ab88dcdce2f5a0aab60aaf35a693ef"
+  },
+  "G1-39": {
+    "title": "天启·制裁",
+    "status": "录文",
+    "text": "出拳还要更快！",
+    "change": "校正",
+    "source": "G1/G1-39.pdf",
+    "archive_sha256": "70821ec7eccf14cbeab0ce79e3b07621d5e3b5a76dce746cc135e0d0ca6ed803"
+  },
+  "G1-40": {
+    "title": "萨卡（天启降临）",
+    "status": "录文",
+    "text": "我们一个都不能牺牲！！！",
+    "source": "G1/G1-40.pdf",
+    "archive_sha256": "c6346bb50af6a5231b765c2a46ea0f9e2e245ef946d88313334d02446b137d78"
+  },
+  "G1-41": {
+    "title": "天启·审判",
+    "status": "录文",
+    "text": "防守还要更强！",
+    "source": "G1/G1-41.pdf",
+    "archive_sha256": "e2a1efb90b3a0b63971778fc37c47d408555e1cc207e87836adf3ad23261e01c"
+  },
+  "G1-42": {
+    "title": "天启·不破",
+    "status": "录文",
+    "text": "天启模仿不破的超形态，成功抵挡了真理太阳的“新生洗礼”。",
+    "note": "据实拍辨读「新生洗礼」。",
+    "source": "G1/G1-42.pdf",
+    "archive_sha256": "56be51c35302b29420774d845e148c68eac286797217036092d5cc47db025eda"
+  },
+  "G1-43": {
+    "title": "天启·业火",
+    "status": "录文",
+    "text": "天启模仿业火的超形态，承载了萨卡灌注全部希望的一击。",
+    "note": "据实拍辨读「灌注」。",
+    "source": "G1/G1-43.pdf",
+    "archive_sha256": "c50e3be15326a71e450fac5677478cad5e946b8a5785c15e96d15e5e4ee32fb5"
+  },
+  "G1-44": {
+    "title": "虚华天使长·连结体·旧日模式",
+    "status": "录文",
+    "text": "三大天使长和“核钢”接触后出现的最强合体。",
+    "note": "依实拍和卡图作「三大天使长」。",
+    "change": "校正",
+    "source": "G1/G1-44.pdf",
+    "archive_sha256": "763b9dbaf53772c462e339cf8c97a51043d9c6f5e94a1cf6778d310e168e37c0"
+  },
+  "G1-45": {
+    "title": "羔羊—凯文",
+    "status": "录文",
+    "text": "丝丝美要听话哦，偏食就长不高了。",
+    "source": "G1/G1-45.pdf",
+    "archive_sha256": "b680f13989b31185fe4414e531e870ff725a7d21fa0719271e16103ecdf5b54e"
+  },
+  "G1-72": {
+    "title": "蛮牙凭依",
+    "status": "录文",
+    "text": "释放我，赐你撕碎钢铁。",
+    "note": "据旧照作「撕碎钢铁」。",
+    "source": "G1/G1-72.pdf",
+    "archive_sha256": "309c8a9a9599406b0bdb095dd8af58cb7ef5faa0b1e9a29e206324c8c9ac2f87"
+  },
+  "G1-73": {
+    "title": "烈爪凭依",
+    "status": "录文",
+    "text": "释放我，赐你割裂空间。",
+    "note": "据旧照作「割裂空间」。",
+    "source": "G1/G1-73.pdf",
+    "archive_sha256": "f53bc01084e6031e64e4d3aa7c6613e799153528fe2dd3e7bb2e8aa4759abd4a"
+  },
+  "G1-74": {
+    "title": "龙人凭依",
+    "status": "录文",
+    "text": "不是所有龙人都如絮飞一样幸运。",
+    "note": "此处按高清整理图作「如」。同号实拍、王道表和对战版作「和」。",
+    "change": "校正",
+    "source": "G1/G1-74.pdf",
+    "archive_sha256": "c5b48bd210699e9c820d1c6b57b77f28f51b7ade0cd08e955c48832962e92b18"
+  },
+  "G2-01": {
+    "title": "查查",
+    "status": "录文",
+    "text": "要用伙伴的方式攀爬哦~我们或者可以成为好朋友呢！",
+    "note": "查查见 M2-04。旧照底栏印 R，高清整理图底栏有缺损。",
+    "source": "G2/G2-01.pdf",
+    "archive_sha256": "c7156f5b580b201b6efbb46e37cfb6e1ae05ed36455e8966a0e36dd651a9f5c4"
+  },
+  "G2-02": {
+    "title": "轰巴",
+    "status": "录文",
+    "text": "……太，菜，了……",
+    "note": "轰巴见 M2-03。G2 再录的次序和 M2 相反。",
+    "change": "校正",
+    "source": "G2/G2-02.pdf",
+    "archive_sha256": "3001df4ddf1eb9048a2ba645cd8f48a4e22bb1f8a0beadb5548b7aba91183611"
+  },
+  "G2-10": {
+    "title": "少年怒帝—李玄飞",
+    "status": "录文",
+    "text": "我会用他的留下的生命和力量打败你！",
+    "source": "G2/G2-10.pdf",
+    "archive_sha256": "b1ec84aceb505de218d4da7f63c515103ad6c52883a2a76654eb3ed698e8b6ec"
+  },
+  "G2-15": {
+    "title": "杀意怒帝—李玄飞",
+    "status": "录文",
+    "text": "被腐坏指针所触怒，杀意浓烈到极点的强怒形态，一出手就已是惊天杀着。",
+    "note": "早期卡照作「腐坏指针」，与 M10-93 相合。高清图作「腐败指针」。",
+    "change": "校正",
+    "source": "G2/G2-15.pdf",
+    "archive_sha256": "dfcc5b2422eb8b4bc949fdfc97c0d6e7b3c36cb1d3f045fc599997bc4c61a389"
+  },
+  "G2-16": {
+    "title": "沉寂怒帝",
+    "status": "录文",
+    "text": "滚！！！",
+    "source": "G2/G2-16.pdf",
+    "archive_sha256": "24d4ca834b5b1adce3629a4954d4c989a5f06ba7b90f0ad00e6d2ed3200cf241"
+  },
+  "G2-46": {
+    "title": "智龙长老—睿穹",
+    "status": "录文",
+    "text": "达治知变，正而有谋。",
+    "source": "G2/G2-46.pdf",
+    "archive_sha256": "8008b73adace820dc82970f01165f5b400a2e8e54f49128d2bbf10f347388336"
+  },
+  "G2-47": {
+    "title": "智龙长老—睿穹（升龙）",
+    "status": "录文",
+    "text": "天昏地黑智龙出，雷惊电激雨潇潇。",
+    "source": "G2/G2-47.pdf",
+    "archive_sha256": "855a2435dc8a21ad282e5875992411c6c9136a9b11b3f4e04ba0b4bfd306deef"
+  },
+  "G2-49": {
+    "title": "希露德·达克尔",
+    "status": "录文",
+    "text": "宇宙是我的海洋，星空是我的征程。",
+    "note": "依卡名。G2-53 的基德台词另作「希路德」。",
+    "source": "G2/G2-49.pdf",
+    "archive_sha256": "1927d4aa039bd0100b66982f873343d21f43ed4e1dac47c1469e0ceafecc26bf"
+  },
+  "G2-50": {
+    "title": "时空方舟—无限冒险号",
+    "status": "录文",
+    "text": "穿越无数时空，最终回到启航的地方。",
+    "source": "G2/G2-50.pdf",
+    "archive_sha256": "5caa8122f0fcad7725451dac22dd25a183b0d7899a29a155d90019d0253e5aac"
+  },
+  "G2-53": {
+    "title": "钢铁暴风—基德",
+    "status": "录文",
+    "text": "希路德！我可不是跟着你喔！当你到达宇宙的尽头开始返航时，我就在你的前方了！",
+    "change": "校正",
+    "source": "G2/G2-53.pdf",
+    "archive_sha256": "51a9863c2e3a279c18adf32b8bec5de6c4d6a89a4b02d62aaec29f6103eff28b"
+  },
+  "G2-58": {
+    "title": "龙公主—水莲",
+    "status": "录文",
+    "text": "公主生即能言，半岁识字，两岁遍读圣贤书，是龙人族千年未见的贤德之人。——幽空",
+    "source": "G2/G2-58.pdf",
+    "archive_sha256": "7055cf1384d8c909236b7f0a35014276bab995db9060da423adbb3b1c1ae695d"
+  },
+  "G2-59": {
+    "title": "贤龙长老—幽空",
+    "status": "录文",
+    "text": "德侔长天，法贯水域。",
+    "note": "按本号实拍。M3-17 高清图有两处异文。",
+    "source": "G2/G2-59.pdf",
+    "archive_sha256": "3a0583539be3a5db1d441db2837de9b2c4b39e04e933890d5bd89b5dbf48d2b5"
+  },
+  "G2-60": {
+    "title": "贤龙长老—幽空（升龙）",
+    "status": "录文",
+    "text": "垂涕念苍生，踏雾龙起腾。",
+    "source": "G2/G2-60.pdf",
+    "archive_sha256": "219bff1ed3d0cad951db5647c5f41c9d03d2f5edc185f5ac8d1afa9e2cc3e86f"
+  },
+  "G2-96": {
+    "title": "斯罗·双重准星",
+    "status": "录文",
+    "text": "装备达克尔送赠的镭热射炮X2和搭载CBG动影捕捉瞄准系统、攻击落空率仅0.00001%，以超精准的射击妨碍敌方攻防。",
+    "source": "G2/G2-96.pdf",
+    "archive_sha256": "6668bc10322e0c9e80c9e21239a1958e531655bb182275684d29ce782490378e"
+  },
+  "G2-98": {
+    "title": "不破",
+    "status": "录文",
+    "text": "重装防守型圣骸，凭借“意志之墙”系统展开和天使相近的灵盾。",
+    "source": "G2/G2-98.pdf",
+    "archive_sha256": "5dc1fc7f2dfacf6be2fcd55556fcd996e74c7f73538c82234a98df97e02f073c"
+  },
+  "G2-99": {
+    "title": "魔兽—丝丝美",
+    "status": "录文",
+    "text": "能给我砍一下吗？",
+    "source": "G2/G2-99.pdf",
+    "archive_sha256": "9216e00c1400d8281e698ec232a2177e84fc8cf2f5b2ad02fbdf5fb72b139911"
+  },
+  "G2-100": {
+    "title": "光界剑豪—丝丝美",
+    "status": "录文",
+    "text": "随着战事的尘埃落定，丝丝美将人生重新定位到“剑术”的道路上。二十年后，共和国无人不识“剑豪”七千二百一十八战，连胜。",
+    "source": "G2/G2-100.pdf",
+    "archive_sha256": "bcd9579f5112ae88c962bbabd2a9c13eb59bd9afbecb65daf56cc8f6a68e93f6"
+  },
+  "G2-101": {
+    "title": "圣域军督—凯文",
+    "status": "录文",
+    "text": "与天枢鬼王钢多共同为整个领土的安全稳定，整个共和国防卫军的最高统帅。",
+    "source": "G2/G2-101.pdf",
+    "archive_sha256": "725525b1083698f78be67b744cec084d93f3594a534afcaf3207b17daa2e9a8f"
+  },
+  "G2-106": {
+    "title": "超极飞❤断",
+    "status": "录文",
+    "text": "丝丝美将对剑术的理解融合到飞断的开发过程中，令超极飞♥断改造为速度与近身战力量并重的超级机体。",
+    "change": "校正",
+    "source": "G2/G2-106.pdf",
+    "archive_sha256": "e5128cd1bbe355d2085e752163a927dd5807fdfbf4f3115483c88728d3884a97"
+  },
+  "G2-107": {
+    "title": "菲莎",
+    "status": "录文",
+    "text": "狼大叔其实是个好人呢。",
+    "source": "G2/G2-107.pdf",
+    "archive_sha256": "f641e8f6b6c0f9a1d512549e58605a0236a23dda81d6c7af1074d32f4b52173d"
+  },
+  "G2-109": {
+    "title": "萨卡",
+    "status": "录文",
+    "text": "我现在不是控制得很好吗？！",
+    "change": "校正",
+    "source": "G2/G2-109.pdf",
+    "archive_sha256": "23752bc241f8a5b788744e4037a3b1fd83ab664c3b5cd3ff6e3ce15c62ff5aaf"
+  },
+  "G2-111": {
+    "title": "星目·凛",
+    "status": "录文",
+    "text": "今天的黄昏，将有两个太阳陨落在地平线上！",
+    "source": "G2/G2-111.pdf",
+    "archive_sha256": "b512ffed24923724042361f2b8fc74a0bd4ec9c950324825366dd263ca6ba849"
+  },
+  "G2-114": {
+    "title": "业火",
+    "status": "录文",
+    "text": "装备有光学迷彩系统“幻光之翼”的长距离射击型圣骸，擅长在意想不到的地方狙击敌人。",
+    "source": "G2/G2-114.pdf",
+    "archive_sha256": "eae63899fe9147a6d900cd20ef7ef8140c6a76999e9ef77dcbdf54aaf9079c03"
+  },
+  "G2-115": {
+    "title": "圣童—宙",
+    "status": "录文",
+    "text": "左手理想，右手力量。",
+    "source": "G2/G2-115.pdf",
+    "archive_sha256": "7fb4e75915c5ec1f3737a7259ba3f240bab49255ede93fe16e7f7d41fa424f7a"
+  },
+  "G2-116": {
+    "title": "菲尼斯",
+    "status": "录文",
+    "text": "再无牵挂，我将独自前行。",
+    "source": "G2/G2-116.pdf",
+    "archive_sha256": "cc5c659b4622af20ce4f1f637df65c1f9dfb77c02fdb7efba93750895494fdee"
+  },
+  "G2-117": {
+    "title": "执刃—阿尔法",
+    "status": "录文",
+    "text": "1分23秒47，目标毁灭确认。",
+    "source": "G2/G2-117.pdf",
+    "archive_sha256": "7b85e2358d858aa2975843209d13559667d8fc0f3d5bc9534634ff85e3c854aa"
+  },
+  "G2-118": {
+    "title": "执刃—罗尼亚",
+    "status": "录文",
+    "text": "目标确认……德拉鲁·梵卓，第66号清除指令生效。",
+    "change": "校正",
+    "source": "G2/G2-118.pdf",
+    "archive_sha256": "0a676a4369b9998be97691ada8b70037cb3a5b25969bf94aa640c3df2f0d54ec"
+  },
+  "G2-123": {
+    "title": "拂晓之星—鲁西菲尔德",
+    "status": "录文",
+    "text": "望见他之后，除了炫目，你会发觉你的经历同样苍白一片。——朝圣者札记",
+    "source": "G2/G2-123.pdf",
+    "archive_sha256": "23f8d2e631d3034b268145af145e6d7d3e68ac4e1faf28219e3df297880276ce"
+  },
+  "G2-125": {
+    "title": "真理太阳—塔尔纳西亚",
+    "status": "录文",
+    "text": "任何人被他的光芒照耀后都会为自身忏悔，他是真实的审判者。——朝圣者札记",
+    "source": "G2/G2-125.pdf",
+    "archive_sha256": "0c9d71c294b87278f3264034650bedcc297ff94cc03f85163091f1867d58affe"
+  },
+  "G2-131": {
+    "title": "F·R—约兰达",
+    "status": "录文",
+    "text": "西班牙籍小修女，具有超乎想象的F·R潜能，完全改变了体感幻界中《启示录》的结局，令天启四骑士成为她的守护者。",
+    "note": "这里的「天启四骑士」在体感幻界中。萨卡篇的同名线索另核。",
+    "source": "G2/G2-131.pdf",
+    "archive_sha256": "250266a6a304ab8f2c73906915f0fdbd0e8c260ec7d002eb8877a811a5fb41b5"
+  },
+  "G2-150": {
+    "title": "永夜星辉—罗尼亚",
+    "status": "录文",
+    "text": "放弃了神，抓住了爱。",
+    "source": "G2/G2-150.pdf",
+    "archive_sha256": "f3959c6856e383a8f3b1f7ec8e537f472610da4cf13d334e517d2cb3bcd2db42"
+  },
+  "G2-191": {
+    "title": "万物归元阵",
+    "status": "录文",
+    "text": "万物归真，阴阳合守。",
+    "source": "G2/G2-191.pdf",
+    "archive_sha256": "1297ee51f56c2b154a6ffeb134991cd0d399268c334d34dbd8fd24a4f161fb63"
+  },
+  "G2-198": {
+    "title": "朽玉净化",
+    "status": "录文",
+    "text": "连朽玉的黑暗也能覆盖至纯净的圣力。",
+    "source": "G2/G2-198.pdf",
+    "archive_sha256": "691581daaf3c19b8ff37a32f673abcc46725db9182939eb62628402e6b966131"
+  },
+  "GG2014-02": {
+    "title": "白虎",
+    "status": "待核",
+    "text": "",
+    "note": "2014 年国冠白虎。只取其身后虎影的配色作创作参考。",
+    "empty": "图上的卡底文字有明显残损，查卡器的通顺版本仅供旁参。",
+    "source": "GG/GG2014-02.pdf",
+    "archive_sha256": "c7492370dded38804c8cb4b7962f9835d5546bea4012166dc5a83e2fc2a9f908"
+  },
+  "GG2015-04": {
+    "title": "Emperor·Fantasy Device!",
+    "status": "录文",
+    "text": "命名为“皇者”的幻想阅读器，超限6体幻典灵的存储空间。最后胜利者才能获得的宝物，代表“最强”的荣光。",
+    "note": "实印全名含 Device!，卡底提到「皇者」阅读器。",
+    "change": "校正",
+    "source": "GG/GG2015-04.pdf",
+    "archive_sha256": "9f88a31a13635bf368f922e61da05e6785a0136a99a97c77b15bbb43da20a09b"
+  },
+  "GG2015-04v2": {
+    "title": "Emperor·Fantasy Device!",
+    "status": "录文",
+    "text": "命名为“皇者”的幻想阅读器，超限6体幻典灵的存储空间。最后胜利者才能获得的宝物，代表“最强”的荣光。",
+    "note": "实印全名含 Device!，卡底提到「皇者」阅读器。",
+    "change": "校正",
+    "source": "GG/GG2015-04 - 2.pdf",
+    "archive_sha256": "76e60599e5646977135e97576d7fe0f051f225f69f072e594a404ee8115bb820"
+  },
+  "GG2015-09": {
+    "title": "Advance·Fantasy Device!",
+    "status": "录文",
+    "text": "她让诸神、命运的齿轮、创造的意志也踏进了这道门槛。但世界并未因此停止运转，而是继续向前。向更遥远的未来。",
+    "note": "实印全名含 Device!，小字依本图核对。",
+    "change": "校正",
+    "source": "GG/GG2015-09.pdf",
+    "archive_sha256": "6b6e2e2d1576ee76aa544dff2e50ed95b0e64ffa5b239d09097e85369dff89ba"
+  },
+  "GG2015-09v2": {
+    "title": "Advance·Fantasy Device!",
+    "status": "录文",
+    "text": "她让诸神、命运的齿轮、创造的意志也踏进了这道门槛。但世界并未因此停止运转，而是继续向前。向更遥远的未来。",
+    "note": "实印全名含 Device!，小字依本图核对。",
+    "change": "校正",
+    "source": "GG/GG2015-09 -2.pdf",
+    "archive_sha256": "0957cb6f991db56e8641d4e837eb41e04dd6dfba5848eff26c33fe3c7998eb6e"
+  },
+  "GG-02": {
+    "title": "光之守护者艾莉嘉",
+    "status": "录文",
+    "text": "我们的使命，由我来完成。",
+    "change": "补录",
+    "source": "GG/GG-02.pdf",
+    "archive_sha256": "47782d335b064afc0f2db889b9c45485662f919554c4c38930ea13feeea08d61"
+  },
+  "GT-87": {
+    "title": "工程机兵—力士",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "e2a592e1fe2de342bd197756c78dd85f0f50fc187fae74b45b253869aef90c1b"
+  },
+  "GT-88": {
+    "title": "工程机兵—镇压",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "d4e8f3efd692dcaa62f7855935b1a5f4f83b893412d6b9024c0fb33fc3f36f42"
+  },
+  "GT-89": {
+    "title": "工程机兵—稳固",
+    "status": "录文",
+    "text": "我是做收尾的！",
+    "archive_sha256": "269ddd2cbb7e81c473d9ddbe5bce3f607d85c6335766eb4e0c767bf6099a4913"
+  },
+  "GT-90": {
+    "title": "工程机兵—漩涡",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "f1de590ce551fa3df698918ab88e1dce0b88ab9220a15893b62dd0ecb9c44b3c"
+  },
+  "GT-143": {
+    "title": "钢铁洪流",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "0763706950dd2ec7913391afc9e9f47a2288c589af88f9d228b690c564e42efd"
+  },
+  "KS-19": {
+    "title": "大都督-周瑜",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "6031c09539f9886ebb64cd7ee3cc670a33de50cd6ddcb33ac076095591dbdc50"
+  },
+  "KS-83": {
+    "title": "火烧赤壁",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "5435440c6c8145c63049e7cb9260328a9f8e2d060b57083ffce8128322be45af"
+  },
+  "KS-88": {
+    "title": "草船借箭",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "b8d0dd4c9f68f04748927e53ddba788c3c17f2aac2d31fc91dd37f9db8ded712"
+  },
+  "M1-01": {
+    "title": "雄狮盟主",
+    "status": "录文",
+    "text": "无敌是最寂寞！",
+    "source": "M1-01.pdf",
+    "archive_sha256": "c84868a4103341d92298d117280c228ada118d1f1f7fca4bf99072e07787644c"
+  },
+  "M1-02": {
+    "title": "猕猴棍帝",
+    "status": "录文",
+    "text": "横扫千军！",
+    "source": "M1-02.pdf",
+    "archive_sha256": "ccd071d893e013cc4443007045c59cbd24b6872b3c774e965d3eeb8b8dfa7d4e"
+  },
+  "M1-03": {
+    "title": "热盾守卫",
+    "status": "录文",
+    "text": "高温已是最好的屏障。",
+    "source": "M1-03.pdf",
+    "archive_sha256": "b853e56af749eec707e0830ade73426c2dcdc262a6cda7cc12304fdf15535e0a"
+  },
+  "M1-04": {
+    "title": "炎马斥候",
+    "status": "录文",
+    "text": "临似火，逝如烟。",
+    "source": "M1-04.pdf",
+    "archive_sha256": "369416704b6133ab64c295dfd48caece5c48183fde3add1abb7ea265c50eb3c0"
+  },
+  "M1-05": {
+    "title": "火云萨满",
+    "status": "录文",
+    "text": "掐熄火焰是为了下次的复燃。",
+    "change": "校正",
+    "source": "M1-05.pdf",
+    "archive_sha256": "00e008681f02db2befd30aab8f761de682c75607f26275b37885cc1a28cd4ce1"
+  },
+  "M1-06": {
+    "title": "灼刃刀客",
+    "status": "录文",
+    "text": "灼热的高温会让你感觉不到剧烈的刀伤。",
+    "note": "依 M1 图中「剧烈」。同名 S13-A09 图中另作「剧痛」。",
+    "change": "校正",
+    "source": "M1-06.pdf",
+    "archive_sha256": "54a6bc9aa4803540fe2601044bc8c24bc46cf872d9ee1680a5c90f1227aaa3ae"
+  },
+  "M1-07": {
+    "title": "爆锤力士",
+    "status": "录文",
+    "text": "想看最美的火焰流星吗？代价是死亡。",
+    "source": "M1-07.pdf",
+    "archive_sha256": "47be4781177470362a6aecf5eec8af6d6b48f5b37223358e5747ea01a806b0f2"
+  },
+  "M1-08": {
+    "title": "驯火使者",
+    "status": "录文",
+    "text": "操纵无情的火焰并非难事，前提是你要比它烧得更狂。",
+    "source": "M1-08.pdf",
+    "archive_sha256": "e206ddef5503c51dbd9d83a616c0f40b04b7f4e7b8cce8e7a83bac7bf5a70a4a"
+  },
+  "M1-09": {
+    "title": "赤炎奴兽",
+    "status": "录文",
+    "text": "据说奴兽也有温驯的时候，但无人亲眼见过。",
+    "source": "M1-09.pdf",
+    "archive_sha256": "36513be130f51689ad0b4422c4851db512de1ce6ec53a71e9dfd80a222b0e708"
+  },
+  "M1-10": {
+    "title": "火灵巨像",
+    "status": "未见独立小字",
+    "text": "",
+    "note": "此版未见独立卡底小字。",
+    "source": "M1-10.pdf",
+    "archive_sha256": "3f214ed208843cdb4f169410d265987dde56c77db0ccd683555d638c0128c478"
+  },
+  "M1-11": {
+    "title": "炎狱督军",
+    "status": "录文",
+    "text": "只有他才知道世上最高的温度。",
+    "source": "M1-11.pdf",
+    "archive_sha256": "9105d03526c90414f6c62d30ca849d186b19de2fbb653c644b365669fd8f4c2b"
+  },
+  "M1-12": {
+    "title": "斗龙长老—怒苍",
+    "status": "录文",
+    "text": "剑气如怒涛，苍穹为之裂。",
+    "change": "校正",
+    "source": "M1-12.pdf",
+    "archive_sha256": "4438ed6dcf02e9e5a8e065c9dd4322aadf63b3f254229848707ef8ab99dbe6db"
+  },
+  "M1-13": {
+    "title": "斗龙长老—怒苍（升龙）",
+    "status": "录文",
+    "text": "怒气冲汉宵，赤炼焚苍冥。",
+    "change": "补录",
+    "source": "M1-13.pdf",
+    "archive_sha256": "8684621324372ac530564fed76a8a569ae97a05759a86c61025adb7331ed3f76"
+  },
+  "M1-14": {
+    "title": "游龙剑侍—磬",
+    "status": "录文",
+    "text": "万籁此都寂，但余剑磬音。",
+    "change": "补录",
+    "source": "M1-14.pdf",
+    "archive_sha256": "e8b2eb01f7d3167c4357132d50420768b9e2790bdfb22055c201dbc51c81c706"
+  },
+  "M1-15": {
+    "title": "游龙剑侍—磬（升龙）",
+    "status": "录文",
+    "text": "游龙携天磬，山河尽皆寂。",
+    "change": "补录",
+    "source": "M1-15.pdf",
+    "archive_sha256": "438fc22b08adf657c994ca7fe806868d719e185c98e253f37b3e80a44847f95a"
+  },
+  "M1-16": {
+    "title": "章鱼先知",
+    "status": "录文",
+    "text": "每多打一拳，他便知道得越多。",
+    "change": "补录",
+    "source": "M1-16.pdf",
+    "archive_sha256": "d2f41828ffc1909ff819adf90c8ebe478d2b1292a2edaf107071f35b58102c0b"
+  },
+  "M1-17": {
+    "title": "海龟老仙",
+    "status": "录文",
+    "text": "哈妹哈妹哈！",
+    "change": "校正",
+    "source": "M1-17.pdf",
+    "archive_sha256": "e48f4530c5fbffe99b9d956a9ccadd23bb840527849c01e44e5a0d7456308d81"
+  },
+  "M1-18": {
+    "title": "企鹅尊者",
+    "status": "录文",
+    "text": "我刚刚做了一个非常艰难的决定。",
+    "source": "M1-18.pdf",
+    "archive_sha256": "720b3d29dfaf40acc62793b6c8621456dec95cf1ea35dc78aacd42db59b068fa"
+  },
+  "M1-19": {
+    "title": "飞蛇毒舌",
+    "status": "录文",
+    "text": "吐剑流奥义第一章：绝对不能咽口水！",
+    "note": "旧照句末可见叹号。数字版为句号。",
+    "change": "校正",
+    "source": "M1-19.pdf",
+    "archive_sha256": "a0ca121eac55bd6807f5b665e835449fa9c83066a34827700bdd713c95e885dd"
+  },
+  "M1-20": {
+    "title": "黄道卫士—阿斯托利亚",
+    "status": "录文",
+    "text": "天秤宫的正义坚定而平衡。",
+    "source": "M1-20.pdf",
+    "archive_sha256": "22d6db660c37215c5c76cfd0ec91921941f1ae7a7d6a139a15d91a38b7c20622"
+  },
+  "M1-21": {
+    "title": "希露德·达克尔",
+    "status": "录文",
+    "text": "宇宙是我的海洋，星空是我的征程。",
+    "source": "M1-21.pdf",
+    "archive_sha256": "3d22a9891ab9a5f53cacd211754dd30c04fb0d5f7fe6807e9bb0caa41940d407"
+  },
+  "M1-22": {
+    "title": "大海的歌姬—苏珊娜·波塞冬",
+    "status": "录文",
+    "text": "星星是灯光，大海是舞台。",
+    "source": "M1-22.pdf",
+    "archive_sha256": "70f3a3d3ec8ca8fc0c84e65cc0a72b680a2ac0b1aa7193f394225af07122083f"
+  },
+  "M1-23": {
+    "title": "鱼雷虎鲨",
+    "status": "录文",
+    "text": "咬上一口，还是炸上一下，或者一起来！",
+    "change": "补录",
+    "source": "M1-23.pdf",
+    "archive_sha256": "0bd750103e1a4380d15157e211efe6782f5457b3206442e27597f1e204f4b1ea"
+  },
+  "M1-24": {
+    "title": "无敌旗舰—海煞号",
+    "status": "录文",
+    "text": "不需要燃料，只需要喂它残骸和尸体。",
+    "change": "补录",
+    "source": "M1-24.pdf",
+    "archive_sha256": "6a490bb0ea54ad99c5fc2cdac2bbd6d82e17e01534b9e8d2d4f6a566396f72ce"
+  },
+  "M1-25": {
+    "title": "战争海怪—克拉肯",
+    "status": "录文",
+    "text": "一些脚在东岸，一些脚在西岸，中间是发疯的大海。",
+    "change": "补录",
+    "source": "M1-25.pdf",
+    "archive_sha256": "d8aed3a5b2266fbbf59105c5a4f9d105e01fa4ceac9ac18807f8d316169be3c8"
+  },
+  "M1-26": {
+    "title": "黑旗舰长—贝鲁夫",
+    "status": "录文",
+    "text": "什么，没有弹药了，那你自己钻进炮膛里吧！",
+    "source": "M1-26.pdf",
+    "archive_sha256": "eba61420ffea3eb8c032a069941d7765b2afa701aa0b7d07383a2f0864ee0d67"
+  },
+  "M1-27": {
+    "title": "深渊水手",
+    "status": "录文",
+    "text": "他们在海底深渊的墓穴中爬出，继续生前未完成的航行。",
+    "source": "M1-27.pdf",
+    "archive_sha256": "d299f1d667048d78ece164a50b8a7e7c5e5468b68a6ed5ed439433f79fa104b2"
+  },
+  "M1-28": {
+    "title": "J81—蓝海豚",
+    "status": "录文",
+    "text": "装备了仿生迷彩的泛用型侦察机体，是新兵们最可靠的载具。",
+    "change": "补录",
+    "source": "M1-28.pdf",
+    "archive_sha256": "e565d0be900a38a3fcd88df70168dbd38f2783b6f3095fc722e8bf927946f8d8"
+  },
+  "M1-29": {
+    "title": "F23—逆戟鲸",
+    "status": "录文",
+    "text": "泛用型突袭机体，独特的KL04声波装置能轻易地震慑敌人。",
+    "change": "补录",
+    "source": "M1-29.pdf",
+    "archive_sha256": "0183d08ee42a05def780853ce5c701df6c126c84451731fdfa786bdee2c3573c"
+  },
+  "M1-30": {
+    "title": "J81R—银影",
+    "status": "录文",
+    "text": "多诺修复了银影，继承了哥哥的意志。",
+    "source": "M1-30.pdf",
+    "archive_sha256": "3b01b6c95d7f905580a6a626bf8a2041b32ddbc96d2c2178c3107f57971e755d"
+  },
+  "M1-31": {
+    "title": "宅神—多诺",
+    "status": "录文",
+    "text": "回避！回避！！暂时撤退！！！",
+    "source": "M1-31.pdf",
+    "archive_sha256": "df2cb6837a44d769646f5432948db25801d90253d8df2db3422d78959def2ecc"
+  },
+  "M1-32": {
+    "title": "铁血队长—蓝斯",
+    "status": "录文",
+    "text": "攻击！攻击！！全面开火！！！",
+    "source": "M1-32.pdf",
+    "archive_sha256": "e86c1dae8635f04bb7bfcd8f059f55fb345930f333696bab72a348da904e7ae8"
+  },
+  "M1-33": {
+    "title": "魔鬼参谋—雪凌",
+    "status": "录文",
+    "text": "幸亏海底人有两个脑；一个用来激励懦夫，一个用来阻挡疯子。",
+    "change": "校正",
+    "source": "M1-33.pdf",
+    "archive_sha256": "0b10c885c7e28d02e7ae852a3de39b6a4bf3e543cb679986fe1bb97a3d9d6ba4"
+  },
+  "M1-34": {
+    "title": "蠊兵",
+    "status": "录文",
+    "text": "在某个时空中，他们被称为“小强”。",
+    "source": "M1-34.pdf",
+    "archive_sha256": "4182ec8d1b299fd7a100fa801280fbadfad734051b44003d78243b014d9c6d16"
+  },
+  "M1-34SP": {
+    "title": "蠊兵（异画）",
+    "status": "录文",
+    "text": "本小姐才不是\"小强\"！",
+    "change": "校正",
+    "archive_sha256": "3f05ef9a714ac9c4519586e665534928e9288a4d9314ac18a31ef94dd41f7fa3"
+  },
+  "M1-35": {
+    "title": "葬甲",
+    "status": "录文",
+    "text": "死亡之后，战斗才真正开始……",
+    "source": "M1-35.pdf",
+    "archive_sha256": "d1df87d05d218f04e4d8e1284adc817a45c4ac5cbe3e3461347e893f1aad4ba9"
+  },
+  "M1-36": {
+    "title": "锐刺",
+    "status": "录文",
+    "text": "尖锐的硬刺不单带来伤害，有时也会挂上不少战利品。",
+    "change": "校正",
+    "source": "M1-36.pdf",
+    "archive_sha256": "42063e6d3f55558faccb970ef746216b29307f528c02311ff33c8b392c9820e7"
+  },
+  "M1-37": {
+    "title": "捕风",
+    "status": "录文",
+    "text": "临死前捉住风的流动，传出集结的信号。",
+    "source": "M1-37.pdf",
+    "archive_sha256": "d73b0bbec5839af6d906275722ecee2b880712dad2ba1fd34c80361985646290"
+  },
+  "M1-38": {
+    "title": "巨颚",
+    "status": "录文",
+    "text": "这是最棒的运输单位之一！只是乘坐的方式不是人人能够接受。",
+    "change": "补录",
+    "source": "M1-38.pdf",
+    "archive_sha256": "8c960d9a95363bef9a8f1db13f54e9ec854c479ff008015acd4a748c9d2e3114"
+  },
+  "M1-39": {
+    "title": "独角",
+    "status": "录文",
+    "text": "力量即是最利的矛，也是最硬的盾。",
+    "source": "M1-39.pdf",
+    "archive_sha256": "ed8f222fc64556d25cca62f034f6d4990813dca94ead76167b2e7daf6729b132"
+  },
+  "M1-40": {
+    "title": "螳刃",
+    "status": "录文",
+    "text": "你感觉被劈中时，意味着你已经中了第二刀。",
+    "source": "M1-40.pdf",
+    "archive_sha256": "ed0a40ac61555b6bd0a17955f58dbc068a3131885b18408eafb91f01dee3bf8a"
+  },
+  "M1-41": {
+    "title": "跳雷",
+    "status": "录文",
+    "text": "天上闪电，地面响雷！",
+    "source": "M1-41.pdf",
+    "archive_sha256": "7ff8d47580e50b5dd8ed268d29615de9e318e9f2e0d30323c83929291d4d535b"
+  },
+  "M1-42": {
+    "title": "沙蚯",
+    "status": "录文",
+    "text": "潜伏于黄沙中的恶魔，渴求的是饱含水分的肉体和灵魂。",
+    "change": "校正",
+    "source": "M1-42.pdf",
+    "archive_sha256": "485a66240937466291a57aa3d668d2247553316c97155d78ffaf32549534d8b1"
+  },
+  "M1-43": {
+    "title": "蝎王",
+    "status": "录文",
+    "text": "和他战斗，最好的状况就是同归于尽。",
+    "source": "M1-43.pdf",
+    "archive_sha256": "76027e3efc7b049d7b171aaeb2ea6cd5499f6d2ba4492583122b339ad8e71ba6"
+  },
+  "M1-44": {
+    "title": "蒲公英公主",
+    "status": "录文",
+    "text": "木灵倒下掀起了风，她则随风散播希望。",
+    "source": "M1-44.pdf",
+    "archive_sha256": "428f173ae5aab59cfab469fa5f398b7fbfeb616600643ca8ddb8c0a2e2dce070"
+  },
+  "M1-45": {
+    "title": "白杨护卫",
+    "status": "录文",
+    "text": "浩然呼西风。",
+    "source": "M1-45.pdf",
+    "archive_sha256": "c138eb7bb3df7e660cd767134cb621becdbcb09c7ee9e770d8cb9ec16ffe355d"
+  },
+  "M1-46": {
+    "title": "云松护卫",
+    "status": "录文",
+    "text": "萧萧守山林。",
+    "source": "M1-46.pdf",
+    "archive_sha256": "306c5336d1d562f175a62174d70eed4d0961542f6ba176aad851cbe27a9eb7c6"
+  },
+  "M1-47": {
+    "title": "藤蔓主母",
+    "status": "录文",
+    "text": "生生不息，源源不绝……",
+    "change": "补录",
+    "source": "M1-47.pdf",
+    "archive_sha256": "695a31eaeef09e7409c39d33b753080534e2c8eb18ef06ff11ef66c90db186bf"
+  },
+  "M1-48": {
+    "title": "耗鼠战鬼",
+    "status": "录文",
+    "text": "轻拳、轻拳、→、轻脚、重拳！",
+    "note": "中间的短横在数字版接近「一」，这里依旧照和查卡表作方向符号。",
+    "change": "校正",
+    "source": "M1-48.pdf",
+    "archive_sha256": "32ffeb6aff01c5cbeb3b331c70bd33c2a5fdd3ce998e67fd5c540e2a7007a8dc"
+  },
+  "M1-49": {
+    "title": "河马剑士",
+    "status": "录文",
+    "text": "剑士变成河马很易，河马变成剑士很难……",
+    "source": "M1-49.pdf",
+    "archive_sha256": "5a9c267cedc3187904990426b5ae8f32153c5f26aae4b4263e97915323d1ab8c"
+  },
+  "M1-50": {
+    "title": "刺痛疾蜂",
+    "status": "录文",
+    "text": "倏忽无踪，徒留伤痛。",
+    "source": "M1-50.pdf",
+    "archive_sha256": "e49b24fb41a8ae97021b0cc54fe51682450780a3b76a63656cf12fb3a952f4ac"
+  },
+  "M1-51": {
+    "title": "炫目星瓢",
+    "status": "录文",
+    "text": "闪若星尘，来去无痕。",
+    "source": "M1-51.pdf",
+    "archive_sha256": "4a7ccca106ed40f13111ae4a6285ff1d8a099c44e6f86773744cd270ec66ae7b"
+  },
+  "M1-52": {
+    "title": "曳火游萤",
+    "status": "录文",
+    "text": "寂夜幽光，遁迹寻径。",
+    "change": "补录",
+    "source": "M1-52.pdf",
+    "archive_sha256": "332765174dcc2649df47f33bb2264f3854e9d44e8cad4f69cee75c537fe55a8a"
+  },
+  "M1-53": {
+    "title": "御风战蜓",
+    "status": "录文",
+    "text": "御风而行，涟漪轻舒。",
+    "source": "M1-53.pdf",
+    "archive_sha256": "4d535d12f0692aebc64326e0b32373ca435f5f7ff435e04699ede80229d8ff07"
+  },
+  "M1-54": {
+    "title": "月舞彩蝶",
+    "status": "录文",
+    "text": "邀月而舞，彩影如云。",
+    "source": "M1-54.pdf",
+    "archive_sha256": "769de4f59d879ea76071a6abb51c2a30055ed8c0a747aeaa465df14a83eb22de"
+  },
+  "M1-55": {
+    "title": "幻惑夜蛾",
+    "status": "录文",
+    "text": "羽翼婆娑，惑其视线。",
+    "note": "据实卡和数字版作「视线」。旧查卡表有一版写「魂魄」。",
+    "source": "M1-55.pdf",
+    "archive_sha256": "9ba2b490fd29bda1c81c56274de77b3f5155a90869521ede4b87a80024892e10"
+  },
+  "M1-56": {
+    "title": "裂空军蝗",
+    "status": "录文",
+    "text": "威严若天，迅疾如电。",
+    "source": "M1-56.pdf",
+    "archive_sha256": "9aa6d9fbdf3b7be58a006938cb95de46eeef76c14155bc68317b4c10289456d0"
+  },
+  "M1-57": {
+    "title": "龙蜓",
+    "status": "录文",
+    "text": "令龙战栗的巨兽，却对羽系如此温驯。",
+    "change": "补录",
+    "source": "M1-57.pdf",
+    "archive_sha256": "14cbe80f0a9012b04dd82bc87824317189ed5a12ef2dd4c425c09ff8121eadf1"
+  },
+  "M1-58": {
+    "title": "唏嘘长老—羽翔",
+    "status": "录文",
+    "text": "咳，想当年，我还是很帅的时候……",
+    "change": "校正",
+    "source": "M1-58.pdf",
+    "archive_sha256": "52aad5ee75079db5da05af87b700b42d0234c639c9b9a78a4a090c57e9689753"
+  },
+  "M1-59": {
+    "title": "迷途悍将—乌云",
+    "status": "录文",
+    "text": "为什么人生有那么多交叉口！！！",
+    "source": "M1-59.pdf",
+    "archive_sha256": "a75405f2b77506366a2357344d3eb84f90321776063433f121de335f3adf1585"
+  },
+  "M1-60": {
+    "title": "牧鹰少女—其其格",
+    "status": "录文",
+    "text": "喂！别再吃了！肥得飞不动啦！",
+    "change": "校正",
+    "source": "M1-60.pdf",
+    "archive_sha256": "591c30cddb5f29d6a2a0bf9fe5f4516ab673bc9019c63a7e43b3ba035c97da0a"
+  },
+  "M1-61": {
+    "title": "射雕游侠—哈达",
+    "status": "录文",
+    "text": "当你看到我正面的时候，你已经死了。",
+    "source": "M1-61.pdf",
+    "archive_sha256": "e7ca26bbd47022673ae866f66c91c9c8890a15f04c203c73a54ca981db81f57d"
+  },
+  "M1-62": {
+    "title": "雷云兽",
+    "status": "录文",
+    "text": "很难测定他的成份，因为你够不着，即便够到了，你也被电焦了。",
+    "change": "校正",
+    "source": "M1-62.pdf",
+    "archive_sha256": "443a74c262dd2eff8e8830cf1b2ef2ed7d1affc54389798ab31e1055d8efa471"
+  },
+  "M1-63": {
+    "title": "白鹤仙子",
+    "status": "录文",
+    "text": "我来教你铁翅神功！什么……你没长翅膀？",
+    "change": "校正",
+    "source": "M1-63.pdf",
+    "archive_sha256": "45b3cdc01eb204a46ea7ff488373cc90c296f706b9d5ada33c5839e0c63db973"
+  },
+  "M1-64": {
+    "title": "艾莉嘉·亚特拉斯",
+    "status": "录文",
+    "text": "我们的使命，由我来完成！",
+    "source": "M1-64.pdf",
+    "archive_sha256": "fb67940875072dbaa6c8d89d751a83b2f5cb94f8929ee92be781eb0f231edd98"
+  },
+  "M1-65": {
+    "title": "神眷骑士",
+    "status": "录文",
+    "text": "心无杂念，紧握神键！",
+    "change": "补录",
+    "source": "M1-65.pdf",
+    "archive_sha256": "3fef7fbdb6bb86f6e552e3ce0c779f28fb18743fd9f5234bd88bb5ea1c7b6644"
+  },
+  "M1-66": {
+    "title": "灵光戒卫",
+    "status": "录文",
+    "text": "在天枢的各处都能见到他，喧闹的祭典或者无声的屠杀。",
+    "change": "补录",
+    "source": "M1-66.pdf",
+    "archive_sha256": "529adb4740417c677a09707816ef3e6780e865133a93b0fb2af5d8f967a77cc9"
+  },
+  "M1-67": {
+    "title": "妒恨天使",
+    "status": "录文",
+    "text": "恨比爱更直接，也更强烈。",
+    "source": "M1-67.pdf",
+    "archive_sha256": "72d7a99747138e01344ac38d34a05c1fc9479562ef4c1a958528610b6724fc45"
+  },
+  "M1-68": {
+    "title": "盲怒天使",
+    "status": "录文",
+    "text": "愤怒遮蔽了双眼，唯一可做的就是破坏！",
+    "source": "M1-68.pdf",
+    "archive_sha256": "d43744cbf208a74572baa9ef47bcb317ba82abf7d3ac8e8e195b9717a0fe74f4"
+  },
+  "M1-69": {
+    "title": "菲薄天使",
+    "status": "录文",
+    "text": "自卑能让最强大的生物瞬间颓然倒地。",
+    "source": "M1-69.pdf",
+    "archive_sha256": "19a0cd1277fae51fc318c7a132c5c521b2a5a6de6004706819af48caa39e3f20"
+  },
+  "M1-70": {
+    "title": "极乐天使",
+    "status": "录文",
+    "text": "极度喜悦之后是比死亡更可怕的失落。",
+    "source": "M1-70.pdf",
+    "archive_sha256": "7ab39694440a42578a5551cf10136a12b236616a47e993849f4c5af57beb60f3"
+  },
+  "M1-71": {
+    "title": "秩序威严—巴尼摩尔",
+    "status": "录文",
+    "text": "在其周围，风，光甚至是思维也是按照着律法来流动。——朝圣者札记",
+    "change": "补录",
+    "source": "M1-71.pdf",
+    "archive_sha256": "303bfbf823055498a968130b4c2af96a5db87df0380657f5c707db943aab255a"
+  },
+  "M1-72": {
+    "title": "天堂信标—雷米尔",
+    "status": "录文",
+    "text": "你只能仰视矗立云端的他，并相信创世前他便在此守望。——朝圣者札记",
+    "change": "补录",
+    "source": "M1-72.pdf",
+    "archive_sha256": "2a52b7e71e28bba0338c1baba2b92791c4c60eb43731334fb7c9edd7329e9a75"
+  },
+  "M1-73": {
+    "title": "不灭圣盾—奥尼修斯",
+    "status": "录文",
+    "text": "他守护着虔诚的信徒，是如此的安详、冷酷。——朝圣者札记",
+    "change": "补录",
+    "source": "M1-73.pdf",
+    "archive_sha256": "7eeb822fe6c967e60bec0d23120e8ef721e9e1daf54449b10d837b8be5d4cfd3"
+  },
+  "M1-74": {
+    "title": "拂晓之星—鲁西菲尔德",
+    "status": "录文",
+    "text": "望见他之后，除了炫目，你会发觉你的经历同样苍白一片。——朝圣者札记",
+    "change": "补录",
+    "source": "M1-74.pdf",
+    "archive_sha256": "ed2594b4b372a00c376dd40c452171b476618348e89b82ebb8dd6f037af75b3b"
+  },
+  "M1-75": {
+    "title": "飞断",
+    "status": "录文",
+    "text": "强袭格斗型圣骸，专用重剑“小树枝”能轻易地断开灵盾。",
+    "change": "校正",
+    "source": "M1-75.pdf",
+    "archive_sha256": "1220b4a1f7e616b99f3663cfdd229f44959226c715c819fc0ab7475ceabc959a"
+  },
+  "M1-76": {
+    "title": "不破",
+    "status": "录文",
+    "text": "重装防守型圣骸，凭借“意志之墙”系统展开和天使相近的灵盾。",
+    "change": "补录",
+    "source": "M1-76.pdf",
+    "archive_sha256": "8f7eef0a02e6835a44e2567b5bb1151c396df5f82d5ce101200757d888d93f9b"
+  },
+  "M1-77": {
+    "title": "苍雷",
+    "status": "录文",
+    "text": "突袭冲击型圣骸，速度与爆发力惊人。",
+    "source": "M1-77.pdf",
+    "archive_sha256": "36951f2c8fd871944105867720fc15d6367059802f8b21f6ab5165ad12069d0c"
+  },
+  "M1-78": {
+    "title": "映电",
+    "status": "录文",
+    "text": "少数具有飞行能力的圣骸，它的加入，让鬼莲小队可以摆脱在制空权上的劣势。",
+    "source": "M1-78.pdf",
+    "archive_sha256": "d750c6757514cf6288e5fd7eed01878d1f676301d2cbb2af0e86305098eb40e0"
+  },
+  "M1-79": {
+    "title": "业火",
+    "status": "录文",
+    "text": "装备有光学迷彩系统“幻光之翼”的长距离射击型圣骸，擅长在意想不到的地方狙击敌人。",
+    "change": "补录",
+    "source": "M1-79.pdf",
+    "archive_sha256": "f157229be372ef2a0c759d1fcbc6ea78367170967bf40f0e58571224d8fa5705"
+  },
+  "M1-80": {
+    "title": "死神—乌玛",
+    "status": "录文",
+    "text": "……五只",
+    "change": "补录",
+    "source": "M1-80.pdf",
+    "archive_sha256": "96056e464147b5735a73cac9a38d8491376bcb067881bac03c8051bd6202407b"
+  },
+  "M1-81": {
+    "title": "魔兽—丝丝美",
+    "status": "录文",
+    "text": "能给我砍一下吗？",
+    "change": "补录",
+    "source": "M1-81.pdf",
+    "archive_sha256": "5a6e436f032c302f53df8e77d02ddc8c651d478f3f525743db260081b2593209"
+  },
+  "M1-82": {
+    "title": "鬼王—钢多",
+    "status": "录文",
+    "text": "宇宙最强！豪迈登场！",
+    "change": "补录",
+    "source": "M1-82.pdf",
+    "archive_sha256": "759516fea0739977d4c0595546079ad76f157c8f57913b3031f2754e5f1763b9"
+  },
+  "M1-83": {
+    "title": "异端学者—伊娃",
+    "status": "录文",
+    "text": "寻找被掩埋的力量，还有真相……",
+    "source": "M1-83.pdf",
+    "archive_sha256": "f1e29d7d04e414cc75c3defc27e4d439764f6cc1db0ff4933ca5e4be1f9dd474"
+  },
+  "M1-84": {
+    "title": "原型工程机兵—建造",
+    "status": "录文",
+    "text": "系统重启，一切重新开始。",
+    "source": "M1-84.pdf",
+    "archive_sha256": "93842139ff3365d14460de37ec7bd28ed7124ef49ed8672add896c0f4c0c6869"
+  },
+  "M1-85": {
+    "title": "蛮牙狼王—康拉德",
+    "status": "录文",
+    "text": "力量，最朴实的权杖！",
+    "change": "补录",
+    "source": "M1-85.pdf",
+    "archive_sha256": "314d0094bacf0f276ce73c61c78f19ffc4bdcc5c8967338007ed6b9475d93a10"
+  },
+  "M1-86": {
+    "title": "蛮牙狼王—康拉德（不灭狂怒）",
+    "status": "录文",
+    "text": "死物在他面前，也会无力地颤抖……",
+    "source": "M1-86.pdf",
+    "archive_sha256": "075478a8bea726321dc2574978c51bd599d8699f8e5873bc1a7e6e3d387257ad"
+  },
+  "M1-87": {
+    "title": "星月猎人—美娜",
+    "status": "录文",
+    "text": "愿璀璨星辉唤醒沉睡的奇迹。",
+    "change": "补录",
+    "source": "M1-87.pdf",
+    "archive_sha256": "0dc2a8614ce3dbe05466eb87ca5115b13601bc02c1ddab4da31749075ed7774d"
+  },
+  "M1-88": {
+    "title": "星月猎人—美娜（聆夜银光）",
+    "status": "录文",
+    "text": "让冷寂的月光洗去虚伪的夜色。",
+    "source": "M1-88.pdf",
+    "archive_sha256": "1a6bbf1d87140828c8189de93794b1a1dbcde5506c187ccf4129c338842003ce"
+  },
+  "M1-89": {
+    "title": "集骨屠夫",
+    "status": "录文",
+    "text": "还差一块……",
+    "change": "补录",
+    "source": "M1-89.pdf",
+    "archive_sha256": "4056692a8c5c80f5757129bc6af13ace5c98cc87796ec9711f7099b63c9f2a3a"
+  },
+  "M1-90": {
+    "title": "沉寂噬咬",
+    "status": "录文",
+    "text": "寂静让伤口的剧痛无限放大。",
+    "change": "补录",
+    "source": "M1-90.pdf",
+    "archive_sha256": "af420ddf80cae520c48508751bbb18a0815b7add08ed4da93d18f645f3a454ad"
+  },
+  "M1-91": {
+    "title": "潜藏烈爪",
+    "status": "录文",
+    "text": "沉睡得越深，爆发得越震撼。",
+    "source": "M1-91.pdf",
+    "archive_sha256": "d9ac4f715696c1e1dccdaa67766af9e08c10030ac330ab0d4093b9af0ebc923a"
+  },
+  "M1-92": {
+    "title": "逐月侯爵—德拉鲁",
+    "status": "录文",
+    "text": "在没有尽头的黑夜，即使是一点微光也值得追寻。",
+    "source": "M1-92.pdf",
+    "archive_sha256": "8e9d3c8e83aedec8c98d71b8059234ba94cea29c0b744954bd5e677d65e10845"
+  },
+  "M1-93": {
+    "title": "永夜星辉—罗尼亚",
+    "status": "录文",
+    "text": "放弃了神，抓住了爱。",
+    "source": "M1-93.pdf",
+    "archive_sha256": "d087c073c17606726386871600309eda41d6c591d3a27d086f4bf9328d25c179"
+  },
+  "M1-94": {
+    "title": "血影黑骑士",
+    "status": "录文",
+    "text": "铁蹄踏血，黑袍裹尸。",
+    "note": "依实拍和 G2-149 作「踏血」。高清图另作「踏雪」。",
+    "change": "补录",
+    "source": "M1-94.pdf",
+    "archive_sha256": "09752df896b4472870b9329d4562d3f88b50836a78b34af16b9e672221be18b6"
+  },
+  "M1-95": {
+    "title": "灰白占卜师",
+    "status": "录文",
+    "text": "未来被白色浓雾遮蔽，只能隐约听到教堂的丧钟。",
+    "change": "校正",
+    "source": "M1-95.pdf",
+    "archive_sha256": "cbc17a42ddd8c2e4140ab9e9bd09b6e0a2ff603a0589338fca41c7259e13fe8f"
+  },
+  "M1-96": {
+    "title": "恶梦骑士—恐惧",
+    "status": "录文",
+    "text": "穿梭梦境，窒息灵魂。",
+    "change": "补录",
+    "source": "M1-96.pdf",
+    "archive_sha256": "093489d9a193c32ba6abdc19902f54b6bdde6da581ebfcfe542369e8000260c6"
+  },
+  "M1-97": {
+    "title": "恶梦战马",
+    "status": "录文",
+    "text": "听到马蹄声，我知道这个恶梦无法醒来。",
+    "source": "M1-97.pdf",
+    "archive_sha256": "8870477eb9b988d58cac0f22c39735cc37749a79985ee6b80a2298e15b8deb8f"
+  },
+  "M1-98": {
+    "title": "火球术",
+    "status": "录文",
+    "text": "这虽然是一个普通的魔法，但不是每个人都能用好。",
+    "source": "M1-98.pdf",
+    "archive_sha256": "e9453df47ec6bd179da040976515809ea3256920a38aece02addc0b879dac646"
+  },
+  "M1-99": {
+    "title": "火舞炎阳",
+    "status": "录文",
+    "text": "燧族对太阳不甚敬畏，因为他们随时都能做出两三个一样的。",
+    "note": "早期卡照作「做出」。S8-23、S13-A15 和数字版作「造出」。",
+    "change": "补录",
+    "source": "M1-99.pdf",
+    "archive_sha256": "87325da797da46c5e2fc38ef1e363d537ac8b6b39f342c4d84e24ca7da89c8be"
+  },
+  "M1-100": {
+    "title": "炎狱火海",
+    "status": "录文",
+    "text": "这里的生物不是赤红如火就是漆黑似烬。",
+    "change": "校正",
+    "source": "M1-100.pdf",
+    "archive_sha256": "2e32d0c52d8754ae1aad20f1d0c4bfff4c22c84210e9c384eb1c962278b91614"
+  },
+  "M1-101": {
+    "title": "复燃",
+    "status": "录文",
+    "text": "燧族不会因战友的逝去而神伤，下一次爆发将是再会之时。",
+    "change": "补录",
+    "source": "M1-101.pdf",
+    "archive_sha256": "7bd352036829555461eecb5668454b0d7b9f0106a5ac98524ce7ef00ca2eb516"
+  },
+  "M1-102": {
+    "title": "熔岩断层",
+    "status": "录文",
+    "text": "震动是杀气，温度是敌意。",
+    "source": "M1-102.pdf",
+    "archive_sha256": "c4329cc3bf0ec2193652dbfd398f81bdbbd28c0ffdc144aff42fb501efd29366"
+  },
+  "M1-103": {
+    "title": "魔导射击·冰澈弹",
+    "status": "录文",
+    "text": "即使是神，也要停止行动。",
+    "source": "M1-103.pdf",
+    "archive_sha256": "cf9458d4ad84af2dfde1351591f2a77a5e2502054f38ed8942033bee8a12fa75"
+  },
+  "M1-104": {
+    "title": "星夜宁静",
+    "status": "录文",
+    "text": "神宁抚慰创伤，心静孕有希望。",
+    "note": "卡图写「孕有」，G2-188 同画亦如此。",
+    "change": "校正",
+    "source": "M1-104.pdf",
+    "archive_sha256": "ea2a196ee2a2ba60b5ffc59177b46c9f0ec91f05b53ad6e4dba5996ebed126c9"
+  },
+  "M1-105": {
+    "title": "极寒冰枪",
+    "status": "录文",
+    "text": "极寒让一切变得脆弱不堪。",
+    "source": "M1-105.pdf",
+    "archive_sha256": "6808d2a286c4bb0eb9f1068bc6f0c3575ddc33295695fb0c67abde4d71b5a96b"
+  },
+  "M1-106": {
+    "title": "甲骨真经",
+    "status": "录文",
+    "text": "唔……哦！甲骨文我看不懂……",
+    "change": "补录",
+    "source": "M1-106.pdf",
+    "archive_sha256": "9338fb4eb71c2ada8c18122f3bdcb3763f308e956ec0a7c86747acf276b6f614"
+  },
+  "M1-107": {
+    "title": "鬼雾",
+    "status": "录文",
+    "text": "你要搞清楚，我们不会死，只会散。",
+    "change": "补录",
+    "source": "M1-107.pdf",
+    "archive_sha256": "7f4bfc9f51157672084390af1c590e554162c73d2e1bc213ebaac09d68f2a517"
+  },
+  "M1-108": {
+    "title": "黑潮",
+    "status": "录文",
+    "text": "黑潮过处，尽皆死腐。",
+    "change": "补录",
+    "source": "M1-108.pdf",
+    "archive_sha256": "ee49d04e6a62e509d1f60021d2ee6ebbcd96a43e9c070ede39940ab725c9ea4c"
+  },
+  "M1-109": {
+    "title": "深潜",
+    "status": "录文",
+    "text": "深海是最好的护壁。",
+    "change": "补录",
+    "source": "M1-109.pdf",
+    "archive_sha256": "6030be1b81aaa5b18f50d8ebdcdbe8a040b7160cbb2954bb20384117837f5a00"
+  },
+  "M1-110": {
+    "title": "海流操控",
+    "status": "录文",
+    "text": "水能载舟，亦能覆舟。",
+    "change": "补录",
+    "source": "M1-110.pdf",
+    "archive_sha256": "866a5fdc4c588c7decf2ae4990983018ef82185f3fbc8e779b7314dc54a8f8db"
+  },
+  "M1-111": {
+    "title": "断水鳍锋",
+    "status": "录文",
+    "text": "速度，让最柔弱的质地也变得无比锋利。",
+    "change": "补录",
+    "source": "M1-111.pdf",
+    "archive_sha256": "9cccba520bd33722bc7e4d3490aaf99faf57a5c8fb9f480c85b6571f9329df43"
+  },
+  "M1-112": {
+    "title": "上升气流",
+    "status": "录文",
+    "text": "最无助的情况是被大地拒绝。",
+    "change": "补录",
+    "source": "M1-112.pdf",
+    "archive_sha256": "862d9792dbd42f48e9c5fbe91e543ec95b732f7be3278717781cbbf4b8f102a2"
+  },
+  "M1-113": {
+    "title": "真空震裂",
+    "status": "录文",
+    "text": "多坚硬的盔甲在锋利的空气刀刃面前都不值一提。",
+    "change": "补录",
+    "source": "M1-113.pdf",
+    "archive_sha256": "8ab3f7235c0712e272ee584699737413fea56a0de221c43cc5a54ae05d9dd3fd"
+  },
+  "M1-114": {
+    "title": "琉璃羽翼",
+    "status": "录文",
+    "text": "戴上天空的恩赐，嘲笑沉滞的大地。",
+    "change": "补录",
+    "source": "M1-114.pdf",
+    "archive_sha256": "628af1efa3840d86c38fe11c927368958afd62bdd30f03efb57089c76375048e"
+  },
+  "M1-115": {
+    "title": "逆风而舞",
+    "status": "录文",
+    "text": "进化经年，羽系不但战胜了风，更可以驾驭风。",
+    "change": "补录",
+    "source": "M1-115.pdf",
+    "archive_sha256": "899cd9a7a035a8de302d567f0ad50e93508d61a93b8792b4b5efa262fa4089f0"
+  },
+  "M1-116": {
+    "title": "蜂拥",
+    "status": "录文",
+    "text": "羽系仍保留着最原始最高效的信息素沟通系统：虫后只需念头一动，即可全军突击。",
+    "change": "补录",
+    "source": "M1-116.pdf",
+    "archive_sha256": "78737b8ffaace7c4bc6302250e35b08cf74a2227adc1bf0ca3fad8e77991ad97"
+  },
+  "M1-117": {
+    "title": "风眼",
+    "status": "录文",
+    "text": "不要低估风的力量，它甚至可以吹走魔法。",
+    "change": "补录",
+    "source": "M1-117.pdf",
+    "archive_sha256": "096fd5c8cd91fa22c0c7fdfc96e6b33bfb8a5cce44cacba3dfd36a050588828a"
+  },
+  "M1-118": {
+    "title": "轰天火龙卷",
+    "status": "录文",
+    "text": "狂风卷着烈焰，具现成龙。",
+    "change": "补录",
+    "source": "M1-118.pdf",
+    "archive_sha256": "695b7f891689cb8658b8bb3801b408fd768ec1f3a036836ef4077acd793a9843"
+  },
+  "M1-119": {
+    "title": "菲力纪念碑",
+    "status": "录文",
+    "text": "左翼承载荣光，右翼连接希望，菲力·布尔斯特，从天而降，拯救我族的英雄。——碑文",
+    "change": "补录",
+    "source": "M1-119.pdf",
+    "archive_sha256": "65058c37c9b752d1ed9cbdc1ea45a0eacbba2cca7c5f6d000b4cf9e015f0d9e6"
+  },
+  "M1-120": {
+    "title": "烈风刃",
+    "status": "录文",
+    "text": "看不见，谈何躲？",
+    "change": "补录",
+    "source": "M1-120.pdf",
+    "archive_sha256": "5bf4e282ee864abb597458fd2b6c3c264f778daadc914c2f964b378e0da623d6"
+  },
+  "M1-121": {
+    "title": "凝云盾",
+    "status": "录文",
+    "text": "刺不穿，何须躲？",
+    "change": "补录",
+    "source": "M1-121.pdf",
+    "archive_sha256": "5bdd4324156a4a17a5c0cd062335f6083d03835c43dd1929356a03d83b0cfb78"
+  },
+  "M1-122": {
+    "title": "大地震",
+    "status": "录文",
+    "text": "最常见的灾难，最难逃脱。",
+    "change": "补录",
+    "source": "M1-122.pdf",
+    "archive_sha256": "44c4114d10d621f36562aa2ceaa0fc2dcea0af8bcca70a45df38a1d093f642d9"
+  },
+  "M1-123": {
+    "title": "潜地",
+    "status": "录文",
+    "text": "每次潜地后，他们的数量都在增加。——羽系掠空哨",
+    "change": "补录",
+    "source": "M1-123.pdf",
+    "archive_sha256": "d9b6e258ef24a6ca3657545109a12e63d7f03e0637f2830b80c92a7cf20d1eb7"
+  },
+  "M1-124": {
+    "title": "沙怒",
+    "status": "录文",
+    "text": "黄沙张开地狱之口，宣泄着对天空的仇恨。",
+    "change": "补录",
+    "source": "M1-124.pdf",
+    "archive_sha256": "bc3191c75c308b29bdcb4f9e08c121a00a21e20ed3fff4ac94ccd1898dd7cc2d"
+  },
+  "M1-125": {
+    "title": "尖刺藤蔓",
+    "status": "录文",
+    "text": "开始不会致命，最终难免丧命。",
+    "change": "补录",
+    "source": "M1-125.pdf",
+    "archive_sha256": "347da2c10e75da948b7f8ed0b4f1855ff2f657e4a83371a7cbcf80a7207f603b"
+  },
+  "M1-126": {
+    "title": "禁锢根须",
+    "status": "录文",
+    "text": "根须会保护你，但你要像植物一样守规矩。",
+    "change": "补录",
+    "source": "M1-126.pdf",
+    "archive_sha256": "0e5790572d047c788fe4eab4d5306d48921512c4734d24eec8e54f6ba2b5d1c7"
+  },
+  "M1-127": {
+    "title": "焕发",
+    "status": "录文",
+    "text": "太极生两仪，盈亏如日月。",
+    "change": "补录",
+    "source": "M1-127.pdf",
+    "archive_sha256": "95a49a3f37afb613a41977af799c4d3e08f0db07d94584d8186d03d4b4f2e623"
+  },
+  "M1-128": {
+    "title": "时空传送器",
+    "status": "录文",
+    "text": "穿越时空，等于穿越无限的可能性。",
+    "change": "补录",
+    "source": "M1-128.pdf",
+    "archive_sha256": "a96f201ff5a2051728386676f6ed042ec05d07bc6ccf6f625c03ea6c70ca07de"
+  },
+  "M1-129": {
+    "title": "异端抹杀",
+    "status": "录文",
+    "text": "不满者，反对者，逝者……",
+    "change": "补录",
+    "source": "M1-129.pdf",
+    "archive_sha256": "ac7689da4464544c8ec4c3fb697193a6e8aceb1553da297d4350b7df4d1866f4"
+  },
+  "M1-130": {
+    "title": "邪说消除",
+    "status": "录文",
+    "text": "远古的真相也会变质，既然如此就无须再重见天日。",
+    "change": "补录",
+    "source": "M1-130.pdf",
+    "archive_sha256": "b20dd187771be2695a45e321d7e3e2792ef5e52224bca6b886c02293de216b20"
+  },
+  "M1-131": {
+    "title": "灵盾",
+    "status": "录文",
+    "text": "诚心摒弃未来，便能保住现在。",
+    "change": "补录",
+    "source": "M1-131.pdf",
+    "archive_sha256": "5b22f773d2ab38529c08e0442ecedb7ce468ee5ad3e6767a25224df26047f159"
+  },
+  "M1-132": {
+    "title": "被深埋的力量",
+    "status": "录文",
+    "text": "希望的种子早已种下，挖掘让它更快的发芽。",
+    "change": "补录",
+    "source": "M1-132.pdf",
+    "archive_sha256": "1e05d81258e2b4d288d8b261dab312afb0daf995c8425ed0f39f415f174f53b7"
+  },
+  "M1-133": {
+    "title": "再起！",
+    "status": "录文",
+    "text": "邪恶与虚伪充斥大地，远古的战士终被唤醒。——伊娃考古志",
+    "change": "补录",
+    "source": "M1-133.pdf",
+    "archive_sha256": "52b702c669389acf39c4b21c272807a91487ab921163ea034b9ab04945877097"
+  },
+  "M1-134": {
+    "title": "一刀两断",
+    "status": "录文",
+    "text": "剑锋所向，虚空尽断。",
+    "change": "补录",
+    "source": "M1-134.pdf",
+    "archive_sha256": "57cbfe506c4c630ded5b7eaa8a7a60cc681a7ab6fb2bd8de790e30158490828f"
+  },
+  "M1-135": {
+    "title": "狼血沸腾",
+    "status": "录文",
+    "text": "埋藏在躯体的原始力量，终会在月夜下释放……",
+    "change": "补录",
+    "source": "M1-135.pdf",
+    "archive_sha256": "0bdf0cfeb9e4948bdef4e92b28f15ae3251b2e18f6f1ed8de94896433dd2df4e"
+  },
+  "M1-136": {
+    "title": "惊骇咆哮",
+    "status": "录文",
+    "text": "捂得住耳朵，却抚不平内心的恐惧。",
+    "change": "补录",
+    "source": "M1-136.pdf",
+    "archive_sha256": "5f8bd6a83288dbd401564308f7caf56ef39b7bd56bb8fe0e552fe643fd53b763"
+  },
+  "M1-137": {
+    "title": "盈月",
+    "status": "录文",
+    "text": "冷月为她狂怒的信徒镀上一层无惧的甲胄。",
+    "change": "补录",
+    "source": "M1-137.pdf",
+    "archive_sha256": "0a309f5b49a1820e885cebb4c12f9c84ac462674f6d86c72a89e60cbf21545c6"
+  },
+  "M1-138": {
+    "title": "鲜血拥抱",
+    "status": "录文",
+    "text": "这是一个难忘的拥抱，冰冷，恐惧，永恒……",
+    "change": "补录",
+    "source": "M1-138.pdf",
+    "archive_sha256": "c5e1a6460e16c2091e070dc13c74bb9e002262e3e1cbfbc736fdf9f814df01c8"
+  },
+  "M1-139": {
+    "title": "血蝠噬夜",
+    "status": "录文",
+    "text": "当鲜血染红天空，当黑影遮蔽银月，性命已不再属于你。",
+    "change": "补录",
+    "source": "M1-139.pdf",
+    "archive_sha256": "4b2ce64a8ad2455ea03d55ad7953b95576275e30ea02d7666952873c211ba1d1"
+  },
+  "M1-140": {
+    "title": "饮血蔷薇",
+    "status": "录文",
+    "text": "鲜血浓缩成的花瓣，在白骨中格外耀眼。",
+    "change": "补录",
+    "source": "M1-140.pdf",
+    "archive_sha256": "6e04c749fd3ceeea5dc6283a061341cf041b864e4a4033e8d7f6294e15fc70cc"
+  },
+  "M1-141": {
+    "title": "心灵绞杀",
+    "status": "录文",
+    "text": "从最柔弱的部分下手，将生命撕裂。",
+    "change": "补录",
+    "source": "M1-141.pdf",
+    "archive_sha256": "10687b1372a7362c8c6f01c43f73d13767ee4dd6c5098580056de8de829b85a6"
+  },
+  "M1-142": {
+    "title": "灵魂冲击",
+    "status": "录文",
+    "text": "小叽！要出发了哦！",
+    "change": "补录",
+    "source": "M1-142.pdf",
+    "archive_sha256": "16a894b001aa4b58fe2cb257f2fbc68d1bf1171c0fa62aa3aace82099363b355"
+  },
+  "M1-143": {
+    "title": "噩梦",
+    "status": "录文",
+    "text": "噩梦寻找心灵的裂缝，在那里生根发芽。",
+    "change": "补录",
+    "source": "M1-143.pdf",
+    "archive_sha256": "1906113e7a377073d58c3d61bdc50a7818524de7117466b863bdb32a13e4b9b0"
+  },
+  "M1-144": {
+    "title": "翱翔之阵",
+    "status": "未见独立小字",
+    "text": "",
+    "note": "此版未见独立卡底小字。",
+    "source": "M1-144.pdf",
+    "archive_sha256": "331279b495b20a3ef6c6f9485341bc5eb1f5ff6c8cd29b11e15d419b8ab854b5"
+  },
+  "M1-145": {
+    "title": "零距离射击",
+    "status": "未见独立小字",
+    "text": "",
+    "note": "此版未见独立卡底小字。",
+    "source": "M1-145.pdf",
+    "archive_sha256": "be47fc7c06d5f3dccd7c4bfbef3dfe5be86ee9a137a2f8d5dabb7751941483f2"
+  },
+  "M1-146": {
+    "title": "钢铁优势",
+    "status": "未见独立小字",
+    "text": "",
+    "note": "此版未见独立卡底小字。",
+    "source": "M1-146.pdf",
+    "archive_sha256": "72e6bb279b825d8e7908ad7e8ef1d1b1b4721175d0ffb0e61b76a824cb40c476"
+  },
+  "M1-147": {
+    "title": "沉寂怒帝",
+    "status": "待核",
+    "text": "",
+    "note": "此处为整理补图。二周年公告列有沉寂怒帝。旧卡查同号缩图与 G2-16 构图相合，尚缺清晰同号原印。",
+    "archive_sha256": "c4a89d83ed09db40f9e11a9cd9c6e1991d0eb3fd1547372152ecc056e96c05ae"
+  },
+  "M1-148": {
+    "title": "时空方舟—无限冒险号",
+    "status": "待核",
+    "text": "",
+    "note": "此处为整理补图。二周年公告列有无限冒险号。旧卡查同号缩图与 G2-50 构图相合，尚缺清晰同号原印。",
+    "archive_sha256": "f9672a9e7d26d4fbedd80b87896464ab64c1b7db6faab500ccc16477248274b7"
+  },
+  "M1-149": {
+    "title": "萨卡",
+    "status": "录文",
+    "text": "我现在不是控制得很好吗？！",
+    "change": "补录",
+    "source": "M1-149.pdf",
+    "archive_sha256": "1bf7f49031e3e1b8ba6f1867aba0fea617dc076f0e45160639a3b6fa60304ce9"
+  },
+  "M1-150": {
+    "title": "奇怪的神眷骑士",
+    "status": "待核",
+    "text": "",
+    "note": "按旧照认紫盔。旧表此号所挂蓝银甲图对应 M1-77 苍雷。",
+    "empty": "此版以特殊字形印制，尚未可靠释读。",
+    "source": "M1-150.pdf",
+    "archive_sha256": "ab2d81cba0c08d04016ed224155670b2bb47361fef015b613013339bccae8a40"
+  },
+  "M2-03": {
+    "title": "轰巴",
+    "status": "录文",
+    "text": "……太，菜，了……",
+    "note": "轰巴。原印与 G2-02 署名易飘扬，数字版署名有异。",
+    "change": "校正",
+    "source": "M2/M2-03.pdf",
+    "archive_sha256": "5f13861d13a8bdbd948b3ceb98d3cc688fdbac6d11b12492a3b762e311f2f186"
+  },
+  "M2-04": {
+    "title": "查查",
+    "status": "录文",
+    "text": "要用伙伴的方式攀爬哦~我们或者可以成为好朋友呢！",
+    "note": "查查。原印与 G2-01 署名易飘扬，数字版署名有异。",
+    "source": "M2/M2-04.pdf",
+    "archive_sha256": "45efb5af56bd86bc4b636e09110f0cd8a887e4c2c3e68f7c83363b7c70e810ab"
+  },
+  "M2-11": {
+    "title": "智龙长老—睿穹",
+    "status": "录文",
+    "text": "达治知变，正而有谋。",
+    "source": "M2/M2-11.pdf",
+    "archive_sha256": "47f3b0177844dccd05dab0a8d8ef91621de48ab6845d6dbaabbb931f8c2731d3"
+  },
+  "M2-12": {
+    "title": "智龙长老—睿穹（升龙）",
+    "status": "录文",
+    "text": "天昏地黑智龙出，雷惊电激雨潇潇。",
+    "change": "校正",
+    "source": "M2/M2-12.pdf",
+    "archive_sha256": "fd8c0d8e7ca96e126649446e571886ea369b58f76686689f9cf2f0f15af59143"
+  },
+  "M2-13": {
+    "title": "黄道卫士—卡斯托尔",
+    "status": "录文",
+    "text": "双子宫的晨光夺目而温柔。",
+    "source": "M2/M2-13.pdf",
+    "archive_sha256": "02b6add8cc91c61b568a8b8e7014c2943c79b3797ea911a1723053f063b81ddb"
+  },
+  "M2-14": {
+    "title": "钢铁暴风—基德",
+    "status": "录文",
+    "text": "希路德！我可不是跟着你哦！当你到达宇宙的尽头开始远航时，我就在你的前方了！",
+    "source": "M2/M2-14.pdf",
+    "archive_sha256": "7f7214e10668c104f1a83db528402869f93c7585750fb45fe9bb08ae1d352010"
+  },
+  "M2-45": {
+    "title": "飞机—雅克",
+    "status": "录文",
+    "text": "也许太阳是为了照亮我，才发光的。",
+    "source": "M2/M2-45.pdf",
+    "archive_sha256": "12522050cfb1cae2c6c1c2203d1054e2ddd0a7a4bfc394ecb9da31e5df475612"
+  },
+  "M2-47": {
+    "title": "圣童—宙",
+    "status": "录文",
+    "text": "左手理想，右手力量。",
+    "source": "M2/M2-47.pdf",
+    "archive_sha256": "94124d820d3893b047d72e706f42314287acef6330e48f0c1a02f0c6c69415a5"
+  },
+  "M2-51": {
+    "title": "菲尼斯",
+    "status": "录文",
+    "text": "再无牵挂，我将独自前行。",
+    "source": "M2/M2-51_有闪.pdf",
+    "archive_sha256": "e081f6c115eff877cab49c47269c994e116a782a3f12d1b0747171c87b7e3ee0"
+  },
+  "M2-52": {
+    "title": "执刃—阿尔法",
+    "status": "录文",
+    "text": "1分23秒47，目标毁灭确认。",
+    "source": "M2/M2-52.pdf",
+    "archive_sha256": "0a6d6aedd61405e544f6800de481c6a398cd18b55687b2991c5b4f886b23e81e"
+  },
+  "M2-53": {
+    "title": "执刃—罗尼亚",
+    "status": "录文",
+    "text": "目标确认……德拉鲁·梵卓，第66号清除指令生效。",
+    "change": "校正",
+    "source": "M2/M2-53_有闪_PR.pdf",
+    "archive_sha256": "73a14cd266fca34db47270ff42c27df4b09e4ab65ac6cf09dd9beaca7a9b0441"
+  },
+  "M2-66": {
+    "title": "黄道卫士—波里克斯",
+    "status": "录文",
+    "text": "双子宫的黑夜哀伤而无常。",
+    "source": "M2/M2-66.pdf",
+    "archive_sha256": "e908ad58a23265f5d73a962b8db5c6f36818ca9d228c7dc1db668acd00e49451"
+  },
+  "M2-74": {
+    "title": "烈焰镇魂曲",
+    "status": "录文",
+    "text": "过去…应该被火清洗…——怒帝",
+    "change": "校正",
+    "source": "M2/M2-74.pdf",
+    "archive_sha256": "4715b970c51311229685afa6070fa4ed7905fc7db039c776ce647c95d378ddd6"
+  },
+  "M2-79": {
+    "title": "万物归元阵",
+    "status": "录文",
+    "text": "万物归真，阴阳合守。",
+    "source": "M2/M2-79.pdf",
+    "archive_sha256": "2772c4b7a0351779ce3d60497174f2c01db5181633aeda4b5c344791cb6ef636"
+  },
+  "M2-93": {
+    "title": "神键—盾",
+    "status": "录文",
+    "text": "用神的意志抵挡一切邪恶。",
+    "source": "M2/M2-93.pdf",
+    "archive_sha256": "b6c8dc43d6a867591b3ea0d0bcab3c1735ac8488eb7cbede20ca7d1d56ef99c9"
+  },
+  "M2-94": {
+    "title": "神键—矛",
+    "status": "录文",
+    "text": "用神的正义制裁一切敌人。",
+    "source": "M2/M2-94.pdf",
+    "archive_sha256": "4c9e31d1952d7ed4ba6a88b5213d7ad14f20be44083fdcf6529b2b792f92a091"
+  },
+  "M2-95": {
+    "title": "神键—铳",
+    "status": "录文",
+    "text": "用神的力量摧毁一切物件。",
+    "source": "M2/M2-95.pdf",
+    "archive_sha256": "d7cc1e29dcee99b88a15c43480e3c59c2135836de02a90debcbaa3fc295af8b5"
+  },
+  "M2-96": {
+    "title": "神键超载—破",
+    "status": "录文",
+    "text": "我需要更多的神键！更多的力量！更多！！！",
+    "source": "M2/M2-96.pdf",
+    "archive_sha256": "e19d8637638d1ea91cf7a132dab130d45b666c13be0360188424b47d8ba7aa4e"
+  },
+  "M2-99": {
+    "title": "一个都不能少！！！",
+    "status": "录文",
+    "text": "天启降临！！！",
+    "source": "M2/M2-99.pdf",
+    "archive_sha256": "a21cfc0d4c42cc2cf6538903fef06679c0f7c4f1af780571c4fdcc80acf2ea1a"
+  },
+  "M3-01": {
+    "title": "少年怒帝—李玄飞",
+    "status": "录文",
+    "text": "我会用他的留下的生命和力量打败你！",
+    "note": "据早期照片。高清图句首作「我们」，对照 G2-10 同画可见「我会」。",
+    "change": "校正",
+    "source": "M3/M3-01.pdf",
+    "archive_sha256": "3bb35b6f3d423067a567cb6b7a495f8010fcb0571311537fe35db603a35f74b3"
+  },
+  "M3-16": {
+    "title": "龙公主—水莲",
+    "status": "录文",
+    "text": "公主生即能言，半岁识字，两岁遍读圣贤书，是龙人族千年未见的贤德之人。——幽空",
+    "note": "开头作「公主生即能言」，与 G2-58 可互证。",
+    "change": "校正",
+    "source": "M3/M3-16.pdf",
+    "archive_sha256": "69a803a94ecc610bb1d6df2ace042f18447a9e908b7b4b0ebe128ff35160419d"
+  },
+  "M3-17": {
+    "title": "贤龙长老—幽空",
+    "status": "录文",
+    "text": "德伴长天，法贯水城。",
+    "note": "当前高清图可辨「德伴」「水城」，G2-59 则为「德侔」「水域」。",
+    "source": "M3/M3-17.pdf",
+    "archive_sha256": "16f624d031f2cc551e0f99f90dceb8e2d89ee5e8d5f3861bcce47535d438c4bb"
+  },
+  "M3-18": {
+    "title": "贤龙长老—幽空（升龙）",
+    "status": "录文",
+    "text": "垂涕念苍生，踏雾龙起腾。",
+    "source": "M3/M3-18.pdf",
+    "archive_sha256": "5f10d1e05ef42d82ce60d6a03e05d70b8f81bd23ac049e8e2fda07c35cc71fc8"
+  },
+  "M3-58": {
+    "title": "菲莎",
+    "status": "录文",
+    "text": "狼大叔其实是个好人呢。",
+    "note": "早期照片和 G2-107 均作「是个好人」。高清整理图在「个」的位置写成「不」。",
+    "change": "校正",
+    "source": "M3/M3-58.pdf",
+    "archive_sha256": "6904870ce63a8e15889d3b9b7205972a00555f1356f26917f140981f26b6617a"
+  },
+  "M3-61": {
+    "title": "星目·凛",
+    "status": "录文",
+    "text": "今天的黄昏，将有两个太阳陨落在地平线上！",
+    "source": "M3/M3-61.pdf",
+    "archive_sha256": "dad4b48b55a49a721fa1659d6254862876d1cea83d5b8d3dd1617a92aab33c47"
+  },
+  "M3-62": {
+    "title": "神落",
+    "status": "录文",
+    "text": "突然出现在真理太阳面前的谜之圣骸，其名唤“神落”。",
+    "source": "M3/M3-62.pdf",
+    "archive_sha256": "b7dd6b8274458bdb6d8c6a8647b68e93ec81be99b84292aa032c5c2c0159c81f"
+  },
+  "M3-67": {
+    "title": "魔预者—壁影",
+    "status": "录文",
+    "text": "陛下之期望将很快实现。",
+    "source": "M3/M3-67.pdf",
+    "archive_sha256": "8979797bb7b52fbd7c11e4f9f511377e7c6c917bfb9679480e3dbf307a350538"
+  },
+  "M3-95": {
+    "title": "神键—羽",
+    "status": "录文",
+    "text": "用神赐予的翅膀驰骋天际。",
+    "change": "校正",
+    "source": "M3/M3-95.pdf",
+    "archive_sha256": "4fcdf01d4250ac02199872e094623accd8ed145a7fe677c7f7292b2f91683cfe"
+  },
+  "M3-115": {
+    "title": "真理太阳—塔尔纳西亚",
+    "status": "录文",
+    "text": "任何人被他的光芒照耀后都会为自身忏悔，他是真实的审判者。——朝圣者札记",
+    "source": "M3/M3-115.pdf",
+    "archive_sha256": "130cfdba2d4880f1d6a7f1f9d51acde975c1479b0d77f76cee8a806f6f7522dd"
+  },
+  "M4-40": {
+    "title": "烽火台狻猊",
+    "status": "录文",
+    "text": "它仍确守自己的职责，为它的同伴传递信息。",
+    "source": "M4/M4-40.pdf",
+    "archive_sha256": "0e351e0c0e268cf6a775a7c019ac3f3b5c992bda05cd7305e240d2ef18c3cd2f"
+  },
+  "M4-45": {
+    "title": "万里长城巨龙",
+    "status": "录文",
+    "text": "华厦大地上最壮观的奇迹，最强大的力量。",
+    "source": "M4/M4-45.pdf",
+    "archive_sha256": "430080bd8f6aed7e66555d54e7e858bae61d382e20256f52adaaffe66631e8ff"
+  },
+  "M4-53": {
+    "title": "榛树精灵—安桃丝",
+    "status": "录文",
+    "text": "为什么这次是扮演一颗植物啊！？为什么！？",
+    "note": "图上印 M4-53 SP，是战魂。旧表另在 M4-55 下收录了榛树精灵。",
+    "source": "M4/M4-53_SP.pdf",
+    "archive_sha256": "b14b0e516b80cd56573ceace391d8fcca156868687f5aa79689c683ba288b742"
+  },
+  "M4-55": {
+    "title": "飞鸢—加藤",
+    "status": "录文",
+    "text": "花开必谢，在此徒费功夫等花谢，不如先摘下。",
+    "note": "实印 M4-55 R。银发、红色眼罩与双刀可辨。旧构筑表用此号表示榛树精灵，见 M4-53。",
+    "version": "独立图档",
+    "source": "M4/M4-55.pdf",
+    "archive_sha256": "d574e9b414f313d629ce515e608f568f4894d4992ca9064cdbe9710d897b35b6"
+  },
+  "M4-98": {
+    "title": "童话术士—安桃丝·格林",
+    "status": "录文",
+    "text": "能自由穿越于童话世界的少女，为了更“和谐”的剧情而努力着。",
+    "source": "M4/M4-98.pdf",
+    "archive_sha256": "4b7b668082d8634c3e34ab31943c102670d349c2542bde4b2610e07b97804880"
+  },
+  "M5-15": {
+    "title": "海的女儿—艾丽雅",
+    "status": "录文",
+    "text": "我知道我会喜欢上面的世界，喜欢住在那个世界里的人的。",
+    "source": "M5/M5-15.pdf",
+    "archive_sha256": "379b898605ff0754aa19804bb7b56c96086a8471c8914f8afcab2a7c96bc8f87"
+  },
+  "M5-20": {
+    "title": "寄居蟹管家—安桃丝",
+    "status": "录文",
+    "text": "即使无法改变结局，至少我还能救赎你。",
+    "source": "M5/M5-20.pdf",
+    "archive_sha256": "e53bbc4739afcf64430babba5bc9024f4d819bea5d5cc80228cec4cdde020288"
+  },
+  "M5-25": {
+    "title": "公主卫队—小矮人·塞安",
+    "status": "录文",
+    "text": "青色小矮人，巨大的盾是他的特点，最喜欢躲在盾后想一些坏坏的主意。",
+    "note": "木盾与角盔版，实印「他的特点」。",
+    "source": "M5/M5-25.pdf",
+    "archive_sha256": "ddf3a83786bfc127626291cfa24d397f64ddeab2484c4933629a75f0982a42bc"
+  },
+  "M5-25v1": {
+    "title": "公主卫队—小矮人·塞安",
+    "status": "录文",
+    "text": "青色小矮人，巨大的盾是她的特点，最喜欢躲在盾后想一些坏坏的主意。",
+    "note": "红发大盾版，实印「她的特点」。",
+    "change": "校正",
+    "source": "M5/M5-25_图鉴C异图.pdf",
+    "archive_sha256": "5790b3b45d1b244f65364792ccced3ffc53d0b3d217780defb0462e5a9a8d6e2"
+  },
+  "M5-64": {
+    "title": "白雪公主",
+    "status": "录文",
+    "text": "只有极少数如王子这样的倒霉人物知道白雪公主的真面目。",
+    "source": "M5/M5-64.pdf",
+    "archive_sha256": "028382fa1cee12a8d09df8edb4fdc3d9bf084edfdbb655196d73090ded06a0f5"
+  },
+  "M5-65": {
+    "title": "公主卫队—小矮人·布鲁",
+    "status": "录文",
+    "text": "蓝色小矮人，他那两把匕首的最大作用是把对手的裤带割开，令敌人不知所措，为其他伙伴创造攻击机会。",
+    "source": "M5/M5-65.pdf",
+    "archive_sha256": "253a782efbdbea351be27ae797bbf057fc567a8d819c4f297e4a68f18827992b"
+  },
+  "M5-65v1": {
+    "title": "公主卫队—小矮人·布鲁",
+    "status": "录文",
+    "text": "蓝色小矮人，他那两把匕首的最大作用是把对手的裤带割开，令敌人不知所措，为其他伙伴创造攻击机会。",
+    "source": "M5/M5-65_布鲁Q版PR.pdf",
+    "archive_sha256": "1c51090a1172d2f9cdcf99e2d9c87dff0e0b5163715f5353c697fd366f3a1d40"
+  },
+  "M5-66": {
+    "title": "公主卫队—小矮人·普尔普",
+    "status": "录文",
+    "text": "紫色小矮人，小矮人团队里唯一的法师，队伍中的智囊，为大伙制定恶作剧作战方略的人就是她！",
+    "note": "紫发小法师用「她」。早期照片文件 M5-65SP.jpg 上另见 M5-65 PR，此处按整理图档列示。",
+    "change": "校正",
+    "source": "M5/M5-66.pdf",
+    "archive_sha256": "ffb4180add4ae58aa7e9834ea91280c65092e5863f3a106c04ea16218afca68e"
+  },
+  "M5-66v1": {
+    "title": "公主卫队—小矮人·普尔普",
+    "status": "录文",
+    "text": "紫色小矮人，小矮人团队里唯一的法师，队伍中的智囊，为大伙制定恶作剧作战方略的人就是他！",
+    "note": "紫帽长须法师用「他」。",
+    "source": "M5/M5-66_C老法师.pdf",
+    "archive_sha256": "9c06ccbc4d410a32a51acf16038859a7fe6f73e6b31aedea410447f121583385"
+  },
+  "M5-67": {
+    "title": "猎人—安桃丝",
+    "status": "录文",
+    "text": "为了正义的童话，我不会像原著那个猎人一样心慈手软！",
+    "note": "白弓版「童话」后是逗号。",
+    "source": "M5/M5-67.pdf",
+    "archive_sha256": "d511732728706462507fbc1d20083a70bf95e273b7ac75d256d24585997b4f6c"
+  },
+  "M5-67v1": {
+    "title": "猎人—安桃丝",
+    "status": "录文",
+    "text": "为了正义的童话！我不会像原著那个猎人一样心慈手软！",
+    "note": "金弓版「童话」后是叹号。",
+    "change": "校正",
+    "source": "M5/M5-67_SP.pdf",
+    "archive_sha256": "6df91669f49e2067005f3da80e321b84ba7d4e6b807a3b681caea75b92bd0706"
+  },
+  "M5-79": {
+    "title": "人鱼之声",
+    "status": "录文",
+    "text": "所有人都能轻易从人鱼的歌声中得到鼓舞。",
+    "source": "M5/M5-79.pdf",
+    "archive_sha256": "cb36b74d55365a7e113e3fac4cefc1791e1d7d72840c3f5b93bb9fab2e034c2b"
+  },
+  "M5-103": {
+    "title": "“龙公主”—絮飞",
+    "status": "录文",
+    "text": "水莲的侍女，代替真正的公主留在皇宫里。",
+    "source": "M5/M5-103.pdf",
+    "archive_sha256": "7f58b458e9dfb52b70e7f874c4a074febeb09602c25b954421ba7da6b54e977b"
+  },
+  "M5-106": {
+    "title": "萨卡（非公认）",
+    "status": "录文",
+    "text": "一直妄想自己是主角的幼齿恶魔。",
+    "source": "M5/M5-106.pdf",
+    "archive_sha256": "5bc7e4ddddc15fbd3523fcf6e97fb4fbf313113632991da2a800568599fe3224"
+  },
+  "M6-10": {
+    "title": "焰狮拳刹",
+    "status": "录文",
+    "text": "为与冰帝完成巅峰一战，而尾随其来到童话世界的绝顶高手，“炼狱皇拳”放眼当世罕逢敌手。",
+    "note": "据实拍。重制图把「炼狱皇拳」写成了「焰狮皇拳」。",
+    "source": "M6/M6-10.pdf",
+    "archive_sha256": "31f6bf9de07e0aeb64958362bfe3f9fd6bf5a4efa658aad6b3a36af30c538892"
+  },
+  "M6-11": {
+    "title": "独角冰帝",
+    "status": "录文",
+    "text": "盛名所累急流勇退，隐居于童话世界的绝世高手，一手“极地冰法”曾让无数高手含恨而亡。",
+    "source": "M6/M6-11.pdf",
+    "archive_sha256": "7cfb9103b6fc47ee3cf1417749b90162fe9f07f19784f15a0d53a1c3074db27d"
+  },
+  "M6-41": {
+    "title": "三月兔",
+    "status": "录文",
+    "text": "三月的兔子常常忘乎所以，到处乱跑。",
+    "note": "此处展示高清重制图的短句，旧印提及兔子在三月的习性，用词不同。",
+    "change": "校正",
+    "source": "M6/M6-41.pdf",
+    "archive_sha256": "f314483030b77f48f1ab4283f970b4ac83a538720ea6bd738b7ae0681c910547"
+  },
+  "M6-65": {
+    "title": "绝壁不破",
+    "status": "待核",
+    "text": "",
+    "note": "驻地用字在两份资料中有出入，暂不确定。",
+    "source": "M6/M6-65_有闪.pdf",
+    "archive_sha256": "93347ec3634f8e9c990a067ecee67720d1486a656c7374ed93ce69fa8c8776cc"
+  },
+  "M6-68": {
+    "title": "ハートの女王—エレン",
+    "status": "录文",
+    "text": "もう首は刎ねてしまったわ。お前たち、早く罪状を用意して。",
+    "note": "日文 SP 版红心女王。中文版为同号 UR，台词不同。",
+    "version": "独立图档",
+    "source": "M6/M6-68SP.pdf",
+    "archive_sha256": "d56b202d856c7f431298ccc017fd9f278c91f86fd93da89c4fa4d157c37c1e5c"
+  },
+  "M6-68v1": {
+    "title": "红心女王—艾伦",
+    "status": "录文",
+    "text": "来人～把那个捣乱的安桃丝拉出去砍了！",
+    "note": "中文 UR 版提到安桃丝。日文 SP 版未指名。",
+    "source": "M6/M6-68_有闪.pdf",
+    "archive_sha256": "d86230b3118427aa1786dc2eb4740522fcaeb6f2d166ee5a8034ad36cf191c65"
+  },
+  "M6-99": {
+    "title": "帽匠—安桃丝",
+    "status": "录文",
+    "text": "三月兔只在三月发疯，而帽匠一年四季都是疯的。",
+    "source": "M6/M6-99.pdf",
+    "archive_sha256": "ad327967543ee02fea45a4b62d8ba1c6a0b511ef41d90240ee56c8eb0ccc5904"
+  },
+  "M7-23": {
+    "title": "诺伦之女武神—诗蔻蒂",
+    "status": "录文",
+    "text": "她比奥丁更清楚神族的未来，但她并不想去改变它。",
+    "source": "M7/M7-23.pdf",
+    "archive_sha256": "24aecfd0ed558f833c5737a7a8723f999c73f2e9882578952fae7eb42d9165c9"
+  },
+  "M7-26": {
+    "title": "天枢鬼王—钢多",
+    "status": "录文",
+    "text": "20年后，仍然与一生的战友“不破”一起，以鬼王之名镇守伊甸天枢的总司令。",
+    "source": "M7/M7-26.pdf",
+    "archive_sha256": "84f45e668008a4984a36ba460a25cb9f48e57a297063802091b3cdc36cc02235"
+  },
+  "M7-31": {
+    "title": "亡剑芭茵菲",
+    "status": "录文",
+    "text": "对身份和任务产生矛盾和疑惑，为寻找答案走入裂缝的杀戮天使。",
+    "source": "M7/M7-31.pdf",
+    "archive_sha256": "e19af9501f5588d119a62888c048478b33c14483b9d468ef6c0fec994dee874d"
+  },
+  "M7-74": {
+    "title": "昼",
+    "status": "录文",
+    "text": "晨光灿烂。",
+    "note": "据实拍。重制图另作「晨光圣域」。",
+    "source": "M7/M7-74_有闪.pdf",
+    "archive_sha256": "4ba07624ab75f72489377396390621110dc3faa2c4d1c1598ae463c75a0c5d9d"
+  },
+  "M7-75": {
+    "title": "夜",
+    "status": "录文",
+    "text": "夜幕低垂。",
+    "source": "M7/M7-75.pdf",
+    "archive_sha256": "97fb68406c549081aac30374e098e9cec315b1cd97dd5ff8e37ea91dfaa35634"
+  },
+  "M7-85": {
+    "title": "伊甸死神—乌玛",
+    "status": "录文",
+    "text": "以冷静与睿智在20年间迅速在伊甸天枢建立防御保卫部队的幕后功臣。",
+    "source": "M7/M7-85.pdf",
+    "archive_sha256": "0a7a19b59255adc6484028c6d1b28fa37f4c61b023e9e44ab12d92017ae983f1"
+  },
+  "M8-01": {
+    "title": "轩辕星轮",
+    "status": "录文",
+    "text": "不会拒绝任何人的要求，个性相当好的孩子，因为童年遭遇的缘故。相当害怕被抛弃。",
+    "change": "校正",
+    "source": "M8-01.pdf",
+    "archive_sha256": "e581f839faf2d663a48dd160c199d1eb5de500b0494daad62ed8c9055be73074"
+  },
+  "M8-02": {
+    "title": "“三好”学生—轩辕星轮",
+    "status": "录文",
+    "text": "“啊，你的电脑我已经修好了，还有什么需要帮忙的吗？”",
+    "change": "校正",
+    "source": "M8-02.pdf",
+    "archive_sha256": "626b815397fda739422d5d7b92d59fcb8c805f98dceb68337c8bbe62007e6594"
+  },
+  "M8-03": {
+    "title": "出击！轩辕星轮",
+    "status": "录文",
+    "text": "“这一次攻击，由我来挡下！”",
+    "change": "校正",
+    "source": "M8-03.pdf",
+    "archive_sha256": "93b03208e914c6a2a05cbfa4f11c41bcc5056154a24c066ddc9e41ed5bfdeeb3"
+  },
+  "M8-04": {
+    "title": "天魁",
+    "status": "录文",
+    "text": "星轮危急时刻出现的机体，与具有学习能力的河图合体后，能进化出各种针对性的对敌形态。",
+    "change": "校正",
+    "source": "M8-04.pdf",
+    "archive_sha256": "a97c9fffe874a5b3113b94fd658fd0a705ac49108aae9427a7b3c4e2b184bf04"
+  },
+  "M8-05": {
+    "title": "星武拟态·白泽",
+    "status": "录文",
+    "text": "河图从《山海经》一书中学习的剑战形态，和天魁合体后能召唤出划破星际的巨剑—白泽图！",
+    "change": "校正",
+    "source": "M8-05.pdf",
+    "archive_sha256": "9ebea65daa51772d49f17261724be4c328cc42d669598e288ae8d1b424ccfc77"
+  },
+  "M8-06": {
+    "title": "星武拟态·鲲鹏",
+    "status": "录文",
+    "text": "河图从《山海经》一书中学习的空战形态，强大的腾空力可把顽固的敌人挑至高空！",
+    "change": "校正",
+    "source": "M8-06.pdf",
+    "archive_sha256": "844acd052d07629fd55bf2d2505e2a11531888e463096aa16bdf4c03257a873a"
+  },
+  "M8-07": {
+    "title": "冰塞·器诛",
+    "status": "录文",
+    "text": "存在原因不明，存在意义不明，一直在找寻生存意义的巨型怪物。",
+    "change": "校正",
+    "source": "M8-07.pdf",
+    "archive_sha256": "f3663d37bcc39747930fa81ef364bc8cb271b4b069c6cb2743a25ce680b894e2"
+  },
+  "M8-08": {
+    "title": "恶龙烹饪家",
+    "status": "录文",
+    "text": "自身同时具备加热和冷藏的能力，时常为自己在烹饪时混乱冷热而苦恼。",
+    "source": "M8-08.pdf",
+    "archive_sha256": "c5cf6b9cb39a9d0d566d11cd84e3880381b82769af85711a3e4850ee17b0673f"
+  },
+  "M8-09": {
+    "title": "焰者尊安察",
+    "status": "录文",
+    "text": "龙人战争已经持续千年，尊安察不是第一个感到厌倦的人。",
+    "source": "M8-09.pdf",
+    "archive_sha256": "80be9c5c6190658939edabb4309ca0a4fd3afa0810df4ad57d914d65a8641779"
+  },
+  "M8-10": {
+    "title": "燧后古蒂妮",
+    "status": "录文",
+    "text": "将燧族的炎之力全开后，竟会令全身火焰变为冰凉，在某日突然听见一把神秘之声。",
+    "change": "校正",
+    "source": "M8-10.pdf",
+    "archive_sha256": "691dfe33d1b0e9f981105ac8bee6572b193b2b7f617e1d6a1cdf1242ca75fd9d"
+  },
+  "M8-11": {
+    "title": "炎影武者—火云",
+    "status": "录文",
+    "text": "修炼了龙人法术的燧族大将，即使真身立于敌前，也无法被敌人所捉摸的炎影族武士。",
+    "source": "M8-11.pdf",
+    "archive_sha256": "043032856bd5d75d57795d24a858e02862691559b124b6f2a6efaa57c5b16e76"
+  },
+  "M8-12": {
+    "title": "天才技师—玛倩",
+    "status": "录文",
+    "text": "闭眼也能将精密电子仪器组合的天才，对机器和电路的掌控已经超越了人类认知的水平。",
+    "source": "M8-12.pdf",
+    "archive_sha256": "a6bf255ddb84715f83fd10b4ab0c16fa8682bdeefa65bcacc8e73dc23e2f7a0b"
+  },
+  "M8-13": {
+    "title": "炎机界炮垒—赫卓格",
+    "status": "录文",
+    "text": "以往在机界横行一时的机动刺猬，人称地面移动堡垒，火力压制无可匹敌，变形师利用导弹与稀有金属为其重组。",
+    "change": "校正",
+    "source": "M8-13.pdf",
+    "archive_sha256": "7d92302a59961a58d8f352c63ffebc256f2447d42f5e3d66ec9e764d1d549d1f"
+  },
+  "M8-14": {
+    "title": "机界空霸—法尔雷德",
+    "status": "录文",
+    "text": "翱翔整个机界上空，无论速度战斗力都凌驾其他竞争者的机动火鸟，变形师以现代飞行技术为蓝本融合自身力量与其订立契约。",
+    "source": "M8-14.pdf",
+    "archive_sha256": "c5ab1f4639737029cc7dcb5ad66d6e2403fdddf95dc4744aa9a4b1fb612ac15d"
+  },
+  "M8-15": {
+    "title": "焚城主上—伽纳",
+    "status": "录文",
+    "text": "远古时代，焚城所有子民无论精神或肉体上都膜拜的帝，变形师即使获得其能力也无法完全掌控。",
+    "change": "校正",
+    "source": "M8-15.pdf",
+    "archive_sha256": "c7dcb89d81ba63cf3113b0ec4efb22151e111beb4155d47355975d4d52328a83"
+  },
+  "M8-16": {
+    "title": "焚城力帝—麟王",
+    "status": "录文",
+    "text": "与敌人角力厮杀从未落败，焚城的胜利传说，一身黄金火焰包围，若取得契约的变形师没有相当本领亦会自焚而亡。",
+    "source": "M8-16.pdf",
+    "archive_sha256": "f98fdc48eb7e8e670fa99473aca106a29bc3263a47e6fd744053419946a31206"
+  },
+  "M8-17": {
+    "title": "镭射纳米空母—艾卡夫特",
+    "status": "录文",
+    "text": "据变形师事纪所载，艾卡夫特乃机界史前最高科技结晶，全身装备无数镭射武器搭载光影力场，所向披靡。",
+    "source": "M8-17.pdf",
+    "archive_sha256": "4ea2cfa146b484e23a2c296640a3160e5e34c623f8989540737b59580833a807"
+  },
+  "M8-18": {
+    "title": "F·R—未梦",
+    "status": "录文",
+    "text": "满溢的少女情怀和青春期的求知欲，令她对帅气和神秘的文学角色深深着迷。",
+    "source": "M8-18.pdf",
+    "archive_sha256": "1872967cbeb79171a87cb3f2505d64e1d571168302f15395192579ff68b7b469"
+  },
+  "M8-19": {
+    "title": "精忠报国—岳飞",
+    "status": "录文",
+    "text": "一生精忠报国，枪术无敌，风波亭事件被改写得以保存性命。",
+    "change": "校正",
+    "source": "M8-19.pdf",
+    "archive_sha256": "f7998701d635b58bc446459b73d92f9672ac3eae110a89a7386a5b57e8c806a2"
+  },
+  "M8-20": {
+    "title": "兰陵王—高长恭",
+    "status": "录文",
+    "text": "高长恭貌柔心壮，音容兼美，常佩戴面具对敌，武力过人。",
+    "change": "校正",
+    "source": "M8-20.pdf",
+    "archive_sha256": "a7050149905c026a1d21f44b45925264d3dc226dccb4338abaf861da598f9e6c"
+  },
+  "M8-21": {
+    "title": "巾帼龙头—佘太君",
+    "status": "仅据数字版",
+    "text": "杨门女当家，老而弥坚？当然不可能如此简单。",
+    "note": "此处照录所示数字版。早期卡照写「杨门第一女当家」，后文有四字暂难确读。",
+    "source": "M8-21.pdf",
+    "archive_sha256": "336020d7bde47be803ffe01e2a516f88766a00a2d8404c5872637d440028d91e"
+  },
+  "M8-22": {
+    "title": "妙手仁心—扁鹊",
+    "status": "录文",
+    "text": "医术极度高超却性情古怪，喜欢以人试药（当然不是自己）的女神医。",
+    "source": "M8-22.pdf",
+    "archive_sha256": "a22010c58312257a9202c35357d66da426bb6b4ba4bb01d1bcf2db98d46a1a76"
+  },
+  "M8-23": {
+    "title": "年少轻狂—佘太君",
+    "status": "录文",
+    "text": "服食扁鹊的一剂怀春散后返老还童，意气风发，喜欢与人切磋比武。",
+    "change": "校正",
+    "source": "M8-23.pdf",
+    "archive_sha256": "3acd6979433ef5797b9bdf334ccf4f7c89a409b6ab35fa6141ae77235837367d"
+  },
+  "M8-24": {
+    "title": "戮核迈克",
+    "status": "录文",
+    "text": "海底人，“重生”后却成为黑潮的杀戮先锋，记忆的矛盾冲击时常令其痛苦不堪。",
+    "change": "校正",
+    "source": "M8-24.pdf",
+    "archive_sha256": "99c249db5cf5372116b91652f21584f184babcddc8e1d7f5a68842b6c8ce8b06"
+  },
+  "M8-25": {
+    "title": "疾潜斯比逊",
+    "status": "录文",
+    "text": "对自己能够在水中也使用火箭加速感到好奇，但也对自己被同类排挤感到苦恼，为此出走寻找解决的方法。",
+    "source": "M8-25.pdf",
+    "archive_sha256": "f9e1e598f579bbe84a961009ae2d0b569bbb21b5159ffde7a444781d2dc420bd"
+  },
+  "M8-26": {
+    "title": "极刃嘉莉",
+    "status": "录文",
+    "text": "制压海域，善于水中作战的海盗，获得极刃——火鬼后，便时常听见怪声，像是呼唤她到某个地方。",
+    "change": "校正",
+    "source": "M8-26.pdf",
+    "archive_sha256": "da7f5dd5abfbadc744105a60fe5d6fa8b7ecdb2ddacaa5946cba7b85ae3e8afe"
+  },
+  "M8-27": {
+    "title": "海锤博奥",
+    "status": "录文",
+    "text": "史莱姆族人并不擅长战斗，但博奥是个例外，但他为什么进入裂缝无人知晓。",
+    "change": "校正",
+    "source": "M8-27.pdf",
+    "archive_sha256": "bbcf86b4d1b6af166bdc078da4b995920908974dfcc559ce001d6089c758e5eb"
+  },
+  "M8-28": {
+    "title": "盖亚踏浪霸鲸—奥尔卡",
+    "status": "录文",
+    "text": "据变形师事纪所载，冥海水域中一座巨城，具有相当高的智慧，出海瞬间产生令陆地也淹没的海啸。",
+    "change": "校正",
+    "source": "M8-28.pdf",
+    "archive_sha256": "69349558e8e03e407964db8571f4cbf0e2747cf0279502ef4ea2954e38a46cd6"
+  },
+  "M8-29": {
+    "title": "诸葛静",
+    "status": "录文",
+    "text": "超天才少女，星轮的学姐，S·E·R·S天海市支部的星武装教官。",
+    "note": "依旧照。高清图在教官职衔前后多出「目前担任」「一职」。",
+    "change": "校正",
+    "source": "M8-29.pdf",
+    "archive_sha256": "3fbae95cf50fdaf4d599a72d782d7d15ebcbd5dc8ca9c82ecf706455fd217c36"
+  },
+  "M8-30": {
+    "title": "桌游女仆—诸葛静",
+    "status": "录文",
+    "text": "“主人，欢迎回到Ti coffee，要试一下这款叫做永恒之轮的游戏喵~ ？”",
+    "change": "校正",
+    "source": "M8-30.pdf",
+    "archive_sha256": "d642d71492106594f63c9d92d9dc011675b64eceb2388afe3dfd93911f3c401a"
+  },
+  "M8-31": {
+    "title": "菜鸟调教师—诸葛静",
+    "status": "录文",
+    "text": "“这是为了承受加速所做的颈椎强化特训，给我好~好~地忍耐哟~”",
+    "change": "校正",
+    "source": "M8-31.pdf",
+    "archive_sha256": "cada044f706cb046c69be601e90e02eba0a91e0561f03ada1f8c9dac3f79965c"
+  },
+  "M8-32": {
+    "title": "天机",
+    "status": "录文",
+    "text": "拥有全星武装机中最复杂的性能，可自由操控重力。",
+    "source": "M8-32.pdf",
+    "archive_sha256": "a4af2915ff1aabfc5e6859d54d43307fecdad6442989b7176fb3a9e89ae91721"
+  },
+  "M8-33": {
+    "title": "灭空碎地狂龙—奥楚",
+    "status": "录文",
+    "text": "幽林生态系统的终极霸主，经常出没到附近的城镇村落进行破坏。",
+    "change": "校正",
+    "source": "M8-33.pdf",
+    "archive_sha256": "434710bb054d86b9e7c1955a8a1aab457eaa25c84295562cab54f724da4c88ea"
+  },
+  "M8-34": {
+    "title": "F·R—空牙",
+    "status": "录文",
+    "text": "天生热血的性格，对历史和小说有浓厚兴趣，经常使用幻想阅读器穿梭于不同的典籍世界。",
+    "change": "校正",
+    "source": "M8-34.pdf",
+    "archive_sha256": "98b72a96277a8cedfcfa226ddb20e44e3d843991d628c49bf9fac00bf2f65f78"
+  },
+  "M8-35": {
+    "title": "烧火先锋—杨排风",
+    "status": "录文",
+    "text": "坚守厨房一方阵地，烹调出令美食家头顶生出星星的超级料理！",
+    "change": "校正",
+    "source": "M8-35.pdf",
+    "archive_sha256": "8a0cafd1c858d855a0da247ea9c701a1f6dfd34c33d7710d8361e2782f48d4e5"
+  },
+  "M8-36": {
+    "title": "扑朔迷离—花木兰",
+    "status": "录文",
+    "text": "凭借自身奇怪能力代父从军的女中豪杰。",
+    "change": "校正",
+    "source": "M8-36.pdf",
+    "archive_sha256": "9715ff027103be870d74a47413141bcb8d7b0f153399644e3061a26a9f777271"
+  },
+  "M8-37": {
+    "title": "霸世斧王—程咬金",
+    "status": "录文",
+    "text": "雄力盖世，能将仅仅只有三式的入门斧法使得妙绝毫巅的武学天才。",
+    "source": "M8-37.pdf",
+    "archive_sha256": "486b4bfe8c85cef6ba8eb2d6f07a65666cfec406c813d94caf5cfce39a00b456"
+  },
+  "M8-38": {
+    "title": "鲁班—撸神",
+    "status": "录文",
+    "text": "三大工匠巨人——矮人、地精、侏儒都只能仰视膜拜的建造业巨擘。",
+    "source": "M8-38.pdf",
+    "archive_sha256": "f979dfd7e06853f8996e50334fbdcd6577a0ed16cbc2412bc0526da62c9e5ed2"
+  },
+  "M8-39": {
+    "title": "神隼之女武神—婕亚",
+    "status": "录文",
+    "text": "运用风之精灵的天赋出其不意伏击敌人的新生代女武神。",
+    "source": "M8-39.pdf",
+    "archive_sha256": "d7dbb2ceac83bdb095f132fa373270daf148bd3bbe730d2d83f832a46bbff827"
+  },
+  "M8-40": {
+    "title": "项菲",
+    "status": "录文",
+    "text": "多种拳法高手，全国武术冠军，隶属于“S·E·R·S”的昙明市支部，任刑事课特工队队长一职。",
+    "change": "校正",
+    "source": "M8-40.pdf",
+    "archive_sha256": "ec9a4c0e637c8caca1353eb53428f004e9c94e17f1eb080811270fc8f4e8fe7e"
+  },
+  "M8-41": {
+    "title": "糖分特工—项菲",
+    "status": "录文",
+    "text": "“这种程度的，就交给你们了~”",
+    "change": "校正",
+    "source": "M8-41.pdf",
+    "archive_sha256": "4217b7bf9ef8496c898b57f8e35ceabb73c22c20f1e5a044264629b7e1f2d3d5"
+  },
+  "M8-42": {
+    "title": "拳道杀星—项菲",
+    "status": "录文",
+    "text": "七杀的动作捕捉控制系统，能把项菲的格斗能力完全发挥。",
+    "source": "M8-42.pdf",
+    "archive_sha256": "ccb4fdc57676b172e5df50533d89cb05560b2616bd9b7d3097eae107fe28477f"
+  },
+  "M8-43": {
+    "title": "七杀",
+    "status": "录文",
+    "text": "质量超过通常机体十倍的星武装机，却能轻易使出速度与力量兼备的杀招。",
+    "source": "M8-43.pdf",
+    "archive_sha256": "ce4d54561e5a33dd4fe7c366388ed72ab0f6ee371310cce9f2f9a7e318487a23"
+  },
+  "M8-44": {
+    "title": "木楼术士—萨满",
+    "status": "录文",
+    "text": "一人独居于木楼中，身份无人知晓，只知道其法术高超生人勿近！",
+    "change": "校正",
+    "source": "M8-44.pdf",
+    "archive_sha256": "156ba3904c8ec21fded9311925afaf8db2aca2fff6dc1976579a473f769b9438"
+  },
+  "M8-45": {
+    "title": "沙林刺影—蛟杰",
+    "status": "录文",
+    "text": "于沙林一带从事暗杀买卖的一流杀手，被他盯上的目标，未见光未闻声已被毙命。",
+    "change": "校正",
+    "source": "M8-45.pdf",
+    "archive_sha256": "3ec9000a3f0c31d2b0f49ef70e2bc00b6e5d97b3a1ec9bcbc13271a8a15be707"
+  },
+  "M8-46": {
+    "title": "石原惊雷—马文夫",
+    "status": "录文",
+    "text": "传说记载马文夫每迈一步，整个石原都为之震动！力量与气势都无可匹敌的强者。变形师取得连动后，令惊雷再次响起。",
+    "change": "校正",
+    "source": "M8-46.pdf",
+    "archive_sha256": "b12999d1d86fa7a4af849cfa5ba9b7120ae7a3cb923408ee6da8559037e8a866"
+  },
+  "M8-47": {
+    "title": "石原凶皇—古奴",
+    "status": "录文",
+    "text": "远古称霸石原的凶星，款待敌人的方法就是把对方的尸体插在自己引以为豪的一对锐角上！变形师取得其力量，大地从此多事！",
+    "change": "校正",
+    "source": "M8-47.pdf",
+    "archive_sha256": "bd5944de02c4909a745d3713cbdd230918b53435355d5d29ff0cd4bb52c6aa51"
+  },
+  "M8-48": {
+    "title": "岩峡灵动—加拉戈",
+    "status": "录文",
+    "text": "曾经是穿梭岩峡最快速度的纪录保持者，迅捷的身手和精妙的刀法是他扬名的本钱，在沉睡不知多久后，被变形师重新唤醒。",
+    "change": "校正",
+    "source": "M8-48.pdf",
+    "archive_sha256": "4c68b1c81f2541cdee580d7236974d628769700d094be6e298f409698201426a"
+  },
+  "M8-49": {
+    "title": "岩峡毒皇—芭拉曼巴",
+    "status": "录文",
+    "text": "能以剧毒于一瞬间笼罩岩峡四分之三地区的绝毒蛇皇，利牙锐舌强躯诡眼无不在提醒对手她的实力，变形师以符咒力量重塑其躯体。",
+    "change": "校正",
+    "source": "M8-49.pdf",
+    "archive_sha256": "7366b7bf2383d65448a88cb068e30eea1e46682598e7d6339f9c3f694396c0a3"
+  },
+  "M8-50": {
+    "title": "三煞勾魂沙蝎—安帕罗",
+    "status": "录文",
+    "text": "变形师事纪所载，征服无数凶兽称霸了远古石原，每个与它对抗的敌人都看不见第二天的日出。",
+    "change": "校正",
+    "source": "M8-50.pdf",
+    "archive_sha256": "1bfb858a3d362ef675afcfa14bcc4c3221997a66dcc23c7ad6527f7ed617ef3b"
+  },
+  "M8-51": {
+    "title": "战狼—列奥尼达",
+    "status": "录文",
+    "text": "古希腊斯巴达国王，古希腊抗击波斯入侵的英雄，最后与三百勇士惨烈战死于温泉关一役。",
+    "change": "校正",
+    "source": "M8-51.pdf",
+    "archive_sha256": "92f9a19cfa242c4c757aa8cfe7202122bd2b4c9d7a236ee318e1657530180c99"
+  },
+  "M8-52": {
+    "title": "双花红棍—包图龙",
+    "status": "录文",
+    "text": "如果你在北角见到他，你唯一能够祈祷的，就是不在他的名单上。",
+    "change": "校正",
+    "source": "M8-52.pdf",
+    "archive_sha256": "f329c65973f688e8dedd084052453752d718ca484e783a5bbf9650c34412a8eb"
+  },
+  "M8-53": {
+    "title": "刑事检察官—包图龙",
+    "status": "录文",
+    "text": "“我，是法律的执行者！”",
+    "source": "M8-53.pdf",
+    "archive_sha256": "47a4437e8deca3846ee99bf88da95c8b3eb4b5746b20488bbec148f22bbc81e7"
+  },
+  "M8-54": {
+    "title": "裁决代行者—包图龙",
+    "status": "录文",
+    "text": "经常帮助担任“裁决官”的项菲处理罪犯，所以被畏惧他的星武装罪犯们称为“裁决代行者”。",
+    "change": "校正",
+    "source": "M8-54.pdf",
+    "archive_sha256": "00fa3873182bf02dc9a63e7882a7db0442f0528f629d42df63603e5f826e19db"
+  },
+  "M8-55": {
+    "title": "文曲",
+    "status": "录文",
+    "text": "能从异空间召唤出兵刃的重装机体，擅长野蛮实用又难以抵挡的刀法。",
+    "change": "补录",
+    "source": "M8-55.pdf",
+    "archive_sha256": "15da5c06c2b8d2c39c347a080354ffe660a1ee1269649951e362af9af69d0fb5"
+  },
+  "M8-56": {
+    "title": "F·R—利维安",
+    "status": "录文",
+    "text": "意大利混血儿，对达芬奇一切资料倒背如流的天才少年。",
+    "source": "M8-56.pdf",
+    "archive_sha256": "ec6027cf52c1b68652f104fc501389441afff28cae0364d32304e69bbdfef2ca"
+  },
+  "M8-57": {
+    "title": "坦克机娘·达芬奇",
+    "status": "录文",
+    "text": "文艺复兴中期致力于研究人体与坦克结合的坦克祖师。",
+    "change": "校正",
+    "source": "M8-57.pdf",
+    "archive_sha256": "b1e2db02a6787ac34cce115150df75fadcbe51485996d0e2b6a808137f7bd2ff"
+  },
+  "M8-58": {
+    "title": "自恋巨匠·达芬奇",
+    "status": "录文",
+    "text": "只雕刻成熟男子的完美躯体作为哲学的优秀雕塑师。",
+    "source": "M8-58.pdf",
+    "archive_sha256": "18d5602125ae7155ed50ca33c0629ba0a15c28bbdbebfd991e1211ad62817aa4"
+  },
+  "M8-59": {
+    "title": "蒙娜丽莎—达芬奇",
+    "status": "录文",
+    "text": "能够以镜中的自己再加上岁月的痕迹绘画成传世作品的天才画家。",
+    "source": "M8-59.pdf",
+    "archive_sha256": "d31bc933619bdf3820dc0ed9e6cac2b57e718157edf0905a4d1c53d01575d057"
+  },
+  "M8-60": {
+    "title": "解剖狂人—达芬奇",
+    "status": "录文",
+    "text": "利刀切开肉体的声音就像天籁，解剖手术的过程如同创造艺术品的极端解剖者。",
+    "source": "M8-60.pdf",
+    "archive_sha256": "95f588096842d85a052f7e3766e6098c5744dd421c57b7557c1717c91fb58e77"
+  },
+  "M8-61": {
+    "title": "轰击暴走机兽—马科坦斯",
+    "status": "录文",
+    "text": "科域中出力最强战斗能力最出众的机兽，被盯上的目标从未逃脱。",
+    "change": "校正",
+    "source": "M8-61.pdf",
+    "archive_sha256": "0faa63cbdd8987ea7321cecb3d436df2f36e0c2773d7becf50254d2b0e92be48"
+  },
+  "M8-62": {
+    "title": "血锋之女武神—伊莲娜",
+    "status": "录文",
+    "text": "来自雾国尼福尔海姆，但即使浓雾也不能掩盖血爪的红光。",
+    "change": "校正",
+    "source": "M8-62.pdf",
+    "archive_sha256": "ca6e3573bd0b39ac9d9471432f3437eacf90ecabcd3b74bd4a22127ec7195861"
+  },
+  "M8-63": {
+    "title": "闪电刺—霹克",
+    "status": "录文",
+    "text": "黑尔根特手下的一号剑手，将“刺”施展至出神入化的恶鬼。",
+    "source": "M8-63.pdf",
+    "archive_sha256": "68837817e5fa347d93f669cfafb5fa8704e9b17291501c52b8765fac60edaeee"
+  },
+  "M8-64": {
+    "title": "拳击斩—亚卓",
+    "status": "录文",
+    "text": "黑尔根特手下的二号剑手，拳剑并施是她的杀手锏，令对手防不胜防。",
+    "source": "M8-64.pdf",
+    "archive_sha256": "a4dded668b8962ffee2e50316219be60331e91ffd6ac5f93c5f44307b8f6470b"
+  },
+  "M8-65": {
+    "title": "十目剑魔—黑尔根特",
+    "status": "录文",
+    "text": "为求获得对剑更出众的驾驭力，出卖肉体于黑暗的剑痴，即使获得了一副完美的躯体，但却失去了原本的人性。",
+    "source": "M8-65.pdf",
+    "archive_sha256": "5d2d16e1736e27c132530f815b0071e35dbbe39cfc07e36603bcd611776c9f97"
+  },
+  "M8-66": {
+    "title": "河图·天魁",
+    "status": "录文",
+    "text": "天魁星的河图，在获得了永恒星能后，诞生了自我意识，成为了星轮的河图。",
+    "source": "M8-66.pdf",
+    "archive_sha256": "da32f893b99ec06988d7428190646bf452361c0f1b0e5f3c90af652067859ca2"
+  },
+  "M8-67": {
+    "title": "星辰分断烈斩魄",
+    "status": "录文",
+    "text": "将河图之力会聚于剑身形成破天光剑的星武技，即使灵魂也会被分断！",
+    "source": "M8-67.pdf",
+    "archive_sha256": "783d9cdc3017cde9eb61ff0e7ed3bc7f2a9bc234e8f2237c2809945cf8d547f6"
+  },
+  "M8-68": {
+    "title": "耀灼闪空白翼光",
+    "status": "录文",
+    "text": "展开光之翼迅疾翔空，切裂敌人的星武技",
+    "change": "校正",
+    "source": "M8-68.pdf",
+    "archive_sha256": "1650e8fc22dd262410d5cdb00770516260c83b97a6e6bc238342464f8f21df06"
+  },
+  "M8-69": {
+    "title": "昼",
+    "status": "录文",
+    "text": "日光耀目。",
+    "change": "补录",
+    "source": "M8-69.pdf",
+    "archive_sha256": "2de5f5e4e3b065fd8b9475863e9b4fb1b0d20d473dd885e5cba424b7ebfd0ff2"
+  },
+  "M8-70": {
+    "title": "阳炎之裂缝",
+    "status": "录文",
+    "text": "通向火之昼的裂缝，会烧尽一切“纯洁”的外来者。",
+    "change": "校正",
+    "source": "M8-70.pdf",
+    "archive_sha256": "f379425d858ab88e0ceea755f0e9026a70bbf083074a806dc9269faaabf6fc7c"
+  },
+  "M8-71": {
+    "title": "时楼·响魂时计",
+    "status": "录文",
+    "text": "高耸的钟楼，精确的时计，嘀嗒嘀嗒的声音仿佛一首安眠曲。",
+    "change": "校正",
+    "source": "M8-71.pdf",
+    "archive_sha256": "e0c033e914898db17362bfd9dfae6b5a5a80660692e6467b872b2cb34b8082c4"
+  },
+  "M8-72": {
+    "title": "夜",
+    "status": "录文",
+    "text": "月影柔水。",
+    "source": "M8-72.pdf",
+    "archive_sha256": "3ecf65a6b57dd938178d477ad62db3242e5d3574e729fb10334bf831d5d97f55"
+  },
+  "M8-73": {
+    "title": "柔水之裂缝",
+    "status": "录文",
+    "text": "通向水之夜的裂缝，踏入将忘却世间纷扰。",
+    "source": "M8-73.pdf",
+    "archive_sha256": "221fb2b7b0ed69d479ab440217a8be096739915a47931851e750a70f85315477"
+  },
+  "M8-74": {
+    "title": "未梦·Fantasy Device",
+    "status": "标点待核",
+    "text": "幻想阅读器，具有通过超拟真知识阅读感知系统进入体感幻界进行体验。存储幻典灵数据的功能。",
+    "note": "依原卡辨读。高清重制图中有几个字的部件失真。「体验」后按数字版用句号，旧照的标点模糊。",
+    "change": "校正",
+    "source": "M8-74.pdf",
+    "archive_sha256": "6f4fd08d71482cf426632adbd377af8097b063227cef3bfccb40dc506666fe0e"
+  },
+  "M8-75": {
+    "title": "河图·天机",
+    "status": "录文",
+    "text": "从西藏八里街买回来的，看上去像是古玩的东西。",
+    "change": "校正",
+    "source": "M8-75.pdf",
+    "archive_sha256": "203c22fb28143fc7d2658477052e3b2910288bb1731626d1c9d2aa8b7bfc89cc"
+  },
+  "M8-76": {
+    "title": "地网·奇门遁甲",
+    "status": "录文",
+    "text": "以高强度的重力墙布阵，让敌人迷失在隐型的迷宫之中，无法随意攻击。",
+    "change": "校正",
+    "source": "M8-76.pdf",
+    "archive_sha256": "773c04f8ca65dac227cac4e10bf19a56cdf5b5c244cb80106766dba79b8be849"
+  },
+  "M8-77": {
+    "title": "天罗·八阵图",
+    "status": "录文",
+    "text": "把战场限制在一个与都市完全分隔的结界空间之中，能有效减少战斗的衍生伤害。",
+    "source": "M8-77.pdf",
+    "archive_sha256": "15bc40e7e3cf2bfb2b5380b0d0f475ecfddb989a75b097fdba192ffa721b5bc9"
+  },
+  "M8-78": {
+    "title": "赤壁·东风烈",
+    "status": "录文",
+    "text": "重力引导的阳电子束，被击中的机体会由于伽玛光量子释出的强电磁波而导致雷达失灵，甚至机能停止。",
+    "change": "校正",
+    "source": "M8-78.pdf",
+    "archive_sha256": "ca3e3285eb0d1b1feead82c5a3c63e2db3fccdbf9b2a85cf98e47649ab9f6ef3"
+  },
+  "M8-79": {
+    "title": "空牙·Fantasy Device",
+    "status": "录文",
+    "text": "幻想阅读器，具有通过超拟真知识阅读感知系统进入体感幻界进行体验，存储幻典灵数据的功能。",
+    "change": "校正",
+    "source": "M8-79.pdf",
+    "archive_sha256": "3be09fc83dc8edf071d2f571d3f023e6385774535a0d99d449bb3ebaf7387e28"
+  },
+  "M8-80": {
+    "title": "三板斧公寓",
+    "status": "录文",
+    "text": "楼高数层温馨舒适，鲁班为团队度身打造的斧头型豪华公寓，由咬金负责移动和安保工作。",
+    "change": "校正",
+    "source": "M8-80.pdf",
+    "archive_sha256": "c07cd85001ad93aa2ced8d9aef330057afc30d311ca1a3b2fbd2213cb98680da"
+  },
+  "M8-81": {
+    "title": "河图·七杀",
+    "status": "录文",
+    "text": "通体以墨为染，呈黑色龙形。盛怒或亢奋之时，上涌的血气便会使龙形纹身散发通体红光。",
+    "change": "校正",
+    "source": "M8-81.pdf",
+    "archive_sha256": "e592bd97648614cb59a6d0fa8ed134d96713e9501a20149387d68eec1a022888"
+  },
+  "M8-82": {
+    "title": "霸王别姬",
+    "status": "录文",
+    "text": "七杀以自身重量与全出力祭出的星武技，自上而下，雷霆万钧，遇者均粉身碎骨。",
+    "change": "校正",
+    "source": "M8-82.pdf",
+    "archive_sha256": "9fac75810300f8abf597490b7c494c6172f67f5a1b988935cbf6a9c2d4b0fc6f"
+  },
+  "M8-83": {
+    "title": "力拔山河",
+    "status": "录文",
+    "text": "将能量汇聚再击出的直拳，能在机体前形成能力漩涡，是攻防一体的星武技。",
+    "change": "校正",
+    "source": "M8-83.pdf",
+    "archive_sha256": "e787109ba8512578785094f80c29accbb4975ab12e4f2ce1c6e527d22313dabc"
+  },
+  "M8-84": {
+    "title": "三户亡秦",
+    "status": "录文",
+    "text": "虎杀挥动甩出的高速粒子流，可轻易渗透装甲直击机体内部。",
+    "change": "校正",
+    "source": "M8-84.pdf",
+    "archive_sha256": "1da4b8c472c01f83a5685644b6d5dab87badc705d46e9745b46b16a5bfc74c53"
+  },
+  "M8-85": {
+    "title": "木涯·万兽图腾",
+    "status": "录文",
+    "text": "立于木涯边缘的图腾，上面雕绘无数猛兽，神秘莫测。",
+    "source": "M8-85.pdf",
+    "archive_sha256": "9366bcd9678a4fc074c2f864e3c606e895d5ae2a6121217da399c05f1214a269"
+  },
+  "M8-86": {
+    "title": "圣光之裂缝",
+    "status": "录文",
+    "text": "通向光之昼的裂缝，耀目强光燃尽了所剩无几的信仰。",
+    "source": "M8-86.pdf",
+    "archive_sha256": "d328c15ded925e0bcaabc3818ffb58b43f8d5893dbf291a72bbd615d3f0c11ab"
+  },
+  "M8-87": {
+    "title": "河图·文曲",
+    "status": "录文",
+    "text": "出生入死的好兄弟姬缘留下的遗物，手套上的月亮象征着公正、高洁。",
+    "change": "校正",
+    "source": "M8-87.pdf",
+    "archive_sha256": "f374f7f2e027f4e54096ea2d891ce0a48020ac88804af8eff086eaea7961e65c"
+  },
+  "M8-88": {
+    "title": "断罪刃·犬牙",
+    "status": "录文",
+    "text": "能快速切裂装甲的双持光子刀，对小型机体尤为出色。",
+    "change": "校正",
+    "source": "M8-88.pdf",
+    "archive_sha256": "e8a1513aebf5b47b054cde5776342106f2fe1bb583d06b6a5817716bd6c5971e"
+  },
+  "M8-89": {
+    "title": "断罪刃·虎牙",
+    "status": "录文",
+    "text": "以异界合金为骨的高周波巨刃，凭借文曲的高出力能轻易把重型机体一分为二。",
+    "change": "校正",
+    "source": "M8-89.pdf",
+    "archive_sha256": "9fedf1bace0bf3f6a30f2f4da46eeae6559e09b7b15739396e6cdf1fa4a87a78"
+  },
+  "M8-90": {
+    "title": "断罪刃·龙牙",
+    "status": "录文",
+    "text": "有惊异之名“斩星刀”的庞然大物，以空间门爆炸释出的反物质来驱动其投掷敌人，威力过于巨大，至今还没有被使用过。",
+    "change": "校正",
+    "source": "M8-90.pdf",
+    "archive_sha256": "a59dd6e907502eec47ffa7262894c3256f0532ac38698276b5e5692bb03b86fc"
+  },
+  "M8-91": {
+    "title": "利维安·Fantasy Device",
+    "status": "标点待核",
+    "text": "幻想阅读器，具有通过超拟真知识阅读感知系统进入体感幻界进行体验。存储幻典灵数据的功能。",
+    "note": "原卡与重制图个别用字不同。这里依同期卡照辨读，阅读器存储的是幻典灵。「体验」后按数字版用句号，旧照的标点模糊。",
+    "change": "校正",
+    "source": "M8-91.pdf",
+    "archive_sha256": "8cc577ac1c0d8755b21450b7ef9d7d4cd3a826d51612711d750dc0111fb98da1"
+  },
+  "M8-92": {
+    "title": "魔封剑—冥瀑君临",
+    "status": "录文",
+    "text": "世上所有剑手都趋之若鹜的名剑，但驱动这把剑所要付出的是意志。",
+    "change": "校正",
+    "source": "M8-92.pdf",
+    "archive_sha256": "e3232e6c07f79680a12798a3d14bb47f82e8cd4cccfecfd09b7c79b4a3fd7c2b"
+  },
+  "M8-93": {
+    "title": "拳刃追击斩",
+    "status": "录文",
+    "text": "斩击之速加上拳击之力混合施展的一击猛招，威力令周围的空气也爆破。",
+    "source": "M8-93.pdf",
+    "archive_sha256": "c14c43bb525ed5817c06fbf94677bda4e1921ae882325036151fb16ed04cf2ae"
+  },
+  "M8-94": {
+    "title": "蓄电直突刺",
+    "status": "录文",
+    "text": "储电而发的一式剑招，电能越大，速度和威力越强，直指对手咽喉。",
+    "source": "M8-94.pdf",
+    "archive_sha256": "70fa87a0865111a5e0120145cd9dbdcd812313a42d295374c7ad84f2bfbe6bb4"
+  },
+  "M8-95": {
+    "title": "魔剑—古尔达雷·骨",
+    "status": "录文",
+    "text": "转生之魔剑，化于阿斯卡特骨骼之中。",
+    "change": "校正",
+    "source": "M8-95.pdf",
+    "archive_sha256": "f1567e5d96b8e9d79f3bbe2c88422b350de307f477448e30c25d6be1ac911a93"
+  },
+  "M8-96": {
+    "title": "诡暗之裂缝",
+    "status": "录文",
+    "text": "通向暗之夜的裂缝，黑暗会吞噬坚定。",
+    "source": "M8-96.pdf",
+    "archive_sha256": "886017d03b841f4bbdc04c5d94a96724a84bff0bf53c5f1ca8c99fa6de411e9b"
+  },
+  "M8-97": {
+    "title": "可爱爆表140%—绅士熊",
+    "status": "录文",
+    "text": "看绅士熊冷汗直冒，就知道纸箱少女气势不简单。",
+    "source": "M8-97.pdf",
+    "archive_sha256": "8250f12a7769451240f93abb9d6c555cf2ac855915b24bcbf9ad2da2bcd66550"
+  },
+  "M8-98": {
+    "title": "可爱爆表140%—绅士熊",
+    "status": "录文",
+    "text": "看绅士熊鼻血横流，就知道肉弹少女脂肪不简单。",
+    "change": "校正",
+    "source": "M8-98.pdf",
+    "archive_sha256": "217510becf6981ec60a09a97b080604699850cef64405bc876890b4927ce42b9"
+  },
+  "M8-99": {
+    "title": "传承之心",
+    "status": "录文",
+    "text": "地球免疫系统再次进化，被活化的岩石力量更强。",
+    "source": "M8-99.pdf",
+    "archive_sha256": "728af2d43c0b19d067430a4342296707a5914a4132bc9007fa67e2b49ab26bcd"
+  },
+  "M8-100": {
+    "title": "全能符文",
+    "status": "录文",
+    "text": "作为桥梁派生进阶符文的百搭型符文咒语。",
+    "change": "校正",
+    "source": "M8-100.pdf",
+    "archive_sha256": "9ed8413569aa8cbdb64a06ac0bed3bed408afb65807dcbdcf816bfbd53bd3770"
+  },
+  "M9-05": {
+    "title": "F·R—朴绮蔓",
+    "status": "录文",
+    "text": "韩国籍F·R，对偶像文化极度狂热，从历史文学中找寻适合的人选组建属于自己的天团——幻典时代。",
+    "note": "白色军帽、深蓝外套和条纹领带。她在书中物色偶像团体的人选。",
+    "source": "M9/M9-05_v3.pdf",
+    "archive_sha256": "ee6820181a5b97424b394db23df8fc21b0ce1d2d951700d5eebc1f11b1bee5e5"
+  },
+  "M9-14": {
+    "title": "破铠霸魂万斩·美战神—高长恭",
+    "status": "录文",
+    "text": "高长恭比沉默更沉默的最强最恶形态出现之时，无论是对人或者对烧鸡，都只剩下一个“斩”字。",
+    "source": "M9/M9-14.pdf",
+    "archive_sha256": "0444b9deeb24f607f8f3f80f63310ad34d8071178213bbd63088fd8c5e0f62d7"
+  },
+  "M9-17": {
+    "title": "莫怜",
+    "status": "录文",
+    "text": "手铐（河图）被星轮所破坏，痛苦的记忆也被M-NOVA洗去，重新找回快乐的少女。",
+    "source": "M9/M9-17.pdf",
+    "archive_sha256": "7f871d2f9b3a0fe0b2ca81cb126b55a0214980b12ffcce19c94f2f451efbfc83"
+  },
+  "M9-18": {
+    "title": "实验体 No.3102—莫怜",
+    "status": "录文",
+    "text": "“星武装强制觉醒计划”中的实验体，曾受过各种方式的虐待。",
+    "source": "M9/M9-18.pdf",
+    "archive_sha256": "b03940ad620782b219a315128e1f380f81faf6bdfc08a1806d8ed5c7dddac0ad"
+  },
+  "M9-19": {
+    "title": "贯索",
+    "status": "录文",
+    "text": "在极刑折磨下所诞生的星武装机，能以发丝编织出各种杀技。",
+    "source": "M9/M9-19.pdf",
+    "archive_sha256": "43b7c0aaa85e607fb838cf584a9e56186915e1adf51dfabe710d44cee2ab7797"
+  },
+  "M9-24": {
+    "title": "F·R—狄图伊",
+    "status": "录文",
+    "text": "来自美国拉斯维加斯的高手，操纵着扑克牌“背后”的幻典战灵。",
+    "change": "校正",
+    "source": "M9/M9-24.pdf",
+    "archive_sha256": "5f0be8d8e7ba753f63a2c50b7115024874fd1ef3f7b8037d50d0cc637eba4b22"
+  },
+  "M9-27": {
+    "title": "军霸帝—亚历山大",
+    "status": "录文",
+    "text": "梅花KING，赫赫有名的伟大军事天才，被亲信背叛而亡。从此不再相信他人，自身化为军团，图霸天下！",
+    "change": "校正",
+    "source": "M9/M9-27.pdf",
+    "archive_sha256": "fe0d933a724a1303b64cfadbca8df680a9d4fdd47d31a497d5b813fde12c2ff8"
+  },
+  "M9-31": {
+    "title": "亚历山大·幻体重甲战神",
+    "status": "录文",
+    "text": "亚历山大皇权帅印集于一体，幻化武威逼人锐势难挡的重甲战神。",
+    "source": "M9/M9-31.pdf",
+    "archive_sha256": "544447eab8581e0c54be16c4672a9c5c4e909179d40d0ac466a48158d9e8d86a"
+  },
+  "M9-42": {
+    "title": "石像鬼莱娜",
+    "status": "录文",
+    "text": "传说记述于屋顶生活的石像鬼狰狞可怕有着标准的恶魔模样，莱娜的身世有待考证……",
+    "source": "M9/M9-42.pdf",
+    "archive_sha256": "620996039121d8442047c6c4b28703933238b9e851b0ab78f0264872494f35e7"
+  },
+  "M9-44": {
+    "title": "蔷薇女妖洛莉",
+    "status": "录文",
+    "text": "魔力和外表不相等的蔷薇女妖，找上门的魔物猎人都只能在她的嘴边留下自己点点血迹作为曾经到来的证据。",
+    "source": "M9/M9-44.pdf",
+    "archive_sha256": "a952150f4dee9bca7f77f28f9b2646419c3c6e0233fddad6848837f3fdfc8555"
+  },
+  "M9-45": {
+    "title": "夜月共鸣·翠月石像魔狼—菲奇纳巴",
+    "status": "录文",
+    "text": "能以岩石重塑自身，拥有坚硬肉身和顶级战斗力的生物！",
+    "note": "此处依实卡。旧查卡表中的飞行描述未见于本卡小字。",
+    "change": "校正",
+    "source": "M9/M9-45.pdf",
+    "archive_sha256": "ce926bcc83f50e704f5ac2a2c5d6bc14ef5d0cea16f25ca5f0021ffeac4dcf1a"
+  },
+  "M9-46": {
+    "title": "夜月共鸣·复眼蔷薇魔蝠—菲利依夫",
+    "status": "录文",
+    "text": "传说为异世界中二位支配者级妖怪的爱情结晶，如蝗虫般吞噬一切的魔界植物。",
+    "note": "依早期卡照作「二位」。数字图另作「三位」。合体对象见规则栏。",
+    "change": "校正",
+    "source": "M9/M9-46.pdf",
+    "archive_sha256": "e1ea853dfb4bec636dbd730a2f878ad6d054da8793eea6cda82381c99c02246b"
+  },
+  "M9-48": {
+    "title": "醉仙望月—李希白",
+    "status": "录文",
+    "text": "“她喝起酒来比I·N还要糟糕！”——S·E·R·S初代目司令蔺天池",
+    "note": "旧照署「初代目司令蔺天池」，高清图的姓氏有异。",
+    "change": "校正",
+    "source": "M9/M9-48.pdf",
+    "archive_sha256": "48292d96654e8531f1e6c8b0bdb5c013574055e5f67f7dccf22a45bf89f27328"
+  },
+  "M9-51": {
+    "title": "F·R—莎丝",
+    "status": "录文",
+    "text": "来自德国，热爱科学但性格严谨，追寻科学（人物？）的脚步永不停歇，是科学神战队的领队。",
+    "note": "依旧照保留「（人物？）」。括号和问号均印在卡上。整理图改作「科学相关人物」。",
+    "source": "M9/M9-51.pdf",
+    "archive_sha256": "526b8fd5bc5c11ceec8e750234d08f0ce66586e6618976186fbcc1b82fe47e74"
+  },
+  "M9-60": {
+    "title": "黑夜猎人—菲斯特",
+    "status": "录文",
+    "text": "桀骜不驯浪漫不羁的显赫吸血鬼贵族，漫长生命中最铭记的是爱上一个不该爱的人。",
+    "source": "M9/M9-60.pdf",
+    "archive_sha256": "ca3e295f4b75aeb4e312e778e221f18f7aad7739f5713784223759729ec976fd"
+  },
+  "M9-78": {
+    "title": "河图·贯索",
+    "status": "录文",
+    "text": "I·N制造的钛合金手铐，除了用作拘束道具外，还能收集实验体的战斗数据。",
+    "source": "M9/M9-78.pdf",
+    "archive_sha256": "ba6a8a537b7ea38d0015ce8cd6488d0ff3d873c478744b9e43ee531416a07409"
+  },
+  "M9-79": {
+    "title": "黯丝·天邪鬼蜮杀",
+    "status": "录文",
+    "text": "受到惊吓后，充满敌意的发丝编织成的攻击形态。",
+    "source": "M9/M9-79.pdf",
+    "archive_sha256": "f5498d2657f39c7a63554d95d2f02ec76a5d511a4f59538b912b5f266578258d"
+  },
+  "M9-81": {
+    "title": "黯丝·天邪狩魂噬",
+    "status": "录文",
+    "text": "疯狂生长的发丝编织成巨大的恶灵，势将全城吞噬。",
+    "source": "M9/M9-81.pdf",
+    "archive_sha256": "b0b28aa224d778a834e81359e54d487892f2dad3d2326f33bbad48f9bae0f7e5"
+  },
+  "M9-83": {
+    "title": "狄图伊·Fantasy Device!",
+    "status": "录文",
+    "text": "幻想阅读器，具有通过超拟真知识阅读感知系统进入体感幻界进行体验，存储幻典灵数据的功能。",
+    "source": "M9/M9-83.pdf",
+    "archive_sha256": "65683c6c68b03c310053a5a3e2349e23b6e0d1db4e964ebaa2708aca2657583d"
+  },
+  "M9-85": {
+    "title": "坚石之裂缝",
+    "status": "录文",
+    "text": "山谷中乍现的裂缝入口，只有合适的人才能进入乐土。",
+    "source": "M9/M9-85.pdf",
+    "archive_sha256": "50ae60d2363dbd6be9ddb8752b0b2a250a90d32c943e98c64943e98cf449ab5e"
+  },
+  "M10-02": {
+    "title": "美猴王—孙悟空·天地古猿皇",
+    "status": "录文",
+    "text": "承载万千年的灵气，天地悠悠岁月的见证者，孙悟空的力量达到巅峰时变幻而成，天地四魂柱——年柱的化身。",
+    "source": "M10/M10-02.pdf",
+    "archive_sha256": "8a2413eae0b9ecf0027cabb04ecb8a51e114a3b4d0c94a39f5f40bfd57e899f2"
+  },
+  "M10-08": {
+    "title": "寻迹者—幽语罄",
+    "status": "录文",
+    "text": "一直坚持报导事实，对天灾背后的真相产生质疑的幽语馨，开始着手调查各个天灾事件的始末。",
+    "note": "题名用「罄」，小字的末字更接近「馨」，两栏保留各自字形。",
+    "source": "M10/M10-08.pdf",
+    "archive_sha256": "eddb403b2dcabc44eb8d52c55b9aadb8a57e9ae78f12303af42b1a99840c5412"
+  },
+  "M10-09": {
+    "title": "幽语罄",
+    "status": "录文",
+    "text": "解开天灾之谜后，幽语馨正式加入“S·E·R·S”，做着与以前报导真相相反的事情——埋葬真相。",
+    "note": "题名用「罄」，小字的末字更接近「馨」。",
+    "source": "M10/M10-09.pdf",
+    "archive_sha256": "1981d78a0129c6b3fb8061964812cb61e7b74fe450f04001873bedf456f6c2fd"
+  },
+  "M10-10": {
+    "title": "巨门",
+    "status": "录文",
+    "text": "能实现神格具现的机体，一举一动皆为神迹。“似动非动，似舞非舞，已入无境，如十二天诸神权现，净世怜人”——孔梦",
+    "change": "校正",
+    "source": "M10/M10-10.pdf",
+    "archive_sha256": "d4ddae4f8ade27620fb37404332aa086a4bd42c6a89334b753269dd1a9cccee4"
+  },
+  "M10-16": {
+    "title": "F·R—雪庵",
+    "status": "录文",
+    "text": "喜欢民初少女打扮的中国F·R，对古文学和命理学有浓厚兴趣，无论到何处都会带着等半身高的《中国四大名著合集》进行研究。",
+    "source": "M10/M10-16.pdf",
+    "archive_sha256": "385bf525295c7d61762db36cf4275987a5e5bcb97152a5b17f0d292ab5c6bfcc"
+  },
+  "M10-20": {
+    "title": "怜花王—林黛玉·繁花圣母",
+    "status": "录文",
+    "text": "吸取植物因盛开与凋零所释放之能量的黛玉幻变而成，拥有令植物枯萎、重生和感受如人类般喜惊悲叹的能力，天地四魂柱——时柱的化身。",
+    "source": "M10/M10-20.pdf",
+    "archive_sha256": "d7740da3bb72554b1b0ff9fe9c5c0d2158f7aa0995cff12bcf7b6b875b1d137a"
+  },
+  "M10-36": {
+    "title": "战车—鲁克",
+    "status": "录文",
+    "text": "十字纵横冲锋陷阵的白色轰速战鬼。",
+    "note": "本栏随高清重制图作「冲锋陷阵」，早期照片可见「冲锋陷阱」。",
+    "change": "校正",
+    "source": "M10/M10-36.pdf",
+    "archive_sha256": "c02af8539d56dd075a7cdf1c0f7f12c9a3ad1f5730d73e24e106b665f0319899"
+  },
+  "M10-38": {
+    "title": "禁卫军—爱丽丝",
+    "status": "录文",
+    "text": "爱丽丝跌堕至镜中奇幻世界，一不留神变成了不懂回头的兵士。",
+    "source": "M10/M10-38.pdf",
+    "archive_sha256": "58362a16cd6e9ab551bec09942113d341439d636ab7626f7c9ec93771c62d747"
+  },
+  "M10-46": {
+    "title": "安全猫",
+    "status": "录文",
+    "text": "连睡觉都会戴着安全帽的谨慎型幻兽，家中收藏过百款安全帽，为此欠下巨债要到建筑队工作还款……必杀技——无定向旋钻。",
+    "change": "校正",
+    "source": "M10/M10-46.pdf",
+    "archive_sha256": "877c37f1924b1a2ed160d6bee559a99827c4d884ad977c542f2dc2da7572a63b"
+  },
+  "M10-47": {
+    "title": "蘑菇狗",
+    "status": "录文",
+    "text": "蘑菇与犬类基因混合的奇异生物，口味亦产生变化，喜欢除骨头以外一切骨头型的东西，必杀技——巨菇之尾。",
+    "source": "M10/M10-47.pdf",
+    "archive_sha256": "203bd6181a0b6897c835b6f830ffb2455bd6f2c8d33572a261770c52907ad59d"
+  },
+  "M10-48": {
+    "title": "螺旋独角仙",
+    "status": "录文",
+    "text": "擅长空中战和地面战的格斗王者，一对钻头杀败无数强手，当然，这只是表面风光，每到吃饭的时候大家就会看到这位王者如何的不济……必杀技——天际螺旋。",
+    "source": "M10/M10-48.pdf",
+    "archive_sha256": "1e3f9c6bb6978a04f69738874e88fa5a6ce1241c799f93068278b191331f0fa1"
+  },
+  "M10-49": {
+    "title": "时空巡警—艾伦",
+    "status": "录文",
+    "text": "满足艾伦制服欲望的女警形态，在这个梦境中所有的“非法入梦者”都会在美貌前伏法。",
+    "source": "M10/M10-49.pdf",
+    "archive_sha256": "8d382475445fc42a9e18c2d26d35ba9522052030f55f5e1eb632710196ee7d92"
+  },
+  "M10-50": {
+    "title": "雾幻天霞·离音",
+    "status": "录文",
+    "text": "栖息于黑暗世界的杀手，专门从事危险系数极高的暗杀工作并且从未失手，对生命和死亡没有特别的感觉。",
+    "source": "M10/M10-50.pdf",
+    "archive_sha256": "8ed9a335bebece4c1f2af4db8a7e677a125230b405502052a46def1fd1ff67e8"
+  },
+  "M10-51": {
+    "title": "雾幻天霞·幻罗",
+    "status": "录文",
+    "text": "年纪轻轻便习得宗师级雾幻天霞流暗杀术的刺客，组织中唯一能兼修“天神门”及“霸神门”两派术法的天才。",
+    "source": "M10/M10-51.pdf",
+    "archive_sha256": "86bd7b6dc08dfa4b9cdb44ec4202d7522ebae89a95c20b18eabb96763e36ef02"
+  },
+  "M10-52": {
+    "title": "地劫",
+    "status": "录文",
+    "text": "神秘莫测的漆黑机体，能在本机与外界的接触面上，创造出一层完全隔离两者的超薄次元断层，任何接触这个断面的质体，都会被吞噬。",
+    "source": "M10/M10-52.pdf",
+    "archive_sha256": "13e10c623da857a407206ee6c7a6f271d2b2a903194e022e0f3ee27907ebf18d"
+  },
+  "M10-53": {
+    "title": "F·R—弗拉基米尔·娜塔莉亚",
+    "status": "录文",
+    "text": "俄罗斯土制F·R，就读于西方著名的“西点”甜品女子学校，酷爱阅读战争小说，常常以经典战役为灵感创作出甜品和点心，每日课余时间的身份为“四角大战”裁决者。",
+    "note": "旧照可见「土制」和「甜品女子学校」。关于「西点」的双关以卡面为准。",
+    "source": "M10/M10-53.pdf",
+    "archive_sha256": "e672e65bf32e4f9a36f698fc8ace7f24278b9f5c6ea7a8d9d6472df43870f75a"
+  },
+  "M10-55": {
+    "title": "多瑙河刑鬼—德古拉",
+    "status": "录文",
+    "text": "衣着考究举止优雅的古贵族，擅长出其不意的战法和贯彻破坏一切的军规，精通一切刑罚，“四角大战”其他三方与她作战时都尤为勇猛，因为不想被俘。",
+    "note": "据实拍。旧查卡资料中关于穿刺的补述未见于卡底。",
+    "change": "校正",
+    "source": "M10/M10-55.pdf",
+    "archive_sha256": "90eaea037271ad8a726c3a6191b078434da5afb256c63ff4a301ad014c0e54b0"
+  },
+  "M10-58": {
+    "title": "木乃伊尼斯",
+    "status": "录文",
+    "text": "古埃及特产，侍从（图中熊型生物）以油或药料涂抹尸体全身以防止腐烂，使其灵魂不会消亡而表达对死者的敬意（？）。",
+    "source": "M10/M10-58.pdf",
+    "archive_sha256": "6000cb8e6c8e38ebc23218bde9403d2ebb690d194187c5ac29ea943e9f8023b1"
+  },
+  "M10-59": {
+    "title": "夜月共鸣·尼罗傀儡师—迪图拉蒙",
+    "status": "录文",
+    "text": "以古埃及千年力量摧毁被施术者的心智，千年裹尸布精炼而成的极细丝线操控被施术者肉体的暗影傀儡师。",
+    "note": "依旧照。「千年裹尸布」制成丝线，傀儡师用它操控被施术者的肉体。",
+    "source": "M10/M10-59.pdf",
+    "archive_sha256": "0599e5eebebc3fcefc086ce0d982c2960ca096ec71eac42837476fc65abd6fe2"
+  },
+  "M10-67": {
+    "title": "马戏团大爆裂",
+    "status": "录文",
+    "text": "泵泵泵~泵泵泵泵~哇哈哈~",
+    "source": "M10/M10-67.pdf",
+    "archive_sha256": "e55db40d835bd7fe44a69cae36ff8dbcf729a9b10aaf1eed738e3c7c88145392"
+  },
+  "M10-69": {
+    "title": "河图·巨门",
+    "status": "录文",
+    "text": "早年于日本留学时，在一场名为“宗方良藏民俗研究展”的摄影展中，受该展主办人黑泽小姐所赠的相机。",
+    "source": "M10/M10-69.pdf",
+    "archive_sha256": "3cea81999ec1513c0971b0224d2e3c3c7f32c5ff975b5c046b306fb5dcbf32f2"
+  },
+  "M10-74": {
+    "title": "薛西斯主帅的美鞭",
+    "status": "录文",
+    "text": "一个人格用这条鞭子号令军队，一个人格用这条鞭子鞭笞亲兵。",
+    "note": "图档按同号整理版，衣领金饰和旧照能相合，衣料画法不同。小字据旧照。",
+    "source": "M10/M10-74.pdf",
+    "archive_sha256": "c8d53fe697a2d8ffbaa98d8b375a3a53c245dbc6fa912ee4b801f5d8debb46b6"
+  },
+  "M10-83": {
+    "title": "河图·寡宿",
+    "status": "录文",
+    "text": "能把三次元转化为二次元的最强宝具，只要有电脑和画板，就没有什么东西是萌不起来的！",
+    "source": "M10/M10-83.pdf",
+    "archive_sha256": "0a42d5adcd54007a84c515e44de2e96ea00daefaec0f4081cd08d187c0410637"
+  },
+  "M10-90": {
+    "title": "艾伦剧场·大追捕",
+    "status": "录文",
+    "text": "本日剧目：大追捕，故事讲述含冤入狱的囚犯逃狱后为躲避杀戮女警而斗智斗勇，最终身中2000发子弹惨死的故事。",
+    "source": "M10/M10-90.pdf",
+    "archive_sha256": "df8db1b6b95aa98532757ff86fcd96a6320d683cbbfadc54f45d9eb56955bc4d"
+  },
+  "M10-93": {
+    "title": "伊甸天枢",
+    "status": "录文",
+    "text": "神眷和虚华的大本营，腐坏指针的封印中枢。",
+    "source": "M10/M10-93.pdf",
+    "archive_sha256": "1c9aaf5fcfe4419a14d0cbac06e421d737d6e3efa28590cb1b179cdf5610a9a5"
+  },
+  "M10-94": {
+    "title": "超极兽文字斩",
+    "status": "录文",
+    "text": "超极飞♥断和光界剑豪丝丝美潜心剑道二十载所悟出的一式神技，由发招到收招均无弱点可寻，是完美的剑技。",
+    "change": "校正",
+    "source": "M10/M10-94.pdf",
+    "archive_sha256": "a793936e6fcca72467fb31bb73fca339a4d4fc7adabf161c1abd4fc529a12765"
+  },
+  "M10-95": {
+    "title": "河图·地劫",
+    "status": "录文",
+    "text": "内有一张老残破的照片，模糊的人影仿佛见证了一段快乐的时光。",
+    "source": "M10/M10-95.pdf",
+    "archive_sha256": "9b542e6f6de3bc18753046c3e383b5373c5a847f4bc4bef3918be311a220e2dd"
+  },
+  "M10-96": {
+    "title": "天霸红舞阴阳断",
+    "status": "录文",
+    "text": "同时反握秘刀“天神枪”与“霸神枪”才能使出的雾幻天霞流里式，尘世间没有任何东西可以挡下这阴阳分断的斩技。",
+    "note": "据实拍。重制图中握刀动作和流派名称有异，两图均能读出「天神枪」与「霸神枪」。",
+    "change": "校正",
+    "source": "M10/M10-96.pdf",
+    "archive_sha256": "73dfcffa5475c27141107cfcb84e67a577024ee426777a17c36379b5ceabec55"
+  },
+  "M10-97": {
+    "title": "风华月隐·幻霞樱杀",
+    "status": "录文",
+    "text": "将弓弦上流出的血液，凝固成红艳的血色花瓣，再散布于空中，遮蔽敌人的视线，制造出多段打击的空隙。",
+    "note": "据实拍。高清重制图开头另作「将弓弦上流出的血液」，后文亦有差异。",
+    "change": "校正",
+    "source": "M10/M10-97.pdf",
+    "archive_sha256": "f8c2bd77a938498880e25be2fa5a88b623c46c0be4c5b064f8d49cf402673c17"
+  },
+  "M11-13": {
+    "title": "大阴阳师—安倍晴明",
+    "status": "录文",
+    "text": "东瀛大阴阳师之尊，妖狐葛叶之子，拥有通达阴阳的最强法力，支配十二式神。",
+    "change": "校正",
+    "source": "M11/M11-13.pdf",
+    "archive_sha256": "a300d1697242f2717dd04bf84fc7b344af2bc1a8c6d16a966628b94c18aae9a5"
+  },
+  "M11-14": {
+    "title": "前鬼",
+    "status": "录文",
+    "text": "晴明之式神，挟天照之力，得五芒星法印加持，可吸取众妖之力为己所用。",
+    "source": "M11/M11-14.pdf",
+    "archive_sha256": "30faac5117b39abadebb4e17fd8c238984f75ffc20733bf08bacd9bd575ced6d"
+  },
+  "M11-15": {
+    "title": "后鬼",
+    "status": "录文",
+    "text": "晴明之式神，挟月读之力，得五芒星法印加持，有“一莲托生”逆转危难之功。",
+    "source": "M11/M11-15.pdf",
+    "archive_sha256": "1da06ae27bd35ea95f25348dbf766d5388e8aa0a9f3ddf4b607886a817fd9bd2"
+  },
+  "M11-24": {
+    "title": "霸道总裁-爱新觉罗·莉",
+    "status": "录文",
+    "text": "进入极星学苑就读高一的少数民族少女，年纪虽小却已是某集团总裁因此同学们给了她一个绰号——“霸道总裁”。",
+    "change": "校正",
+    "source": "M11/M11-24.pdf",
+    "archive_sha256": "4bb93401ab94992d04ee86f627b6ea7a3476388930b8252126aae045bad29a94"
+  },
+  "M11-27": {
+    "title": "F·R—格林",
+    "status": "录文",
+    "text": "丹麦籍少女，精通六国语言，显赫的童话世家后裔，从小接触不同国家的童话故事，传说她的家族即使不依靠F·D也可以随意进入童话世界。",
+    "source": "M11/M11-27.pdf",
+    "archive_sha256": "3ba0d4a0c26705fab37f490c754a2b7ae0d47fdd06eb3eb26887924666c9c4c4"
+  },
+  "M11-41": {
+    "title": "圣剑修女莎蕾丝",
+    "status": "录文",
+    "text": "莎蕾丝为菲斯特抵挡了圣剑的致命一击，她的灵魂和剑融为一体，从此她成为吸血鬼不可碰触的武器，默默地守护着爱人。",
+    "note": "依实拍。高清图「从此她」一处有转写差异，剑与灵魂相融见两版。",
+    "change": "校正",
+    "source": "M11/M11-41.pdf",
+    "archive_sha256": "2a00e9ed08c8cb80c0ef15cfec094bff2313fdbd1abb7e39feb008a0f66ffb2c"
+  },
+  "M11-42": {
+    "title": "夜月共鸣·圣光伯爵—菲廉",
+    "status": "录文",
+    "text": "冲破了“圣”与“魔”障壁，跨越了“生”与“死”壕沟，菲斯特终于抓住了莎蕾丝，化身为被圣光眷顾的吸血鬼，誓要切断伪善的正义秩序。",
+    "note": "「菲廉」是本卡标题。「菲斯特」出现在卡底。",
+    "change": "校正",
+    "source": "M11/M11-42.pdf",
+    "archive_sha256": "aadd9a64c8beb71c612e2a068b935b5d93ca2871443f7e0bf35ce78dba056bad"
+  },
+  "M11-48": {
+    "title": "往昔女神—兀尔德",
+    "status": "录文",
+    "text": "命运神之一，掌管世界“过去”的部分，对“已经发生”的一切事情了如指掌，为神和人提供最佳指引。",
+    "source": "M11/M11-48.pdf",
+    "archive_sha256": "4c2d37c03703bbc7aa29cfd1bd8000cd4ce66888b8b3e22f8cbe3dd18140a826"
+  },
+  "M11-49": {
+    "title": "未来女神—诗蔻蒂",
+    "status": "录文",
+    "text": "命运神之一，掌管世界“未来”的部分，“未来”是世界中最神秘而不稳定的部分，诗寇蒂为此不停地于时空中穿梭适应改变，知悉其貌的人极少。",
+    "note": "标题与唯一栏写「诗蔻蒂」，卡底小字另作「诗寇蒂」。",
+    "source": "M11/M11-49.pdf",
+    "archive_sha256": "7c018834264b4721f50f07ddd67bf8e7eabe7c38bf82f5c6e4f211afeb667f52"
+  },
+  "M11-50": {
+    "title": "F·R—彩芽",
+    "status": "录文",
+    "text": "来自中国香港的代表。最喜欢看茅山道士类的电影。对五行术数的研究到达沉迷的地步，常与自己的四个幻典战灵交流这方面的知识。",
+    "note": "旧照与当前归档的电影一行相符。旧转录另有「小电影」「本身想象力超群」，此版未见。",
+    "change": "校正",
+    "source": "M11/M11-50.pdf",
+    "archive_sha256": "0cd8af1174cca53af53930b6f42ef9e4efd0bd96a8f7326fd121b55f01ed953b"
+  },
+  "M12-08": {
+    "title": "杀僧·法海",
+    "status": "录文",
+    "text": "法力无边海裂山崩的诛魔者，身上法器无数，自身的修行力亦极为超群，对正道掀起“魔之诛杀”行动十分支持，属于佛界的最强代表。",
+    "source": "M12/M12-08.pdf",
+    "archive_sha256": "49a5754cd00475ab6713d7fe80fd071167ccea6e2de8c8153eab40fb6e528fc7"
+  },
+  "M12-17": {
+    "title": "F·R—安德列娅",
+    "status": "局部待核",
+    "text": "大英帝国的F·R，拥有完美的贵族血统，〔…〕会使用敬语，〔…〕“第二王女”〔…〕",
+    "note": "据旧照节录。〔…〕标记未录部分。旧照与早期卡表均见「第二王女」，整理图作「第三王女」，另有多处字形错乱。完整表述待核。",
+    "change": "校正",
+    "source": "M12/M12-17.pdf",
+    "archive_sha256": "97cbef6b3fa89ebab7cfecd44cb4f43b9009d7a13dbe4e97d055e3a808e6b128"
+  },
+  "M12-18": {
+    "title": "辉照苍帝—卑弥呼",
+    "status": "局部待核",
+    "text": "邪马台国的大王，“祭二王女”想象力使其所出现的幻典战灵。与安德列坚研究关于创造信仰和神，使臣民人心所向的治道。",
+    "note": "据旧照和登记文本。重制图对「女王」「第二王女」及人名的转录有异，原句局部待核。",
+    "change": "校正",
+    "source": "M12/M12-18.pdf",
+    "archive_sha256": "d2cbb72d7976be3fe085d037ddca65bcb52f85a10a81a98658403bb4e731b5d0"
+  },
+  "M12-23": {
+    "title": "阴阳法道—安天命",
+    "status": "录文",
+    "text": "知天命而不顺天命，身负黑白二色把控阴阳二道，法力道术极为高强的诛魔者。",
+    "source": "M12/M12-23.pdf",
+    "archive_sha256": "ac2f927fec8a5788a33f332d1ea37dae7ef0b353d2630d72e91f20827ef1c7d7"
+  },
+  "M12-32": {
+    "title": "现在女神—维尔丹蒂",
+    "status": "录文",
+    "text": "命运神之一，掌管世界“现在”的部分，平衡着过去与未来的关键人物，是三女神中存在感既是最弱又是最强的一位。",
+    "source": "M12/M12-32.pdf",
+    "archive_sha256": "4dbfe963430413cc3f03aa5d20dbfe542c6f76901f1ded6f376821164c76aa3c"
+  },
+  "M12-33": {
+    "title": "酣拳酌腿—汤般若",
+    "status": "录文",
+    "text": "酣醉时所诛杀的魔物数量数十倍于清醒时，一招一式包含天下无限酒意，酒未尽，诛魔未停。",
+    "source": "M12/M12-33.pdf",
+    "archive_sha256": "2f456a185156793f24e8b3954553d9e357e34873f9b560034045213ade60dc29"
+  },
+  "M12-34": {
+    "title": "F·R—尤姬奥",
+    "status": "待核",
+    "text": "",
+    "note": "旧照可辨「来自印度」「一半的血属于埃及」「高级电子工程师」和「研究体感幻界系统」。两处动词与整理图有出入，暂不拼成完整小传。",
+    "source": "M12/M12-34.pdf",
+    "archive_sha256": "01d8b614966eb565a13aa58d0d5af41904c2829b608098766c57372308c39d0e"
+  },
+  "M12-35": {
+    "title": "神皇—奥丁",
+    "status": "局部待核",
+    "text": "原形来自北欧神话的神皇，是强大的存在，也是这个小队的队长，在体感幻界中就等同于尤姬奥的分身，负责探索系统秘密和利用黑代码对系统造成的负担尝试寻找漏洞。",
+    "note": "据旧照。高清图中分身与体感幻界的叙述有出入。",
+    "source": "M12/M12-35.pdf",
+    "archive_sha256": "9cd0c93561d291ec07fa99b2910f8a4901e9f850b868dbe7821c0289c412badb"
+  },
+  "M12-48": {
+    "title": "梦幻公主—艾伦",
+    "status": "录文",
+    "text": "艾伦最盛装的打扮，只有在她心情极佳，畅游美好心灵的梦境时，才会登场的珍秘形态。",
+    "source": "M12/M12-48.pdf",
+    "archive_sha256": "4ac68fdb9ebeee1ace88a6573fec08b59ceb99ef4364794966356d5b0a7d4f06"
+  },
+  "M12-56": {
+    "title": "妄怒念珠",
+    "status": "录文",
+    "text": "法海强力法器之一，吸收魔物的怒气增幅自身的实力，对上越是随意盛怒的对手，发挥的效果越大。",
+    "source": "M12/M12-56.pdf",
+    "archive_sha256": "9b7d815fe44d3aa877ab6a7f898fe1aa37dd596ffd4892f3092ebe8133f1dbe6"
+  },
+  "M13-01": {
+    "title": "F·R—海尔维格",
+    "status": "录文",
+    "text": "冰岛历史上第一批住民的后裔。不喜欢与人接触，可以三个月不发一言。找寻历史，神话中的黑色材料，冀望侵染出神格的幻典战灵建立一个“安静”的世界。",
+    "note": "依旧照断句，保留「侵染」。围住下半张脸的是蓝围巾，黑色碎片飘在书页周围。",
+    "change": "校正",
+    "source": "M13/M13-01.pdf",
+    "archive_sha256": "ea96529717830cd52b47ac54fe344f5b41a195006a51145fcd15c64b2de2b325"
+  },
+  "M13-36": {
+    "title": "F·R—洪玲瑾",
+    "status": "录文",
+    "text": "来自中国的幻想阅读者，就读小学六年级，是德智体全面发展的标兵，发育程度也超过同龄人，侵染出教科书的领军人物作为伙伴。",
+    "note": "旧照为三行，整理图只保留两行。本条按旧照记。",
+    "source": "M13/M13-36.pdf",
+    "archive_sha256": "ff2816b62235af28dc0a1ae335e9b9a1c6bec98bbe5f9d53c233d403f72a6a8f"
+  },
+  "M13-52": {
+    "title": "暴狱魔神—吕布",
+    "status": "录文",
+    "text": "在这条命运线上，得知自己被王思荼美色所诱，死于任红昌脚下后心有不甘，以阴气为魂，荒尸为身，再次重返乱世，誓斩王任俩姐妹于戟下，以慰怨灵。",
+    "change": "校正",
+    "source": "M13/M13-52.pdf",
+    "archive_sha256": "a1e1e5798091fe8ba0ae6e51297c4c12b0dd48f821f3df9c857da900921692fb"
+  },
+  "M14-31": {
+    "title": "铁扇公主",
+    "status": "录文",
+    "text": "又称罗刹女，牛魔王之妻，红孩儿之母，容貌颇为动人，手持法宝芭蕉扇，平素居翠云山芭蕉洞从不出户。",
+    "note": "据实拍。重制图对容貌、法器和居所的描述有异。",
+    "change": "校正",
+    "source": "M14/M14-31.pdf",
+    "archive_sha256": "96f064d569b8b8aa7f6db063e78093e112eddddbe0666587c2f4085dc6fee9b1"
+  },
+  "M14-35": {
+    "title": "费衡",
+    "status": "录文",
+    "text": "衡武集团CEO，苏耶跋摩二世的后裔，有着近乎狂热的神王思想，支配着吴哥王国遗留的财富，以玩弄人命，忽悠战争的方式，来证明自己对世界以及人命的支配力。",
+    "change": "校正",
+    "source": "M14/M14-35.pdf",
+    "archive_sha256": "bcb3ae7f7a233d5faedaac6038aedfc56a29c03f57fc35bf9e8cdc02616a84f9"
+  },
+  "M14-62": {
+    "title": "阴极芭蕉扇",
+    "status": "录文",
+    "text": "铁扇公主之物，亦为至阴至柔之物，所扇之风带冰寒，烈灼阳刚的天然克星。",
+    "note": "据实拍。重制图将「风带水气」写成了「风带冰寒」。",
+    "change": "校正",
+    "source": "M14/M14-62.pdf",
+    "archive_sha256": "10f28684a751f4c85b3eb5c9e835d44dd72f518be2de46731a80049c7da101d4"
+  },
+  "M14-77": {
+    "title": "火焰山",
+    "status": "录文",
+    "text": "西天之行的必经之路，传说当年大闹天宫，太上老君右边的丹炉被击飞落凡间而形成火焰山，方圆数里灼热无比，火舌喷射如炎魔之爪。",
+    "source": "M14/M14-77.pdf",
+    "archive_sha256": "ca78ea69682d2838fadf14f108b104caf0dcd8f581dfe5ce4fd7c411c443615a"
+  },
+  "MR-38": {
+    "title": "命运女神-维尔丹蒂",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "98c5066ac9eed13c597e2cb44aafb2462006a8b7e0c54f17fd2c1a69ee67653f"
+  },
+  "MR-89": {
+    "title": "注定的命运",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "a2e0f40fe6eb39a3d1404413d33e82ba897608d4e9259eb30c8069ab1df7a0c3"
+  },
+  "MR-90": {
+    "title": "命运纺线",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "dd83bfe181f6276a5fa12317c2ddc509bd8ac1df403f522bd074984eb20a0217"
+  },
+  "NOID-04": {
+    "title": "F·R—LU",
+    "status": "仅据数字版",
+    "text": "2014《永恒之轮》大师赛长春赛区冠军",
+    "note": "无编号图档。仅据归档图抄录纪念题字，未独立核实赛果、发行或真伪。不可据此列入故事的登岛名单。",
+    "change": "补录",
+    "source": "无编号专属/NOID-04.pdf",
+    "archive_sha256": "2a00bf03d655e885306dafd7b28b39b02bb6825215f87ddcbed7283fcad62a42"
+  },
+  "NOID-05": {
+    "title": "F·R—张中华",
+    "status": "仅据数字版",
+    "text": "2014《永恒之轮》大弹赛哈尔滨赛区冠军",
+    "note": "无编号图档。归档图可见「大弹赛」，底部署名也与常规卡不同。保留原图用字，赛事、发行和真伪待核，不能据此补故事人物。",
+    "change": "补录",
+    "source": "无编号专属/NOID-05.pdf",
+    "archive_sha256": "66dd94255ddd6872c7e8b82dfd9dc7728accf74edaba0afa02b5e276bfefb502"
+  },
+  "P1-63": {
+    "title": "天下无双—吕布",
+    "status": "录文",
+    "text": "字奉先。背负方天画戟，骑赤兔马，久慕令名，封号“飞将”，勇猛天下无双！",
+    "change": "校正",
+    "source": "P1/P1-63.pdf",
+    "archive_sha256": "9f285d47acd6de860270e7541a3243a21b6b24c4cb6d3bc8c9be8ddee85ba7fe"
+  },
+  "P1-65": {
+    "title": "赤兔",
+    "status": "录文",
+    "text": "董卓赐予吕布之坐骑，日行千里，疾走八百，渡水登山如履平地。",
+    "change": "校正",
+    "source": "P1/P1-65.pdf",
+    "archive_sha256": "9e74e44023141123f84e2ec3beb8c7114b2b99e914048f06a3bd46a5b1c24590"
+  },
+  "P1-96": {
+    "title": "人中吕布·马中赤兔",
+    "status": "录文",
+    "text": "人中有吕布，马中有赤兔。",
+    "source": "P1/P1-96.pdf",
+    "archive_sha256": "3001eaa637b8b76d06f0a516e3d36c588b0dd916b1903c0b3fc269f36c7ff7e8"
+  },
+  "P2-01": {
+    "title": "齐天大圣-孙悟空",
+    "status": "录文",
+    "text": "鸿蒙初辟原无姓，打破顽空须悟空。",
+    "source": "P2/P2-01.pdf",
+    "archive_sha256": "495b5aee5062358d6d1f6a78a996fa364f77c7b86b752a817927079cf8f9a8dd"
+  },
+  "P2-66": {
+    "title": "定海神针铁·如意金箍棒",
+    "status": "录文",
+    "text": "如意金箍棒，重一万三千五百斤。",
+    "source": "P2/P2-66.pdf",
+    "archive_sha256": "522a07298fa1ed3e90718fed359d04c6b92b37dd9b50f9fc386ac2e1f5bcb44d"
+  },
+  "P2-67": {
+    "title": "花果山-水帘洞",
+    "status": "录文",
+    "text": "东胜神州，傲来国海。花果山，水帘洞。",
+    "change": "校正",
+    "source": "P2/P2-67.pdf",
+    "archive_sha256": "01414f8c0bbc5b6197883e57de87ccfe3643b0eb069500be2c8019692ffb59b0"
+  },
+  "P3-S13": {
+    "title": "绝略森罗—诸葛亮",
+    "status": "录文",
+    "text": "字孔明，号卧龙。三顾茅庐始出山，蜀国之栋梁。奇谋洞干幽壑，算略定三分，智计无穷。龙蟠于野，终扶汉室天下。",
+    "change": "校正",
+    "source": "P3/P3-S13.pdf",
+    "archive_sha256": "33b56bb55d963c665f70a99dffa389991babcd21cb28dca8a532ac757b3bcf36"
+  },
+  "P3-X04": {
+    "title": "八部天龙—白龙马",
+    "status": "录文",
+    "text": "白龙马，本是西洋大海广晋龙王之子。违逆父命犯不孝之罪。幸得皈身皈法，皈我沙门，每日家亏你驮负圣僧来西，又亏你驮负全经去东。有功者加升职正果。为八部天龙马。",
+    "change": "校正",
+    "source": "P3/P3-X04.pdf",
+    "archive_sha256": "d49b349e500b34b2a2c46115d6f15a593fb9baae4c034f156c79be8f0cd5c02e"
+  },
+  "PN-11": {
+    "title": "执刃—罗尼亚",
+    "status": "录文",
+    "text": "目标确认……德拉鲁·梵卓，第66号清除指令生效。",
+    "change": "补录",
+    "source": "V3.3/特殊编号/PN系列/PN-11.jpg",
+    "archive_sha256": "babdca23121b010d19077ee3f66c7a23ca8ce070f18c895f9da94df203ac3a67"
+  },
+  "QX-40": {
+    "title": "命运女神-诗寇蒂",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "a852edd2e94c32bcafe4bf990194ea42e077d9403a723a0d1e9627f6b7b4ada3"
+  },
+  "QX-41": {
+    "title": "命运白鸟",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "5d71239a56cffc100b395fe5cfc41e79e394ad94f255bbafd557fd3f06f247d1"
+  },
+  "QX-74": {
+    "title": "群雄逐鹿",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "1e5c65b5c070435d6aef9416e1483594a8cb05cbe64b629194437aa61ad51cd2"
+  },
+  "QX-108": {
+    "title": "人中吕布·马中赤兔",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "1bdcbc94b5ead3731aa9d19d17b602aebbaec4a16353a0d1c864f5d0a8d18ed5"
+  },
+  "S1-03": {
+    "title": "神速之鹰",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "9543789739a1e2a4d792203e3627faa40e80ba35bab29ae9e6246f9db2522c73"
+  },
+  "S1-04": {
+    "title": "神速",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "b12e8970da82e9fb43456858daa28b702f617312e4e04a32cd21956c674b3905"
+  },
+  "S1-06": {
+    "title": "撼地暴风",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "a7a35ceffcfb5c4af642363813053a953547e071654f7cf852d4fa79cc72ff82"
+  },
+  "S2-01": {
+    "title": "巨石守卫长",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "c21a80c74410cd753d97a9ee6c240a1cfe6aa652b828e93e692e3ec31a543cd3"
+  },
+  "S2-04": {
+    "title": "泥石流",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "aa6c31ab889006263168cc9d8d5c012379523e70299ebf717ef008c9f97f6c4c"
+  },
+  "S2-05": {
+    "title": "守卫石阵",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "52c09d7a1abdd4080cce91ecef0cf7b47fb116e683110b115025f785cdd311ad"
+  },
+  "S3-02": {
+    "title": "座天使-维娅",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "418f690f58e88d8080a38e7eea3aae51cf359f150b2ff74cbed37c7033f5094b"
+  },
+  "S3-04": {
+    "title": "灵核凝聚",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "0106c1be1780335a58a048bc45e475f049b3d039692f5e2ef54aedfc9180fe6b"
+  },
+  "S3-05": {
+    "title": "神圣干涉",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "149cc873e284ec8bd2e1f99d73db8f51f0eae71aa940b961f5aa88fcb3b3cad4"
+  },
+  "S4-01": {
+    "title": "天马骑士三姐妹―艾娜丝",
+    "status": "待核",
+    "text": "",
+    "note": "同名再录的小字与本版不同，待核原印。",
+    "archive_sha256": "8b201e7945ae774f306206ab6dc389405c1078e6b0fd1b766927909f14cdda37"
+  },
+  "S4-02": {
+    "title": "天马骑士三姐妹―卡莉丝",
+    "status": "待核",
+    "text": "",
+    "note": "同名再录的小字与本版不同，待核原印。",
+    "archive_sha256": "5c6311541deac9f1b735602870a16980fe69394d41143627cc6403ccb0a34f6b"
+  },
+  "S4-03": {
+    "title": "天马骑士三姐妹―普露丝",
+    "status": "待核",
+    "text": "",
+    "note": "同名再录的小字与本版不同，待核原印。",
+    "archive_sha256": "aad31d7ce368d3d20f470c171a705096c758ef614964892bc838ab86ec8a1851"
+  },
+  "S4-30": {
+    "title": "燃烧林地",
+    "status": "录文",
+    "text": "别玩火。",
+    "change": "校正",
+    "archive_sha256": "1a6dcb4e28755a5042ea88b1f0fbb537732a2967919369d3f618975f73128b76"
+  },
+  "S5-01": {
+    "title": "女武神―布伦希尔德",
+    "status": "录文",
+    "text": "即使神不会怜悯你，我也会怜悯你。",
+    "archive_sha256": "6f5b3a3393f250c2cc7111257c9c01f11a0c2c75b68249822558ac4d7905f60a"
+  },
+  "S5-02": {
+    "title": "女武神―希格德莉法",
+    "status": "录文",
+    "text": "英灵的职责是为神而战，为神而牺牲。",
+    "archive_sha256": "e9e5e415a5ffa794cacbdb4a7bffe5403efe8e990ab9bdc0afbadc5b6d135d95"
+  },
+  "S5-03": {
+    "title": "布伦希尔德",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "4d960b7f5d8df93682250f6d043c0c5499616d201b3cd88a5f6548be4d873626"
+  },
+  "S5-04": {
+    "title": "诗嘉古尔",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "4ce7eeefbdf8a865f560f3c34bae91fffe15ccde91f43e3960c0cbb8bd86d495"
+  },
+  "S6-04": {
+    "title": "迪亚比露(封印解除40%)",
+    "status": "录文",
+    "text": "恶梦，这一定是恶梦…",
+    "change": "补录",
+    "archive_sha256": "be07a2ce017b83ace1020a3822430cdd74a23842dca65d63ebb8ac7fbb18a64d"
+  },
+  "S6-08": {
+    "title": "破坏魔神―迪亚波罗",
+    "status": "录文",
+    "text": "魔神觉醒，世界毁灭。",
+    "change": "补录",
+    "archive_sha256": "b4771fd77890607634d95245394431530676130820ae01b59338a7c4d72be774"
+  },
+  "S7-01": {
+    "title": "天启・制裁",
+    "status": "录文",
+    "text": "出拳还要更快！",
+    "change": "校正",
+    "archive_sha256": "d7f901357122e325ab0c3e0bda0a587fecab886a68650ff3d60c5987b636c658"
+  },
+  "S7-02": {
+    "title": "萨卡（天启降临）",
+    "status": "录文",
+    "text": "我们一个都不能牺牲！！！",
+    "archive_sha256": "591fb9a0da9d51a86cc17a467cfae20323c66941e7a0c3af8f590e0a6b37049e"
+  },
+  "S7-03": {
+    "title": "天启・审判",
+    "status": "录文",
+    "text": "防守还要更强！",
+    "archive_sha256": "d84c2bd8a3f16f2113e972415a4a38aea4ad52f77483e74b7a49d6711e841f49"
+  },
+  "S7-04": {
+    "title": "羔羊―凯文",
+    "status": "录文",
+    "text": "丝丝美要听话哦，偏食就长不高了。",
+    "archive_sha256": "da3e8bd60f7638cb86ecc1ddf2b7e476a5ee07b614a26c84f09d2cf6e751e844"
+  },
+  "S7-11": {
+    "title": "诺亚的鸽子",
+    "status": "待核",
+    "text": "",
+    "note": "本版小字仍有模糊处，暂不全文转录。",
+    "archive_sha256": "1fbe60cb34d98d834e2c8875389fcc8969701aac28a881c43dabd97ea6ee0810"
+  },
+  "S7-23": {
+    "title": "柏骥",
+    "status": "录文",
+    "text": "命若天定谁人怜？竹简随身映界行。",
+    "archive_sha256": "82d6a07fd40bf95923f3b8cc2816752b07af7ab9e9af168bf9c54381485d0973"
+  },
+  "S7-24": {
+    "title": "柏骥（战龙变）",
+    "status": "参照他版",
+    "text": "解鼎一变空遗恨，家仇未报身已陷！",
+    "note": "参照同画 G1-02 实拍。第七、十三回分别可对读解鼎和受困，不能凭小说补字。",
+    "change": "校正",
+    "archive_sha256": "6f4a43267a1925518667bc98b482318677b4663fdc6ee6cf835935b0fb8c4724"
+  },
+  "S7-25": {
+    "title": "墨灵",
+    "status": "参照他版",
+    "text": "栖身书海枕名篇，烟拂云梢淡墨痕。",
+    "note": "缩图只能部分辨明，参照同名卡校读，仍待同版清晰图。",
+    "archive_sha256": "c6ac77054312a650600c5eaf48488d7a5caff8d6f9dc69816c812cb113082a6f"
+  },
+  "S7-32": {
+    "title": "斗龙校尉",
+    "status": "待核",
+    "text": "",
+    "note": "「千年」后一字待核。",
+    "archive_sha256": "ad4c797538ab34d9f31c16767da5cad5c94dd523dbf85d4be1d34d7148e28b93"
+  },
+  "S7-33": {
+    "title": "萤火虫",
+    "status": "参照他版",
+    "text": "星星之火化身而成的昆虫，常在夜空中飞舞。",
+    "note": "缩图可见「星星之火」，参照同句的 S8-17 校读。",
+    "change": "校正",
+    "archive_sha256": "00ea7b9d0f17866430b3603d169cd672ede4ca85441a2a57858fa34cffe93aad"
+  },
+  "S7-39": {
+    "title": "火种",
+    "status": "录文",
+    "text": "尽！管！来！",
+    "note": "三个叹号，同句另见 G1-10、S9-22。",
+    "change": "补录",
+    "archive_sha256": "c3dc733f97732a0d4255dc32345011972d757c794d453b44cbcbcbb10ca507f7"
+  },
+  "S7-41": {
+    "title": "斗龙巨剑",
+    "status": "录文",
+    "text": "巨剑如山，威名远播。",
+    "archive_sha256": "fe88b5415cd98df607bd44826514ee88d9faf25b439093d6bb8c0be8fcd8524b"
+  },
+  "S7-43": {
+    "title": "命运的相会",
+    "status": "参照他版",
+    "text": "沿着命运的纺线在此相见。",
+    "note": "同画 G1-08 的早期照片与此处更接近「相见」。数字版 G1-08 作「相会」。本版参校。",
+    "archive_sha256": "bf65b719f0557c95f43ea836ee1e9d233631c8b41eb459220e265a462a697fe1"
+  },
+  "S7-44": {
+    "title": "少女絮飞",
+    "status": "参照他版",
+    "text": "轰巴！查查！你俩趁我不在又惹祸啦？",
+    "note": "旧缩图与同画 G1-11 的卡底相合。人名和标点参照 G1-11。",
+    "archive_sha256": "70dec0f12544f9fa4246d5e1dd5a73cbe0f6cdacb80abed5cb7cc2831ead4033"
+  },
+  "S7-45": {
+    "title": "天才领航员―杰克",
+    "status": "参照他版",
+    "text": "杰克对这片海洋的认知比多诺对海底人全部知识的理解还要深。",
+    "note": "缩图只能部分辨明，参照同名卡校读，仍待同版清晰图。",
+    "archive_sha256": "4626bfc33c0ffaed561aac50d7118ec54749988804d3b0ebf9ed0913e1cde554"
+  },
+  "S7-47": {
+    "title": "钢心司令―戈娜",
+    "status": "待核",
+    "text": "",
+    "note": "旧录文比本版长，暂不逐字转写。",
+    "archive_sha256": "39a414b93d5c7f49b57d804be31a17076e889b1c3716229d1fcd3fbb5e5324a0"
+  },
+  "S7-48": {
+    "title": "S3000―必沉号",
+    "status": "待核",
+    "text": "",
+    "note": "本版为两行并有署名，与 G1-15 的独白不同。",
+    "archive_sha256": "65949e91f01d3178e394a6b6faf0e146043f4aa03a572f2575c8426599565df5"
+  },
+  "S7-55": {
+    "title": "激流术·瀑白龙",
+    "status": "录文",
+    "text": "海底白龙卧。",
+    "note": "实卡写「激流术·瀑白龙」，旧表把「玄术」填入名称或编号。",
+    "change": "校正",
+    "archive_sha256": "ae506246c11175921730fa0394ca40feadfb2001f998d71158fab7a7b1b51f1d"
+  },
+  "S7-56": {
+    "title": "激流术・止水镜",
+    "status": "录文",
+    "text": "云消风止水镜净。",
+    "archive_sha256": "98b446d8188d94031ab29c9764411c3d6affa6cbe2b95778b996784bcf20bbd0"
+  },
+  "S7-58": {
+    "title": "寒冰箭",
+    "status": "录文",
+    "text": "寒冷直透心底。",
+    "archive_sha256": "02cae8d7eed0fefa9d524e0787e72798661b8880f9ba446c9e8af4c3faca1f6c"
+  },
+  "S7-66": {
+    "title": "雨艺",
+    "status": "录文",
+    "text": "移动什么的最讨厌了！",
+    "archive_sha256": "c9fee7fa252f57618aea43993fdf3a75fe5e949778ca7028cbc31e317342646b"
+  },
+  "S7-67": {
+    "title": "长空护卫―紫风",
+    "status": "录文",
+    "text": "为什么总有人说我赖皮呢？？？",
+    "note": "三连问号，另见 G1-22。",
+    "change": "校正",
+    "archive_sha256": "92a56be868c6623aa93eb8eeb3dfb46ab4054f2dbf3891f46d363d81cc3bd285"
+  },
+  "S7-68": {
+    "title": "独臂勇者―且风",
+    "status": "录文",
+    "text": "想入侵，从我的尸体上过去！",
+    "archive_sha256": "2fa38789978112e5695809077a667ae01e9f5d59ad2c6f1857e2713dae0bb6fb"
+  },
+  "S7-69": {
+    "title": "暴雨力士―特木尔",
+    "status": "录文",
+    "text": "在我面前你连被瞧一眼的价值都没有。",
+    "note": "缩图句末可见低位圆点，另版 S9-55 用叹号。",
+    "change": "校正",
+    "archive_sha256": "7471cac429f582ae9992b3ca9be8fd9c0281ae657b70d292525b226b61b2e669"
+  },
+  "S7-71": {
+    "title": "菱光彩蝶―小宇",
+    "status": "参照他版",
+    "text": "愿以彩翼为祭，祈愿天佑吾皇。",
+    "note": "缩图只能部分辨明，参照同名卡校读，仍待同版清晰图。",
+    "archive_sha256": "12aa72adc6c1b7a0bc582d1fd5fac4995488f0e9a4d020a7dcac0a9d27a266f3"
+  },
+  "S7-77": {
+    "title": "小妖精",
+    "status": "参照他版",
+    "text": "要珍惜临别的幸运馈赠。",
+    "note": "缩图只能部分辨明，参照同名卡校读，仍待同版清晰图。",
+    "archive_sha256": "67c4913e35d3b0b6ea8e4fbb1819e1132ef09193fbaeb6cf6a6a1f61b207c3a2"
+  },
+  "S7-86": {
+    "title": "信风",
+    "status": "录文",
+    "text": "冲上云端吧！飞行鸡中队！",
+    "archive_sha256": "fa5ca458d540522f0342809e7d99227894d248e512a5194fa96709d0607b9d34"
+  },
+  "S7-89": {
+    "title": "铃兰圣女",
+    "status": "录文",
+    "text": "夜风中的清香将逝去的战士唤醒。",
+    "archive_sha256": "91889010bdb3a13a42353be71569ab21af0d2f7bef20855b2a60c468bf743645"
+  },
+  "S7-90": {
+    "title": "木棉勇者",
+    "status": "录文",
+    "text": "血红的甲胄，纯白的心灵。",
+    "archive_sha256": "fe7db1dca1aa18cb24cd6385eee9d41e4e1630fa944b5797ee3634d866c9c9fa"
+  },
+  "S7-91": {
+    "title": "红叶刺客",
+    "status": "参照他版",
+    "text": "红叶飘散尽，秋风连复来。",
+    "note": "缩图只能部分辨明，参照同名卡校读，仍待同版清晰图。",
+    "archive_sha256": "d87082b351b0afd63ca968e538f31d296c7b076fdafa1c954b70394514b2f7b6"
+  },
+  "S7-92": {
+    "title": "螳刃—猎戈利",
+    "status": "录文",
+    "text": "我，猎戈利……",
+    "change": "校正",
+    "archive_sha256": "fe49a58ba372c5cdd798e91086a90fd07213e4213cae235ade824d4125ab8387"
+  },
+  "S7-111": {
+    "title": "血唇魅影—瑰",
+    "status": "录文",
+    "text": "可怖的新人王，血溅登场。",
+    "archive_sha256": "e22924f3d65ce2fcb70bc5e2769e539b833b5b48426ee8d89bea5fa1dfef6304"
+  },
+  "S7-112": {
+    "title": "卢梭尔",
+    "status": "录文",
+    "text": "我…我一定行！",
+    "change": "校正",
+    "archive_sha256": "ab661fb667944dde70a94dc112393500af002cbdf79deb1695a5baefe6c66dec"
+  },
+  "S7-113": {
+    "title": "尼采特",
+    "status": "录文",
+    "text": "一分钟解决你们！足够了！",
+    "archive_sha256": "243ec6d13a26a71fefafd3e71074a7b0f0590280c11af5236fc94051c8637b26"
+  },
+  "S7-117": {
+    "title": "魔灵战将",
+    "status": "录文",
+    "text": "被我吞噬是你的荣幸！",
+    "archive_sha256": "06125f5db08426307d3d77d0c8ac2b498040a9e025996e4d14240f500030b4d5"
+  },
+  "S7-122": {
+    "title": "宝箱怪",
+    "status": "参照他版",
+    "text": "我……我只是一个路过的宝箱。",
+    "note": "对照 S8-125 同句校读，省略号用中文间隔。",
+    "change": "补录",
+    "archive_sha256": "b8f3b8034e7da1c7bd69e8dd23b155381dd8fbfd9a0c98e5028616c205c10508"
+  },
+  "S7-123": {
+    "title": "烈爪凭依",
+    "status": "参照他版",
+    "text": "释放我，赐你割裂空间。",
+    "note": "缩图只能部分辨明，参照同名卡校读，仍待同版清晰图。",
+    "archive_sha256": "04ab854144765b53315e9eed457845b527a1eba9f06f9e95473ac0fdd84fa0e3"
+  },
+  "S7-124": {
+    "title": "蛮牙凭依",
+    "status": "参照他版",
+    "text": "释放我，赐你撕碎钢铁。",
+    "note": "缩图只能部分辨明，参照同名卡校读，仍待同版清晰图。",
+    "archive_sha256": "ecd35192895e13092e89cdbec44cc2ebd24dfb0985d22b14ef047301a8c2ac7c"
+  },
+  "S8-11": {
+    "title": "斗龙校尉",
+    "status": "待核",
+    "text": "",
+    "note": "「千年」后一字待核。",
+    "source": "V3.3/S8/S8-11.jpg",
+    "archive_sha256": "e139b83cd43361f341e858a9088a19a4c63d8906fb9b2a8cc20ca76b6eb903db"
+  },
+  "S8-17": {
+    "title": "萤火虫",
+    "status": "录文",
+    "text": "星星之火化身而成的昆虫，常在夜空中飞舞。",
+    "source": "V3.3/S8/S8-17.jpg",
+    "archive_sha256": "e89ab20a1fd1e38cc46a1c87d9422f8a979b6cb5b06b1eb26153940b6a6fccb8"
+  },
+  "S8-25": {
+    "title": "须佐之男",
+    "status": "录文",
+    "text": "哼，你就只有这点能耐？",
+    "source": "S8/S8-25.pdf",
+    "archive_sha256": "4754eecc96dbbf77f681ae8796ba0b9f82673102543ee19a710f904dbf06d7b1"
+  },
+  "S8-27": {
+    "title": "八岐大蛇",
+    "status": "录文",
+    "text": "掌管洪水之力的魔兽，犹如八座山峰，八条山谷般巨大。",
+    "source": "S8/S8-27.pdf",
+    "archive_sha256": "5c386220d587a2d1c4f4be094058fa8ff107d7f9899100e0e488153c0e26e521"
+  },
+  "S8-40": {
+    "title": "十拳剑",
+    "status": "录文",
+    "text": "斩杀八岐大蛇的神剑。",
+    "source": "S8/S8-40.pdf",
+    "archive_sha256": "68aab7254684d39c59ad52bf1130d651249c391739ff4c5117db4ecf78f8a172"
+  },
+  "S8-71": {
+    "title": "埃及艳后—克丽奥佩特拉七世",
+    "status": "录文",
+    "text": "政治和男人一样，都需要我去掌握。",
+    "note": "同号异卡。构筑数据对应另一张原卡，勿据此图推断。",
+    "version": "独立图档",
+    "source": "S8/S8-71_AR_埃及艳后.pdf",
+    "archive_sha256": "2ea5f98fc65fbb04faab2aee594299340f7419302e9d97884191a8cb01333da3"
+  },
+  "S8-71v1": {
+    "title": "王者之剑—Excalibur",
+    "status": "录文",
+    "text": "我将绝对服从王的命令，即便是折断你，姐姐！",
+    "note": "同号异卡。本图与当前构筑卡名对应。",
+    "source": "S8/S8-71_UR_王者之剑—Excalibur.pdf",
+    "archive_sha256": "6c30d7c0580b17780b3211ae8546d49ee1b44bd68b220d88a68e6adf20a77206"
+  },
+  "S8-72": {
+    "title": "凯撒大帝",
+    "status": "录文",
+    "text": "我来了，我看见了，我征服了。",
+    "note": "同号异卡。构筑数据对应另一张原卡，勿据此图推断。",
+    "version": "独立图档",
+    "source": "S8/S8-72_AR_凯撒大帝.pdf",
+    "archive_sha256": "f422dfba87c9616ecc5e715f52364eeefcfc5e679e844af30b1073d36abc5bfa"
+  },
+  "S8-72v1": {
+    "title": "湖光之刃—Arondight",
+    "status": "录文",
+    "text": "妹妹…退下…！",
+    "note": "此图印作 Arondight，起动2。早期卡照有「灵魂武装」，另作起动1。",
+    "change": "校正",
+    "source": "S8/S8-72_UR_湖光之刃—Arondight.pdf",
+    "archive_sha256": "5236608ef461756f0b3fb7f08aa57afec31ac537ad8c36fc473319acb8cba500"
+  },
+  "S8-73": {
+    "title": "奥古斯都大帝—屋大维",
+    "status": "录文",
+    "text": "没有实力就无法成为我的对手。",
+    "note": "同号异卡。构筑数据对应另一张原卡，勿据此图推断。",
+    "version": "独立图档",
+    "source": "S8/S8-73_AR_屋大维.pdf",
+    "archive_sha256": "d013fc1f738866d08a372477d93e61fd053105069b8d44cb7647805824ea6c1e"
+  },
+  "S8-73v1": {
+    "title": "石中剑—Caliburn",
+    "status": "待核",
+    "text": "",
+    "note": "图为 UR，早期石中剑卡照标 AR，另有同号 AR 屋大维。王道转录作「咦？拔出来了？」。此图首字待核，且未列早期照中的「灵魂武装」。",
+    "empty": "本版小字首字存疑，待核。",
+    "source": "S8/S8-73_UR_石中剑—Caliburn.pdf",
+    "archive_sha256": "1b436629b38448d99450978cff3dbda3ce5585877dc4ddb8faf9363f218e77b5"
+  },
+  "S8-74": {
+    "title": "弑君者—布鲁图斯",
+    "status": "录文",
+    "text": "凯撒的野心已经偿还了它的债。",
+    "note": "同号异卡。构筑数据对应另一张原卡，勿据此图推断。",
+    "version": "独立图档",
+    "source": "S8/S8-74_AR_布鲁图斯.pdf",
+    "archive_sha256": "daf0da35954ca4e732f5398603be4aacf8bc8ee57630d0c530c39fdb6b579fa6"
+  },
+  "S8-74v1": {
+    "title": "格尼薇儿女王",
+    "status": "录文",
+    "text": "对不起，我只能选择他。",
+    "note": "此图仅见风2。早期卡照另有无1，卡名相同。",
+    "source": "S8/S8-74_R_格尼薇儿女王.pdf",
+    "archive_sha256": "381148481a1707563a9a12f99d30918397ca416ea295e14b5e7d451a72602719"
+  },
+  "S8-75": {
+    "title": "角斗英豪—斯巴达克斯",
+    "status": "录文",
+    "text": "宁为自由战死在沙场，不为贵族老爷们取乐而死于角斗场。",
+    "note": "同号异卡。构筑数据对应另一张原卡，勿据此图推断。",
+    "version": "独立图档",
+    "source": "S8/S8-75_AR_斯巴达克斯.pdf",
+    "archive_sha256": "718ad0f5b2eb8d0410d9e170215fc56db0b2e0093b988ce715d94b0cb302caaa"
+  },
+  "S8-75v1": {
+    "title": "圆桌骑士—嘉文",
+    "status": "录文",
+    "text": "收手吧！兰斯洛特，不要一错再错了！",
+    "note": "此图写我方回合可攻击两次。早期卡照写替一张圆桌骑士承受伤害。对战资料采用后者。",
+    "source": "S8/S8-75_R_圆桌骑士—嘉文.pdf",
+    "archive_sha256": "ce761894566590ff517f55a849f999807b2134a4fe97e6c4d370c85d74e30f2f"
+  },
+  "S8-78": {
+    "title": "大法师—梅林",
+    "status": "录文",
+    "text": "你将注定为王。",
+    "note": "同号另有樱花剑客。本图为手托星火的梅林。",
+    "source": "S8/S8-78_C_大法师—梅林.pdf",
+    "archive_sha256": "ee24578393cc410e4ae2d668ed8f92bf9240f27e54a847dea3c1ff8201168e30"
+  },
+  "S8-78v1": {
+    "title": "樱花剑客",
+    "status": "录文",
+    "text": "美丽的樱花，也可能附带致命的伤害。",
+    "note": "同号异卡。构筑所用的梅林见另一张。",
+    "version": "独立图档",
+    "source": "S8/S8-78_樱花剑客_C.pdf",
+    "archive_sha256": "40ec528618522735ddeac8b982dcb3e691d288f5a6f7a2a4980b2eefff701017"
+  },
+  "S8-80": {
+    "title": "圆桌骑士—加雷思",
+    "status": "录文",
+    "text": "觉悟吧！兰斯洛特！",
+    "note": "卡名末字实印「思」，构筑数据沿用旧录名「加雷恩」。同号另有古柏巨像。",
+    "source": "S8/S8-80_R_圆桌骑士—加雷思.pdf",
+    "archive_sha256": "d1193f7152d5951422d50ad5bcfc89d9a8090afb1bb38a69c1430cc24bb0eb45"
+  },
+  "S8-80v1": {
+    "title": "古柏巨像",
+    "status": "录文",
+    "text": "咬定青山不放松，立根原在破岩中。",
+    "note": "同号异卡。构筑所用的圆桌骑士见另一张。",
+    "version": "独立图档",
+    "source": "S8/S8-80_U_古柏巨像.pdf",
+    "archive_sha256": "39f836e6511baf081d174c53b59717da41a4091d46169eadc99231a51d8d9456"
+  },
+  "S8-125": {
+    "title": "宝箱怪",
+    "status": "录文",
+    "text": "我……我只是一个路过的宝箱。",
+    "change": "校正",
+    "source": "V3.3/S8/S8-125.jpg",
+    "archive_sha256": "52564c6108c0f58d82521d6046c75c2ddd45e98cc99f37d7b1e8d2c430787dfb"
+  },
+  "S9-01": {
+    "title": "战神—刑天",
+    "status": "录文",
+    "text": "刑天与天帝争神，帝断其首，葬之常羊之山。乃刑天以乳为目，以脐为口，操干戚以舞。——《山海经》",
+    "source": "S9/S9-01.pdf",
+    "archive_sha256": "f75a4ef95e7c301337ae085e422e58855a8ec4c454446e22d0af9db02a2ee9ec"
+  },
+  "S9-06": {
+    "title": "战神之斧",
+    "status": "录文",
+    "text": "刑天舞干戚，猛志故常在。",
+    "source": "S9/S9-06.pdf",
+    "archive_sha256": "bbc1d50279599bd2c9016b79dc4e43adcd333f42a8797874ba60df2582254eb5"
+  },
+  "S9-22": {
+    "title": "火种",
+    "status": "录文",
+    "text": "尽！管！来！",
+    "source": "V3.3/S9/S9-22.jpg",
+    "archive_sha256": "550851b6ab0a9545a5de0aaa5c5c5112b7eb01d51a29317c70d537f3c772bd49"
+  },
+  "S9-46": {
+    "title": "寒冰箭",
+    "status": "录文",
+    "text": "寒冷直透心底。",
+    "source": "S9/S9-46.pdf",
+    "archive_sha256": "f51c1adc15631043a7a826ba95fec7880b00e69351101f5c0445c184bb1f28be"
+  },
+  "S9-55": {
+    "title": "暴雨力士—特木尔",
+    "status": "录文",
+    "text": "在我面前你连被瞧一眼的价值都没有！",
+    "source": "S9/S9-55.pdf",
+    "archive_sha256": "50329195ded47ec6a150108f19389581b038a6d739c9450b9d824770df205cbd"
+  },
+  "S10-26": {
+    "title": "海洋王后机—莎拉西娅",
+    "status": "录文",
+    "text": "遵循“守护一切”的理论所建造，可以增幅魔法力量的奇特圣骸。",
+    "source": "V3.3/S10/S10-26.jpg",
+    "archive_sha256": "31888afe44cbaf10398011831fd15ed0fb44428128581e984e87d8d31c072785"
+  },
+  "S10-39": {
+    "title": "绝冷冰墙",
+    "status": "录文",
+    "text": "攻防结合的护盾，可冰冻一切来犯之敌。",
+    "source": "V3.3/S10/S10-39.jpg",
+    "archive_sha256": "449489f3d0cc661baa61eaf187818eb8cda35dd2fb68c8436372f0e39eb430cd"
+  },
+  "S11-A02": {
+    "title": "天空之都—诺斯罗普",
+    "status": "录文",
+    "text": "悬空石上的都市，伊卡洛特共和国南部的贸易都市与军事屏障。",
+    "source": "S11/S11-A02.pdf",
+    "archive_sha256": "d3da9c9133fd24bdbf9aa23de2a93ad3cf391b8a45b04810899c4d09d501679f"
+  },
+  "S11-A04": {
+    "title": "天马骑士—贝卡萨斯公爵",
+    "status": "录文",
+    "text": "第三次诺斯罗普保卫战的英雄，带领天马骑士团为市民的撤离争取到宝贵的时间。",
+    "source": "S11/S11-A04.pdf",
+    "archive_sha256": "378dc88ea95dc613c2202e983c2a8dbc726f48ae1d7afe771a0269e12c57b4f7"
+  },
+  "S11-A05": {
+    "title": "飞马公爵—索菲利娅",
+    "status": "录文",
+    "text": "贝卡萨斯勇武的妻子，在丈夫战死后肩负着重建天马之都的重任。",
+    "source": "S11/S11-A05.pdf",
+    "archive_sha256": "69e467af0365dabed848371d626cb9b6d8e2cf90e14576e5eca8a30028469bed"
+  },
+  "S12-B03": {
+    "title": "霜狙箭鱼",
+    "status": "录文",
+    "text": "天生的神射鱼，已经连续获得四届全域射击比赛冠军，不过因为用眼过度已经出现黄瞳症状，必杀技——不跟踪冰箭。",
+    "note": "同号异卡。构筑数据对应另一张原卡，勿据此图推断。",
+    "version": "独立图档",
+    "source": "S12/S12-B03.pdf",
+    "archive_sha256": "f3212ce1e6e26696975f3b05458af4b41ec74fdcd847954d929bdce02911753f"
+  },
+  "S12-B03v1": {
+    "title": "无败—普洛托厄",
+    "status": "录文",
+    "text": "战绩表上有七次独战胜利的记录，名符其实的单挑王，获封称号“无败”。",
+    "note": "同号异卡。本图与当前构筑卡名对应。",
+    "change": "校正",
+    "source": "S12/S12-B03_UR_无败—普洛托厄.pdf",
+    "archive_sha256": "93c5b59fbbb9cf2d5e4bb32ad53a9ae656172895adf34aff4f3630983e9368b3"
+  },
+  "S12-C01": {
+    "title": "魔蚀封印—迪亚波罗",
+    "status": "录文",
+    "text": "被阿斯卡特消灭了身体的迪亚波罗占据了迪亚比露的肉身，吸收了封印的所有力量，成为更高的存在。",
+    "change": "补录",
+    "source": "S12/S12-C01.pdf",
+    "archive_sha256": "db06fa27909519b84b2be727f3896bdfa9688da7d657765c9869054954ba0627"
+  },
+  "S12-C02": {
+    "title": "迪亚比露",
+    "status": "录文",
+    "text": "魔神的灵魂被封印在纯真少女的心里，看似无忧无虑的生活只是圣灵对封印的“保管措施”。",
+    "change": "补录",
+    "source": "S12/S12-C02.pdf",
+    "archive_sha256": "13463beecaf20409c7ce54799a9f50fd254773631b153c02fc4b787261fa0441"
+  },
+  "S12-C03": {
+    "title": "迪亚比露（封印解除17%）",
+    "status": "录文",
+    "text": "圣灵定期对少女进行“强化封印”的仪式，而解放魔神的阴谋却暗藏其中。",
+    "change": "补录",
+    "source": "S12/S12-C03.pdf",
+    "archive_sha256": "c35bc1c4152942757b8ef6228627e2a9413712531ce19ec5f3cbf3adb5b761a0"
+  },
+  "S12-C04": {
+    "title": "迪亚比露（封印解除23%）",
+    "status": "录文",
+    "text": "仪式过后，少女对圣灵的记忆被消除，但体内的变化却在悄然发生。",
+    "change": "补录",
+    "source": "S12/S12-C04.pdf",
+    "archive_sha256": "0105ed7c2f011be250001be1571b9a6ead2d2cac16f15b9325db73ef93a5f95e"
+  },
+  "S12-C05": {
+    "title": "迪亚比露（封印解除40%）",
+    "status": "录文",
+    "text": "少女被恶梦困扰，甚至在睡梦中把房间里的仆人都杀死了。",
+    "change": "补录",
+    "source": "S12/S12-C05.pdf",
+    "archive_sha256": "81f9e782287df05db6aa75434786da1a417a20842a6006378cd99530b62e5326"
+  },
+  "S12-C06": {
+    "title": "迪亚比露（封印解除60%）",
+    "status": "录文",
+    "text": "少女对阿斯卡特的感情冲击着纯真之心，封印的力量因此大幅度削弱。魔神开始觉醒。",
+    "change": "补录",
+    "source": "S12/S12-C06.pdf",
+    "archive_sha256": "c6e26dbd1d68a9d3d3da952e941703483a61ee828346a3254e7011bbafdf1b25"
+  },
+  "S12-C07": {
+    "title": "迪亚比露（封印解除73%）",
+    "status": "录文",
+    "text": "被魔神控制的少女开始无尽的杀戮，圣灵已无法控制事态。",
+    "change": "补录",
+    "source": "S12/S12-C07.pdf",
+    "archive_sha256": "2670e1762e2038db7feec9e312bcba5b52ed706ec95f6d4afdc81b5e0f8a69ab"
+  },
+  "S12-C08": {
+    "title": "迪亚比露（封印解除99%）",
+    "status": "录文",
+    "text": "魔神即将完全觉醒，他誓要取回自己的身体，把人间变为炼狱。",
+    "change": "补录",
+    "source": "S12/S12-C08.pdf",
+    "archive_sha256": "f257cc37b1e65242cd7a2526d5dceb16dab7da428417b5d308b4514423e17677"
+  },
+  "S12-C09": {
+    "title": "破坏魔神—迪亚波罗",
+    "status": "未见独立小字",
+    "text": "",
+    "note": "此版未见独立卡底小字。",
+    "source": "S12/S12-C09.pdf",
+    "archive_sha256": "a12ad53779d4a534dbd680256693a7b01f0ce45479392b7d3de277d938dff33e"
+  },
+  "S13-A01": {
+    "title": "皇冠火鸟",
+    "status": "录文",
+    "text": "翱翔于高热之山上空的传说圣兽。振翅能够产生令大地震裂的热力飓风，必杀技——火焰龙卷。",
+    "change": "校正",
+    "source": "S13/S13-A01.pdf",
+    "archive_sha256": "35e9c29dd3b8bb4d76edf4c3591bb19b58917781fb99bd1b2e2bbfaf5ad33bb9"
+  },
+  "S13-A04": {
+    "title": "爆弹猪",
+    "status": "录文",
+    "text": "炸弹永远都不会扔完的可爱猪猪，杂技般玩耍炸弹迷惑对手（自以为），必杀技——马戏团大爆裂。",
+    "source": "S13/S13-A04.pdf",
+    "archive_sha256": "c8f66e2d81662abdeee845e3330be97802c72b4c380825ab05de58fc5b78fc8f"
+  },
+  "S13-A16": {
+    "title": "熔岩断层",
+    "status": "录文",
+    "text": "震动是杀气，温度是敌意。",
+    "source": "S13/S13-A16.pdf",
+    "archive_sha256": "20222e1002af4843628dd41ea1e4d0bac8f23106ea0bd643fedb0cfb7a67990d"
+  },
+  "S13-A19": {
+    "title": "火种",
+    "status": "录文",
+    "text": "入门级的魔法，也是火魔法最重要的一环。",
+    "note": "同号异卡，两张的卡名和效果不同。",
+    "change": "补录",
+    "source": "S13/S13-A19_火种.pdf",
+    "archive_sha256": "749fc383c4e0bcf8810b15f3ccc95629e705b99f0f73bdd46a599e588b8abf37"
+  },
+  "S13-A19v1": {
+    "title": "烈火干涉",
+    "status": "录文",
+    "text": "被火灼伤之人，很多时候都是自找的。",
+    "note": "同号异卡，两张的卡名和效果不同。",
+    "source": "S13/S13-A19_烈火干涉.pdf",
+    "archive_sha256": "049540e9693c81b5e12c385b3c850978e8cc0cedc7b0fb962244561d06e13b94"
+  },
+  "SA-16": {
+    "title": "天火炎龙",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "0f2b52d9b502f9a074ae2e6981032ff49384d37369ea468086704df2d360e3ff"
+  },
+  "SA-58": {
+    "title": "天空之龙-雷迪亚",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "d7779346cc3a90b4cf9744fe720df228cf4f62973aae87de1ff4322b09fae997"
+  },
+  "SD-01": {
+    "title": "帝释天",
+    "status": "录文",
+    "text": "八部众之首，众神的领袖。",
+    "source": "SD/SD-01.pdf",
+    "archive_sha256": "32a0aec5c04920bd91021b8e5fe5b4443462a36bc86dc10cd98faecd7ad4856a"
+  },
+  "SD-02": {
+    "title": "夜叉",
+    "status": "录文",
+    "text": "八部众之一，护众生界。",
+    "source": "SD/SD-02.pdf",
+    "archive_sha256": "8c61d111fa34e363fe112e20075574f8e0fa70bd9d72298bea2d21be79663a30"
+  },
+  "SD-03": {
+    "title": "龙",
+    "status": "录文",
+    "text": "八部众之一，专司兴云降雨。",
+    "source": "SD/SD-03.pdf",
+    "archive_sha256": "adbbe035bbb2526e15a5d86ffe42a1550f9ca591f80705c0735cda48905e060e"
+  },
+  "SD-04": {
+    "title": "阿修罗",
+    "status": "录文",
+    "text": "八部众之一，又名“不端正”，远古凶猛好斗的恶神。",
+    "source": "SD/SD-04.pdf",
+    "archive_sha256": "9fc40a5b2b20e814c913967b1179d2909909190f80669b0bcb7650e8851f07d3"
+  },
+  "SD-05": {
+    "title": "乾闼婆",
+    "status": "录文",
+    "text": "八部众之一，善于演奏乐器。",
+    "source": "SD/SD-05.pdf",
+    "archive_sha256": "0d3fee288489c1443eb4599bad883f515e7602d524e94fad7673a6f0b2131d5f"
+  },
+  "SD-06": {
+    "title": "迦楼罗",
+    "status": "录文",
+    "text": "八部众之一，众鸟之神王。",
+    "source": "SD/SD-06.pdf",
+    "archive_sha256": "61c9bb04f57cd35a88d211d49d44be6b1c877c16c74ffd0d1cbfa8bb161543bc"
+  },
+  "SD-07": {
+    "title": "摩呼罗迦",
+    "status": "录文",
+    "text": "此云地龙，亦云蟒神。",
+    "source": "SD/SD-07.pdf",
+    "archive_sha256": "b422df35f1ed566fc7811f15e9486f1d5786c67aeb153d4a0749695dce844b6d"
+  },
+  "SD-08": {
+    "title": "紧那罗",
+    "status": "录文",
+    "text": "八部众之一，音乐天。",
+    "source": "SD/SD-08.pdf",
+    "archive_sha256": "384ad64a6fa521041953265e8263acf2a089467f816ad7b4bc1c07b6cf5f0aca"
+  },
+  "SP-13": {
+    "title": "黎明拂晓之星—菲莎",
+    "status": "录文",
+    "text": "菲莎与拂晓之星合体，以纯洁之心重新统领虚华。",
+    "note": "据实拍读为「拂晓」「统领」。此卡叙述了合体，漫画第二册只透露菲莎可能遇难。",
+    "change": "校正",
+    "source": "SP/SP-13.pdf",
+    "archive_sha256": "2776c0446b0b73ed6bd90b2f339ce47f4a8e15c4c4eabf2a1b32c7085c324c2d"
+  },
+  "SP-14": {
+    "title": "神键命定之主—菲尼斯",
+    "status": "录文",
+    "text": "菲尼斯摆脱了朽玉束缚，与圣童终极一战之后，不知去向。",
+    "note": "据实拍。终战后菲尼斯去向不明，胜负也没有交代。",
+    "change": "校正",
+    "source": "SP/SP-14.pdf",
+    "archive_sha256": "fbad788cb8f51a4cf502637712655ff1755b85a7bb2b647433144c02cc2c94b3"
+  },
+  "SP-17": {
+    "title": "四灵德贤之圣—水莲·絮飞",
+    "status": "录文",
+    "text": "背负挚友之名，贤德令四灵亦拜服的灵姬。",
+    "note": "按旧照辨读「挚友」「拜服的灵姬」。整理图有多处字形出入。卡名并列水莲与絮飞，小说第七回写明两人的主仆关系。",
+    "change": "校正",
+    "source": "SP/SP-17.pdf",
+    "archive_sha256": "cc1bf37746a70ab80aaccdf7cccef249335e59c2cb09df4bbfa797fa7e487008"
+  },
+  "SP-24": {
+    "title": "絮飞",
+    "status": "录文",
+    "text": "那是兔耳！FASHION！我不是手帕啦！",
+    "note": "依数字图。英文后的符号照图录作感叹号。",
+    "change": "校正",
+    "source": "SP/SP-24.pdf",
+    "archive_sha256": "da3daa3bea6589c4ce0830ccbd690e5a0bd88ceec64f3aead7c69cb8076f4fab"
+  },
+  "SP-25": {
+    "title": "圣诞缤纷少女—菲莎",
+    "status": "录文",
+    "text": "Jingle bells~Jingle bells~Jingle all the way~欢乐~~圣~诞~",
+    "note": "旧照末尾反光，波浪号参同号数字版。效果同时提到菲尼斯与萨卡。",
+    "change": "补录",
+    "source": "SP/SP-25.pdf",
+    "archive_sha256": "8173dc4ec3106c9edb86650632deff12b4593e01dddbc4d3d3e754201faf12af"
+  },
+  "SP-50": {
+    "title": "精神崩坏—莫怜",
+    "status": "录文",
+    "text": "被愤怒吞噬了心智，决意要将所受之苦倍返于世。",
+    "source": "SP/SP-50.pdf",
+    "archive_sha256": "2d8373cdd44fad0d6024bb8b668ac97cd19f9cdb2966ba1d0c722fdc4e715a2f"
+  },
+  "SP-64": {
+    "title": "AEGIS·神临断界",
+    "status": "录文",
+    "text": "河图小黄，将雅典娜的神格完全再现、召临现世后，以次元的断隔，做出了守护全城，堪称“神迹”的绝对防御。",
+    "source": "SP/SP-64.pdf",
+    "archive_sha256": "513d05c8c7440f486bdf57d92ecd368645458ce6e82059277b9dfb7e5bd0ca92"
+  },
+  "SP-73": {
+    "title": "天神残光闪",
+    "status": "录文",
+    "text": "正握秘刃“天神轮”，以高速移动的身法斩出的破阵击，肉眼只能捕捉到线状的残光，是连次元都能撕开的斩技。",
+    "note": "依实拍作「破阵击」。重制图和旧查卡表均作「破锋击」。",
+    "change": "校正",
+    "source": "SP/SP-73.pdf",
+    "archive_sha256": "cef1376b47751cf82d0bb74c34ba48e13dd423a4143292881f048267094c55e2"
+  },
+  "SP-101": {
+    "title": "尤姬奥·Fantasy Device!",
+    "status": "仅据数字版",
+    "text": "幻想阅读器，具有通过超级真知识阅读感知系统进入体感幻界进行体验，存储幻想灵数据的功能。",
+    "note": "依所示数字版，原样保留「超级真知识」和「幻想灵」。旧照小字模糊。其他阅读器另见「超拟真知识」与「幻典灵」。",
+    "source": "SP/SP-101.pdf",
+    "archive_sha256": "c9b5beaf47c185bde627cfb1d5deba5fa774a59a8bffd40561ede3bd114b250d"
+  },
+  "SP-105": {
+    "title": "源代码",
+    "status": "录文",
+    "text": "体感幻界的核心，只有胜利者才能到达的彼岸，来到这里的人，可以达成一个有关于幻典战灵的愿望，并获得一个拥有6格记忆空间的全新Fantasy Device。",
+    "source": "SP/SP-105.pdf",
+    "archive_sha256": "999930b4398a902f3361e478b03b3029574528d5938621202296542d07114ff6"
+  },
+  "SP-127": {
+    "title": "S·E·R·S 天海市指挥部",
+    "status": "录文",
+    "text": "“S·E·R·S”天海市分部的战术指挥中心，与非战斗人员不同，星武装机驾驶员进入基地时，除了要识别战斗人员专用的ID卡之外，还要回答一个额外的问题以识别声纹，题目是：“孔梦帅不帅？”",
+    "note": "实拍与高清图都写「进入基地时」。",
+    "change": "校正",
+    "source": "SP/SP-127.pdf",
+    "archive_sha256": "cef6ff95d8dad5ce69c710e6dc07d83cf8ad9003a804dcc6152c20729822af27"
+  },
+  "SP-128": {
+    "title": "雾色少女—阎沙华",
+    "status": "录文",
+    "text": "谜一般的转校生，沉默寡言，异常地执着于星轮。不知道靠什么维生，似乎也没在打工的样子，时常在课堂睡觉，总是被班主任孔梦丢粉笔飞镖，但是睡眠中的她，却可以100%的回避这些“暗器”。",
+    "source": "SP/SP-128.pdf",
+    "archive_sha256": "8998b91a41a0c13eb968ce7a2cedc7894eb8dfcb32ea0ac11796151cf518386e"
+  },
+  "SP-148": {
+    "title": "观察者·晨曦",
+    "status": "录文",
+    "text": "永恒之轮直接创造的守护者，静止状态观察世界，调整世界偏移的方向。手持全景规则之书与调整之轴，抹消不应存在的黑历史和黑科技。",
+    "note": "此卡特指观察者·晨曦的来历，其他守护者要分别查证。",
+    "change": "补录",
+    "source": "SP/SP-148.pdf",
+    "archive_sha256": "afe5639f79c0c0cc84752bf421c52f4cc1845aa11ca32d4f8348f4648d7eaea2"
+  },
+  "SP-154": {
+    "title": "银河空刃—尼斯特鲁伊",
+    "status": "录文",
+    "text": "一切如迷的第九天使长。从来没在前线出现过。但传说中却实力最强的一位。",
+    "change": "校正",
+    "source": "SP/SP-154.pdf",
+    "archive_sha256": "ea2656615d92d9ad55cb32fd74591e2f9657bffd0578db7a24540456811feb9d"
+  },
+  "SS-03": {
+    "title": "亢宿",
+    "status": "录文",
+    "text": "青龙七星第二星，亢金龙。",
+    "source": "SS/SS-03.pdf",
+    "archive_sha256": "e48a16aeb300cd28883a7bb43d6a1fd5569ea2756af2a1bf27eb6921496f0428"
+  },
+  "SS-07": {
+    "title": "尾宿",
+    "status": "待核",
+    "text": "",
+    "note": "本版整理图把尾宿列作青龙七星第四星。旧站同名资料的特征有异，星次待核。",
+    "source": "SS/SS-07.pdf",
+    "archive_sha256": "d79b339ea6ba69367da20ce33737e939fd7aaf10e844a8b1e77e584523d92e84"
+  },
+  "SS-09": {
+    "title": "朱雀",
+    "status": "录文",
+    "text": "赤羽五色，神仪示象。",
+    "source": "SS/SS-09.pdf",
+    "archive_sha256": "073a1166f70fd2a4c24a4b885c96ab6cd069f97ff82d63e5aff97ec819f47de8"
+  },
+  "SS-15": {
+    "title": "翼宿",
+    "status": "待核",
+    "text": "",
+    "note": "整理图是翼宿，作「第三星」，旧查卡表则作第六星。早期官网同号另列白虎。",
+    "source": "SS/SS-15.pdf",
+    "archive_sha256": "17d53cc463aaf2770e7d80d06a6070862372a309b95be5e1abccf6fe95544492"
+  },
+  "SS-22": {
+    "title": "毕宿",
+    "status": "录文",
+    "text": "白虎七星第五星，毕月乌。",
+    "source": "SS/SS-22.pdf",
+    "archive_sha256": "0e144d660c53376961ca7045e577e41fe654c613865334dcb56cb4b44a544532"
+  },
+  "SS-25": {
+    "title": "玄武—乾",
+    "status": "待核",
+    "text": "",
+    "note": "整理图有字形失真，暂不全文转录。",
+    "source": "SS/SS-25.pdf",
+    "archive_sha256": "e88da4219a3cf2247221abf2c626d6a634c53766ec956c5dac725995f90aa3f9"
+  },
+  "SS-26": {
+    "title": "玄武一坤",
+    "status": "录文",
+    "text": "玄武之龟，坚如磐石。",
+    "change": "补录",
+    "source": "SS/SS-26.pdf",
+    "archive_sha256": "655e5fcdb96c117f29b0a5015b6076e52b6e9f4c0bc1387944510b221f45804a"
+  },
+  "SS-29": {
+    "title": "WARASOUL",
+    "status": "录文",
+    "text": "玄武七星第三星，女土蝠。",
+    "source": "SS/SS-29.pdf",
+    "archive_sha256": "72238115447191c42b5204843fecc8c6a44f2c376276f7f1bac0a39ae600a693"
+  },
+  "SS-31": {
+    "title": "虚宿",
+    "status": "录文",
+    "text": "玄武七星第四星，虚日鼠。",
+    "note": "同号另见危宿。虚宿为玄武七星第四星。",
+    "source": "SS/SS-31.pdf",
+    "archive_sha256": "6a990a14fda83e2f22693b2da3e0ba6910bf825243ce6a204635318d5f57d127"
+  },
+  "SS-31-ALT1": {
+    "title": "危宿",
+    "status": "录文",
+    "text": "玄武七星第五星，危月燕。",
+    "note": "印号同为 SS-31。危宿为玄武七星第五星。此版是战魂，旧表类型待核。",
+    "source": "SS/SS-31-ALT1.pdf",
+    "archive_sha256": "e8f5e52c910244809b911407ffa4e11e424792c77818c6808164c631164b5175"
+  },
+  "ST2-01": {
+    "title": "鬼働机神—六觉",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "d55bd0d48115b2dc6cd140030af43ed3ba83439d3ef751c11fd218af67e51875"
+  },
+  "ST2-02": {
+    "title": "魔导师—红绫",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "d4d8ac3858f00522d2f54d4586bca78e466088094e749f449c7b9fdc4676a0cd"
+  },
+  "ST2-16": {
+    "title": "女王蜂-毒怨(最终形态)",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "d4264abef7ceb8e4f155656bf2b3a43c98d829f8c3c592dd1e2c92b6758eec7c"
+  },
+  "ST2-17": {
+    "title": "阿托里斯",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "5ec342732397e3de9dcfa80c75b56df4b32b8321eeb40b778dc02904a7d09afa"
+  },
+  "ST2-35": {
+    "title": "火球术",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "78a53d0f1d921b3741cb234daa0e560f8869df67c276a3ef28c35be942e1558f"
+  },
+  "ST2-60": {
+    "title": "海岚狂风",
+    "status": "未见独立小字",
+    "text": "",
+    "note": "此版未见独立卡底小字。",
+    "archive_sha256": "f92d245b6fc6d402ee85ab28df44b87dd66743023305095acd4c5d4d34a87c8b"
+  },
+  "ST2-61": {
+    "title": "圣石巨龙",
+    "status": "录文",
+    "text": "受到神秘天晶的影响而生出的巨龙。",
+    "archive_sha256": "a6572b42eaef9daa485c422c9d439fde10813a20d8a11c1816751adbc5d1622b"
+  },
+  "ST2-62": {
+    "title": "亡灵军团",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "9177106c3b4ceeda2168ca244b5b9ccafbd75b200aed9d89688622db71c2d3b9"
+  },
+  "ST3-12": {
+    "title": "天空霸主-雷迪亚(翔翼形态)",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "7968d1b0ec951203f03cce8657500b4b8af57f973b14683cc1b93830a2f893e3"
+  },
+  "ST3-13": {
+    "title": "天空之龙-雷迪亚",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "c01c8e19cfe7e6154e61a91182c18497cc08fef651854ceb5d36c362f68eb392"
+  },
+  "ST3-40": {
+    "title": "风刃连弹",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "de123491f005ef06d23db99750ab79314b0a40942c7042ec2dd26eb695544c02"
+  },
+  "ST-01": {
+    "title": "武道无双-吕布",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "f624285ccc7eb89469e6f50bd2fa41f3b8354af4676b0ae6333f030dcf6e12f6"
+  },
+  "ST-02": {
+    "title": "赤兔",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "7bbc3d9f24035ce30eb8811b41f6220151f5e78f3a62b4e50e08ee20d6da319d"
+  },
+  "ST-41": {
+    "title": "方天画戟",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "27de07dd46e9bdaa6fd8d999f05cd04322abf36ae51626a574ac5278ad24c80d"
+  },
+  "WD-19": {
+    "title": "女武神-艾尔蕾娜",
+    "status": "待核",
+    "text": "",
+    "note": "当前图档不足以逐字辨认，暂不转录。",
+    "archive_sha256": "d5eeb350fa9b4a587b5bfca534efbdf3dfd4ad74add187df3004e045b8817d60"
+  },
+  "WD-94": {
+    "title": "战场的舞者",
+    "status": "未见独立小字",
+    "text": "",
+    "note": "此版未见独立卡底小字。",
+    "archive_sha256": "b9b4e71b9646cc0327334daf9fed2a8ff118f2dc1d00c249a542d001e27800b8"
+  }
+}

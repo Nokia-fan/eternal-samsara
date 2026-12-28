@@ -1,0 +1,49 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M2-76.dragon|h=* a=M2-01,13 A=M2-01|cast.h|我方攻1|ok=1 a1.enchant=* m=- a1.power=5/6 a1.first=1 A1.power=3/4 absent=我方攻2 absent=对方|武器只结界己方龙人或豪杰，组群二攻二防及先攻
+M2-76.unique|h=*,* a=M2-01,M2-11|cast.h cast.h|我方攻1|ok=10 h=* a1.enchant=* a2.enchant=-|场上已有同名唯一，另一基础卡也不能再结界
+M2-76.targets|h=* a=13 A=M2-01|cast.h||ok=0 h=*|仅有对方龙人不能使用
+M2-76.return|h=* a=M2-01|cast.h back.a1|我方攻1|ok=11 g=- h=*,M2-01 a1=-|非破坏离场按802.4同回手
+M2-81.mount|h=* a=M2-22,M2-24,M2-17 t=13,M2-20,07,30|cast.h|我方攻1>展示>继续>我方攻2|ok=1 a1.enchant=* a1.power=4/6 a2.mount=M2-20 a3.mount=- g=G1-13,G1-07 t=G1-30 absent=我方攻3|铁壳结界黑潮载具，展示三张可把铁甲蟹兵搭载到另一艘合法载具
+M2-81.none|h=* a=M2-22 t=13,07,24,30|cast.h|我方攻1>展示>继续|a1.enchant=* a1.mount=- g=G1-13,G1-07,G1-24 t=G1-30|没有黑潮战魂仍舍弃全部已展示牌
+M2-81.decline|h=* a=M2-22 t=13,M2-20,07,30|cast.h|我方攻1>不发动|a1.enchant=* a1.mount=- t=G1-13,M2-20,G1-07,G1-30 g=-|可放弃进场触发，不看牌且不舍弃
+M2-81.blocked|h=* a=M2-22 d=M2-21 t=13,M2-21,07|cast.h|我方攻1>展示>继续|a1.mount=- g=G1-13,M2-21,G1-07 t=-|已有同名唯一的坚甲上将，不能从卡组违法搭载
+M2-83.use|h=* a=M2-25,13 t=07,24,34|cast.h|我方攻1>卡组底|a1.power=6/7 a1.first=1 a1.enchant=* h=G1-34 t=G1-07,G1-24 absent=不发动|战士或飞马的圣剑提供先攻并直接取卡组底
+M2-83.full|h=* a=M2-35 m=18,18,18 t=07|cast.h|我方攻1>卡组底|ok=1 a1.enchant=* a1.power=5/6 m.n=3 h=G1-07|405.2 结界不占魔法位
+M2-93.shield|h=* a=M2-52,13|cast.h|我方攻1|ok=1 a1.power=3/5 a1.enchant=* a1.defend=1 m=- absent=我方攻2|神键盾属性及防守
+M2-93.heal|h=* a=M2-52 l=24|cast.h kill.a1|我方攻1>治疗|l=27 g=*,M2-52 count=2|破坏时先入墓再治疗一次
+M2-93.noheal|h=* a=M2-52 l=24|cast.h back.a1|我方攻1|l=24 h=*,M2-52 g=- count=1|随基础卡回手无入墓触发
+M2-93.detach|h=* a=M2-52 l=24|cast.h hit.a1.2 breakmagic.m|我方攻1>治疗|l=27 g=* a1.power=2/2 a1.max=4 a1.defend=0|单拆盾保留已受伤害且失去防守
+M2-93.lethal|h=* a=M2-52 l=24|cast.h hit.a1.4 breakmagic.m|我方攻1>治疗|l=27 g.sort=M2-52,* a1=-|拆盾后防御归零，使用新的上限重判破坏
+M2-94.spear|h=* a=M2-52 t=07,13|cast.h|我方攻1|a1.enchant=* a1.power=3/5 a1.pierce=1 m=- h=-|矛结界时只给加值与突袭，不提前抽
+M2-94.leave|h=* a=M2-52 t=07,13|cast.h breakmagic.m|我方攻1>抽一张|a1.power=2/4 a1.pierce=0 g=* h=G1-07 t=G1-13|拆下才抽牌，突袭结束
+M2-95.gun|h=* d=M2-52 A=13|cast.h|我方防1|d1.enchant=* d1.power=3/5 d1.advance=1 A1.dp=2|结界得到进击，未提前打伤
+M2-95.leave|h=* d=M2-52 A=13|cast.h kill.d1|我方防1>对方攻1|G=G1-13 g=*,M2-52 A1=-|基础卡被破坏后神圣伤害二
+M2-95.decline|h=* d=M2-52 A=13|cast.h kill.d1|我方防1>不发动|G=- A1.dp=2|可拒绝铳的离场触发
+M2-100.hero|h=* a=M2-25,M3-59,13|cast.h|我方攻2|a2.enchant=* a2.advance=1 a2.power=4/6 has=我方攻1 absent=我方攻3|英灵或瓦尔基莉均可，不限专用的铃兰
+M2-100.exile|h=* a=M2-25|cast.h out.a1|我方攻1>回手|r=M2-25 h=* g=-|基础卡移出时结界一同移出，双光可回收创世
+M2-103.possess|h=* a=M2-58,13|cast.h|我方攻1>抽一张|a1.enchant=* a1.power=4/5 t.n=11 h=G1-07 absent=我方攻2|银鬃正确结界，灵魂魔法进场被苏格拉提观察
+M3-76.cast|h=* a=M2-01|cast.h hit.a1.3|我方攻1|a1.dp=3 a1.enchant=*|承受三点伤害且幸存，再生二
+M3-76.leave|h=* a=M2-01|cast.h kill.a1|我方攻1>移回|h=* g=M2-01|实际从场上入墓后选择回收
+M3-81.ward|h=*,07 a=M2-01 H=M3-43 F=200|cast.h deploy.a2+reply.H|我方攻1>防守区|ok=111 a1.enchant=* a1.power=3/4 D1=M3-43 count=2|结界后，敌方瞬间响应另一部署时己方唯一战魂已受保护
+M3-81.late|h=* a=M2-01 H=M3-43 F=200|cast.h+reply.H|我方攻1>防守区>对方攻1|ok=11 a1.enchant=* a1.power=-1/4 D1=M3-43 count=3|响应结界施放时先结算的敌方进场触发可穿过尚未生效的保护
+M3-81.attach|h=* a=M2-01,13|cast.h|我方攻1|a1.enchant=* a1.power=3/4 absent=我方攻2|涤石指环只结界龙人或豪杰
+M3-95.flight|h=* a=M2-52|cast.h|我方攻1|a1.enchant=* a1.power=3/5 a1.flies=1|神键羽授予飞翔与一攻一防
+M3-95.depart|h=* a=M2-52 A=13,M3-72|cast.h breakmagic.m|我方攻1>对方攻1|a1.flies=0 A1=- A2=M3-72 T.last=G1-13 absent=对方攻2|从场上入墓时只可移动对方四费以下战区牌
+M3-100.enemy|h=*,M3-66 a=13 A=07|cast.h kill.A1|对方攻1>攻击区2|a2=M3-66 G=G1-07 g=* h=G1-07 H=-|可结界对手，入墓和进场放置归拥有者
+M3-100.return|h=* A=07|cast.h back.A1|对方攻1|h=* H=G1-07 G=- g=-|异控制者的基础卡回手，结界回原拥有者
+M3-100.blocked|h=* A=M3-74|cast.h||ok=0 h=*|敌方高魔抗阻挡黑曜三芒星
+M3-103.possess|h=* a=M3-74,13|cast.h|我方攻1|a1.power=2/6 a1.enchant=* absent=我方攻2|灰瞳凭依不加攻防
+M2-58.limit|h=M2-103,M3-103,G1-73 a=* f=500|cast.h cast.h cast.h|我方攻1>抽一张>我方攻1>抽一张>结界|ok=111 a1.enchant=M2-103,M3-103,G1-73 h=G1-07,G1-24 t.n=10|跨包灵魂魔法均能触发，同一来源本回合只发动两次
+M2-58.decline|h=M2-103,M3-103,G1-73 a=* f=500|cast.h cast.h cast.h|我方攻1>不发动>我方攻1>抽一张>结界>抽一张|ok=111 h=G1-07,G1-24 t.n=10|209.4.e 拒绝的可选触发不消耗额度
+M3-104.three|h=* a=M3-01 f=555000|cast.h|我方攻1|a1.enchant=* a1.power=9/9|三暗才提供血的五攻五防
+M3-104.two|h=* a=M3-01 f=550000|cast.h|我方攻1|a1.enchant=* a1.power=4/4|二暗足用，自动条件未足
+M3-116.great|h=* a=M3-01 f=555000|cast.h|我方攻1|a1.enchant=* a1.power=14/14|骨的实际加值十
+M3-116.unique|h=*,M3-104 a=M3-01,M3-34 f=555000|cast.h cast.h|我方攻1|ok=10 a1.enchant=* a2.enchant=- h=M3-104|场上名称视为血，不能用另一张同名魔剑
+M3-104.shift|h=*,M3-116 a=M3-01 f=555000|cast.h shift.a shift.a|我方攻1>变幻|ok=110 a1.power=14/14 a1.enchant=M3-116 h=*|本来名称不同可以变幻，次数按玩家限一次
+M3-116.shift|h=*,M3-104 a=M3-01 f=555000|cast.h shift.a|我方攻1>变幻|ok=11 a1.power=9/9 a1.enchant=M3-104 h=*|由骨换血，不能保留旧加值
+M3-104.same|h=*,G2-234 a=M3-01 f=555000|cast.h shift.a|我方攻1|ok=10 a1.enchant=* h=G2-234|同印名的再版不能变幻
+M3-104.shift_short|h=* a=M3-01 k=a1:M3-116 f=5500|shift.a||ok=0 h=* a1.enchant=M3-116|差一点总法力不能变幻
+M3-116.short|h=* a=M3-01 k=a1:M3-104 f=50000|shift.a||ok=0 h=* a1.enchant=M3-104|差一点暗法力不能变幻
+M3-104.cross|h=M4-95 a=M3-01 k=a1:* f=55000|shift.a|变幻|ok=1 h=* a1.enchant=M4-95 a1.power=7/7 a1.spirit=0|交叉兼容同系列魄的二暗、三攻三防及战魂免疫
+M3-116.same|h=M8-95 a=M3-01 k=a1:* f=55500|shift.a||ok=0 h=M8-95 a1.enchant=*|跨包同本来名称的骨不能变幻
+M3-104.bone|h=M8-95 a=M3-01 k=a1:* f=55500|shift.a|变幻|ok=1 h=* a1.enchant=M8-95 a1.power=14/14|异包血与骨跨版切换

@@ -3,6 +3,8 @@ extends RefCounted
 
 const Enums = preload("res://core/Enums.gd")
 const Damage = preload("res://core/DamageResolver.gd")
+const M23Combat := preload("res://core/M23Combat.gd")
+const EarlyBattle := preload("res://core/EarlyCombat.gd")
 const Fantasy := preload("res://core/FantasyDamage.gd")
 const UnitInstance = preload("res://core/UnitInstance.gd")
 const GameState = preload("res://core/GameState.gd")
@@ -10,12 +12,32 @@ const BoardState = preload("res://core/BoardState.gd")
 const ActionValidator = preload("res://core/ActionValidator.gd")
 const Runtime := preload("res://core/CardEffectRuntime.gd")
 const Responses := preload("res://core/PrintResponse.gd")
+const M1 := preload("res://core/M1Units.gd")
 const Destruction := preload("res://core/PrintDestruction.gd")
+const Loss := UnitInstance.CombatLoss
+
+## 503.6。同一时点先判断双方的触发条件，再分别施加失效。
+static func _loss(s: GameState, source: UnitInstance, target: UnitInstance) -> int:
+	if not s.print_mode or source.face_down or target.face_down: return Loss.NONE
+	var loss := Loss.STATS if M23Combat.strips_stats(s,source,target) else Loss.NONE
+	if source.effects_suppressed_this_turn: return loss
+	if M1.suppression(s,source,target): return Loss.BOTH
+	if M23Combat.suppresses(s,source,target): return loss | Loss.EFFECTS
+	if M1.key(source.card_data) == "M1-88" and target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT:
+		if target.allows_effect(source.owner_id,source.card_data,false,"trigger") and M1.targetable(s,source.owner_id,source.card_data,target):
+			return Loss.STATS
+	return loss
+
+static func _apply_loss(u: UnitInstance, loss: int) -> void:
+	if loss==Loss.STATS: u.suppress_stats_this_turn()
+	elif loss!=Loss.NONE: u.suppress_effects_this_turn(loss==Loss.BOTH)
 
 ## 206.3.g 空载时，攻击和反击都不能造成战斗伤害。
 static func _combat_power(s: GameState,unit: UnitInstance,consume: bool = false,bonus: int = 0,preview: Dictionary = {}) -> int:
 	if unit.card_data.card_type == Enums.CardType.VEHICLE and unit.mounted_spirits.is_empty(): return 0
-	return maxi(0,Fantasy.combat_stats(s,unit,preview).x + bonus + Fantasy.combat_bonus(s,unit,consume))
+	var amount := Fantasy.combat_stats(s,unit,preview).x + bonus + Fantasy.combat_bonus(s,unit,consume)
+	# 铁甲蟹兵提高载具造成的伤害。突袭余量沿用战斗结果，不能再加一次。
+	return maxi(0,amount + preload("res://core/M23Auras.gd").additional_damage(s,unit))
 
 ## 只读战斗预估。宣言时重新计算，避免沿用过期目标。
 static func preview_attack(
@@ -62,8 +84,24 @@ static func preview_attack(
 	if defender.face_down:
 		return {"success":true,"target_type":"UNIT","defender_hidden":true}
 
-	var hits := _combat_hits(game_state,attacker,defender,target_type,false,before_battle and game_state.pending_combat.is_empty())
-	var opponent_damage := hits.attack.received_by(opponent_id) + hits.pierce.received_by(opponent_id)
+	var starting := before_battle and game_state.pending_combat.is_empty()
+	if starting and game_state.print_mode:
+		var lose_attack := _loss(game_state,defender,attacker)
+		var lose_defense := _loss(game_state,attacker,defender)
+		if lose_attack or lose_defense:
+			var forecast := _preview_unit.bind(game_state,attacker,defender,target_type,starting)
+			return attacker.forecast_loss(lose_attack,defender.forecast_loss.bind(lose_defense,forecast))
+	return _preview_unit(game_state,attacker,defender,target_type,starting)
+
+static func _preview_unit(game_state: GameState, attacker: UnitInstance, defender: UnitInstance, target_type: Enums.TargetType, starting: bool) -> Dictionary:
+	var opponent_id := defender.owner_id
+	if attacker.is_destroyed() or defender.is_destroyed():
+		return {"success":true,"target_type":"UNIT","battle_cancelled":true,
+			"defender_destroyed":defender.is_destroyed(),"attacker_destroyed":attacker.is_destroyed(),
+			"damage_to_defender":0,"counter_damage_to_attacker":0,"piercing_damage_dealt":0,
+			"damage_to_defending_player":0,"damage_to_attacking_player":0,"opponent_remaining_hp":game_state.player_hp[opponent_id]}
+	var hits := _combat_hits(game_state,attacker,defender,target_type,false,starting)
+	var opponent_damage := hits.thorn + hits.attack.received_by(opponent_id) + hits.pierce.received_by(opponent_id)
 	var attack_damage := hits.attack.received_by(defender)
 	var counter_damage := hits.counter.received_by(attacker)
 	if attack_damage >= hits.defender_dp:
@@ -79,8 +117,8 @@ static func preview_attack(
 		"opponent_remaining_hp": remaining,
 		"damage_to_defender": attack_damage,
 		"counter_damage_to_attacker": counter_damage,
-		"defender_destroyed": attack_damage + hits.counter.received_by(defender) >= hits.defender_dp,
-		"attacker_destroyed": counter_damage + hits.attack.received_by(attacker) + hits.pierce.received_by(attacker) >= hits.attacker_dp
+		"defender_destroyed": attack_damage + hits.counter.received_by(defender) >= hits.defender_dp or (is_same(hits.attack.target,defender) and M1.scorpion(game_state,attacker,hits.attack) != null),
+		"attacker_destroyed": counter_damage + hits.attack.received_by(attacker) + hits.pierce.received_by(attacker) >= hits.attacker_dp or (is_same(hits.counter.target,attacker) and M1.scorpion(game_state,defender,hits.counter) != null)
 	}
 
 ## 同步计算攻防。先攻看防止和转移后的实伤，突袭只取原防守单位实际承受的超额。
@@ -88,6 +126,7 @@ class CombatHits:
 	var attack: Damage.Hit
 	var counter: Damage.Hit
 	var pierce: Damage.Hit
+	var thorn := 0
 	var attacker_dp: int
 	var defender_dp: int
 	var early_lethal := false
@@ -99,11 +138,16 @@ static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: 
 	# 攻击、反击可能由同一张卡承受。预览也只能计入一次“下一次伤害”。
 	hits.marks = Fantasy.napoleon_marks(game_state,attacker,defender) if before_battle else {}
 	var spent := hits.marks
-	var atk_bonus := Fantasy.wusong_bonus(game_state,attacker,defender) if before_battle else 0
-	var def_bonus := Fantasy.wusong_bonus(game_state,defender,attacker) if before_battle else 0
+	if before_battle and EarlyBattle.thorn(game_state,attacker,defender):
+		var wound := Damage.hit(game_state,defender.owner_id,3,defender,false,false,false,spent)
+		hits.thorn = wound.received_by(defender.owner_id)
+	var atk_bonus := Fantasy.wusong_bonus(game_state,attacker,defender)+EarlyBattle.battle_bonus(game_state,attacker) if before_battle else 0
+	var def_bonus := Fantasy.wusong_bonus(game_state,defender,attacker)+EarlyBattle.battle_bonus(game_state,defender) if before_battle else 0
 	if before_battle and defender.card_data.id == "KS-36" and Fantasy.armor_battle_triggers(game_state,defender,attacker):
 		atk_bonus += Fantasy.wind_modifier(game_state,defender,attacker)
 		def_bonus += Fantasy.wind_modifier(game_state,defender,defender)
+	if attacker.stats_suppressed(): atk_bonus = 0
+	if defender.stats_suppressed(): def_bonus = 0
 	if atk_bonus: spent["bonus:%d" % attacker.get_instance_id()] = atk_bonus
 	if def_bonus: spent["bonus:%d" % defender.get_instance_id()] = def_bonus
 	hits.attacker_dp = Fantasy.combat_stats(game_state,attacker,spent).y + atk_bonus
@@ -116,8 +160,8 @@ static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: 
 		return hits
 	hits.attack = Damage.hit(game_state,defender,_combat_power(game_state,attacker,consume,atk_bonus,spent),attacker,true,consume,false,spent)
 	var attack_damage := hits.attack.received_by(defender)
+	# 905.2–3。先攻只属于发起攻击的组群，反击者也有先攻不能取消提前结算。
 	var early := attacker.card_data.id == "FH-51" and Fantasy.armor_battle_triggers(game_state,attacker,defender)
-	# 905.2、905.3 仅攻击卡牌的组群先结算伤害，守方的先攻不参与判定。
 	hits.early_lethal = attack_damage >= hits.defender_dp and (early or Fantasy.strikes_first(game_state,attacker,spent))
 	var counter := 0 if hits.early_lethal else _combat_power(game_state,defender,consume,def_bonus,spent)
 	hits.counter = Damage.hit(game_state,attacker,counter,defender,true,consume,false,spent)
@@ -182,7 +226,7 @@ static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_
 		target_slot: int,defender_choice: UnitInstance,auto_defend: bool,interactive: bool,declaring: bool) -> Dictionary:
 	if not game_state.pending_combat.is_empty() or game_state.effect_chain.is_open or not attacker:
 		return {"success":false,"error_code":Enums.ActionResult.FAIL_INVALID_TARGET}
-	if game_state.print_mode and (not game_state.pending_turn_start.is_empty() or attacker not in game_state.boards[attacker.owner_id].face_up_units()):
+	if game_state.print_mode and (not game_state.pending_turn_start.is_empty() or not game_state.can_join_combat(attacker)):
 		return {"success":false,"error_code":Enums.ActionResult.FAIL_INVALID_TARGET}
 	var original_type := target_type
 	var original_slot := target_slot
@@ -194,9 +238,11 @@ static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_
 	if redirect and redirect not in defense_candidates(game_state,attacker,target_type,target_slot):
 		redirect = null
 	if redirect:
+		preload("res://core/VehicleGroups.gd").record_defense(game_state,redirect)
 		target_type = Enums.TargetType.DEFENSE_ZONE if redirect.current_zone == Enums.ZoneType.DEFENSE_ZONE else Enums.TargetType.ATTACK_ZONE
 		target_slot = redirect.slot_index
 	var burrow_trigger := false
+	var fought := false
 	if game_state.print_mode and declaring:
 		Runtime.trigger_on_attack(game_state,attacker)
 		burrow_trigger = PrintDuel.ExtraRules.queue_burrow_attack(game_state,opponent_id)
@@ -206,14 +252,20 @@ static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_
 	if game_state.print_mode and target_type != Enums.TargetType.PLAYER:
 		var combat_board: BoardState = game_state.boards[opponent_id]
 		var combat_defender: UnitInstance = combat_board.defense_slots[target_slot] if target_type == Enums.TargetType.DEFENSE_ZONE else combat_board.attack_slots[target_slot]
+		fought = M23Combat.begin(game_state,attacker,combat_defender)
+		fought = preload("res://core/M1Dream.gd").begin(game_state,attacker,combat_defender) or fought
 		var marks := Fantasy.napoleon_marks(game_state,attacker,combat_defender)
-		var m1_20_can_suppress_defender := not combat_defender.face_down and combat_defender.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not combat_defender.immune_to_opponent_battle_spirit_effects()
-		var m1_20_can_suppress_attacker := attacker.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and not attacker.immune_to_opponent_battle_spirit_effects()
-		var suppress_defender := not attacker.effects_suppressed_this_turn and m1_20_can_suppress_defender and attacker.card_data.id in ["M1-20", "M1-29", "SA-03"]
-		var suppress_attacker := not combat_defender.face_down and not combat_defender.effects_suppressed_this_turn and m1_20_can_suppress_attacker and combat_defender.card_data.id in ["M1-20", "M1-29", "SA-03"]
-		if suppress_defender: combat_defender.suppress_effects_this_turn()
-		if suppress_attacker: attacker.suppress_effects_this_turn()
-		if suppress_attacker or suppress_defender: game_state.refresh_colonies()
+		var suppress_defender := _loss(game_state,attacker,combat_defender)
+		var suppress_attacker := _loss(game_state,combat_defender,attacker)
+		_apply_loss(combat_defender,suppress_defender)
+		_apply_loss(attacker,suppress_attacker)
+
+		if suppress_attacker or suppress_defender:
+			game_state.refresh_colonies()
+			M1.Groups.refresh_board(game_state.boards[attacker.owner_id])
+			M1.Groups.refresh_board(game_state.boards[combat_defender.owner_id])
+		EarlyBattle.begin(game_state,attacker,combat_defender)
+		if game_state.is_game_over: return {"success":true,"battle_cancelled":true}
 		Fantasy.battle_started(game_state,attacker,combat_defender)
 		Fantasy.battle_started(game_state,combat_defender,attacker)
 		game_state.used.merge(marks)
@@ -239,6 +291,21 @@ static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_
 				"defender_destroyed":defender_destroyed_by_suppression,
 				"target_unit":redirect if redirect else combat_defender
 			}
+	elif game_state.print_mode:
+		fought = M23Combat.begin(game_state,attacker,null)
+	if fought and not interactive:
+		PrintDuel.resolve_ai_leave_triggers(game_state,-1)
+		if game_state.is_game_over: return {"success":true,"battle_cancelled":true}
+		# 503.7。交战效果移去防守者时，自动对局也重选合法对象，不对空槽结算。
+		if attacker not in game_state.boards[attacker.owner_id].face_up_units():
+			return {"success":true,"battle_cancelled":true,"attacker_destroyed":true}
+		if ActionValidator.can_declare_attack(game_state,attacker,target_type,target_slot)!=Enums.ActionResult.SUCCESS:
+			for kind: Enums.TargetType in [Enums.TargetType.DEFENSE_ZONE,Enums.TargetType.PLAYER,Enums.TargetType.ATTACK_ZONE]:
+				for slot in 3:
+					if ActionValidator.can_declare_attack(game_state,attacker,kind,slot)==Enums.ActionResult.SUCCESS:
+						return _resolve_attack(game_state,attacker,kind,slot,null,auto_defend,false,false)
+			attacker.record_attack()
+			return {"success":true,"battle_cancelled":true}
 	if interactive and game_state.print_mode and game_state.current_phase == Enums.Phase.ACTION:
 		var board := game_state.boards[opponent_id]
 		var defender: UnitInstance = null
@@ -249,10 +316,9 @@ static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_
 			"attacker":attacker,"defender":defender,"kind":target_type,"slot":target_slot,
 			"redirect":redirect,"original_type":original_type,"original_slot":original_slot
 		}
-		var needs_response := (burrow_trigger or PrintDuel.TurnUnits.chariot_ready(game_state,attacker) or Runtime.has_combat_activation(game_state)
+		var needs_response := (burrow_trigger or fought or PrintDuel.TurnUnits.chariot_ready(game_state,attacker) or Runtime.has_combat_activation(game_state)
 			or PrintDuel.Stones.Legacy.has_battle_options(game_state) or Responses.has_combat_instant(game_state))
 		if needs_response and game_state.begin_priority_window(attacker.owner_id):
-			if redirect: redirect.has_defended_this_turn = true
 			return {"success":true,"awaiting_response":true}
 		game_state.pending_combat = {}
 		game_state.current_phase = Enums.Phase.ACTION
@@ -296,6 +362,11 @@ static func _retarget(s: GameState,battle: Dictionary,kind: Enums.TargetType,slo
 
 static func _deal_combat_damage(game_state: GameState,attacker: UnitInstance,target_type: Enums.TargetType,
 		target_slot: int,redirect: UnitInstance,original_type: Enums.TargetType,original_slot: int) -> Dictionary:
+	var action := _apply_combat_damage.bind(game_state,attacker,target_type,target_slot,redirect,original_type,original_slot)
+	return game_state.resolve_battle_step(action)
+
+static func _apply_combat_damage(game_state: GameState,attacker: UnitInstance,target_type: Enums.TargetType,
+		target_slot: int,redirect: UnitInstance,original_type: Enums.TargetType,original_slot: int) -> Dictionary:
 	var opponent_id := game_state.get_opponent_id(attacker.owner_id)
 	if game_state.print_mode and target_type != Enums.TargetType.PLAYER:
 		var enemy := game_state.boards[opponent_id]
@@ -309,7 +380,6 @@ static func _deal_combat_damage(game_state: GameState,attacker: UnitInstance,tar
 	if not forecast.success:
 		return forecast
 	if redirect:
-		redirect.has_defended_this_turn = true
 		forecast["target_unit"] = redirect
 		forecast["redirected_from"] = original_type
 		forecast["redirected_slot"] = original_slot
@@ -317,6 +387,8 @@ static func _deal_combat_damage(game_state: GameState,attacker: UnitInstance,tar
 	if target_type == Enums.TargetType.PLAYER:
 		var direct := Damage.hit(game_state,opponent_id,_combat_power(game_state,attacker,true),attacker,true,true)
 		Damage.apply_hit(game_state,opponent_id,direct,attacker)
+		M23Combat.remove_hit(game_state,attacker,direct)
+		M1.slay(game_state,attacker,direct)
 		forecast.opponent_remaining_hp = game_state.player_hp[opponent_id]
 		return forecast
 	var board: BoardState = game_state.boards[opponent_id]
@@ -330,16 +402,18 @@ static func _deal_combat_damage(game_state: GameState,attacker: UnitInstance,tar
 		PrintDuel.Stones.record_hit(game_state,attacker,defender,damage_to_defender)
 		PrintDuel.Stones.record_hit(game_state,defender,attacker,counter_damage_to_attacker)
 	Damage.apply_hit(game_state,opponent_id,hits.pierce,attacker)
-	var attacker_destroyed := attacker.is_destroyed()
-	var defender_destroyed := defender.is_destroyed()
+	M23Combat.remove_hit(game_state,attacker,hits.attack)
+	M23Combat.remove_hit(game_state,defender,hits.counter)
+	M23Combat.remove_hit(game_state,attacker,hits.pierce)
+	var slain_defender := M1.slay(game_state,attacker,hits.attack)
+	var slain_attacker := M1.slay(game_state,defender,hits.counter)
+	M1.slay(game_state,attacker,hits.pierce)
+	var attacker_destroyed := attacker.is_destroyed() or slain_attacker == attacker
+	var defender_destroyed := defender.is_destroyed() or slain_defender == defender
 
 	# 击破送墓地处理 (再生 X 已统一移至 DamageResolver.deal，覆盖战斗与效果伤害)
-	if defender_destroyed and defender in board.attack_slots + board.defense_slots:
-		game_state.leave_field(defender,game_state.graveyard[opponent_id],attacker)
-	
-	var own := game_state.boards[attacker.owner_id]
-	if attacker_destroyed and attacker in own.attack_slots + own.defense_slots:
-		game_state.leave_field(attacker,game_state.graveyard[attacker.owner_id],defender)
+	if defender_destroyed: _destroy_combatant(game_state,defender,attacker)
+	if attacker_destroyed: _destroy_combatant(game_state,attacker,defender)
 	
 	var report := {
 		"success": true,
@@ -366,13 +440,17 @@ static func _deal_combat_damage(game_state: GameState,attacker: UnitInstance,tar
 			_on_save(game_state,attacker,_attacker_saved.bind(attacker,report))
 	return report
 
+static func _destroy_combatant(s: GameState,unit: UnitInstance,source: UnitInstance) -> void:
+	var board := s.boards[unit.owner_id]
+	if unit not in board.attack_slots + board.defense_slots: return
+	if not preload("res://core/G2Effects.gd").defer_combat_destroy(s,unit,source):
+		s.leave_field(unit,s.graveyard[unit.owner_id],source,false,false,source.owner_id,true)
+
 ## 838.2。自动无效直接更新报告，可选保护等玩家完成全部选择再更新。
 static func _on_save(s: GameState,unit: UnitInstance,action: Callable) -> void:
-	var pending := Destruction.pending(s,unit)
-	if not pending.is_empty():
-		pending.after_save = action
-	elif unit in s.boards[unit.owner_id].face_up_units():
-		action.call()
+	if Destruction.on_saved(s,unit,action): return
+	var deferred := preload("res://core/G2Battle.gd").pending_destruction(s,unit)
+	if not deferred.is_empty(): deferred.after_save = action
 
 static func _attacker_saved(attacker: UnitInstance,report: Dictionary) -> void:
 	report.attacker_destroyed = false
@@ -388,9 +466,11 @@ static func _defender_saved(duel: WeakRef,attacker: UnitInstance,defender: UnitI
 	var defeated := Damage.apply_hit(s,attacker,hit,defender)
 	var received := hit.received_by(attacker)
 	PrintDuel.Stones.record_hit(s,defender,attacker,received)
-	if defeated: s.leave_field(attacker,s.graveyard[attacker.owner_id],defender)
+	M23Combat.remove_hit(s,defender,hit)
+	var slain := M1.slay(s,defender,hit)
+	if defeated: _destroy_combatant(s,attacker,defender)
 	report.counter_damage_to_attacker = received
 	report.damage_to_attacking_player = hit.received_by(attacker.owner_id)
-	report.attacker_destroyed = attacker.is_destroyed()
+	report.attacker_destroyed = attacker.is_destroyed() or slain == attacker
 	report.attacker_remaining_dp = attacker.current_dp
-	if defeated: _on_save(s,attacker,_attacker_saved.bind(attacker,report))
+	if report.attacker_destroyed: _on_save(s,attacker,_attacker_saved.bind(attacker,report))

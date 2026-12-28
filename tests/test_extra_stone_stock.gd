@@ -99,7 +99,17 @@ func _from_builder() -> void:
 			break
 	assert(selected and b.indexed[b.series.selected] == "M1")
 	await frame()
-	await press(b.find_child("BtnTypeMana",true,false),true)
+	var mana := b.find_child("BtnTypeMana", true, false) as Button
+	if mana.is_visible_in_tree():
+		await press(mana, true)
+	else:
+		# 窄屏的种类筛选移入下拉框。无头显示器也会使用这一布局。
+		if not b._compact_filters.is_visible_in_tree():
+			await press(b._filter_toggle, true)
+		var picker := b._pickers[b.type_filter_bar] as OptionButton
+		assert(picker.is_visible_in_tree())
+		picker.item_selected.emit(mana.get_index())
+		await frame()
 	assert(b._active_cards.size() == 6)
 	b.extra_deck_ids.clear()
 	for id: String in ["MS-WATER","MS-WATER","MS-FIRE"]:
@@ -121,7 +131,8 @@ func _from_builder() -> void:
 	current_scene = home
 	await frame()
 	assert("法力石回归" in home._deck_chip.text)
-	await press(button(home,"开始人机对战"))
+	await press(home.find_child("Start", true, false), true)
+	if not current_scene is DuelArena: await scene_changed
 	await frame()
 	arena = current_scene as DuelArena
 	assert(arena and not has_meta("home_duel_deck"))

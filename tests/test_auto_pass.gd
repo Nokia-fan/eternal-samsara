@@ -238,6 +238,10 @@ func _instant_guard() -> void:
 	await press(button(arena,"防守区 1"),true)
 	await frame()
 	assert(s.spirit_used(1) and s.hand[1].is_empty() and s.player_hp[1] == 30)
+	# 改换为攻击护卫后，新进场的迪亚比露仍有一次合法的起动。
+	assert(s.has_priority(1) and s.current_phase == Enums.Phase.COMBAT_SUB)
+	await pass_priority(1)
+	await frame()
 	assert(attacker.attacks_performed_this_turn == 1 and s.current_phase == Enums.Phase.ACTION)
 	assert(s.has_priority(0) and not s.effect_chain.is_open and s.pending_combat.is_empty())
 	assert(not arena.response_window_running and not arena.has_node("CombatBlocker"))

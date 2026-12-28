@@ -1,0 +1,48 @@
+extends "res://tests/m1_review/law.gd"
+
+func run() -> void:
+	for row: Array in [[42,"沙蚯"],[60,"牧鹰少女—其其格"],[103,"魔导射击·冰澈弹"]]:
+		check(row[0],"同号卡名 "+row[1],card(row[0]).card_name == row[1],card(row[0]).card_name)
+	check(10,"燧族载具容量一",card(10).card_type == VE and card(10).boarding_capacity == 1 and card(10).boarding_trait == "燧族")
+	check(48,"武侠限定战魂",card(48).effect_text.contains("武侠」的战魂"))
+	for id: Variant in [107,"G2-177","G2-179","M2-82"]:
+		check(id,"魔法本身不形成结界",card(id).card_type == SP and not card(id).is_enchant,card(id).card_type)
+	check(118,"底边风火，法力石只产风",card(118).has_element(Enums.Element.FIRE) and card(118).has_element(Enums.Element.WIND) and card(118).stone_element() == Enums.Element.WIND)
+	check(123,"官网版本回手",card(123).effect_text.contains("移回手牌"))
+	check(127,"地二门槛",card(127).effect_text.contains("地2→"))
+	check(141,"官网版本只附对方并可回合末回手",card(141).effect_text.contains("结界于对方") and card(141).effect_text.contains("在本回合结束时") and "破坏" not in card(141).effect_text)
+	check(147,"变幻识别怒帝名和火暗各一、合四",Shift._marker(card(147).effect_text) == "怒帝" and Shift._shift_threshold(card(147),[0,5,1,2]) and not Shift._shift_threshold(card(147),[0,0,1,2]) and not Shift._shift_threshold(card(147),[0,5,1]))
+	check(148,"无限载具突袭飞翔、护盾三",card(148).boarding_capacity > 60 and card(148).has_piercing and card(148).has_flying and card(148).shield_value == 3)
+	for id: Variant in [34,"M1-34SP","G2-84"]:
+		var c := card(id)
+		check(id,"蠊兵地一无一、二攻二防，瞬间突袭",c.card_name == "蠊兵" and c.total_cost == 2 and c.attack_power == 2 and c.defense_power == 2 and c.is_instant and c.has_piercing and "虫人" in c.subtypes and "甲系" in c.subtypes and "沙怒" in c.subtypes)
+		var s := state([],"地")
+		var u := put(s,id)
+		var previous: CardData = s.stones[0][0]
+		assert(s.leave_field(u,s.graveyard[0]))
+		var options := PrintDuel.leave_trigger_options(s)
+		check(id,"离场可以不发动，可以回收一石",options.size() == 2,options.keys())
+		choose(options,"回收")
+		check(id,"206.6.a、924.3 额外卡组地石回手时改为移出，牌顶仍入石区",s.hand[0].is_empty() and s.removed[0]==[previous] and s.stones[0]==[card(1)] and s.deck[0].front()==card(2) and s.graveyard[0]==[c] and s.pending_leave_triggers.is_empty())
+		choose(options,"回收")
+		check(id,"同一按钮二次点击不会多移出或再次翻牌顶",s.hand[0].is_empty() and s.removed[0]==[previous] and s.stones[0]==[card(1)] and s.deck[0].front()==card(2))
+		s = state()
+		s.add_stone(0,card(6))
+		u = put(s,id)
+		assert(s.leave_field(u,s.graveyard[0]))
+		options = PrintDuel.leave_trigger_options(s)
+		choose(options,"回收")
+		check(id,"对照普通战魂作石，可回手并补牌顶，实物去向不混淆",s.hand[0]==cards([6]) and s.removed[0].is_empty() and s.stones[0]==cards([1]) and s.deck[0].front()==card(2) and s.graveyard[0]==[c])
+		choose(options,"回收")
+		check(id,"回手按钮二次点击不会多领",s.hand[0]==cards([6]) and s.stones[0]==cards([1]) and s.deck[0].front()==card(2))
+	for id: Variant in [113,"G2-192"]:
+		var s := state([id],"风风火")
+		var own := put(s,4)
+		var enemy := put(s,2,0,1)
+		var vehicle := put(s,23,1,1)
+		check(id,"真空震裂不能指定己方或载具",not PrintDuel.cast(s,0,card(id),own) and not PrintDuel.cast(s,0,card(id),vehicle) and PrintDuel.player_choices(s,0,card(id),own).is_empty())
+		check(id,"仅对方一张战魂可选",PrintDuel.player_choices(s,0,card(id),null).size() == 1)
+		play(s,id)
+		check(id,"双方让过后对方战魂置顶，法力保留",s.deck[1].front() == enemy.card_data and s.boards[1].attack_slots[0] == null and s.boards[1].attack_slots[1] == vehicle and s.graveyard[0] == [card(id)] and s.mana_zone[0].size() == 3)
+	var s112 := state([112],"风风火")
+	check(112,"上升气流仍然可送自己回手",PrintDuel.cast(s112,0,card(112),put(s112,4)) and s112.hand[0] == [card(4)])

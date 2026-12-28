@@ -1,0 +1,56 @@
+试次|初态|行动|按顺序点选|独立预期|依据与区别
+M2-16.song|a=*,13 d=15 D=M2-24|skill.a1 skill.a1|我方防1|ok=10 d1.advance=1 a2.advance=0 absent=我方攻2 absent=对方防1|指定己方载具，当回合获得进击，战魂和对方载具不合格
+M2-16.fade|a=* d=15|skill.a1 end|进击|ok=11 d1.advance=0 active=1|不永久修改原卡进击
+M2-16.draw|a=M2-22 w=a1:* t=13,07|kill.a1|抽一张|ok=1 h=G1-13 t=G1-07 g.sort=M2-16,M2-22 count=1 absent=不发动|基础载具破坏时，乘员强制抽一
+M2-16.leave|a=M2-22 w=a1:* t=13,07|back.a1||ok=1 t=G1-13,G1-07 h.sort=M2-16,M2-22 g=- count=0|回手不属于破坏，乘员随载具回手
+M2-16.alone|a=*,M2-22|kill.a2||ok=1 h=- g=M2-22 count=0|同场但没有结界关系不能抽牌
+M2-16.silenced|a=M2-22 w=a1:* A=M10-20 t=07,13|kill.a1||ok=1 h=- t=G1-07,G1-13 count=0|原种类战魂的乘员失去触发式效果时不能抽牌
+M2-25.hero|h=* g=07,M2-83 f=2200|hand.h|防守区3|ok=1 g=G1-07 d3=* h=M2-83 used=0 d3.flies=1 d3.m3=1 d3.m4=0|风二无二取回剑，飞翔与魔抗三按印刷生效，不计通常使用
+M2-25.hero_g2|h=* g=G2-193 f=2222|hand.h|攻击区1|ok=1 a1=* h=G2-193 g=- used=0|本号卡文哈帕与剑名哈柏同指同一专名，保留 G2 实物号
+M2-25.wrong|h=* g=M2-76 f=2200|hand.h||ok=0 h=* g=M2-76|其他剑名无效
+M2-25.mana|h=* g=M2-83 f=2000|hand.h||ok=0 h=* g=M2-83|总数足而风不足
+M2-25.total|h=* g=M2-83 f=220|hand.h||ok=0 h=* g=M2-83|风满足但少一点总数
+M2-25.unique|h=* g=M2-83 f=2200 a=*|hand.h||ok=0 h=* g=M2-83|场上唯一会阻断规则放置和取回
+M2-26.count|a=* t=M1-01,11,*,13,M3-41|skill.a1 skill.a1|展示>洗牌|ok=10 a1.power=6/8 t.sort=G1-11,G1-13,M1-01,*,M3-41 has.2=四费武侠2张|只数顶四张合计恰为四的武侠，第五张无效
+M2-26.none|a=* t=M2-14,13,11,07,M3-41|skill.a1|展示>四费武侠0张|ok=1 a1.power=2/4 t.n=5|四费非武侠与第五张武侠均不加成
+M2-26.turn|a=* t=M1-01,M3-48,13,M3-41|skill.a1 end|展示>四费武侠3张|ok=11 a1.power=2/4 t.n=4|修正只在当回合有效
+M2-28.plus|a=*,M2-42,13 mark=a2:2:0|skill.a1 skill.a1 skill.a1|攻击力修正>不受对方|ok=110 a1.power=4/6 a2.power=6/4 a1.enemy_move=0 a2.enemy_move=0 a3.enemy_move=1 a1.ally_move=1 absent=我方攻3|只读取地战魂的攻击力修正，两项起动分别计次，两者防敌方移动
+M2-28.minus|a=*,M2-42 mark=a2:-1:0|skill.a1|攻击力修正|ok=1 a1.power=1/3 a2.ap=3|地属性友军攻击修正为负，所得修正也是负
+M2-28.zero|a=*,M2-42|skill.a1|攻击力修正|ok=1 a1.power=2/4 a2.power=4/4|不能把友军的印刷攻击力直接加给此卡
+M2-28.expire|a=*,M2-42|skill.a1 end|不受对方|ok=11 a1.enemy_move=1 a2.enemy_move=1|敌方移动保护在结束时解除
+M2-28.enemy|a=* A=M2-42|skill.a1||ok=0|敌方地战魂不提供任一起动的对象
+M2-33.twice|a=* r=M2-29,M2-31,M2-32|skill.a1 skill.a1 skill.a1|攻击区2>防守区2|ok=110 a2=M2-29 d2=M2-31 r=M2-32 used=0|每回合仅起动二次，直接放置不占手牌出战
+M2-33.zone|a=* r=13 g=M2-29 R=M2-29|skill.a1||ok=0 r=G1-13 g=M2-29 R=M2-29|限己方移出区的嫣红
+M2-33.end|a=* r=M2-29|skill.a1 end|攻击区2|ok=11 a2=- r=M2-29|被放置的苍空飞蝇本回合结束仍会移出
+M2-42.stones|h=* f=- s=13,07,13|hand.h|法力石3>法力石1>攻击区2|ok=1 a2=* g=G1-13,G1-13 s=G1-07 h=- used=0|按个体选择首末两枚同号法力石，中间石和通常出战机会保留
+M2-42.short|h=* f=- s=13|hand.h||ok=0 h=* s=G1-13 g=-|仅一石不能执行
+M2-42.full|h=* f=- s=13,07 a=13,13,13 d=13,13,13|hand.h||ok=0 h=* s=G1-13,G1-07 g=-|没有合法空位前不能破坏石
+M2-42.ward|h=* f=- s=M2-39,13|hand.h|法力石1>法力石2>防守区1>对方玩家|ok=1 d1=* L=28 g=M2-39,G1-13 s=-|灵石被破坏触发自然伤害，触发发生在放置完成后
+M2-45.change|a=* s=07,M1-75|skill.a1|防守区3|ok=1 a1=- s=G1-07,* d3=M1-75 used=0 absent=法力石1|原本特征圣骸的牌移入战区，飞行员转为法力石
+M2-45.same|a=* s=M1-75|skill.a1|攻击区1|ok=1 a1=M1-75 s=*|可以指定雅克即将腾出的战位
+M2-45.no_relic|a=* s=13|skill.a1||ok=0 s=G1-13 a1=*|非圣骸法力石不能换装
+M2-45.lost|a=* s=M1-75|skill.a1+breakstone.s1|攻击区1|ok=11 a1=* s=- g=M1-75|唯一指定石丢失后雅克不移动
+M2-46.machine|h=* g=15,07 f=4|hand.h|必沉号|ok=1 h=G1-15 g=G1-07,* used=0 absent=萤火虫|可取回机械载具，舍弃戈登本人，余牌不动
+M2-46.mana|h=* g=15 f=5|hand.h||ok=0 g=G1-15 h=*|无光法力不能使用手牌规则
+M2-46.none|h=* g=13 f=4|hand.h||ok=0 h=* g=G1-13|无机械不先舍弃
+M2-54.shield|a=*|skill.a1|对方玩家|ok=1 a1=- g=* L=27 l=30 has.1=我方玩家|对自身使用，以破坏前护盾三结算，对手和自己均可作伤害对象
+M2-54.friendly|a=*,M2-56|skill.a1 skill.a1|攻2|ok=10 a1=* a2=- g=M2-56 L=26|破坏另一张护盾四战魂，次数耗尽
+M2-54.wrong|a=*,M2-15,M3-54|skill.a1|我方玩家|ok=1 l=27 L=30 absent=攻2 absent=攻3|载具和对我方战魂效果免疫的目标不合格
+M2-54.lost|a=*,M2-56|skill.a1+back.a2|攻2|ok=11 h=M2-56 g=- L=30|破坏未完成就不能扣血
+M2-54.zero|a=*,13|skill.a1|攻2|ok=1 g=G1-13 L=30|无盾战魂也可破坏，零点神圣伤害
+M2-66.twins|a=* A=M2-13,M2-10,M2-15 f=1|skill.a1|对方攻1|ok=1 r=* R=M2-13 A2=M2-10 A3=M2-15 absent=对方攻2 absent=对方攻3|五费敌战魂可选，六费及载具不可，先移出自己
+M2-66.nowater|a=* A=13 f=0|skill.a1||ok=0 a1=* A1=G1-13|缺少一水
+M2-66.immune|a=* A=M2-51 f=1|skill.a1||ok=0 a1=* A1=M2-51|对方菲尼斯免疫战魂
+M2-66.lost|a=* A=13 f=1|skill.a1+back.A1 skill.a1|对方攻1|ok=110 a1=* r=- R=- H=G1-13|303.5、303.6 唯一外部对象丢失，整个效果结算失败，本体保留
+M2-66.selflost|a=* A=13 f=1|skill.a1+back.a1|对方攻1|ok=11 h=* A1=G1-13 R=-|己方来源先回手，自身未移出不再执行后段
+M2-66.other|a=* A=13,07 f=1|skill.a1+back.A2|对方攻1|ok=11 r=* R=G1-13 H=G1-07|无关单位先离场时指定目标仍有效
+M2-120.bottom|h=* g=S2-06,13,M3-07 f=- t=07|hand.h|墓地3>墓地1>攻击区1|ok=1 t=G1-07,M3-07,S2-06 a1=* h=- g=G1-13 used=0|按选择顺序回底二张妖精或岩石，保留夹在中间的非适格战魂
+M2-120.one|h=* g=M3-07,13 f=-|hand.h||ok=0 h=* g=M3-07,G1-13|只一张符合不放置
+M2-120.anchor|a=*,13 m=18 s=07|skill.a1 skill.a1|我方攻2|ok=10 a1.enemy_move=1 a2.enemy_move=0 a2.ally_move=1 protected.m1=0 protected.s1=0|保护一张己方战魂不被敌方移动，非自身全场保护
+M2-120.magic|a=* m=18 s=07|skill.a1|魔法区1|ok=1 protected.m1=1 protected.s1=0 a1.enemy_move=1|场上魔法也可作为保护对象
+M2-120.stone|a=* m=18 s=07,13|skill.a1|法力石2|ok=1 protected.s1=0 protected.s2=1 protected.m1=0|同一区域的其他法力石不受影响
+M2-120.formation|a=* b=M2-115|skill.a1|阵型|ok=1 protected.b=1|阵型也属于场上卡牌
+M2-120.reset|a=*,13|skill.a1 end|我方攻2|ok=11 a2.enemy_move=1|未另写持续期限的起动式保护只当回合有效
+M2-122.return|a=*|skill.a1|移回手牌|ok=1 h=* g=- a1=-|起动后自身回手
+M2-122.lost|a=*|skill.a1+out.a1|移回手牌|ok=11 h=- r=*|起动后先被移出，不能从场外重新回手
+M2-26.snake|a=* t=07,13,M1-19,24 T=07,13|skill.a1|展示>洗牌|ok=1 t.n=4 T=G1-13 G=G1-07|展示顶四张中的飞蛇毒舌，洗牌后仍执行展示规则

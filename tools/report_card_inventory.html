@@ -90,7 +90,7 @@ const $=id=>document.getElementById(id);
 function el(tag,txt,cls){const x=document.createElement(tag);if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x}
 const cards=db.cards, issues=cards.filter(x=>x.status==="实测差异");
 const search=cards.filter(x=>x.checks.some(t=>t.key==="SEARCH"));
-const checked=db.adjustments.filter(x=>x.checks.length);
+const checked=db.adjustments.filter(x=>x.checks.length||x.review);
 const probes=cards.filter(x=>x.probe!=="未测");
 const probeCount=key=>probes.filter(x=>x.probe===key).length;
 const views=[["实测差异",issues],["全卡索引",cards],["检索展示",search],["官方调整",db.adjustments]];
@@ -127,7 +127,7 @@ function apply(){
  selection=views[mode][1].filter(x=>{
   if(st && st!==x.status || ty && ty!==(mode===3?x.old:x.type))return false;
   if(more && (mode===3?x.group!==more:![x.priority,x.probe,...x.tags].includes(more)))return false;
-  const fields=mode===3?[x.id,x.name,x.ids,x.history,x.expect]:[x.id,x.name,x.base,x.text,x.series,...x.traits,...x.flags,...x.related];
+  const fields=mode===3?[x.id,x.name,x.ids,x.history,x.expect,x.review||""]:[x.id,x.name,x.base,x.text,x.series,...x.traits,...x.flags,...x.related];
   return !q || fields.some(v=>normalize(v).includes(q));
  });page=0;draw();
 }
@@ -151,6 +151,7 @@ function content(x){
  const div=el("div",undefined,"detail");
  if(mode===3){
   tests(div,x);
+  titleBlock(div,"本次观察 · 待核印号、资料或裁定",x.review);
   titleBlock(div,x.old+" · 原记录",x.history);titleBlock(div,"原复测要求",x.expect);
   return div;
  }
@@ -197,7 +198,9 @@ $("csv").onclick=()=>{
  columns.push("本次记录");
  const rows=selection.map(x=>{
   const r=official?[x.id,x.name,x.ids,x.status,x.old,x.history,x.expect]:[x.id,x.name,x.type,x.priority,x.status,x.probe,x.text,x.related.join(" "),x.rules.join(" "),x.refs.join(" ")];
-  return [...r,x.checks.map(t=>(t.fail?"差异":"通过")+" 座位"+t.seat+" "+t.text).join("\n")];
+  const records=x.checks.map(t=>(t.fail?"差异":"通过")+" 座位"+t.seat+" "+t.text);
+  if(x.review)records.push("待核\n"+x.review);
+  return [...r,records.join("\n")];
  });
  function cell(v){let s=String(v);if(/^\s*[-=+@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
  const data=[columns,...rows].map(r=>r.map(cell).join(",")).join("\r\n");

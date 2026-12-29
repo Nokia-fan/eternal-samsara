@@ -77,6 +77,49 @@ SCOPES = {
 }
 
 
+CLOSING_SCOPES = {
+    "L053": "我方计、非计和对方计送墓。再看造成四点战斗伤害后能否回复四点。",
+    "L133": "己方计送墓应可舍弃对方卡组顶两张。另核灵石的发动阶段和可选载具。",
+    "L157": "己方和对方效果分别破坏整组或单独乘员。记录选项、乘员是否回手、是否入墓。",
+    "L183": "法力区有零至两张遗迹兽。离场后受到三点伤害，只有两张时应维持三十点生命。",
+    "L267": "检视顶十张。己方石数更少时最多取四张，否则最多两张。",
+    "L294": "七费换暗属性数量，核候选数、移出数和魔法免疫。另用潘恩赋予二次攻击，记录是否触发、累计移出数及对方生命。",
+    "L304": "腰带作石，对方战魂或载具攻击。记录两次战斗窗口的选项、移出数和已完成攻击次数。只测展示入口。",
+    "L326": "法里顿进场，第一次应可放置法典并取三石，已有同名法典时不再发动。",
+    "L341": "战魂效果舍弃卡组顶两张，比较奇偶攻击力。记录攻击力、是否舍弃、选项及是否回底。",
+    "L417": "普通合法卡组加入该卡，依次检查主卡组拒绝、额外卡组允许。",
+    "L421": "带齐所需特征，依次检查主卡组拒绝、额外卡组允许。",
+    "L425": "响应后神眷骑士应为零攻二防。结界离场时比较一暗和两暗的回收选项。",
+    "L477": "核起动破坏后能否免疫对方战魂效果，同时允许对方魔法。",
+    "L483": "法里顿从战区入墓或从墓地移出，两种情况下都应能结界对方战魂。",
+    "L487": "作灵石及作为被攻击的战魂，记录选项、伤害、是否入墓、是否移出。应造成两点并移出地雷。",
+    "L495": "人类与非人类战魂的指定资格。另核手牌在交战时的一火和两火规则入口。",
+    "L582": "分别用己方计、己方非计、对方计送墓。仅第一种移出对方卡组顶五张。",
+    "L601": "群雄逐鹿对照回手和抽牌。暗影魔龙对照有龙放置、起动、自毁、封手。仅记录印号差别，L043 和 L599 暂缓。",
+    "L605": "依次检查主卡组拒绝、额外卡组允许。",
+    "L609": "二攻、三攻替换，检查回手、继承攻击记录和再次替换选项。",
+    "L615": "瞬间移出锐刺或爆锤力士，回合末放回防守区第二格，检查是否产生额外触发。",
+}
+
+
+def review_notes(path):
+    """只记录现象或卡表缺口，不给未定版本打通过或失败标签。"""
+    notes = defaultdict(list)
+    counts = Counter()
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("REVIEW "):
+            _, key, seat, note = line.split(" ", 3)
+            notes[key].append(f"{seat} · {note}")
+            counts[key, seat] += 1
+    expected = Counter((key, "目录") for key in ("L033", "L165", "L239", "L391"))
+    for key in ("L043", "L171", "L191", "L275", "L312"):
+        for seat in ("P0", "P1"):
+            expected[key, seat] = 2 if key in ("L043", "L275") else 1
+    if counts != expected:
+        raise ValueError(f"{path} 待核观察记录不完整")
+    return {key: "\n".join(lines) for key, lines in notes.items()}
+
+
 def read_log(folder, godot, key, marker):
     path = folder / (key + ".log")
     code = None
@@ -113,6 +156,10 @@ def read_log(folder, godot, key, marker):
         data = re.findall(r"^P([01]) (PASS|FAIL) (.+)$", raw, re.M)
         if marker == "FOLLOWUP" and len(data) != 168:
             raise ValueError(f"{path} 第二批检查未跑全")
+        if marker == "CLOSING":
+            keys = {line.split()[0] for _, _, line in data}
+            if len(data) != 125 or keys != set(CLOSING_SCOPES) or len(set(data)) != len(data):
+                raise ValueError(f"{path} 第三批检查缺项或重复")
         failures = sum(status == "FAIL" for _, status, _ in data)
         if not data or ends[0] != f"{marker} {len(data)} 差异 {failures}":
             raise ValueError(f"{path} 用例汇总与明细不符")
@@ -192,9 +239,11 @@ def classify(c, refs):
     return "有线索待验证"
 
 
-def build(logs, revision, scripts):
+def build(logs, revision, scripts, notes=None):
     cards = {x["id"]: x for x in logs["audit_card_inventory"]}
     official = adjustments()
+    for key, note in (notes or {}).items():
+        official[key]["review"] = note
     for c in cards.values():
         c.update(checks=[], related=[])
     for item in official.values():
@@ -204,7 +253,7 @@ def build(logs, revision, scripts):
     for script, marker in scripts.items():
         if marker in ("EW_END", "DUELS"):
             continue
-        numbered = marker in ("CASES", "FOLLOWUP")
+        numbered = marker in ("CASES", "FOLLOWUP", "CLOSING")
         for seat, status, line in logs[script]:
             key = line.split(" ", 1)[0] if numbered else marker
             cid = line.split(" ")[int(numbered)]
@@ -223,10 +272,13 @@ def build(logs, revision, scripts):
             c["priority"] = "P2"
     for code, item in official.items():
         item["status"] = ("实测差异" if any(r["fail"] for r in item["checks"]) else
-                          "待裁定" if code == "L599" and item["checks"] else
+                          "待裁定" if item.get("review") or (code == "L599" and item["checks"]) else
                           "局部通过" if item["checks"] else "未复测")
     rows = sorted(cards.values(), key=lambda x: (x["priority"], x["status"], x["id"]))
-    return dict(revision=revision, cards=rows, adjustments=list(official.values()), scopes=SCOPES,
+    scopes = dict(SCOPES)
+    if "CLOSING" in scripts.values():
+        scopes.update(CLOSING_SCOPES)
+    return dict(revision=revision, cards=rows, adjustments=list(official.values()), scopes=scopes,
                 duels=logs["audit_random_duels"])
 
 
@@ -237,12 +289,16 @@ def main():
     parser.add_argument("--revision", required=True, help="被测提交号")
     parser.add_argument("--output", type=Path, required=True, help="输出 HTML 文件")
     parser.add_argument("--followup", action="store_true", help="追加第二批官方调整用例")
+    parser.add_argument("--closing", action="store_true", help="追加第二批、第三批和待核观察")
     args = parser.parse_args()
     scripts = dict(SCRIPTS)
-    if args.followup:
+    if args.followup or args.closing:
         scripts["audit_adjustment_followup"] = "FOLLOWUP"
+    if args.closing:
+        scripts["audit_adjustment_final"] = "CLOSING"
     logs = {name: read_log(args.logs, args.godot, name, marker) for name, marker in scripts.items()}
-    data = build(logs, args.revision, scripts)
+    notes = review_notes(args.logs / "audit_adjustment_final.log") if args.closing else {}
+    data = build(logs, args.revision, scripts, notes)
     for field in ("cards", "adjustments"):
         print(field, Counter(r["status"] for r in data[field]))
     template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")

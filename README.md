@@ -258,3 +258,5 @@ godot scenes/DeckBuilder.tscn
 - [攻击优先权](core/BattleTiming.gd) · [战斗前连锁与防守回归](tests/test_attack_timing.gd) · [本地战斗时机](docs/rules/timing_ui.md) · [触屏回归](tests/test_timing_ui.gd) · [联机时机](docs/rules/online_timing.md) · [双席回归](tests/test_online_timing.gd)
 
 - [效果中查看手牌](docs/design/inspect_hand.md) · [只读手牌面板](scenes/duel/HandInspection.gd) · [触屏回归](tests/test_inspect_hand.gd) · [联机手牌回归](tools/wheel/check_hand_view.py)
+
+- [全卡效果核查与接手清单](docs/rules/effect_inventory.md) · [检视与展示](tools/audit_search_visibility.gd) · [生成实测报告](tools/report_card_inventory.py)

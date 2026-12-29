@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>永恒之轮 · 全卡效果核查</title>
+<style>
+:root{--ink:#182e39;--muted:#566c74;--line:#d9e2df;--accent:#006954;--red:#a52d27;--paper:#f2f5f3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,"Microsoft YaHei",sans-serif}
+main,header>div{max-width:1110px;margin:auto;padding:0 22px}
+header{background:#112f37;color:white;padding:26px 0 24px;border-top:5px solid #c9a968}
+.meta,.small,small{font-size:13px;color:var(--muted)}
+header .meta{color:#8fd7c3;font-weight:bold;letter-spacing:.08em}
+header h1{font-size:clamp(23px,4vw,32px);margin:6px 0 2px;letter-spacing:.03em}
+header p{margin:4px 0 0;color:#d6e7e3;font-size:14px}
+h2{font-size:17px;margin:0 0 6px}p{margin:5px 0 11px}button,select,input{font:inherit;color:inherit;border:1px solid #bdccc8;border-radius:8px;background:white;min-width:0;padding:8px 12px;min-height:43px}
+button,select,summary{cursor:pointer}
+:focus-visible{outline:3px solid #d39a2c;outline-offset:2px}
+button:hover,select:hover{border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+nav{display:flex;flex-wrap:wrap;gap:8px;margin:19px 0 13px}
+nav button{font-weight:600}
+[aria-pressed=true]{background:var(--accent);color:white;border-color:var(--accent)}
+#intro{padding:12px 16px;border-left:4px solid #75aa9d;background:#e3efeb;border-radius:3px;font-size:14px}
+#intro strong{display:block;font-size:15px;margin-bottom:2px}
+#filters{display:grid;grid-template-columns:1fr auto auto auto auto;gap:8px;margin:17px 0 10px}
+#filters input{width:100%}
+#status,#type{max-width:240px}
+#bar,#pager{display:flex;gap:9px;align-items:center;justify-content:space-between}
+#bar{margin:10px 0}
+#bar button{font-size:13px;min-height:36px;padding:5px 10px}
+#list{background:white;border-radius:12px;border:1px solid var(--line);overflow:hidden}
+details+details{border-top:1px solid var(--line)}
+summary{list-style:none;display:grid;grid-template-columns:94px 1fr minmax(108px,auto) 20px;align-items:center;gap:12px;padding:14px 18px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"＋";color:#56747b;justify-self:end}
+details[open]>summary:after{content:"−"}
+summary:hover,details[open]>summary{background:#f1f7f5}
+summary .name{font-size:16px;font-weight:680;overflow-wrap:anywhere}
+summary .small{display:block;font-weight:400;margin-top:1px}
+.pill{font-size:13px;font-weight:650;color:#456068;background:#edf2f3;border-radius:6px;padding:3px 8px;text-align:center;justify-self:end}
+.bad{color:var(--red);background:#fce9e5}.good{color:var(--accent);background:#def1eb}.wait{color:#86511e;background:#faefdb}
+.ident{font:600 14px/1.45 ui-monospace,monospace;color:var(--accent);overflow-wrap:anywhere}
+.detail{padding:13px 20px 19px;background:#fbfcfc;overflow-wrap:anywhere}
+.copy{white-space:pre-line;background:white;padding:12px 16px;border:1px solid var(--line);border-radius:8px}
+strong.title{display:block;margin:11px 0 4px;font-size:14px}
+.test{display:flex;gap:8px;align-items:flex-start;border-top:1px solid var(--line);padding:7px 0;font-size:13px;white-space:pre-wrap}
+.test b{border-radius:4px;flex:none;padding:0 6px}
+#pager{margin:15px 0}#help{background:#fff;border:1px solid var(--line);border-radius:9px;margin:25px 0}
+#help summary{grid-template-columns:1fr 20px;font-weight:600}
+footer{font-size:13px;color:var(--muted);margin:22px 0 35px}
+@media(max-width:780px){
+ main,header>div{padding:0 13px}header{padding:17px 0}nav{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:13px}
+ nav button{font-size:14px;padding:7px 3px}#filters{grid-template-columns:1fr 1fr;gap:7px}
+ #filters input{grid-column:1/-1}#filters select{max-width:100%;font-size:14px;padding:7px}
+ summary{grid-template-columns:minmax(0,1fr) auto 16px;gap:4px 6px;padding:12px 13px}
+ .ident{grid-row:1;grid-column:1;font-size:13px}.pill{grid-row:1;grid-column:2;font-size:12px}
+ summary .name{grid-row:2;grid-column:1/3;font-size:16px}summary:after{grid-column:3;grid-row:1/3}
+ .detail{padding:9px 12px 13px}.test{display:block}.test b{margin-right:6px}#help summary:after{grid-column:2;grid-row:1}
+}
+</style></head>
+<body>
+<header><div><div class="meta" id="version"></div><h1>永恒之轮 · 全卡效果核查</h1><p id="headline"></p></div></header>
+<main>
+<nav id="tabs" aria-label="核查范围"></nav>
+<div id="intro"></div>
+<section id="filters" aria-label="筛选条件">
+<input type="search" id="q" aria-label="搜索" placeholder="输入卡名、卡号、特征、卡文或调整编号">
+<select id="status" aria-label="核查结果"></select><select id="type" aria-label="类型"></select>
+<select id="extra" aria-label="筛选规则"></select><button id="reset">重置筛选</button>
+</section>
+<div id="bar"><span id="total" role="status"></span><button id="csv">导出筛选结果 CSV</button></div>
+<section id="list"></section><div id="pager"><button id="prev">上一页</button><span id="page"></span><button id="next">下一页</button></div>
+<details id="help"><summary>怎样读这份核查表</summary><div class="detail">
+<h2>先看本次实测</h2>
+<p>每个印号单独计数，多个场景失败可能指向同一个原因。P0 优先检查胜负，P1 是其余实测差异，P2 需要补局面或核对资料，P3 保留日常回归。局部通过仅指列出的检查通过。</p>
+<h2>再看缺失的证据</h2>
+<p>“起动待补条件”表示测试局面没有给出动作，可能缺特征、区域、事件或费用。“未定位专用处理”表示没有找到对应的运行时指令、核心目录卡号字面量或动作。按卡名、特征、关键词分派的实现仍可能生效。</p>
+<p>“部分类型待查”按起动、触发、自动、规则和魔法使用粗分。未匹配类型只表示没有同类编译指令。专用脚本可以覆盖这些指令，同一类型的多段效果也要分别验证。空卡文或零防御战魂需要先查资料和局面。</p>
+<h2>操作入口和隐私</h2>
+<p>动作数按座位 0 和 1 排列。双方各有六种法力石各三张，场上有己方队友和敌方攻防目标。手牌和墓地提供少量样本。按卡文提及区域补测，对方回合打开优先权窗口。观察到动作仍需核对内容、目标和结算。</p>
+<p>联机测试直接运行房间引擎并读取各自的视图。单机测试使用 Godot 场景。“单机 -1”代表座位 1 不检查本地按钮。展示检查确认牌名或编号能否被识别，未核实网页部署、网络传输或完整卡图弹窗。</p>
+</div></details>
+<footer id="footer"></footer></main>
+<script type="application/json" id="data">/*INVENTORY*/</script>
+<script>
+"use strict";
+const db=JSON.parse(document.getElementById("data").textContent);
+const $=id=>document.getElementById(id);
+function el(tag,txt,cls){const x=document.createElement(tag);if(txt!==undefined)x.textContent=txt;if(cls)x.className=cls;return x}
+const cards=db.cards, issues=cards.filter(x=>x.status==="实测差异");
+const search=cards.filter(x=>x.checks.some(t=>t.key==="SEARCH"));
+const checked=db.adjustments.filter(x=>x.checks.length);
+const probes=cards.filter(x=>x.probe!=="未测");
+const probeCount=key=>probes.filter(x=>x.probe===key).length;
+const views=[["实测差异",issues],["全卡索引",cards],["检索展示",search],["官方调整",db.adjustments]];
+const headers=[
+ ["先核胜负，再按同类问题复测","展开一行可看卡文、对照条件和双席结果。一个印号可能有多次失败，同一处代码也可能影响多个印号。"],
+ ["运行时卡表与动作入口",probes.length+" 个卡号含起动字样，其中 "+probeCount("有动作")+" 个出现动作，"+probeCount("未见动作")+" 个未见动作，"+probeCount("局面未建成")+" 个局面未建成。其余卡号仅按已有证据分类。"],
+ ["白皮书 806.1 与 807.1","检视只让操作者看牌。展示要让对方看见指定牌。逐步核对入手、未选牌保密和公开记录，联机双方交换座位。"],
+ ["历史清单与本次测试分列","本次涉及 "+checked.length+" 条，包括部分测试和暂缓裁定。未复测条目保留历史记录，不能据此判定当前版本。"]
+];
+let mode=0,page=0,selection=[],limit=24;
+$("version").textContent="实卡模式  /  Godot 4.7  /  "+db.revision;
+$("headline").textContent=cards.length.toLocaleString()+" 个卡号  ·  "+issues.length+" 个印号复现差异  ·  "+db.duels[0]+" 局随机对战完成";
+$("footer").textContent="本地离线报告 · 动作来自联机房间模型及单机场景。随机对局共 "+db.duels[1].toLocaleString()+" 步，仅核对流程和可见范围。";
+function filterOptions(id,label,values){
+ const tag=$(id);tag.replaceChildren(new Option(label,""));
+ [...new Set(values.filter(Boolean))].sort().forEach(v=>tag.add(new Option(v,v)));
+}
+views.forEach(([label,rows],i)=>{
+ const btn=el("button",label+"  "+rows.length.toLocaleString());
+ btn.onclick=()=>switchView(i);$("tabs").append(btn);
+});
+function switchView(i){
+ mode=i;[...$("tabs").children].forEach((b,j)=>b.setAttribute("aria-pressed",i===j?"true":"false"));
+ const rows=views[i][1];
+ $("intro").replaceChildren(el("strong",headers[i][0]),el("span",headers[i][1]));
+ filterOptions("status","全部结果",rows.map(x=>x.status));
+ filterOptions("type",i===3?"历史类别":"全部卡种",rows.map(x=>i===3?x.old:x.type));
+ filterOptions("extra",i===3?"全部分组":"优先级与动作",i===3?rows.map(x=>x.group):rows.flatMap(x=>[x.priority,x.probe,...x.tags]));
+ $("q").value="";apply();
+}
+function normalize(s){return s.toLowerCase().replace("未来的梦境","未来梦境").replace(/[\s·—・]/g,"")}
+function apply(){
+ const q=normalize($("q").value), st=$("status").value, ty=$("type").value, more=$("extra").value;
+ selection=views[mode][1].filter(x=>{
+  if(st && st!==x.status || ty && ty!==(mode===3?x.old:x.type))return false;
+  if(more && (mode===3?x.group!==more:![x.priority,x.probe,...x.tags].includes(more)))return false;
+  const fields=mode===3?[x.id,x.name,x.ids,x.history,x.expect]:[x.id,x.name,x.base,x.text,x.series,...x.traits,...x.flags,...x.related];
+  return !q || fields.some(v=>normalize(v).includes(q));
+ });page=0;draw();
+}
+function titleBlock(parent,label,val){
+ if(!val)return;
+ parent.append(el("strong",label,"title"),el("div",val,"copy"));
+}
+function tests(parent,x){
+ const group=[...new Set(x.checks.map(t=>t.key))];
+ for (const key of group){
+  const scope=db.scopes[key]||"本次仅核对下列字段和动作。";
+  parent.append(el("strong",(key.startsWith("L")?key+" · ":"")+scope,"title"));
+  x.checks.filter(t=>t.key===key).forEach(t=>{
+   const line=el("div",undefined,"test");
+   line.append(el("b",(t.fail?"差异":"符合")+" · 座位 "+t.seat,t.fail?"bad":"good"),el("span",t.text));
+   parent.append(line);
+  });
+ }
+}
+function content(x){
+ const div=el("div",undefined,"detail");
+ if(mode===3){
+  tests(div,x);
+  titleBlock(div,x.old+" · 原记录",x.history);titleBlock(div,"原复测要求",x.expect);
+  return div;
+ }
+ tests(div,x);
+ titleBlock(div,"运行时卡文",x.text||"卡文为空，需回查本印号资料。");
+ const meta=[x.series,x.type,["战魂","载具"].includes(x.type)?x.ap+"/"+x.dp:"",x.traits.join(" / "),x.id===x.base?"":"关联原印号 "+x.base].filter(Boolean);
+ div.append(el("p",meta.join(" · "),"small"));
+ if(x.probe!=="未测"){
+  const rows=Object.entries(x.probes).map(([zone,pair])=>zone+"　"+pair.map(n=>n<0?"未建成":n).join(" / "));
+  titleBlock(div,"通用局面动作数 · 座位 0 / 1",rows.join("\n"));
+ }
+ const signals=["卡面标记　"+(x.flags.join(" 、 ")||"未列出"),"编译指令　"+(x.rules.join(" 、 ")||"未见非空指令")];
+ if(x.unmatched.length)signals.push("没有同类编译指令　"+x.unmatched.join(" 、 "));
+ if(x.related.length)signals.push("调整表关联　"+x.related.join(" 、 "));
+ titleBlock(div,"实现线索 · 仍需验证结算",signals.join("\n"));
+ titleBlock(div,"核心代码中的卡号引用",(x.refs.length?x.refs.join("　"):"没有找到独立的卡号字符串。"));
+ return div;
+}
+function row(x){
+ const box=el("details"),sum=el("summary");
+ const name=el("div",x.name,"name");
+ const hint=mode===3?[x.ids,x.old]:[x.priority,x.type,x.probe==="未测"?"":x.probe,x.checks.some(t=>t.key==="SEARCH")?"检索展示":x.related.join(" ")];
+ name.append(el("span",hint.filter(Boolean).join("  ·  "),"small"));
+ const pill=x.status==="实测差异"?"bad":x.status==="局部通过"?"good":x.status==="待裁定"?"wait":"";
+ sum.append(el("span",x.id,"ident"),name,el("span",x.status,"pill "+pill));box.append(sum);
+ box.ontoggle=()=>{if(box.open&&box.childElementCount===1)box.append(content(x))};
+ return box;
+}
+function draw(){
+ const max=Math.max(1,Math.ceil(selection.length/limit));
+ $("total").textContent="共 "+selection.length.toLocaleString()+" 项  ·  点开查看证据";
+ $("list").replaceChildren(...selection.slice(page*limit,(page+1)*limit).map(row));
+ if(!selection.length)$("list").append(el("div","没有匹配结果，请调整筛选条件。","detail"));
+ $("prev").disabled=page===0;$("next").disabled=page+1===max;$("csv").disabled=!selection.length;
+ $("page").textContent=(page+1)+" / "+max;
+}
+$("prev").onclick=()=>{page--;draw();$("tabs").scrollIntoView()};
+$("next").onclick=()=>{page++;draw();$("tabs").scrollIntoView()};
+$("q").oninput=apply;["status","type","extra"].forEach(id=>$(id).onchange=apply);
+$("reset").onclick=()=>switchView(mode);
+$("csv").onclick=()=>{
+ const official=mode===3;
+ const columns=official?["条目","名称","印号","当前结果","历史类别","历史观察","原验收条件"]:["卡号","卡名","卡种","优先级","结果","动作","卡文","关联调整","编译指令","代码引用"];
+ columns.push("本次记录");
+ const rows=selection.map(x=>{
+  const r=official?[x.id,x.name,x.ids,x.status,x.old,x.history,x.expect]:[x.id,x.name,x.type,x.priority,x.status,x.probe,x.text,x.related.join(" "),x.rules.join(" "),x.refs.join(" ")];
+  return [...r,x.checks.map(t=>(t.fail?"差异":"通过")+" 座位"+t.seat+" "+t.text).join("\n")];
+ });
+ function cell(v){let s=String(v);if(/^\s*[-=+@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'}
+ const data=[columns,...rows].map(r=>r.map(cell).join(",")).join("\r\n");
+ const href=URL.createObjectURL(new Blob(["\ufeff",data],{type:"text/csv;charset=utf-8"}));
+ const a=el("a");a.href=href;a.download="永恒之轮_"+views[mode][0]+"_"+db.revision+".csv";a.click();setTimeout(()=>URL.revokeObjectURL(href),3000);
+};
+switchView(0);
+</script></body></html>

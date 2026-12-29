@@ -29,9 +29,14 @@ static func _loss(s: GameState, source: UnitInstance, target: UnitInstance) -> i
 			return Loss.STATS
 	return loss
 
-static func _apply_loss(u: UnitInstance, loss: int) -> void:
+static func _apply_loss(s: GameState,u: UnitInstance,source: UnitInstance,loss: int) -> void:
+	if loss == Loss.NONE: return
+	s.with_effect_scope("trigger",source.owner_id,_suppress.bind(u,loss),false,source.card_data,source)
+
+static func _suppress(u: UnitInstance,loss: int) -> Dictionary:
 	if loss==Loss.STATS: u.suppress_stats_this_turn()
-	elif loss!=Loss.NONE: u.suppress_effects_this_turn(loss==Loss.BOTH)
+	else: u.suppress_effects_this_turn(loss==Loss.BOTH)
+	return {}
 
 ## 206.3.g 空载时，攻击和反击都不能造成战斗伤害。
 static func _combat_power(s: GameState,unit: UnitInstance,consume: bool = false,bonus: int = 0,preview: Dictionary = {}) -> int:
@@ -276,8 +281,8 @@ static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_
 		var marks := Fantasy.napoleon_marks(game_state,attacker,combat_defender)
 		var suppress_defender := _loss(game_state,attacker,combat_defender)
 		var suppress_attacker := _loss(game_state,combat_defender,attacker)
-		_apply_loss(combat_defender,suppress_defender)
-		_apply_loss(attacker,suppress_attacker)
+		_apply_loss(game_state,combat_defender,attacker,suppress_defender)
+		_apply_loss(game_state,attacker,combat_defender,suppress_attacker)
 
 		if suppress_attacker or suppress_defender:
 			game_state.refresh_colonies()

@@ -187,7 +187,7 @@ static func _revive(s: GameState,p: int,c: CardData,dead: CardData,i: int) -> vo
 	if not legal(s,p,c) or not s.can_move_grave(p,dead) or dead not in s.graveyard[p] or not s.boards[p].allows_unit(dead) or not s.boards[p].is_slot_empty(ATK,i): return
 	s.consume_play_source(p,c)
 	var u := R.place(s,p,dead,s.graveyard[p],ATK,i)
-	if u: u.no_attack_this_turn = true
+	if u: u.apply_effect_flag(&"no_attack_this_turn",p)
 	s.send_spell_to_grave(p,c)
 
 static func _storm(s: GameState,p: int,c: CardData) -> void:

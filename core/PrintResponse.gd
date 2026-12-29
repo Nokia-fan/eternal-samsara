@@ -110,7 +110,18 @@ static func activated_effect_options(s:GameState,p:int,ordinary:bool = false) ->
 			result.append({"card":card,"source":"extra_formation","label":card.card_name+" · 使用阵型","options":choices})
 		else:
 			result.append({"card":card,"source":"extra","immediate":true,"label":card.card_name+" · 规则放置","options":choices})
+	for source: String in ["graveyard","removed"]:
+		var pile: Array = s.graveyard[p] if source == "graveyard" else s.removed[p]
+		for slot in pile.size():
+			var origin: CardData = pile[slot]
+			if not origin or origin.id != Duel.GraveActions.ZHAN: continue
+			var skills := Duel.zone_activation_options(s,p,origin,source,slot)
+			if skills.is_empty(): continue
+			var name := "墓地" if source == "graveyard" else "移出区"
+			result.append({"card":origin,"source":source,"slot":slot,"immediate":false,
+				"label":"%s · %s起动 · 第%d张" % [origin.card_name,name,slot+1],"options":skills})
 	for card: CardData in s.removed[p]:
+		if card.id == Duel.GraveActions.ZHAN: continue
 		if offered.has(card) or (not ordinary and not Shift.can_shift_from_removed(card)): continue
 		var choices := Duel.zone_activation_options(s,p,card,"removed")
 		if choices.is_empty(): continue
@@ -121,6 +132,7 @@ static func activated_effect_options(s:GameState,p:int,ordinary:bool = false) ->
 		var seen := {}
 		for card:CardData in cards:
 			if seen.has(card): continue
+			if zone == "graveyard" and card.id == Duel.GraveActions.ZHAN: continue
 			if zone == "graveyard" and s.effect_chain.pending_count(card,p,zone) >= cards.count(card): continue
 			seen[card] = true
 			var choices := Duel.zone_activation_options(s,p,card,zone)

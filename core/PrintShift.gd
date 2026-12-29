@@ -218,6 +218,8 @@ static func replace_unit(s: GameState,p: int,c: CardData,old: UnitInstance,sourc
 	replacement.untargetable_magic = old.untargetable_magic
 	replacement.prevent_all_damage = old.prevent_all_damage
 	replacement.no_attack_this_turn = old.no_attack_this_turn
+	replacement.effect_flag_sources = old.effect_flag_sources.duplicate(true)
+	replacement.effect_stat_sources = old.effect_stat_sources.duplicate(true)
 	replacement.has_stealth = old.has_stealth
 	if s.exile_on_leave.has(old): s.exile_on_leave[replacement] = true
 	replacement.carried_damage = old.carried_damage

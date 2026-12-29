@@ -90,7 +90,8 @@ var last_flip_turn := -1
 var last_cover_turn := -1
 
 ## 状态标签
-var is_frozen: bool = false
+var is_frozen: bool = false:
+	set(value): is_frozen = record_effect_flag(&"is_frozen",value)
 var has_stealth: bool = false
 var temporary_element: int = -1
 var temporary_defense := false
@@ -102,7 +103,8 @@ var temporary_enemy_magic_immunity := false
 var temporary_no_enemy_magic_target := false
 var temporary_prevent_all_damage := false
 var formation_enemy_spirit_immunity := false
-var temporary_own_immunity := false
+var temporary_own_immunity := false:
+	set(value): temporary_own_immunity = record_effect_flag(&"temporary_own_immunity",value)
 var temporary_immunity_cost := -1
 var temporary_magic_resist := 0
 var temporary_unpreventable := false
@@ -116,17 +118,54 @@ var g2_extra_attacks := 0
 var temporary_stat_value := -1
 var temporary_stat_defense := -1
 var temporary_heal_on_hit := false
-var temporary_flying := false
+var temporary_flying := false:
+	set(value): temporary_flying = record_effect_flag(&"temporary_flying",value)
 ## G1-16。承受者是玩家，不能以玩家编号当作 UnitInstance 存取。
 var redirect_next_to_owner := false
 ## 815、816。失去效果与失去战斗修正独立处理。
 enum CombatLoss { NONE = 0, EFFECTS = 1, STATS = 2, BOTH = 3 }
+## A lasting flag may have multiple independent effects keeping it active.
+var effect_flag_sources: Dictionary = {}
+var effect_stat_sources: Dictionary = {}
+var clearing_effects := false
+
+func record_effect_flag(flag: StringName,value: bool,controller: int = -2) -> bool:
+	if clearing_effects: return value
+	if not value:
+		effect_flag_sources.erase(flag)
+		return false
+	if controller == -2:
+		var state := duel_state()
+		controller = state.current_effect_controller if state else -1
+	var sources: Dictionary = effect_flag_sources.get_or_add(flag,{})
+	sources[controller] = true
+	return true
+
+func apply_effect_flag(flag: StringName,controller: int) -> void:
+	record_effect_flag(flag,true,controller)
+	var was_clearing := clearing_effects
+	clearing_effects = true
+	set(flag,true)
+	clearing_effects = was_clearing
+
+func _record_effect_stat(stat: StringName,old: int,value: int) -> int:
+	if clearing_effects or old == value: return value
+	var state := duel_state()
+	var controller := state.current_effect_controller if state else -1
+	if controller < 0 and value == 0:
+		effect_stat_sources.erase(stat)
+	elif controller >= 0:
+		var sources: Dictionary = effect_stat_sources.get_or_add(stat,{})
+		sources[controller] = int(sources.get(controller,0)) + value - old
+	return value
+
 var _forecast_loss := 0
 var _lost_effects := false
 var effects_suppressed_this_turn := false:
 	get: return can_lose_effects() and not _plant_protected() and (_local_suppression() or _sea_suppressed())
-	set(value): _lost_effects = value
-var stats_suppressed_this_turn := false
+	set(value): _lost_effects = record_effect_flag(&"effects_suppressed_this_turn",value)
+var stats_suppressed_this_turn := false:
+	set(value): stats_suppressed_this_turn = record_effect_flag(&"stats_suppressed_this_turn",value)
 var enchanted_shield := 0
 var devout_by_magic := false
 var rooted_by_magic := false
@@ -136,7 +175,8 @@ var pi_seals := 0
 var _counters: Array[Dictionary] = []
 var _next_counter := 1
 ## 本回合不能被对手卡牌效果改变战区（M1-18 被展示时授予）。
-var cannot_be_moved_by_card_effect_this_turn := false
+var cannot_be_moved_by_card_effect_this_turn := false:
+	set(value): cannot_be_moved_by_card_effect_this_turn = record_effect_flag(&"cannot_be_moved_by_card_effect_this_turn",value)
 var temporary_enemy_move_protection := false
 
 func _init(p_card: CardData = null, p_owner: int = 0, p_slot: int = -1, p_zone: Enums.ZoneType = Enums.ZoneType.ATTACK_ZONE) -> void:
@@ -181,7 +221,8 @@ func flies() -> bool:
 	return card_data.has_flying or learned(&"has_flying") or temporary_flying or g2_flying or get_meta("m23_flying",false) or preload("res://core/WingArmor.gd").active(self)
 
 var carried_damage := 0
-var no_attack_this_turn := false
+var no_attack_this_turn := false:
+	set(value): no_attack_this_turn = record_effect_flag(&"no_attack_this_turn",value)
 var untargetable_magic := false
 var prevent_all_damage := false
 var copied_kings: Array[String] = []
@@ -492,9 +533,12 @@ func reset_turn_flags() -> void:
 	temporary_max_attacks_per_turn = 0
 	temporary_element = -1
 
-var temporary_first_strike := false
-var temporary_ap_bonus := 0
-var temporary_dp_bonus := 0
+var temporary_first_strike := false:
+	set(value): temporary_first_strike = record_effect_flag(&"temporary_first_strike",value)
+var temporary_ap_bonus := 0:
+	set(value): temporary_ap_bonus = _record_effect_stat(&"temporary_ap_bonus",temporary_ap_bonus,value)
+var temporary_dp_bonus := 0:
+	set(value): temporary_dp_bonus = _record_effect_stat(&"temporary_dp_bonus",temporary_dp_bonus,value)
 var _turn_piercing := false
 var temporary_piercing := false:
 	set(value): _turn_piercing = value

@@ -252,3 +252,5 @@ godot scenes/DeckBuilder.tscn
 - [六张高清卡图](docs/cards/repair6.md) · [虚灵之影](docs/rules/gt153.md) · [起动测试](tests/test_gt153.gd) · [女武神—古娜](docs/rules/gt174.md) · [自动效果测试](tests/test_gt174.gd)
 
 - [官方调整核查清单](docs/rules/official_adjustments_audit.md) · [构筑数量与跨区回归](tests/test_deck_copy_limits.gd) · [翼甲·辉风](docs/rules/wing_armor.md) · [双席回归](tests/test_wing_armor.gd)
+
+- [墓地起动](core/GraveActions.gd) · [连锁](tests/test_grave_actions.gd) · [触屏](tests/test_grave_touch.gd) · [偃月—绽六](docs/rules/zhan_ui.md) · [清除范围](docs/rules/zhan_cleanse.md) · [双席](tests/test_zhan.gd) · [清除](tests/test_zhan_cleanse.gd) · [操作](tests/test_zhan_ui.gd)

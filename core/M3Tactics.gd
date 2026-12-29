@@ -96,7 +96,7 @@ static func _stop(s: GameState,p: int,c: CardData,t: UnitInstance,card: CardData
 	if card not in s.hand[p] or not A.spirit(card,"武侠"): return
 	A.revealed(s,p,card)
 	t = t.current_target()
-	if A.affects(s,p,c,t,-1): t.no_attack_this_turn = true
+	if A.affects(s,p,c,t,-1): t.apply_effect_flag(&"no_attack_this_turn",p)
 
 static func _one_color(c: CardData) -> bool:
 	var total := 0

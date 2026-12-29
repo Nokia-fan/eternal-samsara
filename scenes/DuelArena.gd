@@ -280,7 +280,8 @@ func _zone_activation_options(card: CardData, zone: String, owner_id: int = 0, i
 	if not game_state or not game_state.print_mode or owner_id != 0 or card == null:
 		return {}
 	var extra := zone == "extra" and (card.id in PrintDuel.Angels.IDS or PrintDuel.Formations.handles(card) or not PrintDuel.extra_magic_source(game_state,owner_id,card).is_empty())
-	if game_state.normal_actions_blocked() and not (extra and _may_use_extra(owner_id)):
+	var response_skill := PrintDuel.GraveActions.handles(card,zone) and response_window_running and has_node("InstantResponse") and game_state.has_priority(owner_id)
+	if game_state.normal_actions_blocked() and not response_skill and not (extra and _may_use_extra(owner_id)):
 		return {}
 	if zone == "magic":
 		if game_state.effect_chain.has_pending(card,"",owner_id,zone,null,index): return {}

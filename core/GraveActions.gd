@@ -2,6 +2,7 @@ extends RefCounted
 
 ## 209.3、303、304。墓地中的起动式效果也必须让双方响应。保留来源副本，
 ## 不把后续选择交给当前回合玩家，也不把具体手牌写进公开连锁。
+const ZHAN := "M14-27"
 const SEA := "M12-02"
 const QUEEN := "M14-52"
 const JEYA := "M8-39"
@@ -21,6 +22,7 @@ var ordinal: int
 var usage: String
 
 static func handles(c: CardData,origin: String) -> bool:
+	if c and c.id == ZHAN: return origin in ["graveyard","removed"]
 	return c != null and origin == "graveyard" and c.id in [SEA,QUEEN,ICE,JEYA]
 
 static func options(state: GameState,owner: int,c: CardData,origin: String,index: int) -> Dictionary:
@@ -61,6 +63,7 @@ func _ready() -> bool:
 	if _index() < 0 or not s.has_priority(p): return false
 	if zone == "graveyard" and GameState.Packs.M23.grave_muted(s): return false
 	match card.id:
+		ZHAN: return zone == "removed" or s.can_move_grave(p,card,"deck",p)
 		JEYA: return _exilable()
 		ICE: return not s.boards[p].has_card_name_containing("夜月共鸣") and not PrintDuel.placement_options(s,p,card,pile).is_empty()
 		QUEEN: return not PrintDuel.placement_options(s,p,card,pile).is_empty()
@@ -78,6 +81,7 @@ func _bind(actions: Dictionary,valid: Callable,pay: Callable = Callable()) -> Di
 
 func _choices() -> Dictionary:
 	match card.id:
+		ZHAN: return _zhan_options()
 		SEA: return _sea_options()
 		QUEEN: return _queen_options()
 		ICE: return _ice_options()
@@ -226,3 +230,53 @@ static func _field_exile(s: GameState,original: UnitInstance) -> void:
 	var u := original.current_target()
 	if Actions.face_up(s,u) and not s.blocks_effect_move(u,u.owner_id,original.card_data):
 		Units.leave(s,u,s.removed[u.owner_id])
+
+func _zhan_options() -> Dictionary:
+	var out := {}
+	for board: BoardState in s.boards:
+		for u: UnitInstance in board.face_up_units():
+			if u.true_owner() != p or u.card_data.card_type != SPIRIT: continue
+			for z: Enums.ZoneType in [Enums.ZoneType.ATTACK_ZONE,Enums.ZoneType.DEFENSE_ZONE]:
+				for i in 3:
+					if not _zhan_target(u,z,i): continue
+					var label := "绽六 · %s → %s区%d" % [Units.label(p,u),"攻击" if z == Enums.ZoneType.ATTACK_ZONE else "防守",i+1]
+					out.merge(_bind({label:_zhan_move.bind(u,z,i)},_zhan_valid.bind(u,z,i)))
+	return out
+
+func _zhan_valid(u: UnitInstance,z: Enums.ZoneType,i: int) -> bool:
+	return _ready() and _zhan_target(u,z,i)
+
+func _zhan_target(u: UnitInstance,z: Enums.ZoneType,i: int) -> bool:
+	if not u or u.true_owner() != p or u.card_data.card_type != SPIRIT: return false
+	if u not in s.boards[u.owner_id].face_up_units() or not Units.targetable(s,p,card,u,true): return false
+	if not s.boards[p].is_slot_empty(z,i): return false
+	return u.current_zone != z if u.owner_id == p else s.boards[p].allows_unit(u.card_data)
+
+func _zhan_move(u: UnitInstance,z: Enums.ZoneType,i: int) -> Dictionary:
+	var pos := _index()
+	if pos < 0 or (zone == "graveyard" and not s.can_move_grave(p,card,"deck",p)): return {}
+	# 该副本进入卡组即离开原区域。其后同印号副本及已入链命令一起前移。
+	var prefix := "pile_skill:%d:%s:%s:" % [p,card.id,zone]
+	for n in range(ordinal,pile.count(card)+1):
+		s.used.erase(prefix+str(n))
+		if s.used.has(prefix+str(n+1)): s.used[prefix+str(n)] = s.used[prefix+str(n+1)]
+	for item: Dictionary in s.effect_chain.items:
+		var queued := (item.effect as Callable).get_object() as Activation
+		if not queued or not queued.pile_context: continue
+		var ctx: Variant = queued.pile_context
+		if ctx.p == p and ctx.card == card and ctx.zone == zone and ctx.ordinal > ordinal:
+			ctx.ordinal -= 1
+	pile.remove_at(pos)
+	s.deck[p].append(card)
+	u = u.current_target()
+	if not _zhan_target(u,z,i): return {}
+	if u.owner_id == p:
+		if not s.move_unit(u,z,i): return {}
+	else:
+		var old_zone := u.current_zone
+		s.boards[u.owner_id].remove_unit(old_zone,u.slot_index)
+		u.owner_id = p
+		s.boards[p].place_unit(u,z,i)
+		s.zone_moved(u,old_zone)
+	preload("res://core/ZhanCleanse.gd").clear(s,p,u)
+	return {}

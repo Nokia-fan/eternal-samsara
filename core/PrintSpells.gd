@@ -189,7 +189,7 @@ static func _bowl(s: GameState,p: int,c: CardData,u: UnitInstance,zone: Enums.Zo
 	if not _transfer(s,u,p,zone,slot): return
 	s.consume_play_source(p,c)
 	s.send_spell_to_grave(p,c)
-	u.temporary_own_immunity = true
+	u.apply_effect_flag(&"temporary_own_immunity",p)
 	if not s.used.has("bowl_returns"): s.used.bowl_returns = []
 	s.used.bowl_returns.append(entry)
 

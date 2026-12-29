@@ -62,7 +62,7 @@ static func _choices(s: GameState, event: Dictionary) -> Dictionary:
 	return out
 
 static func _halt(s: GameState, p: int, card: CardData, target: UnitInstance) -> void:
-	if target in Targets.units(s,p,card,1-p): target.no_attack_this_turn = true
+	if target in Targets.units(s,p,card,1-p): target.apply_effect_flag(&"no_attack_this_turn",p)
 
 static func _return(s: GameState, u: UnitInstance) -> void:
 	if Targets.present(s,u) and u.allows_effect(u.owner_id,u.card_data):

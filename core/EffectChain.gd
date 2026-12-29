@@ -45,6 +45,7 @@ var is_resolving: bool = false
 var current_controller: int = -1
 var current_card: CardData
 var current_unit: UnitInstance
+var current_damage_source: Variant
 var current_total := -1
 var current_x := -1
 var current_source_zone := ""
@@ -162,6 +163,7 @@ func pop_top() -> Dictionary:
 	current_controller = int(item.get("controller",-1))
 	current_card = item.get("card") as CardData
 	current_unit = item.get("source_unit") as UnitInstance
+	current_damage_source = item.get("damage_source")
 	current_total = int(item.get("total_cost",-1))
 	current_x = int(item.get("x",-1))
 	current_source_zone = str(item.get("source_zone",""))
@@ -195,6 +197,7 @@ func finish() -> void:
 	current_controller = -1
 	current_card = null
 	current_unit = null
+	current_damage_source = null
 	current_total = -1
 	current_x = -1
 	current_source_zone = ""

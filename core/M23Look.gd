@@ -19,9 +19,10 @@ class LookWindow extends RefCounted:
 	var revealed_all := false
 	var order: Array[int] = []
 	var then: Callable
+	var after_selection: Callable
 
 	func valid() -> bool:
-		return not state.is_game_over and cards == state.deck[player].slice(0,cards.size())
+		return not state.is_game_over and not state.deck_immune_to_effect(player) and cards == state.deck[player].slice(0,cards.size())
 
 	func display(reveal: bool) -> Dictionary:
 		if cards.is_empty(): return finish()
@@ -40,7 +41,7 @@ class LookWindow extends RefCounted:
 			for i in cards.size():
 				var c: CardData = cards[i]
 				if eligible.is_valid() and not eligible.call(c): continue
-				var verb: String = {"show":"展示并加入手牌","hand":"检视 · 加入手牌","discard":"舍弃","stone":"检视 · 放入法力区"}[destination]
+				var verb: String = {"show":"展示并加入手牌","hand":"检视 · 加入手牌","discard":"舍弃","stone":"检视 · 放入法力区","banish":"移出游戏"}[destination]
 				var detail := "%s [%d]" % [c.card_name,i+1]
 				var label := EffectChain.private_detail(verb,detail) if destination == "show" else "%s · %s" % [verb,detail]
 				choices[label] = take.bind(i,self)
@@ -53,6 +54,11 @@ class LookWindow extends RefCounted:
 		var c: CardData = cards[i]
 		if eligible.is_valid() and not eligible.call(c): return {}
 		var deck := state.deck[player]
+		if destination == "banish":
+			if not state.move_card_to_removed(player,c,"deck",i): return {}
+			cards.remove_at(i)
+			chosen += 1
+			return select(self)
 		deck.remove_at(i)
 		cards.remove_at(i)
 		if destination == "stone":
@@ -102,6 +108,7 @@ class LookWindow extends RefCounted:
 			"banish","discard": Actions.top(state,player,cards.size(),rest == "banish")
 		for card: CardData in displayed: Actions.revealed(state,player,card)
 		displayed.clear()
+		if after_selection.is_valid(): return after_selection.call(chosen)
 		if then.is_valid() and enough and chosen >= minimum and not state.is_game_over:
 			return PrintDuel.resolve(then)
 		return {}
@@ -109,8 +116,8 @@ class LookWindow extends RefCounted:
 ## limit=-1 为全卡组。只有明确写「展示」的牌才在公开记录中出现；
 ## 832–833。「任意张」和「最多」均从一张起选。「可以」在检视前单独询问。
 static func begin(s: GameState,p: int,limit: int,filter: Callable,minimum: int = 1,maximum: int = 1,
-		rest: String = "shuffle",destination: String = "show",reveal: bool = false,after: Callable = Callable()) -> Dictionary:
-	if s.is_game_over: return {}
+		rest: String = "shuffle",destination: String = "show",reveal: bool = false,after: Callable = Callable(),after_selection: Callable = Callable()) -> Dictionary:
+	if s.is_game_over or s.deck_immune_to_effect(p): return {}
 	var w := LookWindow.new()
 	w.state = s
 	w.player = p
@@ -122,6 +129,7 @@ static func begin(s: GameState,p: int,limit: int,filter: Callable,minimum: int =
 	w.rest = rest
 	w.destination = destination
 	w.then = after
+	w.after_selection = after_selection
 	return w.display(reveal) if limit >= 0 else w.select(w)
 
 static func optional(label: String,s: GameState,p: int,limit: int,filter: Callable,

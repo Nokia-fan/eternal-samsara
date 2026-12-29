@@ -86,3 +86,72 @@ static func _return(s: GameState, owner: int, c: CardData, to_hand: bool) -> voi
 	s.graveyard[owner].erase(c)
 	if to_hand: s.hand[owner].append(c)
 	else: s.deck[owner].push_front(c)
+
+const RevisedRules := preload("res://core/EarlyRules.gd")
+const RevisedActions := preload("res://core/M23Actions.gd")
+const REVISED_ARMS := ["AS-22","AS-33"]
+
+static func revised_activations(s: GameState,host: UnitInstance) -> Dictionary:
+	var options := {}
+	for u: UnitInstance in RevisedRules.Members.instances(host):
+		if u.card_data.id in REVISED_ARMS: options.merge(_arm_abilities(s,u,u.card_data,{}))
+		for item: Dictionary in u.attached_arms:
+			if item.card.id in REVISED_ARMS: options.merge(_arm_abilities(s,u,item.card,item))
+	return options
+
+static func _arm_abilities(s: GameState,u: UnitInstance,c: CardData,item: Dictionary) -> Dictionary:
+	var active := _arm_present.bind(s,u,c,item)
+	if not active.call(): return {}
+	var p := u.owner_id
+	var source_id: int = u.get_instance_id() if item.is_empty() else item.identity.get_instance_id()
+	var key := "%s:%d" % [c.id,source_id]
+	var label := c.card_name+" · "+RevisedRules.label(p,u)
+	var first := {}
+	var second := {}
+	if c.id == "AS-33":
+		first[label+" · 治疗我方玩家 2 点"] = RevisedActions.heal.bind(s,p,2)
+		for ally: UnitInstance in RevisedRules.field_units(s,p,c,[p]):
+			first[label+" · 治疗 "+RevisedRules.label(p,ally)+" 2 点"] = _heal_ally.bind(s,p,c,ally)
+	else:
+		for enemy: UnitInstance in RevisedRules.field_units(s,p,c,[1-p]):
+			var where := RevisedRules.label(p,enemy)
+			first[label+" · 2 点火焰伤害 · "+where] = _shoot.bind(s,p,c,enemy,2)
+			second[label+" · 破坏射日弓后造成 3 点火焰伤害 · "+where] = _break_bow.bind(s,u,c,item,enemy)
+		if not s.player_immune_to(1-p,p):
+			second[label+" · 破坏射日弓后对方玩家受 3 点火焰伤害"] = _break_bow.bind(s,u,c,item,1-p)
+	var act := RevisedRules.Members.Act
+	var options := act.wrap(s,p,key+":first",first,1,active,Callable(),u)
+	if not item.is_empty() and dedicated(u,c):
+		options.merge(act.wrap(s,p,key+":dedicated",second,1,active,Callable(),u))
+	return options
+
+static func _arm_present(s: GameState,old: UnitInstance,c: CardData,item: Dictionary) -> bool:
+	var host := old.current_target()
+	if not RevisedRules.Members.active(s,host) or preload("res://core/FantasyDamage.gd").non_keyword_suppressed(s,host): return false
+	if item.is_empty(): return host.card_data == c
+	return host.attached_arms.any(func(candidate: Dictionary) -> bool: return is_same(item,candidate))
+
+static func _heal_ally(s: GameState,p: int,c: CardData,old: UnitInstance) -> void:
+	var target := old.current_target()
+	if target.owner_id == p and RevisedRules.target(s,p,c,target): RevisedActions.heal_unit(target,2)
+
+static func _shot_target(s: GameState,p: int,c: CardData,target: Variant) -> bool:
+	if target is UnitInstance:
+		return target.owner_id == 1-p and RevisedRules.target(s,p,c,target)
+	return target == 1-p and not s.player_immune_to(target,p)
+
+static func _shoot(s: GameState,p: int,c: CardData,target: Variant,amount: int) -> void:
+	if target is UnitInstance: target = target.current_target()
+	if not _shot_target(s,p,c,target): return
+	var source := UnitInstance.new(c,p)
+	RevisedActions.hit(s,target,amount,source)
+
+static func _break_bow(s: GameState,old: UnitInstance,c: CardData,item: Dictionary,target: Variant) -> void:
+	var host := old.current_target()
+	var p := host.owner_id
+	if target is UnitInstance: target = target.current_target()
+	if not _shot_target(s,p,c,target) or not _arm_present(s,host,c,item) or not dedicated(host,c): return
+	if not preload("res://core/EarlyTargets.gd").separate(host,item): return
+	leave(s,host,c,null,item.get("owner_id",host.true_owner()),true)
+	if host.is_destroyed(): RevisedRules.Members.leave(s,host,s.graveyard[p],null,false,false,p)
+	_shoot(s,p,c,target,3)

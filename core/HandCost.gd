@@ -16,6 +16,9 @@ static func amounts(s: GameState, p: int, c: CardData, x: int = -1) -> Dictionar
 	cost[NEUTRAL] = maxi(0,fixed) + (maxi(0,x) if c.variable_cost else 0)
 	if not s.print_mode: return cost
 	var own := s.boards[p]
+	if "梦" in c.card_name:
+		for ally: UnitInstance in preload("res://core/M1Units.gd").all_units(own):
+			if ally.has_skill("MR-51"): cost[NEUTRAL] -= 1
 	match c.id:
 		"SP-82":
 			for unit: UnitInstance in s.boards[1-p].face_up_units(true):
@@ -87,7 +90,9 @@ static func throne_count(s: GameState,p: int) -> int:
 	return n
 
 static func muted(s: GameState) -> bool:
+	# 魔法的「不会失去效果」也依赖这个查询，仅在命中施加失效的来源后读取其状态。
 	for b: BoardState in s.boards:
-		for u: UnitInstance in b.face_up_units():
-			if u.card_data.id == "S3-01" and not u.effects_suppressed_this_turn: return true
+		for u: UnitInstance in b.attack_slots + b.defense_slots:
+			if u and not u.face_down and u.card_data.id == "S3-01" and not u.is_destroyed() and not u.effects_suppressed_this_turn:
+				return true
 	return false

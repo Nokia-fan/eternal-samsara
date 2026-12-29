@@ -185,7 +185,8 @@ func _draw() -> void:
 		var length := radius * (0.60 + 0.22 * (i % 3))
 		draw_line(goal + axis * length * (1.0 - fade * fade),goal + axis * length * (1.0 - fade * fade * fade + 0.24 * fade),gold,3.0 * fade,true)
 	var flash := 1.0 - smoothstep(0.025,0.15,_age)
-	if flash <= 0: return
+	# 闪光消失前宽度接近零，浮点取整会把两个顶点合成一个，无法三角化。
+	if flash < 1.0 / 255.0 or _direction.is_zero_approx(): return
 	for tilt: float in [-0.63,0.87]:
 		var axis := _direction.rotated(tilt)
 		var tip := axis * radius * (1.28 - u)

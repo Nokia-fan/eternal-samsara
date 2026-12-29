@@ -9,7 +9,7 @@ const Dark := Enums.Element.DARK
 static func hand(s: GameState,p: int,c: CardData) -> Dictionary:
 	var out := {}
 	if not s.has_priority(p) or c not in s.hand[p]: return out
-	if c.id == "G1-70":
+	if c.id in ["G1-70","ST3-27"]:
 		if not _has_dragon(s,p) or not s.boards[p].allows_unit(c): return out
 		for z: Enums.ZoneType in [R.ATK,R.DEF]:
 			for slot in 3:
@@ -94,6 +94,11 @@ static func unit(s: GameState,u: UnitInstance,learned: CardData = null) -> Dicti
 				out["破坏"+c.card_name+" · 检视对方手牌并选一张舍弃"] = _discard.bind(s,1-p)
 		"G1-70":
 			if R.count(s,p,Dark,3,6): out["暗3无3 · 破坏暗影魔龙，本回合对方不能从手牌使用卡牌"] = _lock.bind(s,u)
+		"ST3-27":
+			if not shadow_dragon_ready(s,u): return {}
+			out["暗3无3 · 移出暗影魔龙，取得本回合行动阶段"] = _take_action_phase.bind(s,p)
+			var key := "shadow_dragon:%d" % u.get_instance_id()
+			return EffectChain.ActivatedModel.wrap(s,p,key,out,1,shadow_dragon_ready.bind(s,u),_exile_shadow_dragon.bind(s,u),u)
 		"G1-81": out = Targets.units_and_arms(s,p,c,false)
 		"G1-83":
 			for king: UnitInstance in R.field_units(s,p,c,[p,1-p]):
@@ -103,6 +108,20 @@ static func unit(s: GameState,u: UnitInstance,learned: CardData = null) -> Dicti
 			out["神速之鹰 · 本回合 -1/+0，得到飞翔"] = _strengthen.bind(s,u,-1,0,true)
 		"S3-06": return _holy_ship(s,u)
 	return R.activated(s,p,learned if learned else c,u,{},out)
+
+static func shadow_dragon_ready(s: GameState,u: UnitInstance) -> bool:
+	var p := u.owner_id
+	return u.card_data.id == "ST3-27" and p != s.active_player_id and s.is_draw_response_window() \
+		and R.active(s,u) and not u.effects_suppressed_this_turn and R.count(s,p,Dark,3,6) and not s.blocks_effect_move(u,p)
+
+static func _exile_shadow_dragon(s: GameState,u: UnitInstance) -> void:
+	R.Members.leave(s,u,s.removed[u.owner_id])
+
+static func _take_action_phase(s: GameState,p: int) -> void:
+	for ally: UnitInstance in R.Members.all_units(s.boards[p]):
+		if ally.card_data.card_type == R.SPIRIT and "龙" in ally.card_data.subtypes:
+			s.used["shadow_dragon_action_player"] = p
+			return
 
 static func _flame(s: GameState,source: UnitInstance,old: UnitInstance) -> void:
 	var u := source.current_target()

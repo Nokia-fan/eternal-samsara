@@ -105,8 +105,10 @@ static func _direct(s: GameState,p: int,c: CardData,u: UnitInstance,victim: int)
 		return
 	match Units.key(c):
 		"M1-98","M1-99","M1-105":
-			if Units.key(c) == "M1-105": s.exile_on_leave[u] = true
-			strike(s,p,c,u,5 if Units.key(c) == "M1-99" else 3)
+			if Units.key(c) == "M1-105":
+				preload("res://core/ThenSpells.gd").damage_unit(s,p,c,u,3)
+			else:
+				strike(s,p,c,u,5 if Units.key(c) == "M1-99" else 3)
 		"M1-113": Units.leave(s,u,s.deck[u.owner_id],null,false,true,p)
 		"M1-112": _bounce(s,p,c,u)
 		"M1-118":
@@ -153,11 +155,16 @@ static func _burn(s: GameState,p: int,c: CardData,owner: int,zone: Enums.ZoneTyp
 
 static func _silence(s: GameState,p: int,c: CardData) -> Dictionary:
 	if not player(s,p,c,1-p): return {}
-	return _play(s,p,c,_ice.bind(s,p))
+	return _play(s,p,c,_ice.bind(s,p,c.id != "WD-77"))
 
-static func _ice(s: GameState,p: int) -> void:
-	s.apply_damage_to_player(1-p,2,false,p)
-	s.used["silence%d" % (1-p)] = true
+static func _ice(s: GameState,p: int,conditional: bool) -> void:
+	var victim := 1-p
+	var after := Damage.observe_player(_finish_ice.bind(s,victim,conditional))
+	s.apply_damage_to_player(victim,2,false,p,false,false,after)
+
+static func _finish_ice(hit: Damage.Hit,s: GameState,victim: int,conditional: bool) -> void:
+	if not conditional or (hit and not hit.divine and hit.completed(victim,2)):
+		s.used["silence%d" % victim] = true
 
 static func _seafolk(u: UnitInstance) -> bool:
 	return u.card_data.card_type == VEHICLE and "海底人" in u.card_data.subtypes

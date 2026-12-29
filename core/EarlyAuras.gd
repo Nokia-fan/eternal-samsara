@@ -141,6 +141,7 @@ static func refresh(s: GameState) -> void:
 						bonus.y += 1
 					if "天启" in c.subtypes: bonus += 2*saka*Vector2i.ONE
 				if member.has_skill("G1-34") and R.count(s,p,Enums.Element.EARTH,2,4): bonus += Vector2i(1,3)
+				if member.has_skill("M10-42") and R.count(s,p,Enums.Element.EARTH,2,4): bonus.x += 5
 				if member.has_skill("G1-35") and high_card(s,1-p):
 					member.tiger_immune = true
 					bonus += Vector2i(2,2)

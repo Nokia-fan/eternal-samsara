@@ -8,10 +8,12 @@ const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 const PLACED := ["G1-18","G1-26","G1-38","G1-80","S1-04","S2-05","S3-04","S3-05"]
-const SIMPLE := ["G1-08","G1-16","G1-25","G1-27","G1-28","G1-29","G1-53","G1-54","G1-75","G1-76","S1-05","S1-06","S2-03","S2-04"]
+const SIMPLE := ["G1-08","G1-16","G1-25","G1-27","G1-28","G1-29","GT-131","G1-53","G1-54","G1-75","G1-76","S1-05","S1-06","S2-03","S2-04","WD-67"]
 const DEATH_CURSES := ["S11-C-20","S11-D24","S11C-20","S9-132","ST2-55","WD-72"]
+const TARGETED := ["SA-100","WD-80","ST2-42","S9-37"]
 
 static func handles(c: CardData) -> bool:
+	if c and c.id in TARGETED: return true
 	return c and (c.id in PLACED or c.id in SIMPLE or c.id in Auras.ENCHANTS or c.id in DEATH_CURSES or c.id == "MR-60")
 
 static func legal(s: GameState,p: int,c: CardData) -> bool:
@@ -34,7 +36,7 @@ static func blocked_hint(s: GameState,p: int,c: CardData) -> String:
 	match c.id:
 		"G1-08": return "需要可放置的四费以下战魂和空战位"
 		"G1-28": return "需要可移动的防守区战魂及同方空攻击位"
-		"G1-29": return "需要对方合计法力三以下、可移动的战魂"
+		"G1-29","GT-131": return "需要对方合计法力三以下、可移动的战魂"
 		"G1-54": return "需要连锁中正在使用的四费以下战魂"
 		"G1-76": return "需要墓地中可放置的亡灵战魂及空攻击位"
 		"S2-04": return "需要能被指定的己方岩石战魂"
@@ -42,6 +44,7 @@ static func blocked_hint(s: GameState,p: int,c: CardData) -> String:
 
 static func choices(s: GameState,p: int,c: CardData,preferred: UnitInstance = null) -> Dictionary:
 	if not legal(s,p,c): return {}
+	if c.id in TARGETED: return _targeted(s,p,c,preferred)
 	var board := s.boards[p]
 	var out := {}
 	if c.id in PLACED:
@@ -71,8 +74,8 @@ static func choices(s: GameState,p: int,c: CardData,preferred: UnitInstance = nu
 				out["放置手中4费以下战魂 · 回合末移出"] = _play.bind(s,p,c,_meeting.bind(s,p))
 		"G1-25":
 			out["抽二张，再选一张手牌舍弃"] = _play.bind(s,p,c,_wind.bind(s,p))
-		"G1-16","G1-27","G1-28","G1-29":
-			for u: UnitInstance in R.field_units(s,p,c,[1-p,p],c.id != "G1-16"):
+		"G1-16","G1-27","G1-28","G1-29","GT-131","WD-67":
+			for u: UnitInstance in R.field_units(s,p,c,[p] if c.id == "WD-67" else [1-p,p],c.id not in ["G1-16","WD-67"]):
 				if preferred and preferred != u: continue
 				match c.id:
 					"G1-16": out["控制者代受下一次伤害 · "+R.label(p,u)] = _target.bind(s,p,c,u,-1)
@@ -82,9 +85,10 @@ static func choices(s: GameState,p: int,c: CardData,preferred: UnitInstance = nu
 						for slot in 3:
 							if s.boards[u.owner_id].is_slot_empty(ATK,slot):
 								out["%s → 攻击区%d，抽1张" % [R.label(p,u),slot+1]] = _target.bind(s,p,c,u,slot)
-					"G1-29":
+					"G1-29","GT-131":
 						if u.owner_id != p and u.field_total_cost() <= 3:
 							out["移到卡组底 · "+R.label(p,u)] = _target.bind(s,p,c,u,-1)
+					"WD-67": out["本回合免疫对方魔法 · "+R.label(p,u)] = _target.bind(s,p,c,u,-1)
 		"G1-53":
 			return _time_targets(s,p,c,[])
 		"G1-54":
@@ -111,6 +115,38 @@ static func choices(s: GameState,p: int,c: CardData,preferred: UnitInstance = nu
 				if "岩石" in u.card_data.subtypes:
 					out["破坏%s · 对方所有战魂受3伤" % R.label(p,u)] = _landslide.bind(s,p,c,u)
 	return out
+
+static func _targeted(s: GameState,p: int,c: CardData,preferred: UnitInstance) -> Dictionary:
+	var out := {}
+	if c.id in ["WD-80","ST2-42"]:
+		# 官网 L149 指定 WD、S7。ST2 的原卡没有限定对方。
+		for owner: int in [1-p,p]:
+			if owner == p and c.id == "WD-80": continue
+			for item: Dictionary in Magic.entries(s,owner,true,c,owner != p):
+				if not Magic.can_move(s,owner,item,p): continue
+				var action := Magic.return_to_hand.bind(s,owner,item,p,c,true)
+				out["移至卡组顶 · "+Magic.target_label(p,owner,item)] = _play.bind(s,p,c,action)
+		return out
+	var side := p if c.id == "S9-37" else 1-p
+	for u: UnitInstance in R.Members.all_units(s.boards[side]):
+		if preferred and preferred != u: continue
+		if not _valid_target(s,p,c,u): continue
+		var label := "伤害不能被防止" if c.id == "S9-37" else "移回手牌"
+		out[label+" · "+R.label(p,u)] = _play.bind(s,p,c,_apply_spell.bind(s,p,c,u))
+	return out
+
+static func _valid_target(s: GameState,p: int,c: CardData,u: UnitInstance) -> bool:
+	if not u: return false
+	if c.id == "SA-100":
+		return u.owner_id != p and u.field_total_cost() <= 3 and R.target(s,p,c,u,true)
+	return u.owner_id == p and u.has_element(Enums.Element.WATER) \
+		and u.card_data.card_type in [SPIRIT,Enums.CardType.VEHICLE] and R.target(s,p,c,u,false,false)
+
+static func _apply_spell(s: GameState,p: int,c: CardData,old: UnitInstance) -> void:
+	var u := old.current_target()
+	if not _valid_target(s,p,c,u): return
+	if c.id == "S9-37": u.temporary_unpreventable = true
+	else: R.move(s,p,c,u,s.hand[u.owner_id])
 
 static func _deploy(s: GameState,p: int,c: CardData,index: int) -> void:
 	index = s.boards[p].placement_slot(index)
@@ -161,9 +197,10 @@ static func _wind(s: GameState,p: int) -> Dictionary:
 
 static func _target(s: GameState,p: int,c: CardData,unit: UnitInstance,slot: int) -> Dictionary:
 	var u := unit.current_target()
-	if not R.target(s,p,c,u,c.id != "G1-16"): return {}
+	if not R.target(s,p,c,u,c.id not in ["G1-16","WD-67"]): return {}
 	if c.id == "G1-28" and (u.current_zone != DEF or u not in s.boards[u.owner_id].face_up_units() or not s.boards[u.owner_id].is_slot_empty(ATK,slot)): return {}
-	if c.id == "G1-29" and (u.owner_id == p or u.field_total_cost() > 3): return {}
+	if c.id in ["G1-29","GT-131"] and (u.owner_id == p or u.field_total_cost() > 3): return {}
+	if c.id == "WD-67" and u.owner_id != p: return {}
 	return _play(s,p,c,_apply_target.bind(s,p,c,u,slot))
 
 static func _apply_target(s: GameState,p: int,c: CardData,u: UnitInstance,slot: int) -> void:
@@ -172,7 +209,8 @@ static func _apply_target(s: GameState,p: int,c: CardData,u: UnitInstance,slot: 
 		"G1-27": R.move(s,p,c,u,s.hand[u.owner_id])
 		"G1-28":
 			if s.move_unit(u,ATK,slot): R.draw(s,p)
-		"G1-29": R.move(s,p,c,u,s.deck[u.owner_id])
+		"G1-29","GT-131": R.move(s,p,c,u,s.deck[u.owner_id])
+		"WD-67": u.temporary_enemy_magic_immunity = true
 
 static func _pending_spirit(link: Dictionary) -> bool:
 	return link.source_zone == "hand" and not link.face_down and link.card.card_type == SPIRIT and int(link.get("total_cost",link.card.total_cost)) <= 4

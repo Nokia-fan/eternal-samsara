@@ -40,6 +40,7 @@ static func order(s: GameState, p: int, cards: Array, mode: Rest) -> Dictionary:
 
 ## 从牌顶取一张符合特征的卡牌。即使没有命中，也按原印的洗牌或重排指示结算。
 static func one(s: GameState, p: int, count: int, tag: String, rest: Rest, spirit_only: bool = false) -> Dictionary:
+	if s.deck_immune_to_effect(p): return {}
 	var top := s.deck[p].slice(0,count)
 	if top.is_empty(): return {}
 	var names := PackedStringArray()
@@ -58,7 +59,7 @@ static func one(s: GameState, p: int, count: int, tag: String, rest: Rest, spiri
 	return choices
 
 static func _take(s: GameState, p: int, top: Array, index: int, mode: Rest, step: Dictionary) -> Dictionary:
-	if s.is_game_over or step.done or s.deck[p].slice(0,top.size()) != top: return {}
+	if s.deck_immune_to_effect(p) or s.is_game_over or step.done or s.deck[p].slice(0,top.size()) != top: return {}
 	step.done = true
 	if index >= 0:
 		s.hand[p].append(top[index])

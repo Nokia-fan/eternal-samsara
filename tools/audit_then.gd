@@ -307,4 +307,3 @@ func spell_then(p: int) -> void:
 				protection = shield.current_dp == 4
 			check(p,id+" 先伤害再防伤 "+mode,fired and first_ok and protection == (mode == "正常"),
 				[fired,5-hit.current_dp,protection,first.size(),second.size()])
-

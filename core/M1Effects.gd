@@ -22,6 +22,7 @@ static func skip() -> void:
 	pass
 
 static func _find_knight(s: GameState, p: int) -> Dictionary:
+	if s.deck_immune_to_effect(p): return {}
 	var choices := {}
 	for c: CardData in s.deck[p]:
 		if c.card_name != "菲尼斯": continue
@@ -30,7 +31,7 @@ static func _find_knight(s: GameState, p: int) -> Dictionary:
 	return choices
 
 static func _take_knight(s: GameState, p: int, c: CardData) -> void:
-	if c not in s.deck[p] or c.card_name != "菲尼斯": return
+	if s.deck_immune_to_effect(p) or c not in s.deck[p] or c.card_name != "菲尼斯": return
 	s.deck[p].erase(c)
 	s.hand[p].append(c)
 	s.deck[p].shuffle()

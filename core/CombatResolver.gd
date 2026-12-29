@@ -166,8 +166,11 @@ static func _combat_hits(game_state: GameState,attacker: UnitInstance,defender: 
 	if def_bonus: spent["bonus:%d" % defender.get_instance_id()] = def_bonus
 	hits.attacker_dp = Fantasy.combat_stats(game_state,attacker,spent).y + atk_bonus
 	hits.defender_dp = Fantasy.combat_stats(game_state,defender,spent).y + def_bonus
-	# 疾风魔装先把攻击者防御降到零时，双方都没有战斗伤害。
-	if before_battle and atk_bonus < 0 and hits.attacker_dp <= 0:
+	if before_battle:
+		hits.attacker_dp += EarlyBattle.fox_penalty(game_state,defender,attacker)
+		hits.defender_dp += EarlyBattle.fox_penalty(game_state,attacker,defender)
+	# 开战触发把任一方的防御降到零时，双方都没有战斗伤害。
+	if before_battle and (hits.attacker_dp <= 0 or hits.defender_dp <= 0):
 		hits.attack = Damage.Hit.new()
 		hits.counter = Damage.Hit.new()
 		hits.pierce = Damage.Hit.new()
@@ -277,6 +280,16 @@ static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_
 		if burrow_trigger and not interactive:
 			PrintDuel.resolve_ai_leave_triggers(game_state,attacker.owner_id)
 			if game_state.is_game_over: return {"success":true,"battle_cancelled":true}
+		if not interactive:
+			var board := game_state.boards[opponent_id]
+			var defender: UnitInstance = null
+			if target_type == Enums.TargetType.ATTACK_ZONE: defender = board.attack_slots[target_slot]
+			if target_type == Enums.TargetType.DEFENSE_ZONE: defender = board.defense_slots[target_slot]
+			if PrintDuel.ClosingBattle.declared(game_state,attacker,defender):
+				PrintDuel.resolve_ai_leave_triggers(game_state,-1)
+				if game_state.is_game_over: return {"success":true,"battle_cancelled":true}
+				if ActionValidator.can_declare_attack(game_state,attacker,target_type,target_slot) != Enums.ActionResult.SUCCESS:
+					return _retarget_automatically(game_state,attacker,auto_defend)
 	if game_state.print_mode and target_type != Enums.TargetType.PLAYER:
 		var combat_board: BoardState = game_state.boards[opponent_id]
 		var combat_defender: UnitInstance = combat_board.defense_slots[target_slot] if target_type == Enums.TargetType.DEFENSE_ZONE else combat_board.attack_slots[target_slot]
@@ -328,12 +341,7 @@ static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_
 		if attacker not in game_state.boards[attacker.owner_id].face_up_units():
 			return {"success":true,"battle_cancelled":true,"attacker_destroyed":true}
 		if ActionValidator.can_declare_attack(game_state,attacker,target_type,target_slot)!=Enums.ActionResult.SUCCESS:
-			for kind: Enums.TargetType in [Enums.TargetType.DEFENSE_ZONE,Enums.TargetType.PLAYER,Enums.TargetType.ATTACK_ZONE]:
-				for slot in 3:
-					if ActionValidator.can_declare_attack(game_state,attacker,kind,slot)==Enums.ActionResult.SUCCESS:
-						return _resolve_attack(game_state,attacker,kind,slot,null,auto_defend,false,false)
-			attacker.record_attack()
-			return {"success":true,"battle_cancelled":true}
+			return _retarget_automatically(game_state,attacker,auto_defend)
 	if interactive and game_state.print_mode and game_state.current_phase == Enums.Phase.ACTION:
 		var board := game_state.boards[opponent_id]
 		var defender: UnitInstance = null
@@ -346,13 +354,24 @@ static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_
 		}
 		if not timing.is_empty():
 			game_state.pending_combat.merge({"stage":"second","declared":true,"fought":true})
-		var needs_response := (not timing.is_empty() or burrow_trigger or fought or PrintDuel.TurnUnits.chariot_ready(game_state,attacker) or Runtime.has_combat_activation(game_state)
+		var declared_trigger := timing.is_empty() and declaring and PrintDuel.ClosingBattle.declared(game_state,attacker,defender)
+		var needs_response := (not timing.is_empty() or declared_trigger or burrow_trigger or fought or PrintDuel.TurnUnits.chariot_ready(game_state,attacker) or Runtime.has_combat_activation(game_state)
 			or PrintDuel.Stones.Legacy.has_battle_options(game_state) or Responses.has_combat_instant(game_state))
 		if needs_response and game_state.begin_priority_window(attacker.owner_id):
 			return {"success":true,"awaiting_response":true}
 		game_state.pending_combat = {}
 		game_state.current_phase = Enums.Phase.ACTION
 	return _deal_combat_damage(game_state,attacker,target_type,target_slot,redirect,original_type,original_slot)
+
+static func _retarget_automatically(s: GameState,attacker: UnitInstance,auto_defend: bool) -> Dictionary:
+	if not s.can_join_combat(attacker):
+		return {"success":true,"battle_cancelled":true,"attacker_destroyed":true}
+	for kind: Enums.TargetType in [Enums.TargetType.DEFENSE_ZONE,Enums.TargetType.PLAYER,Enums.TargetType.ATTACK_ZONE]:
+		for slot in 3:
+			if ActionValidator.can_declare_attack(s,attacker,kind,slot) == Enums.ActionResult.SUCCESS:
+				return _resolve_attack(s,attacker,kind,slot,null,auto_defend,false,false)
+	attacker.record_attack()
+	return {"success":true,"battle_cancelled":true}
 
 ## 503.7 先结清自由时机二。按实例重新验证，失去原目标时由行动方改选。
 static func resume_combat(s: GameState) -> Dictionary:

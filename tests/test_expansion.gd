@@ -6,10 +6,11 @@ func _init() -> void:
 	run.call_deferred()
 
 func shot(title: String) -> void:
-	if DisplayServer.get_name() != "headless":
+	var directory := OS.get_environment("EW_DUEL_SHOTS")
+	if not directory.is_empty() and DisplayServer.get_name() != "headless":
 		await create_timer(1.5).timeout
 		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("/tmp/ew-"+title+".png")
+		assert(root.get_texture().get_image().save_png(directory.path_join("ew-"+title+".png")) == OK)
 
 func state() -> GameState:
 	var s := GameState.new()
@@ -109,16 +110,27 @@ func run() -> void:
 		assert(b.tooltip_text.begins_with("M1-"))
 	await shot("search")
 	builder.threshold.select(0)
-	builder.series.select(builder.indexed.find("二重命运"))
-	builder._refresh_catalog()
+	# 二重命运是跨系列主题，在现行图鉴按实卡特征与卡文搜索。
+	builder._mode_switch.pressed.emit()
+	builder.search_edit.text = "二重命运"
+	builder.search_edit.text_changed.emit("二重命运")
+	await create_timer(0.55).timeout
+	assert(builder._archive_mode and builder._active_scan_ids.size() >= 5)
+	for id: String in preload("res://scenes/ScanArt.gd").related("二重命运"):
+		assert(id in builder._active_scan_ids,"主题索引应检索到 "+id)
+	var chosen_id := "M11-81"
+	var index := builder._active_scan_ids.find(chosen_id)
+	assert(index >= 0 and index < builder.catalog_grid.get_child_count())
+	var chosen := builder.catalog_grid.get_child(index) as Button
+	assert(chosen and chosen.tooltip_text.begins_with(chosen_id))
+	chosen.pressed.emit()
 	await process_frame
-	assert(builder.preview.texture and builder._active_scan_ids.size() >= 5)
-	var scan := CardDatabase.get_card(builder._active_scan_ids[0])
-	if scan and not CardData.is_catalog_card(scan):
-		var zones := DeckManager.card_zone_permission(scan,builder.main_deck_ids + builder.extra_deck_ids)
-		assert(builder.btn_add_main.disabled == not zones.can_main and builder.btn_add_extra.disabled == not zones.can_extra)
-	else:
-		assert(builder.btn_add_main.disabled and builder.btn_add_extra.disabled)
+	assert(builder.preview.is_visible_in_tree() and builder.preview.texture and builder.preview.get_meta("scan") == chosen_id)
+	assert(FileAccess.file_exists("res://archive/"+chosen_id+".webp"))
+	var scan := CardDatabase.get_card(chosen_id)
+	assert(scan and not CardData.is_catalog_card(scan))
+	var zones := DeckManager.card_zone_permission(scan,builder.main_deck_ids + builder.extra_deck_ids)
+	assert(builder.btn_add_main.disabled == not zones.can_main and builder.btn_add_extra.disabled == not zones.can_extra)
 	await shot("pdf")
 	builder.queue_free()
 	await process_frame
@@ -133,14 +145,24 @@ func run() -> void:
 	arena.ai_opponent_toggle.button_pressed = false
 	arena.game_state.deck[1] = [CardDatabase.get_card("M1-07")]
 	arena._run_ai_turn(0)
-	var deadline := Time.get_ticks_msec() + 10000
+	var battle_windows: Array[String] = []
+	var deadline := Time.get_ticks_msec() + 15000
 	while arena.game_state.current_phase != Enums.Phase.END and Time.get_ticks_msec() < deadline:
 		await process_frame
+		var panel := arena.get_node_or_null("InstantResponse") as Control
+		if not panel or arena.game_state.pending_combat.is_empty(): continue
+		var player := arena.game_state.response_player
+		assert(arena.game_state.has_priority(player))
+		battle_windows.append("%s%d" % [arena.game_state.pending_combat.get("stage","second"),player])
+		(panel.find_child("PassPriority",true,false) as Button).pressed.emit()
+	assert(battle_windows == ["before0","before1","first0","first1","second0","second1"],str(battle_windows))
+	assert(arena.game_state.current_phase == Enums.Phase.END)
 	for p in 2:
 		assert(arena.game_state.has_priority(p))
-		(arena.find_child("PassPriority",true,false) as Button).pressed.emit()
+		var panel := arena.get_node("InstantResponse")
+		(panel.find_child("PassPriority",true,false) as Button).pressed.emit()
 	TurnSteps.pass_start_ui(arena)
-	assert(not arena.ai_busy and arena.game_state.player_hp[1]<30)
+	assert(not arena.ai_busy and arena.game_state.active_player_id == 1 and arena.game_state.player_hp[1]<30)
 	print("PASS deck filters, scan pack, animated turn")
 	var s12: Dictionary = DeckManager.get_preset_decks()["S12 · 迪亚比露（项目试玩）"]
 	assert(s12.main.size() == 50)

@@ -210,6 +210,8 @@ static func _liberate(s: GameState, host: UnitInstance, index: int, info: Dictio
 	if not _can_release(s,host,arm): return
 	if not is_same(host.attached_arms[index],info) or not b.allows_unit(arm,info) or not b.is_slot_empty(zone,slot): return
 	var u := UnitInstance.new(arm,p,slot,zone)
+	if arm.id == PrintDuel.ArmorMagic.ID:
+		u.set_meta("armor_magic_identity",PrintDuel.ArmorMagic.arm_identity(info))
 	u.original_owner_id = info.get("owner_id",host.true_owner())
 	u.entered_turn = info.get("entered_turn",host.entered_turn)
 	var marks: Array[Dictionary] = []

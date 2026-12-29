@@ -210,6 +210,7 @@
 
 - [效果中查看手牌](docs/design/inspect_hand.md) · [只读手牌面板](scenes/duel/HandInspection.gd) · [触屏回归](tests/test_inspect_hand.gd) · [联机手牌回归](tools/wheel/check_hand_view.py)
 
+- [PR #14、#15 实测与分版](docs/rules/pr14_15.md) · [手牌与阵型](docs/rules/hand_and_formations.md) · [铠魔](core/ArmorMagic.gd) · [伤害结算](core/DamageResolver.gd) · [「然后」与起动费用](docs/rules/then_resolution.md) · [铠魔回归](tests/test_armor_magic.gd) · [ER 与 S12 分版](tests/test_er_diabiel.gd) · [双席复测](tools/audit_then.gd)
 - [PR #13 调整复测](docs/rules/effect_inventory.md) · [起动与结算](docs/rules/activation13.md) · [检索展示](docs/rules/search13.md) · [变幻、咒杀术和费用](docs/rules/data13.md) · [回合开始与置石](tests/test_pr13_start.gd) · [双席起动](tests/test_activation13.gd) · [费用及变幻测试](tests/test_adjustment_data.gd)
 - [全卡效果核查与接手清单](docs/rules/effect_inventory.md) · [检视与展示](tools/audit_search_visibility.gd) · [生成实测报告](tools/report_card_inventory.py)
 

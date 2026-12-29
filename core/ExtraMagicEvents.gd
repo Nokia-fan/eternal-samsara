@@ -24,6 +24,8 @@ static func entered(s: GameState, unit: UnitInstance) -> void:
 		_queue(s,1-p,TABLET)
 
 static func departed(s: GameState, p: int, card: CardData) -> void:
+	if s.print_mode and card.id == "JX-14":
+		preload("res://core/JianxiaAdjustments.gd").magic_left_grave(s,p,card)
 	if s.print_mode and card.card_name == FARIDUN:
 		_queue(s,p,CHAIN)
 

@@ -141,7 +141,7 @@ static func leave(s: GameState, u: UnitInstance, destination: Array, source: Uni
 					if s.print_mode and allow_save and (destroyed or combat_destroyed or u.is_destroyed()) and host.card_data.id == "SP-144":
 						if preload("res://core/PrintDestruction.gd").offer(s,u,destination,source,top,destroyed,after_destroy,controller,combat_destroyed,host): return false
 					if destroyed: GameState.Packs.Events.on_destroy(s,u.owner_id,u.card_data)
-					Groups._move_detached(s,Groups._take(host,i),destination,top,destroyed,source,controller,combat_destroyed)
+					Groups.depart_passenger(s,host,Groups._take(host,i),destination,top,destroyed,source,controller,combat_destroyed)
 					Groups.refresh(s)
 					if after_destroy.is_valid(): after_destroy.call()
 					return true

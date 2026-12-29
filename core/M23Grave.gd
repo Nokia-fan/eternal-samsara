@@ -23,7 +23,7 @@ static func entered(s: GameState,p: int,c: CardData,zone: String,destroyed: bool
 	if not enabled or Rules.grave_muted(s): return
 	var id := Rules.sid(c)
 	if zone == "stone":
-		if id in STONE_IDS and destroyed: s.queue_card_event(p,c,_stone)
+		if id in STONE_IDS and destroyed: s.queue_card_event(p,c,_stone,{"from_stone":true})
 		return
 	var from_field := zone in ["field","magic"]
 	match id:
@@ -56,7 +56,7 @@ static func _spell_observers(s: GameState,p: int,c: CardData) -> void:
 						if p != side or "摇滚" not in c.subtypes: continue
 					"M3-18":
 						if p != side or ("玄兵" not in c.subtypes and "玄术" not in c.subtypes): continue
-					"M3-33":
+					"KS-19","M3-33":
 						if p != side or "计" not in c.subtypes: continue
 					_: continue
 				s.queue_card_event(side,u.card_data,_witness,{"unit":u,"skill":key})
@@ -83,8 +83,8 @@ static func _witness(s: GameState,e: Dictionary) -> Dictionary:
 	match e.get("skill",Rules.sid(c)):
 		"M2-56":
 			return A.optional(A.damage_choices(s,p,c,e.unit,2,"魔法送墓 · 神圣伤害2",false,true,true))
-		"M2-67":
-			if not s.deck[1-p].is_empty():
+		"KS-19","M2-67":
+			if not s.deck[1-p].is_empty() and not s.deck_immune_to_effect(1-p):
 				return A.optional({"舍弃对方卡组顶二张牌":A.top.bind(s,1-p,2)})
 		"M2-69":
 			return Look.optional("检视我方卡组顶六张 · 摇滚魔法",s,p,6,A.spell.bind("摇滚"))
@@ -96,7 +96,7 @@ static func _witness(s: GameState,e: Dictionary) -> Dictionary:
 			return A.optional(A.place_from(s,p,[s.hand[p]],A.spirit.bind("瓦尔基莉"),A.draw.bind(s,p)))
 		"M3-18": return A.optional({"玄兵或玄术送墓 · 我方抽一张牌":A.draw.bind(s,p)})
 		"M3-33":
-			if not s.deck[1-p].is_empty():
+			if not s.deck[1-p].is_empty() and not s.deck_immune_to_effect(1-p):
 				return A.optional({"移出对方卡组顶五张牌":A.top.bind(s,1-p,5,true)})
 		"M3-91":
 			var back := func(t: CardData,_i: int) -> void: A.recover(s,p,t)

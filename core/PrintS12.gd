@@ -231,7 +231,8 @@ static func _exile_target(s:GameState,u:UnitInstance,key_id:String,cost:CardData
 
 static func attack_trigger_options(s:GameState,u:UnitInstance) -> Dictionary:
 	if not u or u.card_data.id != "S12-C09" or not s.has_priority(u.owner_id): return {}
-	if not _threshold(s,u.owner_id,4,3): return {}
+	if u.effects_suppressed_this_turn or _used(s,u,"attack_banish"): return {}
+	if not _threshold(s,u.owner_id,3,4): return {}
 	var targets := _field_targets(s,u.owner_id,true,true,true,true,u)
 	if targets.size() < 3: return {}
 	return _banish_options(s,u,[])
@@ -252,7 +253,7 @@ static func _target_was_chosen(chosen:Array[Dictionary],target_data:Dictionary) 
 	return false
 
 static func _banish_target(s:GameState,u:UnitInstance,chosen:Array[Dictionary],target_data:Dictionary) -> Dictionary:
-	if not u or not _target_is_on_field(s,target_data): return {}
+	if not u or _used(s,u,"attack_banish") or not _target_is_on_field(s,target_data): return {}
 	if _target_was_chosen(chosen,target_data): return {}
 	if str(target_data.kind) == "unit" and int(target_data.owner) != u.owner_id:
 		var unit:UnitInstance = target_data.unit
@@ -260,6 +261,7 @@ static func _banish_target(s:GameState,u:UnitInstance,chosen:Array[Dictionary],t
 	chosen.append(target_data)
 	if chosen.size() < 3:
 		return _banish_options(s,u,chosen)
+	_mark(s,u,"attack_banish")
 	# All three objects are selected before any move resolves, matching the
 	# activation-time target rule. Queued banish triggers are handled afterward.
 	for selected:Dictionary in chosen:
@@ -278,9 +280,9 @@ static func _m9_64_options(s:GameState,p:int,include_decline:bool) -> Dictionary
 	if s.available_mana(p).count(Enums.Element.DARK) < 2: return {}
 	for card:CardData in s.graveyard[p]:
 		if card.id == "M9-64":
-			var out := {"规则触发 · 暗2 · 时空魔界穿梭叭从墓地回手":_recover.bind(s,p,card)}
+			var out := {"规则 · 暗2 · %s从墓地回手" % card.card_name:_recover.bind(s,p,card)}
 			if include_decline:
-				out["不发动 · 其余时空魔界穿梭叭留在墓地"] = func() -> void: pass
+				out["不发动 · 其余%s留在墓地" % card.card_name] = func() -> void: pass
 			return out
 	return {}
 

@@ -86,11 +86,13 @@ func run() -> void:
 	for i in 64:
 		await process_frame
 		if arena.effect_choice_open: break
-	var overlay := arena.get_child(-1)
+	var overlay := arena.get_node("EffectPicker")
 	assert(overlay is ColorRect and arena.effect_choice_open)
-	var first_choice: Button = overlay.find_children("*","Button",true,false)[0]
-	assert(first_choice.text.contains("对手"))
-	first_choice.pressed.emit()
+	var targets := overlay.find_child("EffectScroll",true,false).find_children("*","Button",true,false).filter(func(node: Node) -> bool:
+		var button := node as Button
+		return button.is_visible_in_tree() and "对手" in button.text)
+	assert(targets.size() == 1)
+	targets[0].pressed.emit()
 	for i in 32:
 		await process_frame
 		if not s.effect_chain.is_resolving: break
@@ -104,6 +106,13 @@ func run() -> void:
 	assert(ActionValidator.can_declare_attack(s,u,Enums.TargetType.PLAYER,0)==Enums.ActionResult.FAIL_GUARD_BLOCKED)
 	arena._on_slot_clicked(arena.p0_atk_slots[0])
 	arena._on_slot_clicked(arena.p1_def_slots[0])
+	for stage: String in ["before","first","second"]:
+		for player in 2:
+			await process_frame
+			assert(not s.pending_combat.is_empty() and s.pending_combat.get("stage","second") == stage)
+			assert(s.player_hp[1] == 24)
+			await pass_priority(arena,player)
+	await process_frame
 	assert(s.player_hp[1]==23 and s.graveyard[1].has(fire) and s.graveyard[0].has(fire))
 	s.has_summoned_spirit_this_turn = false
 	assert(PrintDuel.deploy(s,0,pilot,ATTACK,1))

@@ -17,6 +17,9 @@ const Rules := preload("res://core/EarlyRules.gd")
 class Hit:
 	var target: Variant
 	var amount := 0
+	var applied := 0
+	var divine := false
+	var replaced := false
 	var decided := false
 	var self_used := false
 	var assumed := 0
@@ -26,9 +29,26 @@ class Hit:
 	var combat := false
 	var spent: Dictionary
 	var magic_item: Dictionary
+	var source: UnitInstance
 
 	func received_by(who: Variant) -> int:
 		return amount if is_same(target,who) else 0
+
+	func completed(who: Variant,requested: int) -> bool:
+		return not replaced and is_same(target,who) and applied >= requested
+
+## 玩家伤害仍沿用无参继续动作。只有依赖前段的效果需要读取本次命中。
+class PlayerFollowup extends RefCounted:
+	var action: Callable
+	var hit: Hit
+
+	func finish(_keep: RefCounted) -> void:
+		action.call(hit)
+
+static func observe_player(action: Callable) -> Callable:
+	var followup := PlayerFollowup.new()
+	followup.action = action
+	return followup.finish.bind(followup)
 
 static func set_redirect(s: GameState, protected: Variant, receiver: UnitInstance) -> void:
 	Protect.new_transfer(s,protected)
@@ -112,12 +132,15 @@ static func player_amount(s: GameState, p: int, amount: int, unpreventable: bool
 	return amount-blocked
 
 static func hit(s: GameState, target: Variant, amount: int, source: UnitInstance = null,
-		combat: bool = false, consume: bool = false, unpreventable: bool = false, spent: Dictionary = {}, allow_transfer: bool = true, divine: bool = false, magic_item: Dictionary = {}) -> Hit:
+		combat: bool = false, consume: bool = false, unpreventable: bool = false, spent: Dictionary = {}, allow_transfer: bool = true,
+		divine: bool = false, magic_item: Dictionary = {}, controller: int = -1) -> Hit:
 	var result := Hit.new()
 	result.target = target
 	result.combat = combat
 	result.spent = spent
 	result.magic_item = magic_item
+	result.source = source
+	result.divine = not combat and (divine or preload("res://core/G2Divine.gd").identify(s,source))
 	if amount <= 0 or not Fantasy.can_deal(s,source,combat,spent): return result
 	if target is UnitInstance and (target.face_down or target.is_destroyed()): return result
 	if target is UnitInstance and Fantasy.forbids_friendly_damage(s,source,target): return result
@@ -132,10 +155,10 @@ static func hit(s: GameState, target: Variant, amount: int, source: UnitInstance
 	if allow_transfer: result.target = _receiver(s,target,consume,spent,source,combat)
 	if not combat: amount += special_damage_bonus(s,result.target)
 	if result.target is int:
-		if not combat and (divine or preload("res://core/G2Divine.gd").identify(s,source)) and preload("res://core/G2Divine.gd").forbidden(s,result.target):
+		if result.divine and preload("res://core/G2Divine.gd").forbidden(s,result.target):
 			return result
 		var limited := Fantasy.player_amount(s,source,amount,false)
-		if not unpreventable and (EarlyBattle.stops(s,result.target,source,combat) or (combat and Protect.stops_player_hit(s,result.target,source))):
+		if not unpreventable and (EarlyBattle.stops(s,result.target,source,combat,controller) or (combat and Protect.stops_player_hit(s,result.target,source))):
 			result.prevented = limited
 			return result
 		result.amount = player_amount(s,result.target,limited,unpreventable,consume,spent,combat)
@@ -155,7 +178,7 @@ static func hit(s: GameState, target: Variant, amount: int, source: UnitInstance
 	var modified := EarlyBattle.amount(s,u,amount+Fantasy.group_bonus(source,u,s,spent))
 	result.amount = modified
 	if not unpreventable and modified > 0:
-		if EarlyBattle.stops(s,u,source,combat) or Fantasy.prevents(s,u,combat,consume,spent):
+		if EarlyBattle.stops(s,u,source,combat,controller) or Fantasy.prevents(s,u,combat,consume,spent):
 			result.amount = 0
 		else:
 			result.amount = maxi(0,modified-s.boards[u.owner_id].shield_value_for(u))
@@ -190,14 +213,13 @@ static func from_unit_to_player(s: GameState, p: int, amount: int, source: UnitI
 static func redirect_player_damage(s: GameState,p: int,amount: int,unpreventable: bool = false,source_owner: int = -1,divine: bool = false,after: Callable = Callable()) -> bool:
 	if not s.damage_transfers.has(p) and not Fantasy.receiver(s,p) and not Protect.special_receiver(s,p): return false
 	var result := hit(s,p,amount,null,false,true,unpreventable,{},true,divine)
-	if result.target is int:
-		s.apply_damage_to_player(result.target,result.amount,unpreventable,source_owner,true,false,after)
-	else:
-		var complete := _finish_player.bind(after) if after.is_valid() else Callable()
-		apply_hit(s,p,result,null,false,source_owner,complete)
+	var complete := _finish_player.bind(result,after) if after.is_valid() else Callable()
+	apply_hit(s,p,result,null,false,source_owner,complete)
 	return true
 
-static func _finish_player(_destroyed: bool, after: Callable) -> void:
+static func _finish_player(_destroyed: bool, result: Hit, after: Callable) -> void:
+	var followup := after.get_object() as PlayerFollowup
+	if followup: followup.hit = result
 	after.call()
 
 static func deal_natural(s: GameState,u: UnitInstance,amount: int,source: UnitInstance = null) -> bool:
@@ -212,7 +234,7 @@ static func deal(s: GameState,u: UnitInstance,amount: int,source: UnitInstance =
 		var destroyed := u.is_destroyed()
 		if after.is_valid(): after.call(destroyed)
 		return destroyed
-	return apply_hit(s,u,hit(s,u,amount,source,combat,true),source,natural,controller,after)
+	return apply_hit(s,u,hit(s,u,amount,source,combat,true,false,{},true,false,{},controller),source,natural,controller,after)
 
 ## 只向原受击者的调用者返回击破。代受者的退场在这里处理。
 static func _resume_hit(s: GameState, original: Variant, result: Hit, source: UnitInstance, natural: bool, controller: int, after: Callable, kind: String, card: CardData, effect_unit: UnitInstance) -> void:
@@ -230,8 +252,8 @@ static func _send_destroyed_to_grave(destroyed: bool,s: GameState,original: Vari
 
 ## 提供继续动作时，击破去向与随后的效果由该动作负责。
 static func apply_hit(s: GameState, original: Variant, result: Hit, source: UnitInstance = null, natural: bool = false, controller: int = -1, after: Callable = Callable()) -> bool:
-	if source: controller = source.owner_id
-	elif controller < 0: controller = s.current_effect_controller
+	# 入链的效果可以保留发动者，同时用实体记录伤害来源。
+	if controller < 0: controller = source.owner_id if source else s.current_effect_controller
 	if not s.is_game_over and not result.combat:
 		var kind := s.current_effect_kind
 		# 确保已离开连锁的无类别伤害仍可覆盖防止选项的来源。
@@ -248,12 +270,17 @@ static func _apply_resolved_hit(s: GameState, original: Variant, result: Hit, so
 	if result.assumed > 0:
 		var share := result.assumed
 		result.assumed = 0
+		var before := s.player_hp[controller]
 		s.apply_damage_to_player(controller,player_amount(s,controller,share,result.unpreventable,true,result.spent,result.combat),result.unpreventable,controller,true)
+		if s.player_hp[controller] < before:
+			preload("res://core/OfficialDamageRules.gd").player_hit(s,source,result.combat,result.spent)
 		if s.is_game_over: return false
 	if result.target is int:
 		var before := s.player_hp[result.target]
 		s.apply_damage_to_player(result.target,result.amount,result.unpreventable,controller,true)
-		if s.player_hp[result.target] < before:
+		result.applied = maxi(0,before-s.player_hp[result.target])
+		if result.applied > 0:
+			preload("res://core/OfficialDamageRules.gd").player_hit(s,source,result.combat,result.spent)
 			preload("res://core/M1Dark.gd").drain(s,source,before-s.player_hp[result.target])
 			if result.combat:
 				EarlyBattle.dealt(s,source,result.target,result.spent)
@@ -276,6 +303,8 @@ static func _apply_resolved_hit(s: GameState, original: Variant, result: Hit, so
 	if applied <= 0: return false
 	if s.print_mode: Fantasy.sync_stats(s,u)
 	var destroyed := u.take_damage(applied,result.combat)
+	result.applied = applied
+	preload("res://core/OfficialDamageRules.gd").unit_hit(s,source,u,result.combat,result.spent)
 	if result.combat: preload("res://core/M1Field.gd").hurt(s,u)
 	EarlyBattle.hurt_unit(s,u,source,result.magic_item)
 	if result.combat: EarlyBattle.dealt(s,source,u,result.spent)

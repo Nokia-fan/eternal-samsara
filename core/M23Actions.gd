@@ -212,7 +212,7 @@ static func top(s: GameState,p: int,n: int,banish: bool = false,after: Callable 
 static func decks(s: GameState,p: int,n: int,banish: bool = false) -> Dictionary:
 	var choices := {}
 	for side: int in [1-p,p]:
-		if not s.deck[side].is_empty():
+		if not s.deck[side].is_empty() and not s.deck_immune_to_effect(side):
 			choices["%s%s卡组顶 %d 张" % ["移出" if banish else "舍弃","我方" if side == p else "对方",n]] = top.bind(s,side,n,banish)
 	return choices
 

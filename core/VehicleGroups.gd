@@ -134,6 +134,7 @@ static func rider_keyword(host: UnitInstance, property: StringName) -> bool:
 			continue
 		if property == &"has_piercing":
 			var rider := passenger(host,i)
+			if preload("res://core/RevisedContinuous.gd").loses_flight_and_piercing(rider): continue
 			if rider.temporary_lost_piercing or preload("res://core/ValkyrieGuna.gd").blocks_piercing(host.duel_state(),rider): continue
 		if bool(host.mounted_spirits[i].get(property)): return true
 		var rider: UnitInstance = host.mounted_units.get(i)
@@ -236,7 +237,7 @@ static func end_turn(s: GameState) -> void:
 
 ## 802.4、600.3。基础卡回手、回卡组、移出时，乘员回各自拥有者的对应区域。
 ## 蓝海豚和电鳗司令只在载具破坏时询问，单纯离场不会发出选择和抽牌。
-static func leave(s: GameState, host: UnitInstance, destination: Array, top: bool, destroyed: bool, banished: bool, combat_destroyed: bool = false) -> void:
+static func leave(s: GameState, host: UnitInstance, destination: Array, top: bool, destroyed: bool, banished: bool, combat_destroyed: bool = false, source: UnitInstance = null, controller: int = -1) -> void:
 	var p := host.owner_id
 	while not host.mounted_spirits.is_empty():
 		var rider := _take(host,0)
@@ -256,12 +257,43 @@ static func leave(s: GameState, host: UnitInstance, destination: Array, top: boo
 			if banished or is_same(destination,s.removed[p]): target = s.removed[q]
 			elif is_same(destination,s.hand[p]): target = s.hand[q]
 			elif is_same(destination,s.deck[p]): target = s.deck[q]
-		_move_detached(s,rider,target,top,destroyed,null,-1,combat_destroyed)
+		depart_passenger(s,host,rider,target,top,destroyed,source,controller,combat_destroyed)
 	host.rider_bonuses.clear()
 	host.mounted_units.clear()
 
+## 艨艟战舰的乘员先完成破坏和离场。仅能把这次送墓的牌选择回手。
+static func depart_passenger(s: GameState,host: UnitInstance,rider: UnitInstance,destination: Array,top: bool,
+		destroyed: bool,source: UnitInstance,controller: int,combat_destroyed: bool) -> void:
+	if controller < 0: controller = source.owner_id if source else s.current_effect_controller
+	var eligible := s.print_mode and host.card_data.id == "P1-32" and (destroyed or combat_destroyed or rider.is_destroyed()) \
+		and (combat_destroyed or controller != host.owner_id) and s.quiet_departure != host \
+		and not preload("res://core/FantasyEvents.gd").triggers_blocked(s,host)
+	var owner := rider.true_owner()
+	var grave_count := s.graveyard[owner].size()
+	_move_detached(s,rider,destination,top,destroyed,source,controller,combat_destroyed)
+	if eligible and s.graveyard[owner].size() == grave_count+1:
+		var index := 0 if top else grave_count
+		if s.graveyard[owner][index] == rider.card_data:
+			s.queue_card_event(host.owner_id,host.card_data,_warship_rescue_options,
+				{"grave_entry":{"card":rider.card_data,"owner":owner,"index":index}})
+
+static func _warship_rescue_options(s: GameState,event: Dictionary) -> Dictionary:
+	var entry: Dictionary = event.grave_entry
+	if not s.matches_grave_entry(entry): return {}
+	var owner: int = entry.owner
+	var c: CardData = entry.card
+	if c.is_extra_deck or not s.can_move_grave(owner,c,"hand",event.owner_id): return {}
+	return {"离场 · 战魂回手 · "+c.card_name:_warship_rescue.bind(s,event),"不发动 · 艨艟战舰":func() -> void: pass}
+
+static func _warship_rescue(s: GameState,event: Dictionary) -> void:
+	if not _warship_rescue_options(s,event).is_empty():
+		var entry: Dictionary = event.grave_entry
+		s.hand[entry.owner].append(s.take_grave_entry(entry))
+
 static func _move_detached(s: GameState, rider: UnitInstance, destination: Array, top: bool, destroyed: bool, source: UnitInstance = null, controller: int = -1, combat_destroyed: bool = false) -> void:
 	var p := rider.owner_id
+	const BullReturn := preload("res://core/BullReturn.gd")
+	var bull_return := BullReturn.field_snapshot(s,rider,source,destroyed,combat_destroyed)
 	rider.restore_printed_traits()
 	var card := rider.card_data
 	s.clear_damage_transfer(rider)
@@ -270,9 +302,10 @@ static func _move_detached(s: GameState, rider: UnitInstance, destination: Array
 		var board := s.boards[owner]
 		for slot: int in board.shield_targets.keys():
 			if board.shield_targets[slot] == rider:
-				var magic := board.remove_magic(slot)
+				var magic := board.remove_magic(slot,-1,false)
 				if magic: rider.attached_enchantments.append({"card":magic,"owner_id":owner})
-	preload("res://core/PackEvents.gd").detach(s,rider,destination,destroyed,top)
+	var magic_actor := controller if controller >= 0 else (source.owner_id if source else -1)
+	preload("res://core/PackEvents.gd").detach(s,rider,destination,destroyed,top,magic_actor,not combat_destroyed and s.quiet_departure != rider)
 	var arms := rider.attached_arms.duplicate()
 	rider.attached_arms.clear()
 	var zone := "removed" if s.exile_on_leave.has(rider) else GameState.Packs.destination(s,p,destination)
@@ -283,11 +316,17 @@ static func _move_detached(s: GameState, rider: UnitInstance, destination: Array
 	if s.exile_on_leave.has(rider) or (destroyed and not combat_destroyed and rider.has_skill("M1-96")): destination = s.removed[p]
 	if destroyed and GameState.Packs.M23.exiles_destroyed(s,source,rider): destination = s.removed[p]
 	var landing := s.destination_for_owner(rider,destination)
+	var owner := rider.true_owner()
+	bull_return = bull_return and is_same(landing,s.graveyard[owner])
+	if bull_return:
+		card = card.duplicate() as CardData
+		rider.card_data = card
 	if top: landing.push_front(card)
 	else: landing.append(card)
 	if is_same(landing,s.removed[rider.true_owner()]): s.queue_banish_trigger(rider.true_owner(),card,"field")
 	if s.quiet_departure == rider: return
 	preload("res://core/PackEvents.gd").leave(s,rider,destination,destroyed,source,controller,combat_destroyed)
+	if bull_return: BullReturn.sent(s,p,owner,card,rider.current_zone)
 	if not rider.effects_suppressed_this_turn and not (is_same(destination,s.graveyard[p]) and GameState.Packs.M23.grave_muted(s)) and _key(card) in ["M1-34","M1-35","M1-36","M1-37"]:
 		s.pending_leave_triggers.append({"kind":"unit","owner_id":p,"card":card})
 

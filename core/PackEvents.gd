@@ -25,7 +25,9 @@ static func grave(s: GameState,p: int,c: CardData,zone: String,destroyed: bool,s
 	Events.on_grave(s,p,c,zone,destroyed,enabled)
 	M23.on_grave(s,p,c,zone,destroyed,source,enabled)
 	if zone in ["magic","arm"]: preload("res://core/M1Field.gd").sent(s,p,c)
-	if enabled: preload("res://core/M1Effects.gd").on_grave(s,p,c,zone,destroyed,source)
+	if enabled:
+		preload("res://core/M1Effects.gd").on_grave(s,p,c,zone,destroyed,source)
+		preload("res://core/RevisedContinuous.gd").sent_to_grave(s,p,c)
 	if destroyed and enabled: preload("res://core/G2Enchants.gd").broken(s,p,c,zone)
 	if destroyed: destroy(s,p,c,source,zone)
 
@@ -48,8 +50,14 @@ static func leave(s: GameState,u: UnitInstance,dest: Array,destroyed: bool,sourc
 		else: controller = s.current_effect_controller
 	var zone := destination(s,p,dest)
 	if zone == "stone": return
+	if u.card_data.id == "M7-44" and not preload("res://core/FantasyEvents.gd").triggers_blocked(s,u):
+		if PrintDuel.Stones._count_trait(s.stones[p],"遗迹兽") >= 2:
+			s.queue_card_event(p,u.card_data,_cavalry_protection)
+	preload("res://core/HandPlacements.gd").on_leave(s,u,zone)
 	if destroyed: preload("res://core/M1Dark.gd").destroyed(s,u,source)
-	Events.on_leave(s,u,destroyed,controller,zone == "grave" and M23.grave_muted(s))
+	var muted := zone == "grave" and M23.grave_muted(s)
+	Events.on_leave(s,u,destroyed,controller,muted)
+	preload("res://core/RevisedSpirits.gd").departed(s,u,controller,combat_destroyed,muted)
 	G2.on_leave(s,u,zone,destroyed,source,combat_destroyed,controller)
 	M23.on_leave(s,u,zone,destroyed,controller,combat_destroyed)
 	if zone == "grave":
@@ -57,6 +65,12 @@ static func leave(s: GameState,u: UnitInstance,dest: Array,destroyed: bool,sourc
 		grave(s,u.true_owner(),u.card_data,"field",destroyed,source,not u.effects_suppressed_this_turn)
 	elif destroyed:
 		destroy(s,p,u.card_data,source,"field")
+
+static func _cavalry_protection(s: GameState,event: Dictionary) -> Dictionary:
+	return {"离场 · 防止玩家伤害":_prevent_cavalry_damage.bind(s,event.owner_id)}
+
+static func _prevent_cavalry_damage(s: GameState,p: int) -> void:
+	s.used["prevent_player_dmg%d" % p] = true
 
 static func destination(s: GameState,p: int,dest: Array) -> String:
 	if is_same(dest,s.hand[p]): return "hand"
@@ -67,7 +81,7 @@ static func destination(s: GameState,p: int,dest: Array) -> String:
 	return "grave"
 
 ## 802.4、600.3。基础卡非破坏地离场，结界一同移动，最终归各自拥有者。
-static func detach(s: GameState,u: UnitInstance,dest: Array,destroyed: bool,top: bool = false) -> void:
+static func detach(s: GameState,u: UnitInstance,dest: Array,destroyed: bool,top: bool = false,actor: int = -1,notify_leave: bool = true) -> void:
 	var zone := destination(s,u.owner_id,dest)
 	var entries := u.attached_enchantments.duplicate()
 	u.attached_enchantments.clear()
@@ -77,6 +91,7 @@ static func detach(s: GameState,u: UnitInstance,dest: Array,destroyed: bool,top:
 	for entry: Dictionary in entries:
 		var c: CardData = entry.card
 		var p: int = entry.owner_id
+		if notify_leave: preload("res://core/JianxiaAdjustments.gd").magic_leaving(s,p,c,actor)
 		_remove_bonus(u,entry)
 		if destroyed or zone in ["grave","stone"]:
 			s.send_magic_to_grave(p,c,false,destroyed or zone=="stone")

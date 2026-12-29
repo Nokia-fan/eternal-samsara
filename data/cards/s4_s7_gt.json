@@ -488,7 +488,7 @@
     "ap": 0,
     "dp": 0,
     "traits": [],
-    "effect": "瞬间\n把场上一张合计法力费用3以下的战魂移回卡组底。",
+    "effect": "瞬间\n把对方场上一张合计法力费用3以下的战魂移回卡组底。",
     "flavor": "犹如神速。",
     "data_status": "reviewed",
     "extra": false,

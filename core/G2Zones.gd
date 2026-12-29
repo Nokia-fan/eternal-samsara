@@ -30,7 +30,7 @@ static func can_enter_from(s: GameState, p: int, card: CardData, origin: String)
 static func can_place(s: GameState, p: int, card: CardData, source: Array) -> bool:
 	for q in 2:
 		if is_same(source,s.graveyard[q]): return s.can_move_grave(q,card,"field",p)
-		if is_same(source,s.deck[q]): return s.can_enter_from(p,card,"deck")
+		if is_same(source,s.deck[q]): return not s.deck_immune_to_effect(q) and s.can_enter_from(p,card,"deck")
 		if is_same(source,s.extra_deck[q]): return s.can_enter_from(p,card,"extra")
 	return true
 

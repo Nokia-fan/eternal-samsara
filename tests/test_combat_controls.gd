@@ -122,9 +122,13 @@ func run() -> void:
 	arena._refresh_ui()
 	arena._on_slot_clicked(arena.p0_atk_slots[1])
 	arena._on_charge_mana_pressed()
-	var popup := arena.get_child(-1)
-	var choices := popup.find_children("*","Button",true,false)
-	choices[0].pressed.emit()
+	var popup := arena.get_node("EffectPicker")
+	var scroll := popup.find_child("EffectScroll",true,false)
+	var targets := scroll.find_children("*","Button",true,false).filter(func(node: Node) -> bool:
+		var button := node as Button
+		return button.is_visible_in_tree() and button.text.begins_with("回收载具") and vehicle.card_name in button.text)
+	assert(targets.size() == 1)
+	targets[0].pressed.emit()
 	assert(skill_state.hand[0].is_empty())
 	await resolve_action(arena)
 	assert(arena.selected_attacker_slot == null, "resolving an activated effect must leave attack mode")

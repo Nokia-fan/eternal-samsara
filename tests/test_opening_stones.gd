@@ -736,11 +736,11 @@ func test_legacy_targets() -> void:
 	s.current_turn = 3
 	var ally := put(s,"KS-17")
 	var zhou := put(s,"KS-19",0,ATK)
-	var ship := put(s,"P1-31",1,ATK)
+	var ship := put(s,"P1-31",0,ATK,1)
 	for id: String in ["KS-18","KS-19","KS-20"]: s.add_stone(0,card(id))
 	pick(PrintDuel.stone_options(s,0,0),ally.card_data.card_name)
 	assert(ally.temporary_defense)
-	assert(PrintDuel.stone_options(s,0,1).is_empty())
+	assert(not PrintDuel.stone_options(s,0,1).is_empty())
 	s.deck[0] = [card("M1-07")]
 	pick(PrintDuel.stone_options(s,0,2))
 	assert(zhou.has_stealth and s.hand[0] == [card("M1-07")] and s.deck[0] == [card("KS-20")])
@@ -774,7 +774,7 @@ func test_legacy_targets() -> void:
 	assert(enemy.current_ap == enemy.card_data.attack_power-1)
 	pick(pick(PrintDuel.stone_options(fire,0,1),"敌方"))
 	assert(enemy.effects_suppressed_this_turn and fire.graveyard[0].back() == card("ST-37"))
-	print("PASS 旧版防守、抽牌阶段限定、周瑜保护、替代承伤、起动费用与舍弃歌魔法")
+	print("PASS 旧版防守、周瑜保护、替代承伤、起动费用与舍弃歌魔法")
 
 func test_battle_stones() -> void:
 	var s := state()

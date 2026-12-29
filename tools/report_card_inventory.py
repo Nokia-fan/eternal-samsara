@@ -16,6 +16,10 @@ SCRIPTS = {
     "audit_search_visibility": "SEARCH",
     "audit_random_duels": "DUELS",
 }
+SUPPLEMENTS = {
+    "test_armor_magic": ("ARMOR MAGIC", "L033", 12, {"ST2-30"}),
+    "test_er_diabiel": ("DIABIEL_ER", "L275", 9, {"AS-106", "S12-C06"}),
+}
 TAGS = {
     "起动": {"ACTIVATE", "HAND_DISCARD", "STONE_ACTIVATE"},
     "触发": {"TRIGGER", "ON_ENTER", "ON_LEAVE", "ON_BATTLE_KILL", "ON_DAMAGED",
@@ -35,19 +39,19 @@ SCOPES = {
     "L113": "仅验证组牌。三、四、五十张可通过，五十一张应超出调整表的军团上限。",
     "L121": "小妖精在场时检查瞬间，作石时检查手牌替换。撤去小妖精作对照。",
     "L143": "三火且任一方场上有火属性战魂，应有手牌规则放置入口。",
-    "L149": "饮血蔷薇在敌方魔法区时应回到对方牌库顶。己方为负例。ST2-42 仅作空卡文对照，S7 待核。",
+    "L149": "WD-80 只令敌方魔法回顶。ST2-42 按原卡可选双方场上魔法。S7 印号待核。",
     "L201": "二费和三费敌方战魂应回底，四费不能选。分别测试主动与响应。",
     "L237": "龙人凭依只可结界己方银鬃战魂。达尔文德为正例，神眷骑士为反例。",
     "L255": "另有四费变形师 M8-11 时应出现手牌规则放置入口。",
     "L316": "仅核运行时卡文。两处回手都应为规则式。",
     "L329": "特征应含元素。墓地有两风一光的元素魔法时检查额外放置选项。",
     "L349": "应保护我方战魂并保留敌方战魂。",
-    "L367": "只核瞬间、场上唯一和持续入场。GT-127 卡文为空，需回查原卡。",
+    "L367": "只核瞬间、场上唯一和持续入场。英灵送墓的回手另见手牌与阵型回归。",
     "L375": "烈日火炎在场时，飞翔战魂应受防守区拦截。",
     "L383": "两张非地属性星期战魂都在墓地，尝试连续选取两张。",
     "L395": "未对玩家造成伤害时检查场上回底规则入口。",
     "L404": "另一张童话战魂在场时，不应被对手的普通魔法或战魂效果指定。",
-    "L437": "搭载海盗后起动，对爆锤力士造成三点伤害。只核起动。",
+    "L437": "M2-15、G2-54 搭载海盗后起动，对爆锤力士造成三点伤害。四费 GT-30 奋进号是异名卡，只验不继承该起动。",
     "L447": "四张法力石中只有一地时不加攻，两地时应增加五点。",
     "L465": "检查灵石标记和同名卡进场时的墓地选项。",
     "L469": "独立在场，治疗玩家两点后剑应留场。",
@@ -127,9 +131,10 @@ def read_log(folder, godot, key, marker):
     if godot:
         path.parent.mkdir(parents=True, exist_ok=True)
         print("运行", key, flush=True)
+        script_dir = "tests" if key.startswith("test_") else "tools"
         with path.open("wb") as out:
             code = subprocess.run([godot, "--headless", "--path", str(ROOT),
-                                   "-s", "res://tools/" + key + ".gd"],
+                                   "-s", f"res://{script_dir}/{key}.gd"],
                                   stdout=out, stderr=subprocess.STDOUT, timeout=600).returncode
     raw = path.read_text(encoding="utf-8")
     if re.search(r"(?m)^(?:SCRIPT ERROR|ERROR:)|Assertion failed|Parse Error", raw):
@@ -157,6 +162,13 @@ def read_log(folder, godot, key, marker):
         data = re.findall(r"^P([01]) (PASS|FAIL) (.+)$", raw, re.M)
         if marker == "FOLLOWUP" and len(data) != 168:
             raise ValueError(f"{path} 第二批检查未跑全")
+        if key in SUPPLEMENTS:
+            _, number, count, prints = SUPPLEMENTS[key]
+            if (Counter(seat for seat, _, _ in data) != {"0": count, "1": count}
+                    or len({(seat, line.split(" [", 1)[0]) for seat, _, line in data}) != 2 * count
+                    or any({tuple(line.split()[:2]) for side, _, line in data if seat == side}
+                           != {(number, card) for card in prints} for seat in ("0", "1"))):
+                raise ValueError(f"{path} {number} 双席检查缺项或重复")
         if marker == "CLOSING":
             keys = {line.split()[0] for _, _, line in data}
             if len(data) != 143 or keys != set(CLOSING_SCOPES) or len(set(data)) != len(data):
@@ -254,7 +266,7 @@ def build(logs, revision, scripts, notes=None):
     for script, marker in scripts.items():
         if marker in ("EW_END", "DUELS"):
             continue
-        numbered = marker in ("CASES", "FOLLOWUP", "CLOSING")
+        numbered = marker in ("CASES", "FOLLOWUP", "CLOSING") or script in SUPPLEMENTS
         for seat, status, line in logs[script]:
             key = line.split(" ", 1)[0] if numbered else marker
             cid = line.split(" ")[int(numbered)]
@@ -281,6 +293,10 @@ def build(logs, revision, scripts, notes=None):
         scopes["L599"] = "旧日志只检查封锁前提。请重跑核实额外下石结算。"
     if "CLOSING" in scripts.values():
         scopes.update(CLOSING_SCOPES)
+    if "ARMOR MAGIC" in scripts.values():
+        scopes["L033"] = "铠魔两段起动，含费用、次数、三张魔装回手、武装与解放、对象离场及部分结算。"
+    if "DIABIEL_ER" in scripts.values():
+        scopes["L275"] = "AS-106 底栏为 ER，起动只伤对方战魂。S12-C06 按自身卡面伤及双方其他战魂。"
     return dict(revision=revision, cards=rows, adjustments=list(official.values()), scopes=scopes,
                 duels=logs["audit_random_duels"])
 
@@ -299,8 +315,17 @@ def main():
         scripts["audit_adjustment_followup"] = "FOLLOWUP"
     if args.closing:
         scripts["audit_adjustment_final"] = "CLOSING"
+        # 兼容 PR 原日志。仅在本次实际跑了专项或日志齐备时计入。
+        for name, (marker, _, _, _) in SUPPLEMENTS.items():
+            if args.godot or (args.logs / (name + ".log")).is_file():
+                scripts[name] = marker
     logs = {name: read_log(args.logs, args.godot, name, marker) for name, marker in scripts.items()}
     notes = review_notes(args.logs / "audit_adjustment_final.log") if args.closing else {}
+    if "test_armor_magic" in scripts and all(
+            card in notes["L033"] for card in ("ST2-28", "ST2-29", "ST2-30", "ST3-30")):
+        del notes["L033"]
+    if "test_er_diabiel" in scripts:
+        del notes["L275"]
     data = build(logs, args.revision, scripts, notes)
     for field in ("cards", "adjustments"):
         print(field, Counter(r["status"] for r in data[field]))

@@ -4,6 +4,8 @@ extends RefCounted
 ## 进入连锁后不重新支付代价。条件改变只影响场上阵型的效果是否有效。
 const M1 := preload("res://core/M1Formation.gd")
 const M23 := preload("res://core/M23Formation.gd")
+const BIRDS := ["KS-109","M7-89","GT-171"]
+const GALE := ["ST1-60","WD-98"]
 
 class Declaration extends RefCounted:
 	var state: GameState
@@ -38,10 +40,21 @@ class Declaration extends RefCounted:
 		GameState.Packs.used(state,player,card,card.total_cost)
 
 static func handles(c: CardData) -> bool:
-	return c and c.card_type == Enums.CardType.FORMATION and (M23.handles(c) or M1.handles(c))
+	return c and c.card_type == Enums.CardType.FORMATION and (c.id in BIRDS or c.id in GALE or M23.handles(c) or M1.handles(c))
+
+static func _bird(c: CardData) -> bool:
+	return c.card_type == Enums.CardType.BATTLE_SPIRIT and ("鸟" in c.subtypes or "翼人" in c.subtypes)
 
 static func eligible(s: GameState,p: int,c: CardData) -> bool:
 	if not handles(c): return false
+	if c.id in BIRDS or c.id in GALE:
+		var count := 0
+		for u: UnitInstance in preload("res://core/M1Units.gd").all_units(s.boards[p]):
+			if c.id in BIRDS:
+				if _bird(u.card_data): count += 1
+			elif u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and u.has_element(Enums.Element.WATER) and u.field_total_cost() >= 4:
+				count += 1
+		return count >= (3 if c.id == "KS-109" else 2)
 	return M23.eligible(s,p,c) if M23.handles(c) else M1.eligible(s,p,c)
 
 static func active(s: GameState,p: int) -> bool:
@@ -73,7 +86,24 @@ static func choices(s: GameState,p: int,c: CardData) -> Dictionary:
 
 static func activation_options(s: GameState,p: int,c: CardData) -> Dictionary:
 	if not s.has_priority(p) or s.boards[p].formation_slot != c or not eligible(s,p,c): return {}
+	if c.id in GALE: return {}
+	if c.id in BIRDS:
+		var serial := s.boards[p].formation_generation
+		var valid := func() -> bool: return s.boards[p].formation_generation == serial and eligible(s,p,c)
+		var key := "birds:%d:%d" % [p,serial]
+		return preload("res://core/ActivatedEffect.gd").wrap(s,p,key,{
+			"鸟与翼人本回合免疫对方卡牌效果":_protect_birds.bind(s,p,c)
+		},1,valid)
 	return M23.activation_options(s,p,c) if M23.handles(c) else M1.activation_options(s,p,c)
+
+static func _protect_birds(s: GameState,p: int,c: CardData) -> void:
+	for u: UnitInstance in preload("res://core/M1Units.gd").all_units(s.boards[p]):
+		if _bird(u.card_data) and u.allows_effect(p,c): u.temporary_opponent_immunity = true
+
+static func grants_piercing(s: GameState,u: UnitInstance) -> bool:
+	var c := s.boards[u.owner_id].formation_slot
+	return c and c.id in GALE and u.card_data.card_type == Enums.CardType.BATTLE_SPIRIT \
+			and "水族" in u.card_data.subtypes and eligible(s,u.owner_id,c) and u.allows_effect(u.owner_id,c,false,"automatic")
 
 static func allows_destruction(s: GameState,p: int,controller: int) -> bool:
 	if preload("res://core/G2Silo.gd").formation_protected(s,p): return false

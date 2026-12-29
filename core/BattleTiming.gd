@@ -81,6 +81,7 @@ static func advance(s: GameState) -> Dictionary:
 			b.declared = true
 			b.stage = "declare"
 			s.current_phase = Enums.Phase.ACTION
+			PrintDuel.ClosingBattle.declared(s,u,b.defender)
 			var choices := PrintDuel.attack_trigger_options(s,u)
 			if not choices.is_empty(): return {"success":true,"declaration":choices}
 		b.stage = "first"

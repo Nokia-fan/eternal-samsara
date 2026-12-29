@@ -232,7 +232,7 @@ static func deploy(s: GameState, p: int, c: CardData, z: Enums.ZoneType, i: int,
 			var chosen_label := str(options.keys()[0])
 			logs.append("↳ 进场触发 %s · %s" % [c.card_name, EffectChain.public_label(chosen_label)])
 			var follow := resolve(options.values()[0])
-			if M23Entry.handles(c) or EarlyEntry.R.handles(c) or not StoneEntry.entry_line(c,true).is_empty() or M1Units.key(c) in preload("res://core/M1Entry.gd").OPTIONAL or CardDatabase.canonical_id(c) in ["M9-09","M14-54"]:
+			if M23Entry.handles(c) or EarlyEntry.R.handles(c) or not StoneEntry.entry_line(c,true).is_empty() or M1Units.key(c) in preload("res://core/M1Entry.gd").OPTIONAL or c.id in RevisedSpirits.ENTRY or CardDatabase.canonical_id(c) in ["M9-09","M14-54"]:
 				while not follow.is_empty():
 					logs.append("↳ 后续结算 %s · %s" % [c.card_name, EffectChain.public_label(str(follow.keys()[0]))])
 					follow = resolve(follow.values()[0])
@@ -280,7 +280,7 @@ static func _place_by_effect(s: GameState, p: int, c: CardData, source: Array, z
 	var b := s.boards[p]
 	if s.is_game_over or c not in source or not b.is_slot_empty(zone,slot) or (not hidden and not b.allows_unit(c)): return {}
 	if not preload("res://core/G2Zones.gd").can_place(s,p,c,source): return {}
-	var u := UnitInstance.new(c,p,slot,zone)
+	var u := UnitInstance.new(GameState.GraveReferences.printed_card(s,c),p,slot,zone)
 	# 例如 Alive 可将对方墓地战魂放到我方战区，600.3 的拥有者不会随放置而改变。
 	for other: Array in [s.hand[1-p],s.graveyard[1-p],s.deck[1-p],s.removed[1-p],s.extra_deck[1-p]]:
 		if is_same(source,other):
@@ -320,6 +320,8 @@ static func _placement_triggers(c: CardData) -> bool:
 		or "此卡进场时" in c.effect_text or "此卡进入战区时" in c.effect_text or "此卡进入战区，" in c.effect_text
 
 static func player_choices(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictionary:
+	if c.id == "P3-S37": return preload("res://core/DamageReplacements.gd").arrow_choices(s,p,c,u)
+	if c.id in preload("res://core/ThenSpells.gd").IDS: return preload("res://core/ThenSpells.gd").choices(s,p,c,u)
 	if c.id in preload("res://core/AttachmentSpells.gd").IDS: return preload("res://core/AttachmentSpells.gd").choices(s,p,c,u)
 	if c.id == "SP-164": return M23Spells.Enchants.choices(s,p,c,u)
 	if M1Spells.handles(c): return M1Spells.choices(s,p,c,u)
@@ -341,6 +343,8 @@ static func player_choices(s: GameState,p: int,c: CardData,u: UnitInstance) -> D
 	return {}
 
 static func has_menu(c: CardData) -> bool:
+	if c.id == "P3-S37": return true
+	if c.id in preload("res://core/ThenSpells.gd").IDS: return true
 	if c.id in preload("res://core/AttachmentSpells.gd").IDS: return true
 	if Spells.ordinary_continuous(c): return true
 	if M1Spells.handles(c): return true
@@ -378,6 +382,10 @@ static func extra_magic_source(s: GameState,p: int,c: CardData) -> String:
 	return ""
 
 const GraveActions := preload("res://core/GraveActions.gd")
+const ClosingBattle := preload("res://core/ClosingBattle.gd")
+const RevisedSpirits := preload("res://core/RevisedSpirits.gd")
+const RevisedContinuous := preload("res://core/RevisedContinuous.gd")
+const ArmorMagic := preload("res://core/ArmorMagic.gd")
 
 static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,index:int = -1) -> Dictionary:
 	return s.with_effect_scope("activation",p,_build_zone_activation_options.bind(s,p,c,zone,index),false)
@@ -411,10 +419,13 @@ static func _build_zone_activation_options(s:GameState,p:int,c:CardData,zone:Str
 					result["法力石 %d · %s" % [i+1,label]] = stone_choices[label]
 			return result
 		"hand":
+			if c.id == ClosingBattle.PIPA and s.has_attacking_unit(): return ClosingBattle.pipa_hand(s,p,c)
+			if c.id in preload("res://core/HandPlacements.gd").IDS:
+				return preload("res://core/HandPlacements.gd").choices(s,p,c)
 			if c.id == "SP-164": return preload("res://core/DiyWei.gd").hand(s,p,c)
 			if M23Units.R.sid(c) in M23Hand.KEYS: return M23Hand.choices(s,p,c)
 			if M23Units.R.sid(c) == "M2-59": return M23Units.Bind.soul_host(s,p,c)
-			if c.id in ["G1-22","G1-23","G1-70"]: return EarlyActions.hand(s,p,c)
+			if c.id in ["G1-22","G1-23","G1-70","ST3-27"]: return EarlyActions.hand(s,p,c)
 			if M1Units.key(c) in ["M1-31","M1-32"]: return M1Units.hand(s,p,c)
 			if c.id in ["P1-104","IH01-01"]: return _cao_choices(s,p,c)
 			if c.id == SoulArms.VERDANDI and s.has_priority(p) and not s.destiny_sea[p].is_empty():
@@ -470,7 +481,7 @@ static func _build_zone_activation_options(s:GameState,p:int,c:CardData,zone:Str
 
 
 static func _stone(s: GameState,p: int,c: CardData) -> void:
-	if s.deck_immune_to_activation(p): return
+	if s.deck_immune_to_effect(p) or s.deck_immune_to_activation(p): return
 	if c not in s.deck[p]: return
 	s.deck[p].erase(c)
 	s.add_stone(p,c,false,false,"deck")
@@ -519,7 +530,8 @@ static func leave_trigger_options(s: GameState) -> Dictionary:
 	var kind := str(event.get("effect_kind","trigger"))
 	var build := _build_leave_options.bind(s)
 	if event.get("in_battle",false): build = _battle_choices.bind(s,build)
-	return s.with_effect_scope(kind,event.get("effect_controller",event.owner_id),build,true,event.get("card"),event.get("unit") as UnitInstance)
+	var from_stone: bool = event.get("from_stone",false) or event.kind in ["stone_enter","stone_hit"]
+	return s.with_effect_scope(kind,event.get("effect_controller",event.owner_id),build,true,event.get("card"),event.get("unit") as UnitInstance,from_stone)
 
 ## 选择第二步时上一个事件已出队，仍须按战斗阶段检查目标与免疫。
 static func _battle_choices(s: GameState, build: Callable) -> Dictionary:
@@ -635,7 +647,7 @@ static func _banish_trigger_options(s:GameState,trigger:Dictionary) -> Dictionar
 		if s.available_mana(p).count(req[0]) < int(req[1]) or card not in s.removed[p]: return {}
 		return {
 			"不发动 · %s留在移出区" % card.card_name:_skip_banish_trigger.bind(s,trigger),
-			"触发 · %s · %s移回手牌" % [str(req[2]),card.card_name]:_return_banished.bind(s,trigger,int(req[0]),int(req[1]))
+			"%s · %s · %s移回手牌" % ["规则" if card.id == "M9-64" else "触发",str(req[2]),card.card_name]:_return_banished.bind(s,trigger,int(req[0]),int(req[1]))
 		}
 	if card.id == "S6-03":
 		return {"规则触发 · %s被移出游戏 · 抽1张牌" % card.card_name:_draw_banish_trigger.bind(s,trigger,1)}
@@ -689,7 +701,7 @@ static func _m1_84_discard_options(s:GameState,trigger:Dictionary) -> Dictionary
 	return out
 
 static func _put_top_into_mana(s: GameState,p: int) -> void:
-	if s.deck_immune_to_activation(p): return
+	if s.deck_immune_to_effect(p) or s.deck_immune_to_activation(p): return
 	if s.deck[p].is_empty(): return
 	var card: CardData = s.deck[p].pop_front()
 	s.add_stone(p,card,false,false,"deck")
@@ -765,8 +777,9 @@ static func _shown_card_rules(s: GameState,p: int,shown: CardData) -> Dictionary
 		"M1-02","M1-18","M1-49","M1-63": return preload("res://core/M1Actions.gd").reveal(s,p,shown)
 		"M1-16": return _m1_16_reveal_options(s,p)
 		"M1-19":
-			if not s.deck[1-p].is_empty() and not FantasyEvents.protects_player_and_deck(s,1-p,shown):
-				s.discard_card(1-p,s.deck[1-p][0],"deck")
+			if not s.deck[1-p].is_empty() and not FantasyEvents.protects_player_and_deck(s,1-p,shown) and not s.deck_immune_to_effect(1-p,shown,p):
+				var mill := preload("res://core/M23Actions.gd").top.bind(s,1-p,1)
+				s.with_effect_scope("rule",p,mill,false,shown)
 	return {}
 
 static func _m1_16_entry(s: GameState,p: int,shown: CardData) -> Dictionary:
@@ -900,6 +913,11 @@ static func entry_options(s: GameState,u: UnitInstance,played: bool = true) -> D
 static func _build_entry_options(s: GameState,u: UnitInstance,played: bool = true) -> Dictionary:
 	if not u or u.face_down: return {}
 	if FantasyEvents.triggers_blocked(s,u): return {}
+	if u.card_data.id == "SP-71":
+		if not EarlyEntry.R.count(s,u.owner_id,Enums.Element.DARK,3,3): return {}
+		# 「此卡进入战区」指该实例。另一张同名灵石不额外触发。
+		return EarlyEntry.R.optional(preload("res://core/M23Actions.gd").grave_banish(s,u.owner_id,[u.owner_id,1-u.owner_id]))
+	if u.card_data.id in RevisedSpirits.ENTRY: return RevisedSpirits.entry(s,u,played)
 	if u.card_data.id == "M11-44": return preload("res://core/HeresyKnight.gd").entry(s,u)
 	if u.card_data.id == "M14-19": return ExtraRules.dragon_entry(s,u)
 	if preload("res://core/HazelSpirit.gd").handles(u.card_data): return preload("res://core/HazelSpirit.gd").options(s,u)
@@ -1054,7 +1072,11 @@ static func _build_activation_options(s: GameState,u: UnitInstance) -> Dictionar
 	if u.face_down: return Ambush.actions(s,u)
 	var p := u.owner_id
 	options.merge(EarlyMagic.attached(s,p,u))
-	if u.effects_suppressed_this_turn or FantasyDamage.non_keyword_suppressed(s,u): return options
+	options.merge(ClosingBattle.pipa_field(s,u))
+	options.merge(ArmorMagic.options(s,u))
+	if u.has_skill("M10-52"):
+		options.merge(preload("res://core/OfficialDamageRules.gd").field_options(s,u))
+	if u.card_data.id == ClosingBattle.MINE or u.effects_suppressed_this_turn or FantasyDamage.non_keyword_suppressed(s,u): return options
 	if u.card_data.id == GraveActions.JEYA:
 		options.merge(GraveActions.jeya_field(s,u))
 		return options
@@ -1065,6 +1087,8 @@ static func _build_activation_options(s: GameState,u: UnitInstance) -> Dictionar
 	options.merge(preload("res://core/StarLodgeSkills.gd").options(s,u))
 	options.merge(preload("res://core/Sinfi.gd").options(s,u))
 	options.merge(Activation13.options(s,u))
+	options.merge(RevisedContinuous.academy_options(s,u))
+	options.merge(Arms.revised_activations(s,u))
 	options.merge(M1Units.abilities(s,u))
 	options.merge(M23Units.abilities(s,u))
 	options.merge(preload("res://core/G2Effects.gd").abilities(s,u))
@@ -1080,6 +1104,19 @@ static func _build_activation_options(s: GameState,u: UnitInstance) -> Dictionar
 						var title := "解放乘员 · %s · 乘员%d → %s区%d" % [rider.card_name,idx+1,"攻" if z == ATK else "防",sl+1]
 						options[title] = _unmount_spirit.bind(s,u,idx,z,sl,Groups.passenger(u,idx))
 	options.merge(SoulArms.field_options(s,u))
+	if u.card_data.id == "JX-02":
+		options.merge(preload("res://core/JianxiaAdjustments.gd").hero_options(s,u))
+		return options
+	if u.card_data.id in ["M9-23","SF-10"]:
+		options.merge(preload("res://core/ElementAndWind.gd").field_options(s,u))
+		return options
+	if u.card_data.id in preload("res://core/ThenUnits.gd").IDS:
+		options.merge(preload("res://core/ThenUnits.gd").options(s,u))
+		return options
+	if u.card_data.id == "GT-30":
+		options.merge(preload("res://core/Endeavour.gd").options(s,u))
+		return options
+	if u.card_data.id == ArmorMagic.ID: return options
 	if u.card_data.id in ["P3-S28","M13-14"]:
 		options.merge(Ambush.actions(s,u))
 		return options
@@ -1095,7 +1132,7 @@ static func _build_activation_options(s: GameState,u: UnitInstance) -> Dictionar
 			if c.card_type == Enums.CardType.BATTLE_SPIRIT and "三国" in c.subtypes:
 				options["墓地 · %s回卡组底，赵云多攻击一次" % c.card_name] = _zhao.bind(s,u,c)
 		return options
-	if EarlyEntry.R.handles(u.card_data):
+	if EarlyEntry.R.handles(u.card_data) or u.card_data.id == "ST3-27":
 		options.merge(EarlyActions.unit(s,u))
 		if "M1-01" in u.copied_kings: options.merge(M1Units.activation(s,u,"lion",_m1_01_options(s,u)))
 		return options
@@ -1125,6 +1162,11 @@ static func _build_activation_options(s: GameState,u: UnitInstance) -> Dictionar
 		options.merge(FantasyDamage.activation_options(s,u))
 		return options
 	var cid := CardDatabase.canonical_id(u.card_data)
+	if u.card_data.id == "AS-106":
+		# L275。AS-106 的印刷稀有度是 ER。S12-C06 有独立的伤害范围。
+		var sweep := preload("res://core/M23Strikes.gd").sweep.bind(s,u,3,false,false,p)
+		options.merge(M23Units.activate(s,u,"AS-106",{"对方所有战魂各受3点黑暗伤害":sweep}))
+		return options
 	if cid.begins_with("S12-"):
 		var s12_opts := S12.activation_options(s,u)
 		s12_opts.merge(options)
@@ -1406,6 +1448,8 @@ static func attach_arm(host: UnitInstance, c: CardData, owner: int = -1, prior: 
 	host.attached_arms.append({"card":c,"ap":ap_b,"dp":dp_b,"identity":RefCounted.new(),
 		"owner_id":owner if owner >= 0 else host.owner_id,"entered_turn":prior.entered_turn if prior else entered,
 		"marks":prior.counter_list() if prior else []})
+	if c.id == ArmorMagic.ID and prior:
+		host.attached_arms.back()["armor_magic_identity"] = ArmorMagic.identity(prior)
 	if game:
 		game.refresh_print_effects()
 		if host.is_destroyed(): M1Units.leave(game,host,game.graveyard[host.owner_id],null,true)

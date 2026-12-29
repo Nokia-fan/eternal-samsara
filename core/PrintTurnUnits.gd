@@ -81,8 +81,6 @@ static func options(s: GameState,u: UnitInstance) -> Dictionary:
 		"M13-44":
 			if s.available_mana(p).count(Enums.Element.DARK) >= 2 and not s.hand[q].is_empty() and (null in s.boards[p].attack_slots or null in s.boards[p].defense_slots):
 				out["检视对方手牌，选择一张战魂放置"] = _inspect.bind(s,u,true)
-		"PN-04":
-			if not s.hand[q].is_empty(): out["破坏自身 · 检视对方手牌并弃一张"] = _inspect.bind(s,u,false)
 		"P3-X20":
 			for victim: UnitInstance in s.boards[q].face_up_units():
 				if spirit(s,p,victim,c): out["自然伤害 · "+name_at(victim)] = _amount.bind(s,u,victim)

@@ -3,12 +3,21 @@ extends RefCounted
 ## 209.4、824.5。只在实际结算时暂停，沿用同一份伤害，不重算护盾或消耗第二次转移。
 const EVENT := "before_damage"
 const COVER := "ness_cover"
+const Replacements := preload("res://core/DamageReplacements.gd")
 
 static func offer(s: GameState, hit: DamageResolver.Hit, controller: int, resume: Callable) -> bool:
 	if hit.decided or not s.print_mode or s.is_game_over or hit.amount <= 0: return false
 	var p: int = hit.target if hit.target is int else hit.target.owner_id
-	if hit.target is UnitInstance and hit.target not in s.boards[p].face_up_units(): return false
+	if hit.target is UnitInstance and hit.target not in preload("res://core/M1Units.gd").all_units(s.boards[p]): return false
+	if Replacements.replace_with_healing(s,hit,controller): return false
 	var event := {"kind":EVENT,"owner_id":p,"hit":hit,"resume":resume}
+	if controller == 1-p and not hit.replaced:
+		var goddess := Replacements.goddess(s,p,hit)
+		if goddess:
+			event.goddess = goddess
+			event.card = goddess.card_data
+			event.controller = controller
+			event.origin_card = hit.source.card_data if hit.source else s.current_effect_card
 	if controller == 1-p and not hit.unpreventable:
 		var sources := _guards(s,p,hit)
 		if not sources.is_empty():
@@ -60,6 +69,8 @@ static func choices(s: GameState,event: Dictionary) -> Dictionary:
 		options["程咬金 · 舍弃对方卡组顶一张牌"] = _mill.bind(s,event)
 	if event.has("arm"):
 		options = _annwyn_options(s,event)
+	if event.get("goddess") and Replacements.goddess(s,p,hit) == event.goddess:
+		options["往昔女神 · 改为我方玩家受到3点神圣伤害"] = _goddess.bind(s,event)
 	var valid: Array = _guards(s,p,hit) if not event.has("step") else []
 	for u: UnitInstance in event.get("sources",[]):
 		if u not in valid: continue
@@ -67,6 +78,21 @@ static func choices(s: GameState,event: Dictionary) -> Dictionary:
 		options["翻开%s区 %d 的洛克·内斯 · 防止%s的 %d 点伤害" % [zone,u.slot_index+1,name,hit.amount]] = _guard.bind(s,event,u)
 	options["不发动 · %s将受到 %d 点伤害" % [name,hit.amount]] = _guard.bind(s,event,null)
 	return options
+
+static func _goddess(s: GameState,event: Dictionary) -> void:
+	var p: int = event.owner_id
+	var hit: DamageResolver.Hit = event.hit
+	var unit := Replacements.goddess(s,p,hit)
+	if not unit or unit != event.goddess:
+		_guard(s,event,null)
+		return
+	s.used[Replacements.goddess_key(unit)] = true
+	Replacements.replace(hit)
+	s.with_effect_scope("damage",event.controller,_divine_hit.bind(s,p,event),false,event.origin_card,hit.source)
+
+static func _divine_hit(s: GameState,p: int,event: Dictionary) -> Dictionary:
+	s.apply_damage_to_player(p,3,false,event.controller,false,true,event.resume.bind(s))
+	return {}
 
 static func _guard(s: GameState,event: Dictionary,u: UnitInstance) -> void:
 	var hit: DamageResolver.Hit = event.hit

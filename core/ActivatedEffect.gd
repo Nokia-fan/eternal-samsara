@@ -5,6 +5,7 @@ extends RefCounted
 var state: GameState
 var owner: int
 var magic_source: CardData
+var arm_source: CardData
 ## 普通魔法区是槽位和代次，附着的结界保存该张实际附着记录。
 var magic_entry: Dictionary = {}
 ## 起动乘员的效果时通过载具菜单选择，入链的是该乘员本身。
@@ -19,16 +20,29 @@ var pay: Callable
 var paid := false
 var done := false
 
+## 公开对象的身份只在最终命令成功宣言后登记。前面的选择菜单不改变任何区域。
+class Declaration extends RefCounted:
+	var validate: Callable
+	var prepare: Callable
+	var action: Callable
+
+	func perform(_keep: RefCounted) -> Dictionary:
+		return PrintDuel.resolve(action)
+
 func legal() -> bool:
 	if not state or done or paid or state.is_game_over or turn != state.current_turn: return false
 	if not state.has_priority(owner) or int(state.used.get(key,0)) >= limit: return false
-	return not validate.is_valid() or validate.call() == true
+	if validate.is_valid() and validate.call() != true: return false
+	var declaration := effect.get_object() as Declaration
+	return not declaration or not declaration.validate.is_valid() or declaration.validate.call() == true
 
 func declare() -> void:
 	if paid: return
 	state.used[key] = int(state.used.get(key,0))+1
 	paid = true
 	if pay.is_valid(): pay.call()
+	var declaration := effect.get_object() as Declaration
+	if declaration and declaration.prepare.is_valid(): declaration.prepare.call()
 
 func execute(_keep: RefCounted) -> Dictionary:
 	if done or state.is_game_over: return {}
@@ -42,10 +56,11 @@ func execute(_keep: RefCounted) -> Dictionary:
 func next_targets() -> Dictionary:
 	if not legal(): return {}
 	var out := EffectChain.ActivatedModel.wrap(state,owner,key,EffectChain.additional_choices(effect),limit,validate,pay,unit_source)
-	if magic_source or not magic_entry.is_empty() or pile_context:
+	if magic_source or arm_source or not magic_entry.is_empty() or pile_context:
 		for action: Callable in out.values():
 			var child := action.get_object() as EffectChain.ActivatedModel
 			child.magic_source = magic_source
+			child.arm_source = arm_source
 			child.magic_entry = magic_entry
 			child.pile_context = pile_context
 	return out

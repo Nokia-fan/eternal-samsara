@@ -109,6 +109,7 @@ static func _return(s: GameState, p: int, serial: int, c: CardData, turn: int, u
 
 ## 601.6–7。先检验有可放置的同名战魂。非公开的牌库内容不写入选石菜单。
 static func _placements(s: GameState, p: int, c: CardData) -> Dictionary:
+	if s.deck_immune_to_effect(p,c): return {}
 	var name := c.card_name.get_slice("·",1)
 	var result := {}
 	var seen := {}

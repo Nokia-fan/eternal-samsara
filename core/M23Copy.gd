@@ -51,16 +51,17 @@ static func _field(t: UnitInstance,s: GameState,source: UnitInstance) -> void:
 	for id: String in t.copied_kings:
 		var c := CardDatabase.get_card(id)
 		if c and c not in cards: cards.append(c)
-	# 815.2。万物归元阵已令范本失去的先攻、防守、飞翔不随其他效果转交。
-	# 复制独立的定义快照，不能把同印号其他实体的印刷特殊能力一并改掉。
-	if t.get_meta("m23_suppressed_keywords",false) or t.temporary_lost_piercing:
+	# 815.2。范本已经失去的能力不随复制转交，只修改本次的定义快照。
+	var muted: bool = t.get_meta("m23_suppressed_keywords",false)
+	var sunfire := preload("res://core/RevisedContinuous.gd").loses_flight_and_piercing(t)
+	if muted or sunfire or t.temporary_lost_piercing:
 		for i in cards.size():
 			var view := cards[i].duplicate() as CardData
-			if t.get_meta("m23_suppressed_keywords",false):
+			if muted:
 				view.first_strike = false
 				view.has_defense = false
-				view.has_flying = false
-			if t.temporary_lost_piercing: view.has_piercing = false
+			if muted or sunfire: view.has_flying = false
+			if sunfire or t.temporary_lost_piercing: view.has_piercing = false
 			cards[i] = view
 	_gain(s,source.current_target(),cards)
 

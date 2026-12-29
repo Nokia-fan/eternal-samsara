@@ -284,9 +284,12 @@ func battle_stones() -> void:
 	await press(button(arena,"攻击战魂造成"))
 	await both_pass()
 	assert(s.battle_attacker == null and s.battle_defender == null and not arena.response_window_running)
-	assert(s.player_hp[0] == 30 and s.graveyard[1] == [attacker.card_data] and s.graveyard[0] == [mine])
-	assert("本次攻击结束" in arena.log_text.get_parsed_text())
-	print("PASS attack response via mana pile removes the attacker and closes without direct damage")
+	assert(s.player_hp[0] == 30 and s.graveyard[1] == [attacker.card_data])
+	assert(s.removed[0] == [mine] and s.graveyard[0].is_empty() and s.stones[0].is_empty())
+	assert(s.current_phase == Enums.Phase.ACTION and s.active_player_id == 1 and s.pending_combat.is_empty())
+	assert(attacker.attacks_performed_this_turn == 0 and s.battle_intent_cancelled)
+	assert("前置连锁已结算，返回行动阶段" in arena.log_text.get_parsed_text())
+	print("PASS stone response removes the attacker before combat and returns to action without damage")
 
 func trigger_on_placement() -> void:
 	var s := set_state()

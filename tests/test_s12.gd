@@ -178,7 +178,7 @@ func run() -> void:
 	add_unit(c09_state,1,"M9-64",0,DEF)
 	add_unit(c09_state,1,"M1-90",1)
 	var chain := PrintDuel.attack_trigger_options(c09_state,c09)
-	chain = PrintDuel.resolve(choose(chain,"时空魔界穿梭叭"))
+	chain = PrintDuel.resolve(choose(chain,"时空魔界穿梭叽"))
 	assert(not chain.is_empty() and m9 not in c09_state.removed[1])
 	chain = PrintDuel.resolve(chain.values()[0])
 	assert(not chain.is_empty() and c09_state.removed[0].is_empty() and c09_state.removed[1].is_empty())

@@ -127,7 +127,7 @@ static func destroy_target(s: GameState, p: int, item: Dictionary, actor: int, s
 
 static func destroy(s: GameState, p: int, item: Dictionary, by_activation: bool = false,controller: int = -1,allow_save: bool = true,after_destroy: Callable = Callable()) -> bool:
 	if allow_save and s.print_mode and present(s,p,item) and preload("res://core/PrintDestruction.gd").offer_magic(s,p,item,by_activation,controller,after_destroy): return false
-	if not _detach(s,p,item): return false
+	if not _detach(s,p,item,controller): return false
 	s.send_magic_to_grave(p,item.card,by_activation)
 	if s.print_mode and item.card.id != "S11-A03" and not GameState.Packs.M23.handles(item.card) and not preload("res://core/EarlyRules.gd").handles(item.card) and item.card.art_source == "archive" and CardEffectRuntime.has_trigger(item.card,"ON_LEAVE"):
 		s.pending_leave_triggers.append({"kind":"magic_leave","owner_id":p,"card":item.card})
@@ -148,24 +148,26 @@ static func can_move(s: GameState,side: int,item: Dictionary,actor: int) -> bool
 	if item.zone == "enchant": return item.attachment.get("enemy_move_block_turn",-1) != s.current_turn
 	return not s.used.has(move_key(side,item))
 
-static func return_to_hand(s: GameState, p: int, item: Dictionary, actor: int, source: CardData) -> bool:
-	if not can_move(s,p,item,actor) or not present(s,p,item,source,actor != p) or not _detach(s,p,item): return false
+static func return_to_hand(s: GameState, p: int, item: Dictionary, actor: int, source: CardData, to_top: bool = false) -> bool:
+	if not can_move(s,p,item,actor) or not present(s,p,item,source,actor != p) or not _detach(s,p,item,actor): return false
 	if item.card.is_extra_deck or preload("res://core/GalaxyExtra.gd").was_in_extra(s,p,item.card):
 		s.removed[p].append(item.card)
 		s.queue_banish_trigger(p,item.card,"magic")
+	elif to_top: s.deck[p].push_front(item.card)
 	else: s.hand[p].append(item.card)
 	return true
 
-static func _detach(s: GameState, p: int, item: Dictionary) -> bool:
+static func _detach(s: GameState, p: int, item: Dictionary, actor: int = -1) -> bool:
 	if not present(s,p,item): return false
 	var host: UnitInstance
 	if item.zone == "magic":
 		host = s.boards[p].shield_targets.get(item.index)
-		s.boards[p].remove_magic(item.index)
+		s.boards[p].remove_magic(item.index,actor)
 	else:
 		host = item.host.current_target()
 		for i in host.attached_enchantments.size():
 			if is_same(host.attached_enchantments[i],item.attachment):
+				preload("res://core/JianxiaAdjustments.gd").magic_leaving(s,p,item.card,actor)
 				host.attached_enchantments.remove_at(i)
 				var bonus: Vector2i = item.attachment.get("applied_bonus",Vector2i.ZERO)
 				host.current_ap -= bonus.x

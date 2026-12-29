@@ -204,7 +204,7 @@ func _pang_tong() -> void:
 func _machine_placements() -> void:
 	var huang := card("P3-S14")
 	assert(huang.total_cost == 4 and "策士" in huang.subtypes)
-	var machines := 0
+	var machines: Array[String] = []
 	for c: CardData in CardDatabase.get_all_cards():
 		if not c.is_extra_deck or "机械" not in c.subtypes: continue
 		for p in 2:
@@ -223,8 +223,19 @@ func _machine_placements() -> void:
 			assert(placed and placed.card_data == c and not placed.face_down and placed.entered_turn == s.current_turn,c.id)
 			assert(s.boards[p].defense_slots[1] == null and s.extra_deck[p] == [card("P3-S19")])
 			assert(not s.spirit_used(p) and s.hand[p].size() == 5 and s.mana_zone[p].size() == 4)
-		machines += 1
-	assert(machines >= 9)
+		machines.append(c.id)
+	for id in ["G2-113","M10-14","M10-15","M14-09","P3-S06","P3-S10","P3-S23","P3-S31"]:
+		assert(id in machines,id)
+	# 官网 L329。加农炮改为元素，风属性法力足额也不能由黄月英放置。
+	var cannon := card("M9-23")
+	assert(cannon.is_extra_deck and "元素" in cannon.subtypes and cannon.id not in machines)
+	for p in 2:
+		var invalid := _state(p)
+		invalid.mana_zone[p] = [WIND,WIND,WIND,EARTH]
+		invalid.extra_deck[p].append(cannon)
+		Ambush.flip(invalid,_cover(invalid,huang.id,p))
+		PrintDuel.resolve(_option(invalid,"抽五张牌"))
+		assert(PrintDuel.leave_trigger_options(invalid).is_empty() and invalid.extra_deck[p] == [cannon])
 	for mana: Array in [[WIND,WIND,FIRE],[WIND,FIRE,FIRE,EARTH],[WIND,WIND,WATER,EARTH]]:
 		var s := _state()
 		s.mana_zone[0] = mana
@@ -243,7 +254,7 @@ func _machine_placements() -> void:
 	assert("火兽" in labels and "流马" not in labels and "速射连弩" not in labels)
 	PrintDuel.resolve(_option(s,"不发动"))
 	assert(s.extra_deck[0].size() == 4 and s.hand[0].is_empty())
-	print("PASS 黄月英 placed each of %d extra machines for both seats and rejected illegal choices" % machines)
+	print("PASS 黄月英 placed each of %d extra machines for both seats and rejected illegal choices" % machines.size())
 
 func _guan_suo() -> void:
 	var s := _state()
@@ -370,6 +381,11 @@ func _ui_attack() -> void:
 	arena._refresh_ui()
 	await frame()
 	arena._resolve_player_attack(arena.p0_atk_slots[0],Enums.TargetType.DEFENSE_ZONE,0)
+	for stage: String in ["before","first"]:
+		for p in 2:
+			assert(s.pending_combat.get("stage") == stage)
+			assert(spider.face_down and target.face_down and s.pending_leave_triggers.is_empty())
+			await pass_priority(p)
 	await frame()
 	assert(spider.face_down and target.face_down and s.pending_leave_triggers.size() == 1)
 	await press(button(arena,"翻开西游 · 防守区2"))

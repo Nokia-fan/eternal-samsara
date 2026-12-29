@@ -19,12 +19,21 @@ static func _guard_key(u: UnitInstance) -> String:
 static func thorn(s: GameState,attacker: UnitInstance,defender: UnitInstance) -> bool:
 	return s.print_mode and defender.has_skill("G1-33") and attacker.card_data.card_type == R.SPIRIT and Fantasy.has_piercing(s,attacker)
 
+static func fox_penalty(s: GameState,fox: UnitInstance,other: UnitInstance) -> int:
+	if not s.print_mode or not fox.has_skill("FH-19") or other.card_data.card_type != R.SPIRIT: return 0
+	if "人类" not in other.card_data.subtypes or not other.can_receive_stat_modifiers(): return 0
+	return -2 if other.allows_effect(fox.owner_id,fox.card_data,false,"trigger") else 0
+
 static func begin(s: GameState,attacker: UnitInstance,defender: UnitInstance) -> void:
 	for u: UnitInstance in [attacker,defender]:
 		var bonus := battle_bonus(s,u)
 		if bonus == 0: continue
 		if u.has_skill("S2-01"): s.used[_guard_key(u)] = true
 		R.buff(s,u,bonus,bonus)
+	for u: UnitInstance in [attacker,defender]:
+		var against := defender if u == attacker else attacker
+		var penalty := fox_penalty(s,against,u)
+		if penalty: R.buff(s,u,0,penalty)
 	if thorn(s,attacker,defender): special(s,defender,defender.owner_id,3)
 
 static func amount(s: GameState,u: UnitInstance,n: int) -> int:
@@ -47,7 +56,7 @@ static func protected_side(s: GameState,p: int,c: CardData,controller: int) -> b
 		if ally.has_skill("G1-42"): return true
 	return false
 
-static func stops(s: GameState,target: Variant,source: UnitInstance,combat: bool) -> bool:
+static func stops(s: GameState,target: Variant,source: UnitInstance,combat: bool,controller: int = -1) -> bool:
 	if not s.print_mode: return false
 	if target is UnitInstance:
 		var u: UnitInstance = target
@@ -57,10 +66,11 @@ static func stops(s: GameState,target: Variant,source: UnitInstance,combat: bool
 		if "王" in u.card_data.subtypes:
 			for ally: UnitInstance in s.boards[u.owner_id].face_up_units():
 				if ally.has_skill("G1-59"): return true
-	if combat: return false
+	if combat:
+		return target is int and preload("res://core/RevisedContinuous.gd").prevents_flight_damage(s,target,source)
 	var p: int = target if target is int else target.owner_id
-	if source: return protected_side(s,p,source.card_data,source.owner_id)
-	return protected_side(s,p,s.current_effect_card,s.current_effect_controller)
+	if controller < 0: controller = source.owner_id if source else s.current_effect_controller
+	return protected_side(s,p,source.card_data if source else s.current_effect_card,controller)
 
 ## 结界起动的伤害来源是该魔法，组群触发另取仍在场上的基础卡。
 static func enchant_host(s: GameState,item: Dictionary) -> UnitInstance:

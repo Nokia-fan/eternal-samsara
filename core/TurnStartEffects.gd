@@ -25,6 +25,7 @@ static func collect(s: GameState) -> Array[Dictionary]:
 				"stone_id":s.stone_id(active,index),"private":true})
 	# 未限定「我方回合」的时点双方都检查。只记录时点到来时已经满足条件的来源。
 	for p: int in [active,1-active]:
+		preload("res://core/JianxiaAdjustments.gd").start_collect(s,p,events)
 		if s.deck[p].is_empty() and s.graveyard[p].is_empty():
 			var field := s.boards[p]
 			for slot in field.magic_slots.size():
@@ -114,6 +115,11 @@ static func advance(s: GameState) -> void:
 				events.remove_at(i)
 		# 琉璃回手没有目标选择。只在它已排到最前且无需再排序时自动结算。
 		if events.is_empty() or order_player(s) >= 0: return
+		if events[0].card.id == "JX-14":
+			var event: Dictionary = events[0]
+			var damage := preload("res://core/JianxiaAdjustments.gd").start_damage.bind(s,event)
+			s.with_effect_scope("trigger",event.owner_id,PrintDuel.resolve.bind(damage),false,event.card)
+			return
 		if events[0].card.id == "M5-80":
 			var victory: Dictionary = events.pop_front()
 			s.with_effect_scope("trigger",victory.owner_id,PrintDuel.resolve.bind(_victory.bind(s,victory)),false,victory.card)
@@ -142,6 +148,7 @@ static func _choices_in_scope(s: GameState,event: Dictionary) -> Dictionary:
 		return {"真理太阳 · 对方玩家、战魂和载具各受7点神圣伤害":preload("res://core/M3Angels.gd").sunlight.bind(s,event)}
 	if card.id == "G2-232": return preload("res://core/G2Seals.gd").start(s,event)
 	match card.id:
+		"JX-14": return preload("res://core/JianxiaAdjustments.gd").start_choices(s,event)
 		"M5-80":
 			var board := s.boards[p]
 			if board.magic_slots[event.slot] != card or board.magic_generation[event.slot] != event.generation: return {}

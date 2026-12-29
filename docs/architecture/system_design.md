@@ -130,6 +130,14 @@ M1 与 M8 使用 docs/cards/m1/build.py 读取对应系列目录的 cards.json�
 
 ## Godot 实卡练习局
 
+### 起动、规则放置与伤害结果
+
+[墓地副本](../../core/GraveReferences.gd)只给最终入链时指定的牌登记临时身份。预览、取消和不经过墓地的动作沿用原定义。目标前方的牌离开墓地后，目标下标可以变化。目标本身离墓后再入墓，即使印号相同，也不延续先前的指定。连锁按顺序释放引用，确保较晚的响应仍可识别原牌。
+
+[双席复测](../rules/pr14_15.md)覆盖本机和无头裁判共用的同一套规则。场景只接收菜单。手牌规则由 [HandPlacements](../../core/HandPlacements.gd) 在确认时复核材料和位置。场上起动使用 [ActivatedEffect](../../core/ActivatedEffect.gd)，宣言时记录次数、来源与代价，交给 [EffectChain](../../core/EffectChain.gd) 后进先出结算。[铠魔](../../core/ArmorMagic.gd)作为武装入链时保留武装卡和所附单位，解放前后沿用同一张牌的次数。
+
+[DamageResolver](../../core/DamageResolver.gd) 记录一次伤害的实际承受对象、数值与是否被替代。[DamageReplacements](../../core/DamageReplacements.gd) 与伤害前选择共用同一次伤害记录，选择完再回到原效果。[ThenSpells](../../core/ThenSpells.gd) 和 [ThenUnits](../../core/ThenUnits.gd) 以结算结果决定后续动作。[战斗追伤](../../core/OfficialDamageRules.gd) 与[美乐桃原区放置](../../core/BullReturn.gd)分别读取实伤和离场来源，控制者、拥有者与作出选择的座位可各不相同。
+
 ### 八包实卡的宣言、对象与输入
 
 [卡文与裁定](../cards/pack_review.md) · [实卡回放协议](../../tests/pack_review/README.md) · [联机席位回归](../../tests/pack_review/online.gd)

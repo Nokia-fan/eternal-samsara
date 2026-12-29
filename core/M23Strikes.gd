@@ -81,12 +81,12 @@ static func _uncover(s: GameState,u: UnitInstance,target: UnitInstance,odd: bool
 	return {}
 
 ## 全体对象在结算时取样。先登记同一批实伤，再处理击破离场，防止先清理载具漏算乘员。
-static func sweep(s: GameState,u: UnitInstance,n: int,vehicles: bool,divine: bool = false) -> void:
-	var p := u.owner_id
+static func sweep(s: GameState,u: UnitInstance,n: int,vehicles: bool,divine: bool = false,controller: int = -1) -> void:
+	var p := controller if controller >= 0 else u.owner_id
 	var killed: Array[UnitInstance] = []
 	for target: UnitInstance in A.Members.all_units(s.boards[1-p]):
 		if not A.affects(s,p,u.card_data,target,-1 if vehicles else A.SPIRIT): continue
-		var result := DamageResolver.hit(s,target,n,u,false,true,false,{},true,divine)
-		if DamageResolver.apply_hit(s,target,result,u): killed.append(target)
+		var result := DamageResolver.hit(s,target,n,u,false,true,false,{},true,divine,{},p)
+		if DamageResolver.apply_hit(s,target,result,u,false,p): killed.append(target)
 	for target: UnitInstance in killed:
-		A.Members.leave(s,target,s.graveyard[target.owner_id],u,true)
+		A.Members.leave(s,target,s.graveyard[target.owner_id],u,true,false,p)

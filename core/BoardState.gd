@@ -200,10 +200,13 @@ func magic_effect_target(slot: int, source: CardData = null, opposing: bool = fa
 	return null if c and c.id == "M14-70" else c
 
 ## 移除持续魔法
-func remove_magic(slot: int) -> CardData:
+func remove_magic(slot: int, actor: int = -1, notify_leave: bool = true) -> CardData:
 	if slot < 0 or slot >= magic_slots.size():
 		return null
 	var removed: CardData = magic_slots[slot]
+	if notify_leave and removed and duel_ref:
+		var state := duel_ref.get_ref() as GameState
+		if state: preload("res://core/JianxiaAdjustments.gd").magic_leaving(state,state.boards.find(self),removed,actor)
 	if shield_stones.has(slot):
 		shield_stones.erase(slot)
 		shield_stat_applied.erase(slot)

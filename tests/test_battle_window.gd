@@ -224,12 +224,25 @@ func _check_attacker_only() -> void:
 	# 本回合已起动过，第二次攻击不再弹出二气瓶。
 	report = CombatResolver.resolve_combat(s,bystander,GUARD,0,null,true,true)
 	assert(not report.has("awaiting_response") and report.success)
-	for id: String in ["M1-28","S12-C09"]:
+	for id: String in ["M1-28","SP-21"]:
 		s = _state()
 		var ineligible := _unit(s,0,id)
 		assert(s.boards[1].place_magic(_card("SP-119"),0))
 		report = CombatResolver.resolve_combat(s,ineligible,PLAYER,0,null,true,true)
-		assert(report.success and s.pending_combat.is_empty(),"载具或免疫魔法的战魂不能成为二气瓶对象")
+		assert(report.success and s.pending_combat.is_empty(),"载具或免疫六费以下魔法的战魂不能成为二气瓶对象")
+	# L294。迪亚波罗只免疫对方的魔法。二气瓶明示效果归属攻击方。
+	s = _state()
+	var demon := _unit(s,0,"S12-C09")
+	assert(s.boards[1].place_magic(_card("SP-119"),0))
+	assert(not demon.allows_effect(1,_card("M1-112")))
+	assert(CombatResolver.resolve_combat(s,demon,PLAYER,0,null,true,true).awaiting_response)
+	assert(not s.pass_response_priority(0))
+	_queue(s,1,"SP-119")
+	assert(_resolve(s).is_empty())
+	assert(demon.current_dp == demon.max_dp-3 and demon.effects_suppressed_this_turn)
+	assert(s.used.has("destroy_at_end_%d" % demon.get_instance_id()))
+	_pass_both(s)
+	assert(CombatResolver.resume_combat(s).success)
 
 func _check_removal() -> void:
 	var s := _state()
@@ -300,7 +313,7 @@ func _check_stone_interactions() -> void:
 	assert(s.queue_chain_effect(1,mine.card,"mana","地雷",mine.options.values()[0],true))
 	assert(not s.pass_response_priority(0) and s.pass_response_priority(1))
 	PrintDuel.resolve(s.pop_chain_effect().effect)
-	assert(attacker.current_dp == 1 and s.graveyard[1] == [mine.card])
+	assert(attacker.current_dp == 1 and s.removed[1] == [mine.card] and s.graveyard[1].is_empty())
 	PrintDuel.resolve(s.pop_chain_effect().effect)
 	s.finish_chain_resolution()
 	assert(CombatResolver.resume_combat(s).battle_cancelled)

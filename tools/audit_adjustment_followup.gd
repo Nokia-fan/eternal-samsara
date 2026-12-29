@@ -53,8 +53,10 @@ func magic_targets(p: int) -> void:
 				var used := cast(s,p,id,response)
 				var moved: bool = s.deck[side].front() == c("M1-140") and c("M1-140") not in s.boards[side].magic_slots
 				var stays: bool = c("M1-140") in s.boards[side].magic_slots
+				# 调整页只列 WD、S7。另验 ST2-42 牌面「场上一张魔法」的双方目标。
+				var allowed := side != p or id == "ST2-42"
 				check(p,"L149 "+id+(" 己方" if side == p else " 敌方")+(" 响应" if response else " 主动"),
-					used == (side != p) and moved == used and stays != used,[used,moved,stays])
+					used == allowed and moved == allowed and stays != allowed,[used,moved,stays])
 	for id: String in ["M1-113","G2-192"]:
 		var s := state(p)
 		unit(s,1-p,"M1-65")
@@ -297,7 +299,14 @@ func ships(p: int) -> void:
 			if enemy.card_data.card_name in title:
 				used = activate(s,ship,{title:opts[title]})
 				break
-		check(p,"L437 "+id+" 搭载海盗后起动",mounted and used and c("M1-07") in s.graveyard[1-p],[mounted,used,opts.keys()])
+		if id == "GT-30":
+			# GT-30 的原名和费用均不同。用它检查不会把另一张载具的伤害起动串给旧版。
+			var distinct := ship.card_data.card_name == "奋进号" and ship.card_data.total_cost == 4 \
+				and ship.card_data.boarding_capacity == 2 and ship.card_data.boarding_trait == "海盗"
+			var intact := enemy in s.boards[1-p].face_up_units() and enemy.current_dp == enemy.max_dp
+			check(p,"L437 GT-30 奋进号不继承突击奋进号的起动",mounted and distinct and not used and intact,[distinct,used,intact])
+		else:
+			check(p,"L437 "+id+" 搭载海盗后起动",mounted and used and c("M1-07") in s.graveyard[1-p],[mounted,used,opts.keys()])
 
 func limits() -> void:
 	for n: int in [3,4,50,51]:

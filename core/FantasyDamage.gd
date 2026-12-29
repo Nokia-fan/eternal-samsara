@@ -7,9 +7,9 @@ static func _napoleon_key(u: UnitInstance) -> String:
 static func non_keyword_suppressed(s: GameState, u: UnitInstance, preview: Dictionary = {}) -> bool:
 	if not u or not u.card_data: return false
 	if u.effects_suppressed_this_turn: return true
-	if not s or u.card_data.id in ["M8-20","M8-40","M11-14","M12-29"]: return false
+	if not s: return false
 	var key := _napoleon_key(u)
-	return s.used.has(key) or preview.has(key)
+	return (s.used.has(key) or preview.has(key)) and u.can_lose_effects()
 
 static func is_human(s: GameState, u: UnitInstance, preview: Dictionary = {}) -> bool:
 	if not u or not u.card_data or u.face_down: return false
@@ -208,7 +208,7 @@ static func protect_next(s: GameState, target: UnitInstance) -> void:
 ## 持续效果只按当前公开战场与法力查询，不改写卡面或临时获得的能力。
 static func david_blocks(s: GameState, u: UnitInstance, preview: Dictionary = {}) -> bool:
 	if not s.print_mode or u.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return false
-	if u.card_data.id in ["M8-20","M8-40","M12-29"] or u.immune_to_opponent_battle_spirit_effects(): return false
+	if not u.can_lose_effects() or u.immune_to_opponent_battle_spirit_effects(): return false
 	for enemy: UnitInstance in s.boards[1-u.owner_id].face_up_units():
 		if enemy.card_data.id == "M9-25" and not non_keyword_suppressed(s,enemy,preview) and u.allows_effect(enemy.owner_id,enemy.card_data):
 			return true
@@ -332,8 +332,10 @@ static func group_bonus(source: UnitInstance, u: UnitInstance, s: GameState = nu
 
 static func has_piercing(s: GameState, u: UnitInstance) -> bool:
 	if u.effects_suppressed_this_turn or u.temporary_lost_piercing: return false
+	if preload("res://core/RevisedContinuous.gd").loses_flight_and_piercing(u): return false
 	if preload("res://core/ValkyrieGuna.gd").blocks_piercing(s,u): return false
 	if u.temporary_piercing or preload("res://core/PrintArms.gd").axe(u): return true
+	if preload("res://core/Formations.gd").grants_piercing(s,u): return true
 	if preload("res://core/VehicleGroups.gd").rider_keyword(u,&"has_piercing"): return true
 	if not u.card_data.has_piercing: return false
 	match u.card_data.id:

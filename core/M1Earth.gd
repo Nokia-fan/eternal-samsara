@@ -6,6 +6,7 @@ const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 
 ## 303.4、406.1。捕风先选是否检视，确认后才读取牌顶六张。
 static func inspect(s: GameState, p: int) -> Dictionary:
+	if s.deck_immune_to_effect(p): return {}
 	var choices := {}
 	var names := PackedStringArray()
 	var top := s.deck[p].slice(0,6)
@@ -21,7 +22,7 @@ static func inspect(s: GameState, p: int) -> Dictionary:
 	return result
 
 static func _place(s: GameState, p: int, i: int, c: CardData) -> void:
-	if i < 0 or i >= mini(s.deck[p].size(),6) or s.deck[p][i] != c or "沙怒" not in c.subtypes: return
+	if s.deck_immune_to_effect(p) or i < 0 or i >= mini(s.deck[p].size(),6) or s.deck[p][i] != c or "沙怒" not in c.subtypes: return
 	s.deck[p].remove_at(i)
 	s.add_stone(p,c,false,false,"deck")
 	_shuffle(s,p)

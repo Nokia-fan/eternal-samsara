@@ -96,7 +96,7 @@ static func combat_hit(s: GameState, source: UnitInstance, receiver: Variant) ->
 		s.queue_card_event(p,source.card_data,_citadel,{"unit":source,"citadel_target":receiver})
 
 static func _rage(s: GameState, event: Dictionary) -> Dictionary:
-	if s.deck[1-event.owner_id].is_empty(): return {}
+	if s.deck[1-event.owner_id].is_empty() or s.deck_immune_to_effect(1-event.owner_id): return {}
 	return {"杀意怒帝 · 舍弃对方卡组顶四张牌":_mill.bind(s,event),"不发动 · 杀意怒帝":Targets.no}
 
 ## 825.1。只统计真正从卡组舍弃的牌，载具和阵型都不产生奖励。

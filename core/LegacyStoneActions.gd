@@ -49,7 +49,7 @@ static func choices(s: GameState, p: int, serial: int, c: CardData) -> Dictionar
 		"FH-60": return battle_choices(s,p,serial,c)
 		"AS-72","KS-18","KS-19","ST3-07","MR-12","FH-114":
 			if c.id == "AS-72" and mana.count(EARTH) < 2: return {}
-			if c.id == "KS-19" and (s.active_player_id == p or s.current_phase != Enums.Phase.DRAW): return {}
+			if c.id == "KS-19" and mana.count(WATER) < 2: return {}
 			if c.id == "FH-114" and (FIRE not in mana or LIGHT not in mana): return {}
 			if c.id == "MR-12" and _songs(s,p).is_empty(): return {}
 			for side: int in [1-p,p]:
@@ -71,7 +71,7 @@ static func _target_effect(s: GameState, p: int, u: UnitInstance, c: CardData) -
 		"KS-18":
 			if u.owner_id == p and color == WATER and "豪杰" in u.card_data.subtypes: return "本回合获得防守"
 		"KS-19":
-			if color == WATER: return "本回合不能被攻击"
+			if u.owner_id == p and u.current_zone == ATK: return "本回合不能被攻击"
 		"ST3-07":
 			if u.owner_id == p and color == FIRE and "豪杰" in u.card_data.subtypes and u.can_receive_stat_modifiers():
 				return "破坏此石，本回合 +2/+2"
@@ -86,7 +86,8 @@ static func _apply(s: GameState, p: int, serial: int, c: CardData, u: UnitInstan
 		"AS-72":
 			if PrintDuel.Stones._destroy(s,p,serial): u.adjust_counters(-1,0)
 		"KS-18": u.temporary_defense = true
-		"KS-19": u.has_stealth = true
+		"KS-19":
+			if s.mana_count(p,WATER) >= 2: u.has_stealth = true
 		"ST3-07": PrintDuel._m1_apply_temp_stats(s,u,2,2)
 		"FH-114": PrintDuel.Stones._thunder(s,p,serial,u)
 		"MR-12":
@@ -143,7 +144,7 @@ static func battle_choices(s: GameState, p: int, serial: int, c: CardData) -> Di
 		var label := PrintDuel.Stones._label(p,u)
 		if c.id == "FH-60":
 			if u == s.battle_attacker and not s.boards[u.owner_id].prevents_special_damage(u):
-				out[label+" · 破坏此石，对攻击战魂造成 2 点伤害"] = _battle_hit.bind(s,p,serial,u,false)
+				out[label+" · 移出此石，对攻击战魂造成 2 点火焰伤害"] = _battle_hit.bind(s,p,serial,u,false)
 		elif c.id == "FH-114" and u.card_data.total_cost <= 5:
 			out[label+" · 破坏此石，破坏战斗中的战魂"] = _battle_hit.bind(s,p,serial,u,true)
 	return out
@@ -152,9 +153,10 @@ static func _battle_hit(s: GameState, p: int, serial: int, u: UnitInstance, dest
 	if not _valid(s,p,u) or u not in [s.battle_attacker,s.battle_defender]: return
 	if destroy and u.card_data.total_cost > 5: return
 	if not destroy and (s.battle_attacker != u or s.boards[u.owner_id].prevents_special_damage(u)): return
-	if not PrintDuel.Stones._destroy(s,p,serial): return
-	if destroy: s.leave_field(u,s.graveyard[u.owner_id],null,false,true)
-	else: PrintDuel._hit(s,u,2,false)
+	if destroy:
+		if PrintDuel.Stones._destroy(s,p,serial): s.leave_field(u,s.graveyard[u.owner_id],null,false,true)
+	elif s.move_stone_out(p,s.stone_index(p,serial),"removed"):
+		PrintDuel._hit(s,u,2,false)
 
 ## 灵石与战斗限定魔法共用已确认攻守双方的响应时点。
 static func has_battle_options(s: GameState) -> bool:

@@ -93,11 +93,14 @@ func run() -> void:
 	assert(s.has_summoned_spirit_this_turn and not s.graveyard[0].has(card(77)))
 	arena._on_slot_clicked(arena.p0_atk_slots[0])
 	arena._on_slot_clicked(arena.p1_def_slots[0])
-	# 苍雷已经从墓地进场，可在交战的自由时机二起动。双方让过后才造成战斗伤害。
-	for player in [0,1]:
-		await process_frame
-		assert(s.response_player == player and s.player_hp[1] == 30)
-		choose("让过优先权")
+	# 苍雷从墓地进场后能在伤害前起动，仍须先走前置和防守两个时机。
+	for stage: String in ["before","first","second"]:
+		for player in 2:
+			await process_frame
+			assert(not s.pending_combat.is_empty() and s.pending_combat.get("stage","second") == stage)
+			assert(s.response_player == player and s.player_hp[1] == 30)
+			var panel := arena.get_node("InstantResponse")
+			(panel.find_child("PassPriority",true,false) as Button).pressed.emit()
 	await process_frame
 	assert(s.pending_combat.is_empty())
 	assert(s.player_hp[1]==28) # 4 攻突袭击破 2 防，溢出两点。
@@ -116,9 +119,13 @@ func run() -> void:
 	assert(PrintDuel.cast(s,0,card(105),target) and s.removed[1].has(card(75)))
 	assert(not PrintDuel.cast(s,0,card(112),target))
 	var other := place(76,1,ATK,1)
+	var before := other.current_dp
 	s.hand[0].append(card(105))
-	assert(PrintDuel.cast(s,0,card(105),other) and PrintDuel.cast(s,0,card(112),other))
-	assert(s.removed[1].has(card(76)) and not s.hand[1].has(card(76)))
+	assert(PrintDuel.cast(s,0,card(105),other))
+	# 不破的护盾(2)使极寒冰枪只命中一点。826.1 的后段没有登记，仍能回手。
+	assert(other.current_dp == before-1 and not s.exile_on_leave.has(other))
+	assert(PrintDuel.cast(s,0,card(112),other))
+	assert(not s.removed[1].has(card(76)) and s.hand[1].has(card(76)))
 	PrintDuel.resolve(PrintDuel.player_choices(s,0,card(98),null).values()[1])
 	PrintDuel.resolve(PrintDuel.player_choices(s,0,card(118),outside).values()[1])
 	assert(s.player_hp[0]==23 and s.hand[1].has(card(3)))

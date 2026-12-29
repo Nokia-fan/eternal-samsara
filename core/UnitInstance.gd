@@ -4,6 +4,8 @@ extends RefCounted
 const Enums = preload("res://core/Enums.gd")
 const CardData = preload("res://core/CardData.gd")
 const FantasyReader = preload("res://core/FantasyReader.gd")
+const RevisedContinuous := preload("res://core/RevisedContinuous.gd")
+const RevisedSpirits := preload("res://core/RevisedSpirits.gd")
 
 ## 804.5。只有规则替换才继承未结算的对象，普通离场后再占同格不继承。
 var replaced_by: UnitInstance
@@ -226,6 +228,7 @@ func has_advance_keyword() -> bool:
 
 func flies() -> bool:
 	if face_down or not card_data or effects_suppressed_this_turn or get_meta("m23_suppressed_keywords",false): return false
+	if RevisedContinuous.loses_flight_and_piercing(self): return false
 	return card_data.has_flying or learned(&"has_flying") or temporary_flying or g2_flying or get_meta("m23_flying",false) or preload("res://core/WingArmor.gd").active(self)
 
 var carried_damage := 0
@@ -275,8 +278,8 @@ func can_defend() -> bool:
 func is_fantasy_reader() -> bool:
 	return not face_down and not effects_suppressed_this_turn and FantasyReader.handles(card_data)
 
-func immune_to_card_effects() -> bool:
-	return temporary_full_card_immunity or is_fantasy_reader() or (temporary_own_immunity and temporary_opponent_immunity) or preload("res://core/G2Zodiac.gd").immune(self)
+func immune_to_card_effects(effect_kind: String = "") -> bool:
+	return (effect_kind != "defense" and RevisedSpirits.king_immune(self)) or temporary_full_card_immunity or is_fantasy_reader() or (temporary_own_immunity and temporary_opponent_immunity) or preload("res://core/G2Zodiac.gd").immune(self)
 
 func receives_pi_seal() -> bool:
 	if not card_data or card_data.variable_cost: return false
@@ -299,6 +302,7 @@ func remove_pi_seal() -> void:
 func can_lose_effects() -> bool:
 	if wei_protected: return false
 	if not card_data: return true
+	if RevisedContinuous.keeps_effects(duel_state(),self): return false
 	if card_data.id == "M13-29":
 		var state := duel_state()
 		return not state or state.mana_count(owner_id,Enums.Element.WIND) < 2
@@ -443,13 +447,14 @@ func attack_target_forbidden() -> bool:
 func allows_effect(player: int, source: CardData = null, from_stone: bool = false, effect_kind: String = "") -> bool:
 	if face_down: return false
 	if source and not from_stone and (source.id in ["P3-X35","SP-124"] or (source.id == "SP-113" and effect_kind == "rule")): return true
-	if immune_to_card_effects(): return false
+	if immune_to_card_effects(effect_kind): return false
 	if not from_stone and source and not source.variable_cost and source.total_cost <= 6 and source.card_type in [Enums.CardType.BATTLE_SPIRIT,Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
 		if card_data and card_data.id == "SP-21" and not effects_suppressed_this_turn: return false
 		for arm: Dictionary in attached_arms:
 			if arm.card.id == "SP-21": return false
 	if preload("res://core/P3EnchantLimits.gd").blocks_effect(self,player,source,from_stone): return false
-	if source and not from_stone and source.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] and not effects_suppressed_this_turn:
+	if preload("res://core/ClosingBattle.gd").protects_group(self,player,source,from_stone): return false
+	if player != owner_id and source and not from_stone and source.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] and not effects_suppressed_this_turn:
 		if card_data.id == "S12-C09" or "S12-C09" in s12_copied_effects: return false
 	if immune_to_opponent_effects() and player != owner_id: return false
 	if temporary_own_immunity and player == owner_id: return false
@@ -646,6 +651,7 @@ func _finish_suppression(before: int) -> void:
 		state.refresh_print_effects()
 
 func immune_to_opponent_battle_spirit_effects(effect_kind: String = "") -> bool:
+	if effect_kind != "defense" and RevisedSpirits.king_immune(self): return true
 	if temporary_spirit_immunity or temporary_full_card_immunity or temporary_spirit_magic_immunity: return true
 	if get_meta("m23_blade_ward",false): return true
 	if preload("res://core/G2Immunity.gd").blocks(self,1-owner_id,null,false,effect_kind): return true
@@ -659,6 +665,7 @@ func _printed_spirit_immunity() -> bool:
 	return card_data != null and (FantasyReader.handles(card_data) or CardDatabase.canonical_id(card_data) in ["M1-20","M1-149","S12-C03"] or card_data.id in ["G1-39","G1-41","G1-48","M2-51","G2-116","M3-54","G2-92"] or "S12-C03" in s12_copied_effects)
 
 func immune_to_opponent_magic_effects() -> bool:
+	if RevisedSpirits.king_immune(self): return true
 	if temporary_full_card_immunity or temporary_spirit_magic_immunity or temporary_enemy_magic_immunity or _active_xuanwu(CardData.XUANWU_KUN) > 0: return true
 	if preload("res://core/G2Immunity.gd").blocks(self,1-owner_id,null,false,""): return true
 	if face_down or immune_to_opponent_effects() or is_fantasy_reader(): return true

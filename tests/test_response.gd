@@ -11,6 +11,17 @@ func _init() -> void:
 func card(id: String) -> CardData:
 	return CardDatabase.get_card(id)
 
+func effect_choice(arena: DuelArena,label: String) -> Button:
+	var actions := arena.get_node("EffectPicker").find_child("EffectScroll",true,false)
+	for option: Button in actions.find_children("*","Button",true,false):
+		if option.is_visible_in_tree() and label in option.text: return option
+	return null
+
+func capture(label: String) -> void:
+	var directory := OS.get_environment("EW_DUEL_SHOTS")
+	if not directory.is_empty() and DisplayServer.get_name() != "headless":
+		assert(root.get_texture().get_image().save_png(directory.path_join(label+".png")) == OK)
+
 func run() -> void:
 	GameSettings.set_val("auto_pass_empty", false, false)
 	CardDatabase.initialize()
@@ -89,13 +100,21 @@ func run() -> void:
 	arena._response_window("对方即将攻击")
 	await create_timer(0.5).timeout
 	var panel := arena.get_node("InstantResponse")
-	if DisplayServer.get_name()!="headless":
-		root.get_texture().get_image().save_png("/tmp/ew-chain-response.png")
-	panel.find_child("Responses",true,false).get_child(0).pressed.emit()
+	capture("ew-chain-response")
+	var offered := panel.find_child("Responses",true,false).find_children("*","Button",true,false).filter(func(node: Node) -> bool:
+		var option := node as Button
+		return option.is_visible_in_tree() and flash.card_name in option.text)
+	assert(offered.size() == 1)
+	offered[0].pressed.emit()
 	await process_frame
-	var buttons := arena.get_child(-1).find_children("*","Button",true,false)
-	assert(buttons.size()>=6)
-	buttons[0].pressed.emit()
+	for zone: String in ["防守区","攻击区"]:
+		for slot in range(1,4):
+			var title := "%s %d" % [zone,slot]
+			var target := effect_choice(arena,title)
+			assert(target != null and target.text == title)
+	var guard := effect_choice(arena,"防守区 1")
+	assert(guard != null and guard.text == "防守区 1")
+	guard.pressed.emit()
 	await process_frame
 	await process_frame
 	assert(s.boards[0].defense_slots[0]==null,"a response stays pending until both players pass")
@@ -165,10 +184,9 @@ func run() -> void:
 	assert(arena.btn_direct_attack.visible and arena.btn_direct_attack.text=="变幻")
 	arena.btn_direct_attack.pressed.emit()
 	await create_timer(0.5).timeout
-	if DisplayServer.get_name()!="headless":
-		root.get_texture().get_image().save_png("/tmp/ew-shift.png")
-	var choice := arena.get_child(-1).find_children("*","Button",true,false)[0] as Button
-	assert(choice.text.contains("轩辕星轮"))
+	capture("ew-shift")
+	var choice := effect_choice(arena,"轩辕星轮")
+	assert(choice != null)
 	choice.pressed.emit()
 	assert(s.boards[0].attack_slots[1].card_data==card("M8-03") and s.hand[0].has(card("M8-01")))
 	print("PASS M8 shift button and target")

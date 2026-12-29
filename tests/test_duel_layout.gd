@@ -129,7 +129,8 @@ func check_turn_and_legacy() -> void:
 	await capture("covered")
 	for i in 3:
 		s.boards[1].defense_slots[i] = null
-	s.hand[1].clear()
+	s.hand[1] = [CardDatabase.get_card("M1-04")]
+	s.mana_zone[1] = [Enums.Element.FIRE,Enums.Element.FIRE,Enums.Element.FIRE]
 	arena._refresh_ui()
 	await wait_layout()
 	var unit := arena.p0_atk_slots[1]
@@ -139,10 +140,13 @@ func check_turn_and_legacy() -> void:
 	await capture("direct")
 	arena.ai_opponent_toggle.button_pressed = false
 	await click(arena._hero_target_btn,true)
-	# 手牌里有可用的瞬间战魂。关闭自动让过时，双方都让过才结算直击。
-	for p in 2:
-		assert(s.current_phase == Enums.Phase.COMBAT_SUB and s.has_priority(p) and s.player_hp[1] == hp)
-		await click(arena.get_node("InstantResponse").find_child("PassPriority",true,false),true)
+	# 手牌里有可用的瞬间战魂，确保伤害前也要经过双方的优先权。
+	for stage: String in ["before","first","second"]:
+		for p in 2:
+			assert(not s.pending_combat.is_empty() and s.pending_combat.get("stage","second") == stage)
+			assert(s.current_phase == (Enums.Phase.ACTION if stage == "before" else Enums.Phase.COMBAT_SUB))
+			assert(s.has_priority(p) and s.player_hp[1] == hp)
+			await click(arena.get_node("InstantResponse").find_child("PassPriority",true,false),true)
 	assert(s.player_hp[1] < hp and not unit.ready_to_attack)
 	assert(unit.art.modulate == Color.WHITE)
 	s.active_player_id = 1
@@ -286,17 +290,21 @@ func check_magic_sources() -> void:
 		assert("#3" in (layer.find_child("PileCardTitle",true,false) as Label).text)
 		await click(layer.find_child("ActivateMagic",true,false),true)
 		var picker := arena.get_node("EffectPicker")
-		var buttons := picker.find_children("*","Button",true,false)
-		assert(buttons.size() == 2 and "#3" in buttons[0].text and buttons[1].text == "放弃")
-		await click(buttons[1 if cancel else 0],true)
+		var scroll := picker.find_child("EffectScroll",true,false)
+		var targets := scroll.find_children("*","Button",true,false).filter(func(entry: Node) -> bool:
+			return (entry as Button).text != "放弃")
+		var declines := picker.find_children("*","Button",true,false).filter(func(entry: Node) -> bool:
+			return (entry as Button).text == "放弃")
+		assert(targets.size() == 1 and "#3" in targets[0].text and victim.card_data.card_name in targets[0].text)
+		assert(declines.size() == 1)
+		await click(declines[0] if cancel else targets[0],true)
 		if cancel:
 			assert(s.response_player == 0 and s.effect_chain.items.is_empty() and arena.has_node("InstantResponse"))
 	assert(s.response_player == 1 and s.effect_chain.items.size() == 1)
 	assert(s.effect_chain.items[0].source_zone == "magic" and victim.current_dp == before)
 	for i in 2:
 		await click(arena.get_node("InstantResponse").find_child("PassPriority", true, false),true)
-	if arena.has_node("EffectPicker"):
-		await click(arena.get_node("EffectPicker").find_children("*","Button",true,false)[0],true)
+	assert(not arena.has_node("EffectPicker"))
 	assert(victim.current_dp == before-2 and not s.effect_chain.is_open and not arena.response_window_running)
 	assert(arena._zone_activation_options(card,"magic",0,2).is_empty())
 	assert(not arena._zone_activation_options(card,"magic",0,0).is_empty())

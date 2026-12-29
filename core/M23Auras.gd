@@ -101,7 +101,7 @@ static func aura(s: GameState,u: UnitInstance) -> Vector2i:
 					"M2-113":
 						if "战士" in traits: bonus.y += 1
 			for m: CardData in s.boards[1-p].magic_slots:
-				if R.sid(m) == "M2-79" and not s.boards[p].immune_to_opponent_magic_effects(u,m):
+				if R.sid(m) == "M2-79" and u.can_lose_effects() and not s.boards[p].immune_to_opponent_magic_effects(u,m):
 					suppressed = true
 		if "圆桌骑士" in traits:
 			for arm: Dictionary in u.attached_arms:

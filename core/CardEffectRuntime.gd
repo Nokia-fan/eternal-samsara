@@ -29,7 +29,7 @@ static func _ensure_loaded() -> void:
 
 static func get_rules(card: CardData) -> Array:
 	# 专用效果覆盖自动编译的单体伤害、移出目标等错误指令。三国演义移出的是自身。
-	if card == null or card.id in P3.SPELLS or card.id in ["SP-133","M14-70"]:
+	if card == null or card.id in P3.SPELLS or card.id in ["SP-133","M14-70","AS-22","AS-33","DF-83","FH-108","MR-53","MR-64","M12-57","SP-55","WD-67","GT-131"]:
 		return []
 	# 蓝海豚只在载具破坏时按乘员快照回收。星夜宁静监听结界破坏。复刻也不能叠加旧的离场事件。
 	if CardDatabase.canonical_id(card) in ["M1-28","M1-104"]: return []
@@ -244,7 +244,7 @@ static func _magic_abilities(s: GameState, p: int, slot: int, c: CardData) -> Di
 	# 303.2、303.4：孵化先指定场上的战魂，卡组中的卡在结算时选。
 	if c and c.id in preload("res://core/PrintTimedMagic.gd").PLACED:
 		return preload("res://core/PrintTimedMagic.gd").choices(s,p,slot,c)
-	if c and (c.id in PrintDuel.EarlySpells.PLACED or c.id == "G1-79"):
+	if c and (c.id in PrintDuel.EarlySpells.PLACED or c.id in PrintDuel.EarlyMagic.SLOT_ACTIVATIONS or c.id == "G1-79"):
 		return PrintDuel.EarlyMagic.slot(s,p,slot,c)
 	if c and CardDatabase.canonical_id(c) == "M1-106": return preload("res://core/M1Relics.gd").magic_activation(s,p,slot,c)
 	if c and c.id in Runes.ACTIVATED: return Runes.magic_options(s,p,slot,c)
@@ -891,9 +891,10 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 					s.hand[p].append(s.deck[p].pop_back())
 			"MILL_TOP":
 				var target_p := opp if str(op.get("target", "SELF")) == "OPPONENT" else p
+				if s.deck_immune_to_effect(target_p,source_card,p): continue
 				for i in int(op.get("amount", 1)):
-					if not s.deck[target_p].is_empty():
-						s.outside_to_grave(target_p,s.deck[target_p].pop_front())
+					if s.deck[target_p].is_empty(): break
+					s.discard_card(target_p,s.deck[target_p][0],"deck",0)
 			"DISCARD_HAND":
 				var target_p := opp if str(op.get("target", "OPPONENT")) == "OPPONENT" else p
 				for i in int(op.get("amount", 1)):

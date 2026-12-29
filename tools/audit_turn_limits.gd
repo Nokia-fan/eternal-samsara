@@ -28,6 +28,18 @@ func run() -> void:
 		var menu := PrintDuel.activation_options(active,actor)
 		assert(not menu.is_empty() and "卡组检索" not in str(menu.keys()))
 	var totals := {}
+	# L023 删去了旧转录的“只能在我方回合使用”。单独验两方回合的使用及放置进场。
+	var yuji := c("MR-53")
+	assert(not direction.search(yuji.effect_text))
+	for side in 2:
+		for active in 2:
+			var test := state(active)
+			test.deck[side] = [c("M1-90")]
+			var hero := unit(test,side,"MR-53")
+			assert(not PrintDuel.entry_options(test,hero,true).is_empty())
+			assert(PrintDuel.entry_options(test,hero,false).is_empty())
+	print("通过 MR-53 触发 调整后两方回合均检查使用进场 太平仙道—于吉")
+	totals["通过"] = 1
 	var seen := {}
 	for printed: CardData in CardDatabase.get_all_playable_cards():
 		if seen.has(printed.id): continue

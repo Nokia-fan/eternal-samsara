@@ -108,7 +108,7 @@ static func hint(s: GameState, p: int, i: int) -> String:
 	if c.id == "P2-48": return "需要 2 点光法力和一张可展示的「军团」战魂手牌。"
 	if c.id == "M5-68": return "需要 2 点暗法力、合计 5 点、己方有「妖精」战魂及一个空战位。"
 	if c.id == "S9-84": return "需要己方场上有「角斗士」战魂及可回手的战魂。"
-	if c.id == "KS-19": return "仅限对方抽牌阶段，目标须为水属性载具。"
+	if c.id == "KS-19": return "需要 2 点水法力及己方攻击区载具。"
 	if c.id == "FH-60": return "只能对正在攻击的战魂起动。"
 	if Rules.supported(c): return Rules.hint(s,p,c)
 	if has_activation(c): return "暂无可起动选项，请核对卡文条件与目标。"

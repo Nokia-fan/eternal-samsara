@@ -465,4 +465,3 @@ func belt(p: int) -> void:
 				hit = CombatResolver.resume_combat(s)
 			check(p,"L304 S12-B05 "+id+"攻击"+(" 另有魔法区副本" if placed else " 仅灵石"),offered,
 				[menus,s.removed[p].size(),attacker.attacks_performed_this_turn])
-

@@ -40,6 +40,15 @@ func show_priority(s: GameState, player: int, title: String, summary: String,
 			playable[card] = true
 			_add_card(card,card.card_name+" · 查看原因",{},Responses.unavailable_reason(s,player,card))
 
+func add_hand_inspection(action: Callable) -> void:
+	var button := Button.new()
+	button.name = "InspectHand"
+	button.text = "查看手牌"
+	button.custom_minimum_size = Vector2(168,66)
+	button.add_theme_font_size_override("font_size",23)
+	button.pressed.connect(action)
+	_header.add_child(button)
+
 func add_auto_pass_toggle(automatic: bool) -> void:
 	_auto_pass = CheckButton.new()
 	_auto_pass.name = "AutoPassResponse"

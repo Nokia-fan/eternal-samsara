@@ -47,6 +47,11 @@ function notice(text, persistent=false) {
 }
 
 function showSheet(type, title, content, wide=false) {
+    closeHandView()
+    if (['choices','card','battle-intent','pile'].includes(type) && state?.room?.game && state.room.seat >= 0) {
+        const hand = state.room.game.sides[state.room.seat].hand
+        content = '<div class="options">'+btn('inspect-hand','查看手牌 · '+hand.length,'link')+'</div>'+content
+    }
     modalType = type
     sheet.classList.toggle('wide',wide)
     sheet.innerHTML = '<div class="sheet-title"><h2 id="sheet-title">'+esc(title)+'</h2>'+
@@ -58,6 +63,7 @@ function showSheet(type, title, content, wide=false) {
 }
 
 function dismiss() {
+    closeHandView()
     if (sheet.open) sheet.close()
     modalType = ''
     sheet.replaceChildren()
@@ -266,6 +272,7 @@ function render() {
 }
 
 function closeOnline() {
+    closeHandView()
     stopPolling()
     if (sheet.open) sheet.close()
     dialog.close()

@@ -7,7 +7,7 @@ const Layout := preload("res://scenes/duel/DuelLayout.gd")
 ## 人类玩家只选择引擎给出的顺序。选择控制者时不展示任一方的手牌或牌库。
 signal chosen(label: String)
 
-func present(player: int, labels: Array, title: String = "选择结算顺序") -> void:
+func present(player: int, labels: Array, title: String = "选择结算顺序", inspect_hand: Callable = Callable()) -> void:
 	name = "EffectOrder"
 	color = Color("06111edb")
 	z_index = 32
@@ -28,6 +28,14 @@ func present(player: int, labels: Array, title: String = "选择结算顺序") -
 	heading.add_theme_font_size_override("font_size",36)
 	heading.add_theme_color_override("font_color",Style.LIGHT)
 	column.add_child(heading)
+	if player == 0 and inspect_hand.is_valid():
+		var hand := Button.new()
+		hand.name = "InspectHand"
+		hand.text = "查看手牌"
+		hand.custom_minimum_size.y = touch
+		Style.command(hand,24)
+		hand.pressed.connect(inspect_hand)
+		column.add_child(hand)
 	var scroll := ScrollContainer.new()
 	Choices.enable_touch_scroll(scroll)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED

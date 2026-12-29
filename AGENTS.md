@@ -207,3 +207,5 @@
 - [墓地起动](core/GraveActions.gd) · [连锁](tests/test_grave_actions.gd) · [触屏](tests/test_grave_touch.gd) · [偃月—绽六](docs/rules/zhan_ui.md) · [清除范围](docs/rules/zhan_cleanse.md) · [双席](tests/test_zhan.gd) · [清除](tests/test_zhan_cleanse.gd) · [操作](tests/test_zhan_ui.gd)
 
 - [攻击优先权](core/BattleTiming.gd) · [战斗前连锁与防守回归](tests/test_attack_timing.gd) · [本地战斗时机](docs/rules/timing_ui.md) · [触屏回归](tests/test_timing_ui.gd) · [联机时机](docs/rules/online_timing.md) · [双席回归](tests/test_online_timing.gd)
+
+- [效果中查看手牌](docs/design/inspect_hand.md) · [只读手牌面板](scenes/duel/HandInspection.gd) · [触屏回归](tests/test_inspect_hand.gd) · [联机手牌回归](tools/wheel/check_hand_view.py)

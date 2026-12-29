@@ -149,6 +149,39 @@ function confirmExit(kind) {
     showSheet('exit','结束本局','<p>确认后本局将判对方获胜。</p><div class="options">'+
         btn('dismiss','继续对局')+btn('confirm-'+kind,text,'danger')+'</div>')
 }
+// 查看手牌不复用出牌按钮，不重建下层的效果表单或更改裁判步骤。
+function closeHandView() {
+    const view = shadow.querySelector('dialog.hand-view')
+    if (view) {
+        view.close()
+        view.remove()
+    }
+}
+
+function inspectHand(r,index=-1) {
+    if (r.seat < 0 || !sheet.open) return
+    const cards = r.game.sides[r.seat].hand
+    let view = shadow.querySelector('dialog.hand-view')
+    if (!view) {
+        view = document.createElement('dialog')
+        view.className = 'sheet wide hand-view'
+        view.setAttribute('aria-label','我的手牌')
+        view.addEventListener('cancel',event=>{event.preventDefault();closeHandView()})
+        shadow.append(view)
+    }
+    const card = cards[index]
+    const header = '<div class="sheet-title"><h2>我的手牌 · '+cards.length+'</h2>'+
+        btn('close-hand','返回选择','primary')+'</div>'
+    view.innerHTML = header + (card ?
+        '<div class="inspector"><div class="card-art">'+art(card,true)+'</div><div class="description">'+
+        btn('inspect-hand','返回手牌','link')+'<h3>'+esc(card.name)+'</h3><p>法力门槛　'+esc(card.cost)+
+        '</p><p class="effect">'+esc(card.effect||'无额外说明')+'</p></div></div>' :
+        cards.length ? '<div class="pile-grid">'+cards.map((c,i)=>btn('hand-detail',art(c)+'<span>'+esc(c.name)+'</span>',
+            'pile-card','data-slot="'+i+'"')).join('')+'</div>' : '<p>当前没有手牌。</p>')
+    if (!view.open) view.showModal()
+    view.scrollTop = 0
+}
+
 function battleAction(type, data) {
     const r=state.room
     if (!r?.game) return
@@ -157,6 +190,9 @@ function battleAction(type, data) {
         if (r.seat===r.game.actor && Number(data.step)===r.game.step)
             send('play',{step:r.game.step,index:Number(data.index)})
         return
+    case 'inspect-hand': return inspectHand(r)
+    case 'hand-detail': return inspectHand(r,Number(data.slot))
+    case 'close-hand': return closeHandView()
     case 'choices': return showChoices(r)
     case 'card': return showCard(r,Number(data.player),data.zone,Number(data.slot))
     case 'pile': return showPile(r,Number(data.player),data.zone)

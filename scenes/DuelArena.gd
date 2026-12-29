@@ -22,6 +22,7 @@ const Choices := preload("res://scenes/TouchChoices.gd")
 const EffectOrder := preload("res://scenes/EffectOrder.gd")
 const Shift := preload("res://core/PrintShift.gd")
 const S12 := preload("res://core/PrintS12.gd")
+const HandInspection := preload("res://scenes/duel/HandInspection.gd")
 const PriorityPanel = preload("res://scenes/PriorityPanel.gd")
 signal response_done
 const CardData = preload("res://core/CardData.gd")
@@ -1006,7 +1007,7 @@ func _show_turn_start() -> void:
 				var choices := game_state.turn_start_options()
 				var dialog := EffectOrder.new()
 				add_child(dialog)
-				dialog.present(choosing_player,choices.keys())
+				dialog.present(choosing_player,choices.keys(),"选择结算顺序",_inspect_hand_during.bind(dialog,choosing_player))
 				var label: String = await dialog.chosen
 				remove_child(dialog)
 				dialog.queue_free()
@@ -1832,7 +1833,7 @@ func _combat_responses() -> Dictionary:
 			if not _is_ai_priority_player(attacker.owner_id) and choices.size() > 1:
 				var dialog := EffectOrder.new()
 				add_child(dialog)
-				dialog.present(attacker.owner_id,choices.keys(),"重新选择攻击对象")
+				dialog.present(attacker.owner_id,choices.keys(),"重新选择攻击对象",_inspect_hand_during.bind(dialog,attacker.owner_id))
 				label = await dialog.chosen
 				remove_child(dialog)
 				dialog.queue_free()
@@ -1958,6 +1959,13 @@ func _on_player_target_input(event: InputEvent) -> void:
 			_add_log("先选一张己方单位，再点对手生命值发动直击")
 
 func _input(event: InputEvent) -> void:
+	var hand_view := get_node_or_null("HandInspection")
+	if hand_view:
+		if event.is_action_pressed("ui_cancel"):
+			var close := hand_view.find_child("CloseHandInspection",true,false) as Button
+			close.pressed.emit()
+			get_viewport().set_input_as_handled()
+		return
 	if star_dock and star_dock.handles_input(event): return
 	if has_node("LeaveDuelConfirm"):
 		if event.is_action_pressed("ui_cancel"):
@@ -2151,6 +2159,7 @@ func _play_end_phase() -> void:
 			var panel := PriorityPanel.new()
 			add_child(panel)
 			panel.show_adjustment(game_state)
+			if player == 0: panel.add_hand_inspection(_inspect_hand_during.bind(panel,player))
 			var selection: Dictionary = await panel.selected
 			index = selection.index
 			remove_child(panel)
@@ -2481,6 +2490,23 @@ func _queue_chain_callable(source:CardData,label:String,effect:Callable,player:i
 		_response_window.call_deferred("响应 · "+EffectChain.public_name(source,label))
 	return true
 
+func _inspect_hand_during(origin: Control,player: int) -> void:
+	if player != 0 or not is_instance_valid(origin) or not origin.is_visible_in_tree() or has_node("HandInspection"): return
+	var view := HandInspection.new()
+	add_child(view)
+	var close := view.present(game_state.hand[0],Layout.playable_rect(self),Layout.touch_span(self))
+	var focus := get_viewport().gui_get_focus_owner()
+	origin.hide()
+	close.pressed.connect(func() -> void:
+		remove_child(view)
+		view.queue_free()
+		if not is_instance_valid(origin) or origin.is_queued_for_deletion(): return
+		origin.show()
+		if is_instance_valid(focus) and focus.is_visible_in_tree(): focus.grab_focus()
+	)
+	origin.tree_exiting.connect(view.queue_free,CONNECT_ONE_SHOT)
+	close.grab_focus()
+
 func _choose_effect(source: CardData, options: Dictionary, optional: bool = true, done: Callable = Callable(), entering: bool = false, keep_attacker: UnitInstance = null, preserve_inspector: bool = false, chain_action: bool = false, action_player: int = -1, chain_source_zone: String = "field", source_unit: UnitInstance = null, source_slot: int = -1, resolution_owner: int = -1) -> void:
 	if options.is_empty(): return
 	# 选择方可能在一个连锁环内切换。AI 的手牌选项不创建给对方看的按钮，也不写入公开日志。
@@ -2569,7 +2595,26 @@ func _choose_effect(source: CardData, options: Dictionary, optional: bool = true
 		hint.text = "P%d · 回合开始效果  %s" % [event.owner_id,origin]
 	hint.add_theme_font_size_override("font_size",font_size)
 	hint.modulate = Color("#b8cbe2")
-	column.add_child(hint)
+	var tools := HBoxContainer.new()
+	column.add_child(tools)
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	tools.add_child(hint)
+	var hand_owner := owner
+	if hand_owner < 0: hand_owner = action_player
+	if hand_owner < 0 and start_event: hand_owner = game_state.pending_turn_start[0].owner_id
+	if hand_owner < 0 and leave_trigger_window_open and not game_state.pending_leave_triggers.is_empty():
+		hand_owner = game_state.pending_leave_triggers[0].get("owner_id",-1)
+	if hand_owner < 0: hand_owner = game_state.current_effect_controller
+	if hand_owner < 0: hand_owner = game_state.response_player if response_window_running else game_state.active_player_id
+	if hand_owner == 0:
+		var hand_button := Button.new()
+		hand_button.name = "InspectHand"
+		hand_button.text = "查看手牌"
+		hand_button.custom_minimum_size = Vector2(168,target)
+		Style.command(hand_button,font_size)
+		hand_button.pressed.connect(_inspect_hand_during.bind(overlay,hand_owner))
+		tools.add_child(hand_button)
 	overlay.create_tween().tween_property(row,"modulate:a",1.0,0.16).from(0.0)
 	var scroll := ScrollContainer.new()
 	scroll.name = "EffectScroll"
@@ -3153,6 +3198,7 @@ func _response_window(title: String,force_prompt: bool = false) -> void:
 			add_child(panel)
 			var caption := "摸卡阶段 · 抽牌后" if game_state.after_draw_window else title
 			panel.show_priority(game_state,player,caption,_effect_chain_summary(),actions,effects,defenders)
+			if player == 0: panel.add_hand_inspection(_inspect_hand_during.bind(panel,player))
 			if can_toggle:
 				panel.add_auto_pass_toggle(automatic)
 				panel.auto_pass_toggled.connect(_set_auto_pass_empty)

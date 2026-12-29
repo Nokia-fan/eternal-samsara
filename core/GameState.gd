@@ -154,9 +154,14 @@ func _seal_blocks(p: int) -> bool:
 		if link.controller == p and link.source_zone == "hand" and not link.face_down and link.card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]: return true
 	return false
 
+## 405.2、840.2。命运之海替代魔法区，结界仍可放在基础卡下。
+func sea_blocks_card(p: int,c: CardData) -> bool:
+	return boards[p].sea_replaces_magic and (c.card_type == Enums.CardType.FORMATION \
+		or (c.card_type == Enums.CardType.CONTINUOUS_SPELL and not c.is_enchant))
+
 func permits_card(p: int,c: CardData,face_down: bool = false) -> bool:
 	if is_game_over or not c: return false
-	if boards[p].sea_replaces_magic and c.card_type in [Enums.CardType.CONTINUOUS_SPELL,Enums.CardType.FORMATION]: return false
+	if sea_blocks_card(p,c): return false
 	if effect_chain and effect_chain.is_resolving:
 		if p != effect_chain.current_controller: return false
 		return has_play_source(p,c) and _resolving_play.face_down == face_down

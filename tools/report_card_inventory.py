@@ -1,0 +1,218 @@
+"""用 Godot 4.7 运行效果核查，或读取同一版本的日志，生成可离线筛选的 HTML。"""
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPTS = {
+    "audit_card_inventory": "EW_END",
+    "audit_effect_cases": "CASES",
+    "audit_activation_menus": "MENUS",
+    "audit_search_visibility": "SEARCH",
+    "audit_random_duels": "DUELS",
+}
+TAGS = {
+    "起动": {"ACTIVATE", "HAND_DISCARD", "STONE_ACTIVATE"},
+    "触发": {"TRIGGER", "ON_ENTER", "ON_LEAVE", "ON_BATTLE_KILL", "ON_DAMAGED",
+           "ON_COMBAT_DMG", "ON_ATTACK", "STONE_ENTER", "STONE_EVENT"},
+    "自动": {"CONTINUOUS", "STONE_PASSIVE"},
+    "规则": {"STONE_RULE"},
+    "使用": {"SPELL", "ENCHANT"},
+}
+# 仅就固定用例说明验证范围。结果来自日志，历史记录单列。
+SCOPES = {
+    "L357": "圣域持有者在双空时应于抽牌前获胜。对照留一张卡或移除圣域。",
+    "L063": "战魂应先变为法力石，回合末回手并抽一张。比较手牌、防守区和牌库。",
+    "L578": "己方行动阶段应能作为魔法破坏防守区战魂，对方回合不能响应。空卡文另核原始资料。",
+    "L001": "两张敌方战魂应使吕布本回合得到 +6/+6。本项仅核增幅。",
+    "L283": "双方各两张战魂。应双方各送墓两张，对手失去 12 点生命。",
+    "L542": "起始七石，应仍为七石、虚华置石、原石回手、牌库余九张。",
+    "L599": "只确认封手生效并记录两种下石入口。是否同时限制额外下石仍待裁定。",
+    "L551": "分别给一水、两水、两水一风。只有最后一种满足两水一无。",
+    "L457": "只核费用。三火和两火两风不足，四火应通过。",
+    "L595": "三火和两火两风不足，四火应通过。",
+    "L243": "尝试以两张女武神及一张无关战魂变幻。费用资料仍需复核。",
+    "L245": "尝试以两张女武神及一张无关战魂变幻。费用资料仍需复核。",
+    "L247": "用两张名称含女武神的目标与一张无关目标分别测试变幻。",
+    "MENUS": "行动阶段，己方正面战魂在场，对方攻、防区各一张战魂。核对规则、双席联机和本地详情按钮。",
+    "SEARCH": "核对选牌、手牌与牌库、对手和旁观者视图、单机和人机记录。记录可见只代表能识别牌名或编号。",
+}
+
+
+def read_log(folder, godot, key):
+    path = folder / (key + ".log")
+    code = None
+    marker = SCRIPTS[key]
+    if godot:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        print("运行", key, flush=True)
+        with path.open("wb") as out:
+            code = subprocess.run([godot, "--headless", "--path", str(ROOT),
+                                   "-s", "res://tools/" + key + ".gd"],
+                                  stdout=out, stderr=subprocess.STDOUT, timeout=600).returncode
+    raw = path.read_text(encoding="utf-8")
+    if re.search(r"(?m)^(?:SCRIPT ERROR|ERROR:)|Assertion failed|Parse Error", raw):
+        raise ValueError(f"{path} 有脚本错误，已停止生成报告")
+    lines = raw.splitlines()
+    ends = [line for line in lines if line.startswith(marker + " ")]
+    if len(ends) != 1:
+        raise ValueError(f"{path} 缺少唯一的完成标志 {marker}")
+    if marker == "EW_END":
+        data = [json.loads(line[8:]) for line in lines if line.startswith("EW_CARD ")]
+        end = json.loads(ends[0][7:])
+        total = sum(len(v) for c in data for v in c["probes"].values())
+        if not data or len(data) != len({c["id"] for c in data}) or end != {"cards": len(data), "probes": total}:
+            raise ValueError(f"{path} 卡号重复或记录不完整")
+        failures = 0
+    elif marker == "DUELS":
+        match = re.fullmatch(r"DUELS (\d+) 错误 0 步数 (\d+) .+", ends[0])
+        wins = re.findall(r"^FINISH (\d+) (\d+) 步，胜方 [01]$", raw, re.M)
+        if (not match or not wins or len({k for k, _ in wins}) != int(match[1])
+                or sum(int(n) for _, n in wins) != int(match[2])):
+            raise ValueError(f"{path} 随机对局存在异常，请检查种子和步数")
+        data = [len(wins), int(match[2])]
+        failures = 0
+    else:
+        data = re.findall(r"^P([01]) (PASS|FAIL) (.+)$", raw, re.M)
+        failures = sum(status == "FAIL" for _, status, _ in data)
+        if not data or ends[0] != f"{marker} {len(data)} 差异 {failures}":
+            raise ValueError(f"{path} 用例汇总与明细不符")
+    if code is not None and code != int(bool(failures)):
+        raise ValueError(f"{path} 异常退出 {code}")
+    return data
+
+
+def adjustments():
+    """保留旧记录中的行号，按原有表头区分历史状态。"""
+    path = ROOT / "docs/rules/official_adjustments_audit.md"
+    result = {}
+    group = ""
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.startswith("## "):
+            group = line[3:].split("（")[0]
+        if line.startswith("| **L"):
+            head, history, expect = [s.strip() for s in line.strip("|").split("|")]
+            title, ids = head.replace("**", "").split("<br>", 1)
+            number, name = title.split(" ", 1)
+            old = "历史差异"
+        elif line.startswith("| L"):
+            number, name, ids, history = [s.strip() for s in line.strip("|").split("|")]
+            expect = ""
+            old = "历史待核" if group.startswith("待核") else "历史对照"
+        else:
+            continue
+        result[number] = dict(id=number, name=name, ids=ids, group=group, old=old,
+                              history=history, expect=expect, checks=[])
+    if not result:
+        raise ValueError("找不到官方调整索引")
+    return result
+
+
+def references():
+    """只找规则目录里的卡号字符串。专用分派、限制和排除条件都可能命中。"""
+    skip = {"BattleAI", "DeckManager", "PrintAIPlay", "StarCampaign", "StarBattle",
+            "StarStage", "GameSettings"}
+    result = defaultdict(list)
+    for path in sorted((ROOT / "core").glob("*.gd")):
+        if path.stem in skip:
+            continue
+        for n, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            for key in set(re.findall(r"""["']([a-zA-Z0-9]+-[a-zA-Z0-9-]+)["']""", line.split("#")[0])):
+                result[key].append(f"{path.name}:{n}")
+    return result
+
+
+def classify(c, refs):
+    text = c["text"].replace("启动", "起动")
+    tags = set(re.findall(r"(?:^|[\s（(【\[])(起动|规则|自动|触发)", text))
+    if text and c["type"] == "魔法":
+        tags.add("使用")
+    c["tags"] = sorted(tags)
+    c["unmatched"] = sorted(k for k in tags if not TAGS[k].intersection(c["rules"]))
+    c["refs"] = list(dict.fromkeys(refs[c["id"]] + refs[c["base"]]))
+    probes = c["probes"].values()
+    c["probe"] = ("未测" if not probes else "座位不同" if any(a != b for a, b in probes)
+                  else "局面未建成" if any(min(v) < 0 for v in probes)
+                  else "有动作" if any(max(v) > 0 for v in probes) else "未见动作")
+    if any(row["fail"] for row in c["checks"]):
+        return "实测差异"
+    if c["checks"]:
+        return "待裁定" if any(t["key"] == "L599" for t in c["checks"]) else "局部通过"
+    if not text:
+        return "卡文为空"
+    if c["probe"] in ("座位不同", "局面未建成") or (c["type"] == "战魂" and c["dp"] <= 0):
+        return "需核查局面"
+    if c["probe"] == "未见动作":
+        return "起动待补条件"
+    if tags and not (c["rules"] or c["refs"] or c["probe"] == "有动作"):
+        return "未定位专用处理"
+    if 0 < len(c["unmatched"]) < len(tags):
+        return "部分类型待查"
+    if not tags:
+        return "关键词或未分型"
+    return "有线索待验证"
+
+
+def build(logs, revision):
+    cards = {x["id"]: x for x in logs["audit_card_inventory"]}
+    official = adjustments()
+    for c in cards.values():
+        c.update(checks=[], related=[])
+    for item in official.values():
+        for token in re.findall(r"[a-zA-Z0-9]+-[a-zA-Z0-9-]+", item["ids"]):
+            if token in cards:
+                cards[token]["related"].append(item["id"])
+    for script, marker in SCRIPTS.items():
+        if marker in ("EW_END", "DUELS"):
+            continue
+        for seat, status, line in logs[script]:
+            key = line.split(" ", 1)[0] if marker == "CASES" else marker
+            cid = line.split(" ")[int(marker == "CASES")]
+            row = dict(key=key, fail=status == "FAIL", seat=seat, text=line)
+            cards[cid]["checks"].append(row)
+            if marker == "CASES":
+                official[key]["checks"].append(row)
+    refs = references()
+    for c in cards.values():
+        c["status"] = classify(c, refs)
+        if c["status"] == "实测差异":
+            c["priority"] = "P0" if c["id"] == "M5-80" else "P1"
+        elif c["status"] in ("有线索待验证", "关键词或未分型", "局部通过"):
+            c["priority"] = "P3"
+        else:
+            c["priority"] = "P2"
+    for code, item in official.items():
+        item["status"] = ("实测差异" if any(r["fail"] for r in item["checks"]) else
+                          "待裁定" if code == "L599" and item["checks"] else
+                          "局部通过" if item["checks"] else "未复测")
+    rows = sorted(cards.values(), key=lambda x: (x["priority"], x["status"], x["id"]))
+    return dict(revision=revision, cards=rows, adjustments=list(official.values()), scopes=SCOPES,
+                duels=logs["audit_random_duels"])
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--logs", type=Path, required=True, help="本次独立日志目录")
+    parser.add_argument("--godot", help="Godot 4.7 编辑器可执行文件。不传时读取已有日志")
+    parser.add_argument("--revision", required=True, help="被测提交号")
+    parser.add_argument("--output", type=Path, required=True, help="输出 HTML 文件")
+    args = parser.parse_args()
+    data = build({name: read_log(args.logs, args.godot, name) for name in SCRIPTS}, args.revision)
+    for field in ("cards", "adjustments"):
+        print(field, Counter(r["status"] for r in data[field]))
+    template = Path(__file__).with_suffix(".html").read_text(encoding="utf-8")
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(template.replace("/*INVENTORY*/", payload), encoding="utf-8")
+    if any(c["status"] == "实测差异" for c in data["cards"]):
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

@@ -20,7 +20,7 @@ func run() -> void:
 	await buttons()
 	print("实卡检查 %d 项，通过 %d 项，差异 %d 项" % [checked,checked-failed,failed])
 	var gaps := catalog()
-	quit(1 if failed or gaps or checked < 125 else 0)
+	quit(1 if failed or gaps or checked < 130 else 0)
 
 func prepare(p: int, previous: String, incoming: String, active: int = -1) -> GameState:
 	var s := state(p if active < 0 else active)
@@ -337,8 +337,16 @@ func buttons() -> void:
 		if available and pair[1] == "G1-69":
 			button.pressed.emit()
 			await process_frame
-			var choice := arena.get_child(-1).find_children("*","Button",true,false)[0] as Button
-			assert("梦境刺客" in choice.text)
+			var picker := arena.get_node_or_null("EffectPicker")
+			var choice: Button
+			if picker:
+				for node: Node in picker.find_children("*","Button",true,false):
+					var option := node as Button
+					if option.is_visible_in_tree() and not option.disabled and "梦境刺客" in option.text:
+						choice = option
+						break
+			check(0,"G1-69 变幻目标可选",choice != null,"梦境刺客" if choice else "缺少可选目标")
+			if not choice: continue
 			choice.pressed.emit()
 			check(0,"G1-69 点击确认交换",s.boards[0].attack_slots[0].card_data == c("G1-69") and s.hand[0] == [c("M3-73")],s.hand[0].size())
 	arena.queue_free()

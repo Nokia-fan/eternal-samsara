@@ -4,6 +4,7 @@ extends RefCounted
 ## 不把后续选择交给当前回合玩家，也不把具体手牌写进公开连锁。
 const SEA := "M12-02"
 const QUEEN := "M14-52"
+const ICE := "M12-14"
 const Magic := preload("res://core/FieldMagic.gd")
 const Units := preload("res://core/M1Units.gd")
 const Actions := preload("res://core/M23Actions.gd")
@@ -19,7 +20,7 @@ var ordinal: int
 var usage: String
 
 static func handles(c: CardData,origin: String) -> bool:
-	return c != null and origin == "graveyard" and c.id in [SEA,QUEEN]
+	return c != null and origin == "graveyard" and c.id in [SEA,QUEEN,ICE]
 
 static func options(state: GameState,owner: int,c: CardData,origin: String,index: int) -> Dictionary:
 	if not state.has_priority(owner): return {}
@@ -59,6 +60,7 @@ func _ready() -> bool:
 	if _index() < 0 or not s.has_priority(p): return false
 	if zone == "graveyard" and GameState.Packs.M23.grave_muted(s): return false
 	match card.id:
+		ICE: return not s.boards[p].has_card_name_containing("夜月共鸣") and not PrintDuel.placement_options(s,p,card,pile).is_empty()
 		QUEEN: return not PrintDuel.placement_options(s,p,card,pile).is_empty()
 		SEA:
 			return not s.has_meta(_sea_key()) and s.mana_count(p) >= 5 and s.mana_count(p,Enums.Element.WATER) >= 2 \
@@ -76,6 +78,7 @@ func _choices() -> Dictionary:
 	match card.id:
 		SEA: return _sea_options()
 		QUEEN: return _queen_options()
+		ICE: return _ice_options()
 	return {}
 
 func _sea_key() -> String:
@@ -176,3 +179,31 @@ func _destroy_selected(selected: Array,_keep: RefCounted) -> void:
 		var u := original.current_target()
 		if not s.is_game_over and _enemy(u):
 			Units.leave(s,u,s.graveyard[1-p],null,true,false,p)
+
+## 两张同印号可分别作为来源和材料。移出前后保留来源在墓地中的实际位置。
+func _ice_options() -> Dictionary:
+	var out := {}
+	for origin: String in ["graveyard","extra"]:
+		var src := pile if origin == "graveyard" else s.extra_deck[p]
+		for i in src.size():
+			var material: CardData = src[i]
+			if not _ice_material(origin,material,i): continue
+			var title := "移出%s%d · %s" % ["墓地" if origin == "graveyard" else "额外卡组",i+1,material.card_name]
+			out.merge(_bind({title:_ice_raise.bind(origin,material,i)},_ice_ready.bind(origin,material,i)))
+	return out
+
+func _ice_material(origin: String,material: CardData,i: int) -> bool:
+	if material.card_type != SPIRIT or "孤冰之拳" not in material.card_name: return false
+	if origin == "extra": return i < s.extra_deck[p].size() and s.extra_deck[p][i] == material
+	return i != _index() and i < pile.size() and pile[i] == material and s.can_exile_grave(p,p) and s.can_move_grave(p,material,"removed",p)
+
+func _ice_ready(origin: String,material: CardData,i: int) -> bool:
+	return _ready() and _ice_material(origin,material,i)
+
+func _ice_raise(origin: String,material: CardData,i: int) -> Dictionary:
+	if not _ice_material(origin,material,i): return {}
+	var pos := _index()
+	if not s.move_card_to_removed(p,material,origin,i): return {}
+	if origin == "graveyard" and i < pos: pos -= 1
+	if pos < 0 or s.boards[p].has_card_name_containing("夜月共鸣"): return {}
+	return PrintDuel.placement_options(s,p,card,pile,false,Callable(),pos)

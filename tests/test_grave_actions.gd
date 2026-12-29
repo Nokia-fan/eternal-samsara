@@ -63,6 +63,7 @@ func _initialize() -> void:
 	for p in 2:
 		_sea(p)
 		_queen(p)
+		_ice(p)
 	print("PASS 墓地起动 · 双席、连锁、门槛、对象和次数")
 	quit()
 
@@ -170,3 +171,30 @@ func _queen(p: int) -> void:
 		src.push_front(c(id))
 		assert(s.discard_card(p,c(id),zone,0))
 		assert(s.deck[p].back() == c(id) and s.graveyard[p].count(c(id)) == 1)
+
+func _ice(p: int) -> void:
+	var id := "M12-14"
+	var ice := c(id)
+	for extra in [false,true]:
+		var s := state(p)
+		s.graveyard[p] = [ice]
+		assert(options(s,p,id).is_empty())
+		var materials := s.extra_deck[p] if extra else s.graveyard[p]
+		materials.append(ice)
+		var title := "额外卡组" if extra else "移出墓地1"
+		queue(s,p,id,[title])
+		assert(s.removed[p].is_empty())
+		resolve(s,p,["攻击区2"])
+		assert(s.removed[p] == [ice] and s.graveyard[p].is_empty() and s.extra_deck[p].is_empty())
+		assert(s.boards[p].attack_slots[1].card_data == ice)
+		s.graveyard[p] = [ice,ice]
+		assert(options(s,p,id).is_empty())
+	var s := state(p)
+	s.graveyard[p] = [ice]
+	s.extra_deck[p] = [ice]
+	s.active_player_id = 1-p
+	assert(s.begin_priority_window(p))
+	queue(s,p,id,["额外卡组"])
+	assert(s.move_card_to_removed(p,ice,"extra"))
+	resolve(s,p)
+	assert(s.graveyard[p] == [ice] and s.removed[p] == [ice])

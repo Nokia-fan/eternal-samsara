@@ -1,0 +1,30 @@
+{
+  "DF-65": {
+    "pdf": "fc2b9bbc6d7a1c13f54f105e6f8b4c5dcc1ca312de6bc8d73c2920f2b68256db",
+    "archive": "39bba102bd9edd244ecb46e708355705293dbdaec9c8f567975adae3e33652bc",
+    "archive_size": [
+      1069,
+      1471
+    ],
+    "thumbs": "71fdef862eed11dbb0cfb3fd7c17635d5d20f23e755a690912d1571119b5014c",
+    "thumbs_size": [
+      243,
+      335
+    ],
+    "token": "a413980c"
+  },
+  "DF-73": {
+    "pdf": "e500fa77d35e83938935b60e73567324d693b0f685a2a8f4538510e6493ff247",
+    "archive": "3ce230d5399dfbe8aa0c63aef0d601263f35183add222c49cf3ed22bf3058f95",
+    "archive_size": [
+      1070,
+      1470
+    ],
+    "thumbs": "e09b14146452ff86f5cf0755f767b79904038c335db04912e11431e6527398e5",
+    "thumbs_size": [
+      244,
+      335
+    ],
+    "token": "49a407ae"
+  }
+}

@@ -665,6 +665,15 @@ func queue_card_event(p: int, card: CardData, builder: Callable, detail: Diction
 	pending_leave_triggers.append(event)
 
 ## 将一张手牌/牌库卡舍弃进墓地，并登记明确的舍弃触发。
+## 400.3。场外送墓的去向替代先于送墓通知，不能取走墓地中已有的同名副本。
+## 静默舍弃和回合末调整同样适用，但不额外产生舍弃事件。
+func outside_to_grave(p: int,c: CardData) -> bool:
+	if print_mode and c.id == "M14-52":
+		deck[p].append(c)
+		return false
+	graveyard[p].append(c)
+	return true
+
 func discard_card(player_id:int,card:CardData,source_zone:String="hand",index:int = -1) -> bool:
 	if current_phase == Enums.Phase.OPENING: return false
 	if card == null or player_id < 0 or player_id > 1: return false
@@ -679,14 +688,14 @@ func discard_card(player_id:int,card:CardData,source_zone:String="hand",index:in
 	if index < 0 or index >= source.size() or source[index] != card: return false
 	if source_zone == "extra_deck": preload("res://core/GalaxyExtra.gd").record_origin(self,player_id,card)
 	source.remove_at(index)
-	graveyard[player_id].append(card)
+	if not outside_to_grave(player_id,card): return true
 	record_grave(player_id,card,source_zone,false)
 	if print_mode and card.id == "M1-84":
 		pending_leave_triggers.append({"kind":"discard","owner_id":player_id,"card":card})
 	return true
 
 func blocks_effect_move(unit: UnitInstance, controller: int, source: CardData = null) -> bool:
-	if controller == 1-unit.owner_id and unit.wei_protected: return true
+	if controller == 1-unit.owner_id and (unit.wei_protected or unit.has_skill("M14-52")): return true
 	if source and preload("res://core/FieldMagic.gd").is_spell(source) and unit.card_data.immune_to_magic_move and not unit.effects_suppressed_this_turn: return true
 	if preload("res://core/M1Formation.gd").protected(self,unit,controller,source): return true
 	if controller == 1-unit.owner_id and (unit.has_skill("S2-01") or unit.temporary_enemy_move_protection): return true
@@ -1333,7 +1342,7 @@ func complete_end_effects() -> void:
 func adjust_hand(player: int,index: int) -> bool:
 	if is_game_over or current_phase != Enums.Phase.HAND_ADJUST or player != active_player_id: return false
 	if index < 0 or index >= hand[player].size() or hand[player].size() <= hand_limit: return false
-	graveyard[player].append(hand[player].pop_at(index))
+	outside_to_grave(player,hand[player].pop_at(index))
 	if hand[player].size() == hand_limit:
 		_advance_turn()
 	return true

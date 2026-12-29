@@ -46,7 +46,7 @@ static func choices(s: GameState,p: int,c: CardData,preferred: UnitInstance) -> 
 
 static func _draw(s: GameState,p: int) -> void:
 	for i in mini(2,s.deck[p].size()):
-		s.graveyard[p].append(s.deck[p].pop_front())
+		s.outside_to_grave(p,s.deck[p].pop_front())
 	s.draw_card(p)
 
 static func _jump(s: GameState,p: int,ship: CardData,rider: CardData,z: Enums.ZoneType,i: int) -> Dictionary:

@@ -172,7 +172,7 @@ static func _armor(s: GameState,p: int) -> void:
 static func _silent_discard(s: GameState,q: int,count: int) -> void:
 	# SP-151 明文排除舍弃触发。
 	for i in mini(count,s.hand[q].size()):
-		s.graveyard[q].append(s.hand[q].pop_at(randi_range(0,s.hand[q].size()-1)))
+		s.outside_to_grave(q,s.hand[q].pop_at(randi_range(0,s.hand[q].size()-1)))
 
 static func _inspect(s: GameState,u: UnitInstance,place: bool) -> Dictionary:
 	var p := u.owner_id

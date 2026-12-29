@@ -62,6 +62,7 @@ func _initialize() -> void:
 	CardDatabase.initialize()
 	for p in 2:
 		_sea(p)
+		_queen(p)
 	print("PASS 墓地起动 · 双席、连锁、门槛、对象和次数")
 	quit()
 
@@ -113,3 +114,59 @@ func _sea(p: int) -> void:
 	assert(c(id) in b.graveyard[p])
 	b.hand[p].append(c("M1-16"))
 	assert(options(b,p,id).is_empty())
+
+func _queen(p: int) -> void:
+	var id := "M14-52"
+	var spell := c("M14-73")
+	assert(spell.magic_resist == 6)
+	for field in [false,true]:
+		for count in 3:
+			var s := state(p)
+			var queen := put(s,p,id)
+			assert(s.blocks_effect_move(queen,1-p) and not s.blocks_effect_move(queen,p))
+			assert(s.leave_field(queen,s.graveyard[p],null,false,false,-1,true,false))
+			var a := put(s,1-p,"M1-04")
+			var b := put(s,1-p,"M1-65",DEF)
+			var hidden := put(s,1-p,"M1-04",DEF,1)
+			hidden.face_down = true
+			put(s,1-p,"M1-20",ATK,1)
+			s.graveyard[p].append(c("M1-135"))
+			assert(options(s,p,id).is_empty())
+			if field: assert(s.boards[p].add_magic(spell))
+			else: s.graveyard[p].append(spell)
+			var path := ["移出场上" if field else "移出墓地"]
+			assert(EffectChain.additional_choices(pick(options(s,p,id),path[0])).size() == 3)
+			if count == 0: path.append("不破坏")
+			else:
+				path.append("炎马斥候")
+				path.append("只破坏一张" if count == 1 else "神眷骑士")
+			queue(s,p,id,path)
+			assert(s.removed[p].is_empty() and c(id) in s.graveyard[p])
+			resolve(s,p,["防守区2"])
+			assert(s.removed[p] == [spell] and s.boards[p].defense_slots[1].card_data == c(id))
+			assert((a.card_data in s.graveyard[1-p]) == (count > 0))
+			assert((b.card_data in s.graveyard[1-p]) == (count > 1))
+			assert(s.boards[1-p].defense_slots[1] == hidden)
+	for replace_spell in [true,false]:
+		var s := state(p)
+		s.graveyard[p].append(c(id))
+		assert(s.boards[p].add_magic(spell))
+		var enemy := put(s,1-p,"M1-04")
+		queue(s,p,id,["移出场上","炎马斥候","只破坏一张"])
+		if replace_spell:
+			s.boards[p].remove_magic(0)
+			assert(s.boards[p].add_magic(spell))
+			resolve(s,p)
+			assert(s.removed[p].is_empty() and c(id) in s.graveyard[p] and options(s,p,id).is_empty())
+		else:
+			s.leave_field(enemy,s.hand[1-p])
+			enemy = put(s,1-p,"M1-04")
+			resolve(s,p,["攻击区1"])
+		assert(s.boards[1-p].attack_slots[0] == enemy)
+	for zone: String in ["hand","deck"]:
+		var s := state(p)
+		s.graveyard[p].append(c(id))
+		var src := s.hand[p] if zone == "hand" else s.deck[p]
+		src.push_front(c(id))
+		assert(s.discard_card(p,c(id),zone,0))
+		assert(s.deck[p].back() == c(id) and s.graveyard[p].count(c(id)) == 1)

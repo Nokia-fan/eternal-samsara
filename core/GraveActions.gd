@@ -3,6 +3,10 @@ extends RefCounted
 ## 209.3、303、304。墓地中的起动式效果也必须让双方响应。保留来源副本，
 ## 不把后续选择交给当前回合玩家，也不把具体手牌写进公开连锁。
 const SEA := "M12-02"
+const QUEEN := "M14-52"
+const Magic := preload("res://core/FieldMagic.gd")
+const Units := preload("res://core/M1Units.gd")
+const Actions := preload("res://core/M23Actions.gd")
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 const Activation := preload("res://core/ActivatedEffect.gd")
 
@@ -15,7 +19,7 @@ var ordinal: int
 var usage: String
 
 static func handles(c: CardData,origin: String) -> bool:
-	return c != null and origin == "graveyard" and c.id == SEA
+	return c != null and origin == "graveyard" and c.id in [SEA,QUEEN]
 
 static func options(state: GameState,owner: int,c: CardData,origin: String,index: int) -> Dictionary:
 	if not state.has_priority(owner): return {}
@@ -55,6 +59,7 @@ func _ready() -> bool:
 	if _index() < 0 or not s.has_priority(p): return false
 	if zone == "graveyard" and GameState.Packs.M23.grave_muted(s): return false
 	match card.id:
+		QUEEN: return not PrintDuel.placement_options(s,p,card,pile).is_empty()
 		SEA:
 			return not s.has_meta(_sea_key()) and s.mana_count(p) >= 5 and s.mana_count(p,Enums.Element.WATER) >= 2 \
 				and PrintDuel.placement_options(s,p,card,pile).size() >= 2
@@ -70,6 +75,7 @@ func _bind(actions: Dictionary,valid: Callable,pay: Callable = Callable()) -> Di
 func _choices() -> Dictionary:
 	match card.id:
 		SEA: return _sea_options()
+		QUEEN: return _queen_options()
 	return {}
 
 func _sea_key() -> String:
@@ -115,3 +121,58 @@ func _second(target: CardData,_keep: RefCounted) -> Dictionary:
 		var spots := PrintDuel.placement_options(s,p,c,s.hand[p],false,Callable(),i)
 		for label: String in spots: out["手牌%d · %s" % [i+1,label]] = spots[label]
 	return out
+
+## 302.4、303.2、826.1。先选择要移出的魔法和零至两个破坏对象。
+## 无箭头，结算时才移出。先后两次同名魔法进场由代次区分。
+func _queen_options() -> Dictionary:
+	var out := {}
+	for entry: Dictionary in Magic.entries(s,p,false):
+		if entry.card.magic_resist != 6: continue
+		_add_spell(out,entry,"场上 · "+str(entry.label))
+	for i in pile.size():
+		var spell: CardData = pile[i]
+		if Magic.is_spell(spell) and spell.magic_resist == 6:
+			_add_spell(out,{"zone":"graveyard","card":spell,"index":i},"墓地%d · %s" % [i+1,spell.card_name])
+	return out
+
+func _add_spell(out: Dictionary,entry: Dictionary,label: String) -> void:
+	var next := EffectChain.preselect(_pick_destruction.bind(entry,[]))
+	out.merge(_bind({"移出"+label:next},_queen_ready.bind(entry)))
+
+func _spell_present(entry: Dictionary) -> bool:
+	if entry.zone == "graveyard":
+		return entry.index < pile.size() and pile[entry.index] == entry.card and s.can_exile_grave(p,p) and s.can_move_grave(p,entry.card,"removed",p)
+	return Magic.present(s,p,entry)
+
+func _queen_ready(entry: Dictionary) -> bool:
+	return _ready() and _spell_present(entry)
+
+func _enemy(u: UnitInstance) -> bool:
+	return u.owner_id == 1-p and Actions.face_up(s,u) and u.allows_effect(p,card,false,"activation")
+
+func _pick_destruction(entry: Dictionary,selected: Array) -> Dictionary:
+	var out := {}
+	out["只复活 · 不破坏" if selected.is_empty() else "确认 · 只破坏一张"] = _revive.bind(entry,selected)
+	for u: UnitInstance in Units.all_units(s.boards[1-p],true):
+		if u in selected or not _enemy(u): continue
+		var title := "破坏第%d张 · %s" % [selected.size()+1,Actions.place_label(p,u,s)]
+		if selected.is_empty():
+			out[title] = EffectChain.preselect(_pick_destruction.bind(entry,[u]))
+		else:
+			out[title] = _revive.bind(entry,selected+[u])
+	return out
+
+func _revive(entry: Dictionary,selected: Array) -> Dictionary:
+	if not _spell_present(entry): return {}
+	if entry.zone == "graveyard":
+		if not s.move_card_to_removed(p,entry.card,"graveyard",entry.index): return {}
+	elif not Magic.banish(s,p,entry): return {}
+	var pos := _index()
+	if pos < 0: return {}
+	return PrintDuel.placement_options(s,p,card,pile,false,_destroy_selected.bind(selected,self),pos)
+
+func _destroy_selected(selected: Array,_keep: RefCounted) -> void:
+	for original: UnitInstance in selected:
+		var u := original.current_target()
+		if not s.is_game_over and _enemy(u):
+			Units.leave(s,u,s.graveyard[1-p],null,true,false,p)

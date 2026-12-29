@@ -136,37 +136,20 @@ func run() -> void:
 	arena.ai_opponent_toggle.button_pressed = true
 	arena._refresh_ui()
 	arena._run_ai_turn(0)
-	# Pass during P1's pre-draw window, then during the pre-attack window.
+	# 保持真人的前置与通常响应机会，直到第一次自由时机提供防守。
+	var intercept: Button
 	for i in 900:
 		await process_frame
-		if arena.has_node("DefenseResponse"): break
 		var panel := arena.get_node_or_null("InstantResponse") as PanelContainer
-		if panel and guard_state.response_player==0:
-			(panel.find_child("PassPriority",true,false) as Button).pressed.emit()
-	if guard_state.active_player_id != 1 or not arena.ai_busy:
-		push_error("AI handoff did not reach the opponent's manual defense prompt")
-		quit(1)
-		return
-	if not manual_guard in CombatResolver.defense_candidates(guard_state,incoming_attacker,Enums.TargetType.PLAYER,0):
-		push_error("The manual defense prompt must offer the selected guard before combat resolves")
-		quit(1)
-		return
+		if not panel or guard_state.response_player != 0: continue
+		intercept = button_with_prefix(panel,"防守")
+		if intercept: break
+		(panel.find_child("PassPriority",true,false) as Button).pressed.emit()
 	var ai_blocker := arena.get_node_or_null("AITurnBlocker") as Control
-	if ai_blocker == null:
-		push_error("AI blocker missing during opponent attack")
-		quit(1)
-		return
-	var defense_prompt := arena.get_node_or_null("DefenseResponse") as ColorRect
-	if defense_prompt == null or defense_prompt.z_index <= ai_blocker.z_index:
-		push_error("defense prompt is hidden behind the AI blocker")
-		quit(1)
-		return
-	var prompt_buttons := defense_prompt.find_children("*","Button",true,false)
-	if prompt_buttons.size() < 2:
-		push_error("manual defense prompt has no choices")
-		quit(1)
-		return
-	var intercept := prompt_buttons[0] as Button
+	var defense_prompt := arena.get_node_or_null("InstantResponse") as Control
+	assert(guard_state.active_player_id == 1 and arena.ai_busy)
+	assert(guard_state.pending_combat.get("stage") == "first")
+	assert(intercept and defense_prompt and ai_blocker and defense_prompt.z_index > ai_blocker.z_index)
 	intercept.pressed.emit()
 	# 拦截后仍保留战斗中的优先权。双方让过后，才出现受伤触发选择。
 	for frame in 900:

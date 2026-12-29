@@ -332,7 +332,7 @@ static func defense_count(s: GameState,u: UnitInstance) -> int:
 	if preload("res://core/FantasyDamage.gd").hannibal_applies(s,u): count += 1
 	var own := s.boards[u.owner_id]
 	for index: int in own.shield_targets:
-		if own.shield_targets[index] == u and own.magic_slots[index] and own.magic_slots[index].has_defense:
+		if own.shield_targets[index] == u and own.magic_slots[index] and own.magic_slots[index].has_defense and preload("res://core/EarlyRules.gd").magic_active(s,own.magic_slots[index]):
 			count += 1
 	for entry: Dictionary in u.attached_enchantments:
 		if entry.card.has_defense and preload("res://core/EarlyRules.gd").magic_active(s,entry.card): count += 1

@@ -19,10 +19,12 @@ var _header := HBoxContainer.new()
 var _has_response := false
 
 func show_priority(s: GameState, player: int, title: String, summary: String,
-		actions: Dictionary, effects: Array[Dictionary]) -> void:
-	_has_response = not actions.is_empty() or not effects.is_empty()
+		actions: Dictionary, effects: Array[Dictionary], defenders: Array[UnitInstance] = []) -> void:
+	_has_response = not actions.is_empty() or not effects.is_empty() or not defenders.is_empty()
 	var prompt := "点亮起的牌使用" if _has_response else "没有可用的牌或效果"
 	_setup("%s    P%d 优先    %s" % [title, player, prompt], summary, true)
+	for unit: UnitInstance in defenders:
+		_add_card(unit.card_data,"防守 · %s · %s%d" % [unit.card_data.card_name,"防" if unit.current_zone == Enums.ZoneType.DEFENSE_ZONE else "攻",unit.slot_index+1],{"defense":unit})
 	var playable := {}
 	for card: CardData in actions:
 		playable[card] = true

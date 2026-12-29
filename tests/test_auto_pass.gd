@@ -197,7 +197,20 @@ func _chain_and_ai() -> void:
 	assert(s.player_hp[0] == 28 and s.player_hp[1] == 29)
 	print("PASS fresh options after resolution and AI field response")
 
-## 攻防两方各只拿一张普通瞬间。自动跳过空手的一方，实际出牌后再结算伤害。
+func _pass_prebattle(s: GameState) -> void:
+	assert(s.pending_combat.get("stage") == "before")
+	for i in 2:
+		var panel := arena.get_node("InstantResponse") as ResponsePanel
+		assert(not panel.find_child("AutoPassResponse",true,false))
+		await pass_priority(s.response_player)
+
+func _finish_battle(s: GameState) -> void:
+	for i in 12:
+		if s.pending_combat.is_empty(): return
+		await pass_priority(s.response_player)
+	assert(false,"未完成战斗优先权")
+
+## 即使已开启空窗让过，战斗阶段也须由真人在界面确认。
 func _combat_instant() -> void:
 	for p in 2:
 		var s := set_state()
@@ -211,15 +224,17 @@ func _combat_instant() -> void:
 		arena.selected_attacker_slot = arena.p0_atk_slots[0]
 		arena._on_direct_attack_pressed()
 		await frame()
+		await _pass_prebattle(s)
+		if s.response_player != p: await pass_priority(s.response_player)
 		assert(s.has_priority(p) and s.current_phase == Enums.Phase.COMBAT_SUB and s.player_hp[1] == 30)
-		assert(_prompts == 1 and s.effect_chain.consecutive_passes == p)
+		assert(_prompts == 3 + p and s.effect_chain.consecutive_passes == p)
 		await capture("battle-instant-%d" % p)
 		await press(button(arena.get_node("InstantResponse"),"虚幻的现世"),true)
 		await press(button(arena,"结算时手牌不足"),true)
-		await frame()
+		await _finish_battle(s)
 		assert(s.hand[p] == [card("S11-C07"),card("G1-78")] and s.graveyard[p] == [card("M3-96")])
 		assert(s.player_hp[1] == 30-attacker.current_ap and attacker.attacks_performed_this_turn == 1)
-		assert(s.current_phase == Enums.Phase.ACTION and s.has_priority(0) and _prompts == 1)
+		assert(s.current_phase == Enums.Phase.ACTION and s.has_priority(0))
 		assert(not arena.response_window_running and not arena.has_node("CombatBlocker") and s.pending_combat.is_empty())
 
 ## 503.7.b 直击时以瞬间放入防守区，原目标失效，改打唯一护卫。
@@ -233,15 +248,15 @@ func _instant_guard() -> void:
 	arena.selected_attacker_slot = arena.p0_atk_slots[0]
 	arena._on_direct_attack_pressed()
 	await frame()
+	await _pass_prebattle(s)
+	if s.response_player != 1: await pass_priority(s.response_player)
 	assert(s.has_priority(1) and s.current_phase == Enums.Phase.COMBAT_SUB and s.player_hp[1] == 30)
 	await press(button(arena.get_node("InstantResponse"),"迪亚比露"),true)
 	await press(button(arena,"防守区 1"),true)
 	await frame()
-	assert(s.spirit_used(1) and s.hand[1].is_empty() and s.player_hp[1] == 30)
-	# 改换为攻击护卫后，新进场的迪亚比露仍有一次合法的起动。
-	assert(s.has_priority(1) and s.current_phase == Enums.Phase.COMBAT_SUB)
-	await pass_priority(1)
-	await frame()
+	assert(s.hand[1].is_empty() and s.player_hp[1] == 30)
+	await _finish_battle(s)
+	assert(s.spirit_used(1))
 	assert(attacker.attacks_performed_this_turn == 1 and s.current_phase == Enums.Phase.ACTION)
 	assert(s.has_priority(0) and not s.effect_chain.is_open and s.pending_combat.is_empty())
 	assert(not arena.response_window_running and not arena.has_node("CombatBlocker"))
@@ -257,6 +272,8 @@ func _combat_and_cleanup() -> void:
 	arena.selected_attacker_slot = arena.p0_atk_slots[0]
 	arena._on_direct_attack_pressed()
 	await frame()
+	await _pass_prebattle(s)
+	await _finish_battle(s)
 	assert(s.player_hp[1] < 30 and s.current_phase == Enums.Phase.ACTION)
 	assert(not arena.has_node("CombatBlocker") and not arena.response_window_running)
 	s = set_state()

@@ -14,7 +14,6 @@ const FieldMagic := preload("res://core/FieldMagic.gd")
 const LOG_COLORS := {"yellow":"ffda94","cyan":"91dfdf","orange":"ffc17d","red":"ff998a","green":"89dfae"}
 var _old_aspect := -1
 
-signal defense_response_selected(unit: UnitInstance)
 signal chain_effect_done
 signal priority_choice_done
 
@@ -30,6 +29,7 @@ const UnitInstance = preload("res://core/UnitInstance.gd")
 const BoardState = preload("res://core/BoardState.gd")
 const GameState = preload("res://core/GameState.gd")
 const ActionValidator = preload("res://core/ActionValidator.gd")
+const BattleTiming := preload("res://core/BattleTiming.gd")
 const CombatResolver = preload("res://core/CombatResolver.gd")
 const CardDatabase = preload("res://data/cards/CardDatabase.gd")
 const DeckManager = preload("res://core/DeckManager.gd")
@@ -1798,18 +1798,10 @@ func _highlight_valid_attack_targets() -> void:
 		_add_log(reason + " · 仍可查看卡面")
 	_sync_player_attack_target()
 
-func _execute_attack_on_slot(attacker_slot: BoardSlot, target_slot: BoardSlot, skip_trigger: bool = false) -> void:
-	var atk_unit: UnitInstance = attacker_slot.occupying_unit
-	if not atk_unit: return
-	var target_kind := Enums.TargetType.DEFENSE_ZONE if target_slot.zone_type == Enums.ZoneType.DEFENSE_ZONE else Enums.TargetType.ATTACK_ZONE
-	if game_state.print_mode and not skip_trigger and atk_unit:
-		var legal := CombatResolver.preview_attack(game_state,atk_unit,target_kind,target_slot.slot_index)
-		if legal.success:
-			var triggers := PrintDuel.attack_trigger_options(game_state,atk_unit)
-			if not triggers.is_empty():
-				_choose_effect(atk_unit.card_data,triggers,false,Callable(self,"_continue_slot_attack").bind(attacker_slot,target_slot),false,atk_unit)
-				return
-	await _resolve_player_attack(attacker_slot,target_kind,target_slot.slot_index)
+func _execute_attack_on_slot(attacker_slot: BoardSlot, target_slot: BoardSlot) -> void:
+	if not attacker_slot.occupying_unit: return
+	var kind := Enums.TargetType.DEFENSE_ZONE if target_slot.zone_type == Enums.ZoneType.DEFENSE_ZONE else Enums.TargetType.ATTACK_ZONE
+	await _resolve_player_attack(attacker_slot,kind,target_slot.slot_index)
 
 func _combat_responses() -> Dictionary:
 	var state := game_state
@@ -1824,21 +1816,16 @@ func _combat_responses() -> Dictionary:
 	focus_behavior_recursive = FOCUS_BEHAVIOR_DISABLED
 	_refresh_ui()
 	var report := {"awaiting_response":true}
-	while report.get("awaiting_response",false):
-		var attacker: UnitInstance = game_state.pending_combat.attacker
-		if not game_state.pending_leave_triggers.is_empty():
+	while report.get("awaiting_response",false) or report.has("declaration") or report.has("retarget"):
+		var attacker: UnitInstance = state.pending_combat.attacker
+		if not state.pending_leave_triggers.is_empty():
 			await _resolve_leave_trigger_window()
-			if state != game_state or state.is_game_over:
-				state.pending_combat.clear()
-				state.effect_chain.finish()
-				state.response_player = -1
-				report = {"success":true,"battle_cancelled":true}
-				break
-		await _response_window("战斗中 · " + attacker.card_data.card_name)
-		if state != game_state:
-			report = {"success":false,"error_code":Enums.ActionResult.FAIL_INVALID_TARGET}
+		if state != game_state or state.is_game_over:
+			state.pending_combat.clear()
+			state.effect_chain.finish()
+			state.response_player = -1
+			report = {"success":true,"battle_cancelled":true}
 			break
-		report = CombatResolver.resume_combat(game_state)
 		if report.has("retarget"):
 			var choices: Dictionary = report.retarget
 			var label: String = choices.keys()[0]
@@ -1851,6 +1838,23 @@ func _combat_responses() -> Dictionary:
 				dialog.queue_free()
 			_add_log("重新选择攻击对象 · " + label)
 			report = PrintDuel.resolve(choices[label])
+			continue
+		if report.has("declaration"):
+			var choices: Dictionary = report.declaration
+			if not choices.is_empty():
+				_choose_effect(attacker.card_data,choices,false,priority_choice_done.emit,false,attacker,false,false,-1,"field",null,-1,attacker.owner_id)
+				await priority_choice_done
+		else:
+			var title := BattleTiming.title(state)
+			_add_log(title)
+			await _response_window(title,state.pending_combat.get("stage") in ["before","first","second"])
+		if state != game_state:
+			report = {"success":false,"error_code":Enums.ActionResult.FAIL_INVALID_TARGET}
+			break
+		if state.battle_intent_cancelled:
+			report = {"success":true,"battle_cancelled":true,"intent_cancelled":true}
+			break
+		report = CombatResolver.resume_combat(state)
 	remove_child(blocker)
 	blocker.queue_free()
 	focus_behavior_recursive = old_focus
@@ -1862,14 +1866,16 @@ func _settle_combat_protection() -> void:
 
 func _resolve_player_attack(attacker_slot: BoardSlot,kind: Enums.TargetType,slot: int) -> void:
 	var atk_unit := attacker_slot.occupying_unit
-	var report := CombatResolver.resolve_combat(game_state,atk_unit,kind,slot,null,true,true)
+	var report := BattleTiming.begin(game_state,atk_unit,kind,slot)
 	if report.get("awaiting_response",false):
 		report = await _combat_responses()
 	if not report.success:
 		_add_log("请先攻击防守区护卫" if report.error_code == Enums.ActionResult.FAIL_GUARD_BLOCKED else "当前目标不可攻击")
 		return
 	await _settle_combat_protection()
-	if report.get("battle_cancelled",false):
+	if report.get("intent_cancelled",false):
+		_add_log("前置连锁已结算，返回行动阶段。可以重新选择攻击。")
+	elif report.get("battle_cancelled",false):
 		_add_log("本次攻击结束，未造成战斗伤害。")
 	elif report.target_type == "PLAYER":
 		_strike(attacker_slot,p1_hp_label,report.damage_dealt,atk_unit)
@@ -1907,11 +1913,6 @@ func _resolve_player_attack(attacker_slot: BoardSlot,kind: Enums.TargetType,slot
 	_refresh_ui()
 	_resolve_damage_trigger_window()
 
-func _continue_slot_attack(attacker_slot: BoardSlot, target_slot: BoardSlot) -> void:
-	if not is_instance_valid(attacker_slot) or not attacker_slot.occupying_unit:
-		return
-	_execute_attack_on_slot(attacker_slot,target_slot,true)
-
 func _cast_selected(u: UnitInstance) -> void:
 	var c := selected_hand_card.card_data
 	if u and c.id in PrintDuel.SPELLS and not PrintDuel.valid_cast_target(game_state,0,c,u):
@@ -1930,7 +1931,7 @@ func _cast_selected(u: UnitInstance) -> void:
 		return
 	_queue_chain_callable(c,"施放并指定目标 · "+u.card_name,PrintDuel.cast.bind(game_state,0,c,u),0,"hand")
 
-func _on_direct_attack_pressed(skip_trigger: bool = false) -> void:
+func _on_direct_attack_pressed() -> void:
 	if game_state.print_mode and selected_hand_card:
 		var card := selected_hand_card.card_data
 		var shifts := Shift.choices(game_state,0,card)
@@ -1944,21 +1945,7 @@ func _on_direct_attack_pressed(skip_trigger: bool = false) -> void:
 	var origin := selected_attacker_slot
 	var attacker: UnitInstance = origin.occupying_unit
 	if not attacker: return
-	if game_state.print_mode and not skip_trigger and attacker:
-		var legal := CombatResolver.preview_attack(game_state,attacker,Enums.TargetType.PLAYER,0)
-		if legal.success:
-			var triggers := PrintDuel.attack_trigger_options(game_state,attacker)
-			if not triggers.is_empty():
-				_choose_effect(attacker.card_data,triggers,false,Callable(self,"_continue_direct_attack").bind(selected_attacker_slot),false,attacker)
-				return
-	
 	await _resolve_player_attack(origin,Enums.TargetType.PLAYER,0)
-
-func _continue_direct_attack(attacker_slot: BoardSlot) -> void:
-	if not is_instance_valid(attacker_slot) or not attacker_slot.occupying_unit:
-		return
-	selected_attacker_slot = attacker_slot
-	_on_direct_attack_pressed(true)
 
 func _on_player_target_input(event: InputEvent) -> void:
 	if event.device == InputEvent.DEVICE_ID_EMULATION:
@@ -2249,8 +2236,6 @@ func _run_ai_turn(player_id: int) -> void:
 			_add_log(message)
 		logs.clear()
 		await get_tree().create_timer(0.62).timeout
-		if player_id == 1 and not BattleAI.choose_attack(game_state,player_id,1).is_empty():
-			await _response_window("对方即将攻击")
 		while not game_state.is_game_over:
 			var move := BattleAI.choose_attack(game_state,player_id,_ai_level())
 			if move.is_empty():
@@ -2259,17 +2244,17 @@ func _run_ai_turn(player_id: int) -> void:
 			var from_slot: BoardSlot = allies[u.slot_index + (3 if u.current_zone == Enums.ZoneType.DEFENSE_ZONE else 0)]
 			_preview(u.card_data,player_id)
 			arena_mat.spotlight(preview.texture)
-			var defense_choices := CombatResolver.defense_candidates(game_state,u,move.kind,move.slot)
-			var defender_choice: UnitInstance = null
-			var manual_defense := player_id == 1 and not defense_choices.is_empty()
-			if manual_defense:
-				defender_choice = await _choose_defense_response(u,move,defense_choices)
-			var report := BattleAI.execute_attack(game_state,move,logs,defender_choice,manual_defense,true)
+			var report := BattleTiming.begin(game_state,u,move.kind,move.slot)
 			if report.get("awaiting_response",false):
 				report = await _combat_responses()
 			if not report.success:
 				break
 			await _settle_combat_protection()
+			if report.get("intent_cancelled",false):
+				_add_log("前置连锁已结算，返回行动阶段。")
+				_refresh_ui()
+				await _resolve_damage_trigger_window()
+				break
 			BattleAI.log_attack(u,report,logs)
 			if not report.get("battle_cancelled",false):
 				var end: Control
@@ -2307,58 +2292,6 @@ func _run_ai_turn(player_id: int) -> void:
 	if ai_blocker and is_instance_valid(ai_blocker):
 		ai_blocker.queue_free()
 	ai_busy = false
-
-func _choose_defense_response(attacker: UnitInstance, move: Dictionary, defenders: Array[UnitInstance]) -> UnitInstance:
-	var overlay := ColorRect.new()
-	overlay.name = "DefenseResponse"
-	overlay.color = Color("07111eea")
-	overlay.z_index = 42
-	add_child(overlay)
-	overlay.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var center := CenterContainer.new()
-	overlay.add_child(center)
-	center.set_anchors_and_offsets_preset(PRESET_FULL_RECT)
-	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(620,0)
-	var style := StyleBoxFlat.new()
-	style.bg_color = Color("142535")
-	style.border_color = Color("e2b566")
-	style.set_border_width_all(2)
-	style.set_content_margin_all(28)
-	panel.add_theme_stylebox_override("panel",style)
-	center.add_child(panel)
-	var list := VBoxContainer.new()
-	list.add_theme_constant_override("separation",12)
-	panel.add_child(list)
-	var title := Label.new()
-	var aim := "玩家" if move.kind == Enums.TargetType.PLAYER else "战场单位"
-	title.text = "%s 攻击%s · 选择是否发动【防守】" % [attacker.card_data.card_name,aim]
-	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size",25)
-	list.add_child(title)
-	var selected: UnitInstance = null
-	for defender: UnitInstance in defenders:
-		var button := Button.new()
-		var stats := PrintDuel.FantasyDamage.combat_stats(game_state,defender)
-		button.text = "拦截 · %s  %d / %d" % [defender.card_data.card_name,stats.x,stats.y]
-		button.custom_minimum_size.y = 58
-		button.add_theme_font_size_override("font_size",22)
-		list.add_child(button)
-		button.pressed.connect(func() -> void:
-			selected = defender
-			overlay.queue_free()
-			defense_response_selected.emit(selected)
-		)
-	var pass_button := Button.new()
-	pass_button.text = "不发动 · 保持原目标"
-	pass_button.custom_minimum_size.y = 58
-	pass_button.add_theme_font_size_override("font_size",22)
-	list.add_child(pass_button)
-	pass_button.pressed.connect(func() -> void:
-		overlay.queue_free()
-		defense_response_selected.emit(null)
-	)
-	return await defense_response_selected
 
 func _clear_slot_highlights() -> void:
 	_opponent_move_slot = null
@@ -3183,7 +3116,7 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 	reveal.tween_property(layer,"modulate:a",1.0,0.2)
 	reveal.parallel().tween_property(panel,"position:y",panel.position.y,0.24).from(panel.position.y+20.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
-func _response_window(title: String) -> void:
+func _response_window(title: String,force_prompt: bool = false) -> void:
 	if response_window_running or game_state.is_game_over: return
 	response_window_running = true
 	var window_phase := game_state.current_phase
@@ -3192,7 +3125,11 @@ func _response_window(title: String) -> void:
 		return
 	while not game_state.is_game_over and game_state.current_phase == window_phase and game_state.response_player >= 0:
 		var player := game_state.response_player
+		var defenders := BattleTiming.guards(game_state,player)
 		if _is_ai_priority_player(player):
+			if not defenders.is_empty() and BattleTiming.defend(game_state,player,defenders[0]):
+				_refresh_ui()
+				continue
 			var choice := BattleAI.choose_response(game_state,player,_ai_level())
 			if choice.is_empty():
 				if game_state.pass_response_priority(player): await _resolve_effect_chain()
@@ -3208,14 +3145,14 @@ func _response_window(title: String) -> void:
 		# 每次交接或连锁结算后重新获取候选。灰色的「查看原因」不算可用响应。
 		var actions := Responses.options(game_state, player)
 		var effects := Responses.activated_effect_options(game_state, player)
-		var can_toggle := _supports_auto_pass()
+		var can_toggle := _supports_auto_pass() and not force_prompt
 		var automatic := can_toggle and bool(GameSettingsRef.get_val("auto_pass_empty", true))
 		var action: Dictionary = {}
-		if not automatic or not actions.is_empty() or not effects.is_empty():
+		if not automatic or not actions.is_empty() or not effects.is_empty() or not defenders.is_empty():
 			var panel := PriorityPanel.new()
 			add_child(panel)
 			var caption := "摸卡阶段 · 抽牌后" if game_state.after_draw_window else title
-			panel.show_priority(game_state,player,caption,_effect_chain_summary(),actions,effects)
+			panel.show_priority(game_state,player,caption,_effect_chain_summary(),actions,effects,defenders)
 			if can_toggle:
 				panel.add_auto_pass_toggle(automatic)
 				panel.auto_pass_toggled.connect(_set_auto_pass_empty)
@@ -3225,7 +3162,9 @@ func _response_window(title: String) -> void:
 			panel.queue_free()
 			if not game_state.has_priority(player) or action.get("recheck", false): continue
 		# 自动与手动让过走同一条路径，保留双方连续让过和连锁结算。
-		if action.is_empty():
+		if action.has("defense"):
+			if BattleTiming.defend(game_state,player,action.defense): _refresh_ui()
+		elif action.is_empty():
 			game_state.pass_response_priority(player)
 		else:
 			var card: CardData = action.card

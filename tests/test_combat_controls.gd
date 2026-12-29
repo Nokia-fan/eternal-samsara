@@ -1,10 +1,5 @@
 extends SceneTree
 
-var picked_defender: UnitInstance = null
-
-func _on_defense_response(unit: UnitInstance) -> void:
-	picked_defender = unit
-
 func _init() -> void:
 	run.call_deferred()
 
@@ -17,6 +12,15 @@ func resolve_action(arena: DuelArena) -> void:
 		(panel.find_child("PassPriority",true,false) as Button).pressed.emit()
 	await process_frame
 	assert(not arena.response_window_running and not arena.game_state.effect_chain.is_open)
+
+func _pass_attack_windows(arena: DuelArena) -> void:
+	for expected: String in ["before","first","second"]:
+		for i in 2:
+			await process_frame
+			assert(arena.game_state.pending_combat.get("stage") == expected)
+			var panel := arena.get_node("InstantResponse")
+			(panel.find_child("PassPriority",true,false) as Button).pressed.emit()
+	await process_frame
 
 func run() -> void:
 	GameSettings.set_val("auto_pass_empty", false, false)
@@ -45,19 +49,6 @@ func run() -> void:
 	var redirected := CombatResolver.resolve_combat(s,attacker,Enums.TargetType.PLAYER,0)
 	assert(redirected.success and redirected.get("target_unit") == defender)
 	assert(s.player_hp[1] == 29 and defender.is_destroyed())
-	arena.defense_response_selected.connect(_on_defense_response)
-	var prompt_defender := UnitInstance.new(defense_card,1,1,Enums.ZoneType.DEFENSE_ZONE)
-	var test_defenders: Array[UnitInstance] = [prompt_defender]
-	arena.call_deferred("_choose_defense_response",attacker,{"kind":Enums.TargetType.PLAYER},test_defenders)
-	await process_frame
-	if DisplayServer.get_name() != "headless":
-		await RenderingServer.frame_post_draw
-		root.get_texture().get_image().save_png("/tmp/ew-defense-choice.png")
-	var defense_popup := arena.get_child(-1)
-	var defense_buttons := defense_popup.find_children("*","Button",true,false)
-	defense_buttons[0].pressed.emit()
-	await process_frame
-	assert(picked_defender == prompt_defender)
 
 	# Manual attack by dragging to the opponent's life badge.
 	s.boards[1].remove_unit(Enums.ZoneType.ATTACK_ZONE,0)
@@ -102,6 +93,7 @@ func run() -> void:
 	up.button_index = MOUSE_BUTTON_LEFT
 	up.position = to
 	root.push_input(up,true)
+	await _pass_attack_windows(arena)
 	assert(s.player_hp[1] == 25)
 	attacker.reset_turn_flags()
 	arena.selected_attacker_slot = arena.p0_atk_slots[0]
@@ -109,6 +101,7 @@ func run() -> void:
 	target_click.button_index = MOUSE_BUTTON_LEFT
 	target_click.pressed = true
 	arena._on_player_target_input(target_click)
+	await _pass_attack_windows(arena)
 	assert(s.player_hp[1] == 21)
 
 	# Skill selection remains available for the unit's following attack.

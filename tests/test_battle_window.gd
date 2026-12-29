@@ -453,26 +453,25 @@ func _check_ui() -> void:
 		arena._refresh_ui()
 		arena.selected_attacker_slot = arena.p0_atk_slots[0]
 		arena._on_direct_attack_pressed()
-		assert(arena.has_node("CombatBlocker") and s.current_phase == Enums.Phase.COMBAT_SUB)
-		await _click(arena,"让过优先权")
-		if mode.ends_with("hand"):
-			if not ai:
+		assert(arena.has_node("CombatBlocker") and s.pending_combat.get("stage") == "before")
+		var cancelled_once := false
+		for step in 24:
+			if s.pending_combat.is_empty(): break
+			var player := s.response_player
+			assert(player >= 0)
+			if player == 1 and not ai and s.pending_combat.get("stage") != "before" and Responses.options(s,1).has(bottle):
 				await _click(arena,"阴阳二气瓶")
 				await _click(arena,"部署阴阳二气瓶 · 魔法区")
-			assert(s.hand[1].is_empty() and s.boards[1].magic_slots[0] == null)
-			await _click(arena,"让过优先权")
-			if not ai: await _click(arena,"让过优先权")
-			assert(s.has_priority(0) and s.boards[1].magic_slots[0] == bottle and attacker.current_dp == 3)
-			await _click(arena,"让过优先权")
-		if not ai:
-			await _click(arena,"阴阳二气瓶")
-			await _click(arena,"放弃")
-			assert(s.has_priority(1) and s.effect_chain.items.is_empty())
-			await _click(arena,"阴阳二气瓶")
-			await _click(arena,"对方攻击中的战魂")
-		assert(s.has_priority(0) and s.effect_chain.items.size() == 1 and attacker.current_dp == 3)
-		await _click(arena,"让过优先权")
-		if not ai: await _click(arena,"让过优先权")
+			elif player == 1 and not ai and not _action(s,1,"SP-119").is_empty():
+				if not cancelled_once:
+					await _click(arena,"阴阳二气瓶")
+					await _click(arena,"放弃")
+					assert(s.has_priority(1) and s.effect_chain.items.is_empty())
+					cancelled_once = true
+				await _click(arena,"阴阳二气瓶")
+				await _click(arena,"对方攻击中的战魂")
+			else:
+				await _click(arena,"让过优先权")
 		assert(s.current_phase == Enums.Phase.ACTION and not arena.response_window_running)
 		assert(attacker.is_destroyed() and s.player_hp[1] == 30 and not arena.has_node("CombatBlocker"))
 	await _check_ai_attack(arena)
@@ -494,10 +493,10 @@ func _check_ai_attack(arena: DuelArena) -> void:
 		await process_frame
 		var panel := arena.get_node_or_null("InstantResponse") as Control
 		if not panel or not panel.visible or not s.has_priority(0): continue
-		if s.current_phase == Enums.Phase.ACTION:
+		if s.pending_combat.get("stage") == "before":
 			assert(_action(s,0,"SP-119").is_empty(),"AI 即将攻击时仍未宣言")
 			checked_before = true
-		if s.current_phase == Enums.Phase.COMBAT_SUB and not answered:
+		if not answered and not _action(s,0,"SP-119").is_empty():
 			assert(checked_before and s.pending_combat.attacker == attacker)
 			await _click(arena,"阴阳二气瓶")
 			await _click(arena,"对方攻击中的战魂")

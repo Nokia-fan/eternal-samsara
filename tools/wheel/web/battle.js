@@ -2,6 +2,7 @@
 const zoneNames = {attack:'攻击区',defense:'防守区',hand:'手牌',mana:'法力区',magic:'魔法区',
     formation:'阵型',extra:'额外卡组',removed:'移出区',graveyard:'墓地'}
 const shortKinds = {play:'使用',skill:'发动',move:'移动',charge:'充能',attack:'攻击',defend:'防守'}
+const directActions = new Set(['keep','redraw','pass','end','decline','cancel'])
 const elements = ['火','水','风','地','光','暗','无']
 function imageUrl(card, full=false) {
     if (stoneArt[card.id]) return stoneArt[card.id]
@@ -60,12 +61,16 @@ function actionBar(r) {
     const g=r.game
     if (r.seat<0) return '<div class="observer">观战中 · 手牌及盖放内容保密</div>'
     if (g.actor!==r.seat) return '<div class="observer">等待 '+esc(r.seats[g.actor])+' 操作</div>'
-    let simple='', other=0
+    let simple='', other=0, defense=false
     g.actions.forEach((a,i)=>{
-        if (['keep','redraw','pass','end','decline','cancel'].includes(a.kind)) simple+=actionButton(a,i)
-        else other++
+        if (directActions.has(a.kind)) simple+=actionButton(a,i)
+        else {
+            other++
+            defense ||= a.kind==='defend'
+        }
     })
-    return (other?btn('choices',(simple?'可用操作':'选择操作')+' · '+other,'primary'):'') + simple
+    const label = defense ? '防守及响应' : simple ? '可用操作' : '选择操作'
+    return (other?btn('choices',label+' · '+other,'primary'):'') + simple
 }
 function battle(r) {
     const bottom = r.seat<0?0:r.seat
@@ -79,7 +84,7 @@ function battle(r) {
         '<div class="turn"><span>第 '+g.turn+' 回合</span>　'+esc(r.seats[g.active])+'</div>'+
         btn('journal','记录','link')+btn('audience','观战 '+r.watching,'link')+'</div>'+
         '<div class="board">'+half(r,1-bottom,false)+
-        '<div class="turn-band '+(here?'mine':'')+'">'+(here?'你的操作':esc(r.seats[g.actor]))+' · '+esc(g.prompt)+
+        '<div class="turn-band '+(here?'mine':'')+'" title="'+esc(g.prompt)+'">'+esc(g.prompt)+' · '+(here?'你的操作':esc(r.seats[g.actor]))+
         (line?'　<span>连锁 '+line+'</span>':'')+
         (away.length?'<span>　'+away.map(esc).join('、')+' 暂时离线</span>':'')+'</div>'+
         half(r,bottom,true)+'</div>'+
@@ -91,7 +96,7 @@ function battle(r) {
 function showChoices(r) {
     const groups=new Map()
     r.game.actions.forEach((a,i)=>{
-        if (['keep','redraw','pass','end','cancel','decline'].includes(a.kind)) return
+        if (directActions.has(a.kind)) return
         const key = a.name ? (shortKinds[a.kind]||'')+' · '+a.name+'　'+zoneNames[a.zone]+(a.slot>=0?' '+(a.slot+1):'') : ''
         if (!groups.has(key)) groups.set(key,[])
         groups.get(key).push(actionButton(a,i))

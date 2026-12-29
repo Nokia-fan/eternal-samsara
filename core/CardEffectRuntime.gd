@@ -187,8 +187,7 @@ static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInst
 		board.shield_stat_applied[slot] = applies_stats
 		board.enchant_bonuses[slot] = bonus
 		if c.id == "S11-A03": s.refresh_print_effects()
-	if c.has_defense:
-		target.temporary_defense = true
+	## 结界的防守由 VehicleGroups 按在场副本计算，不能再叠一份临时防守。
 	if c.first_strike and c.id != "SP-146":
 		target.temporary_first_strike = true
 	if c.has_piercing and c.id not in ["QX-83","QX-86"]:

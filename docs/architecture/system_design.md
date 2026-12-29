@@ -392,3 +392,9 @@ PrintDuel.player_choices 先处理专用牌组，再将通用结界和点选的�
 ### 额外卡组法力
 
 GameState.available_mana(p) 返回只供读取的当前法力列表。法力门槛、起动、变幻、AI、战场显示与联机投影共用这一计算。mana_zone 保留实际石位和自由法力，移动、选石及比较法力区数量仍查原区。按回合、行动方与额外卡组即时计算，避免在响应中重复加算。参见[法力之印](../rules/tcg_core_rules.md#法力之印)。
+
+### 交互对战的攻击优先权
+
+本地与联机统一调用 [BattleTiming.begin](../../core/BattleTiming.gd)，用 GameState.pending_combat 保存攻击者和目标实例。战斗前的 before 仍属行动阶段，不开放仅限攻击中的能力。已有连锁在 finish_chain_resolution 收尾时清除意向，battle_intent_cancelled 通知本地界面退出攻击选择。重新发起时重置这一标记。
+
+空链双方让过后，由 CombatResolver.resume_combat 推进宣言选择 declare、防守可入链的 first、交战后的 second 和判伤。原目标失效时回到选目标，已处理的宣言不重复。非交互模拟仍可直接调用 resolve_combat。[时点规则](../rules/tcg_core_rules.md) · [核心回归](../../tests/test_attack_timing.gd)

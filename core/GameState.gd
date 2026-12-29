@@ -46,6 +46,7 @@ var end_after_chain := false
 var after_draw_window := false
 ## 自由时机二只绑定本次实际的攻击者和被攻击者，槽号不能替代单位实例。
 var pending_combat: Dictionary = {}
+var battle_intent_cancelled := false
 
 var next_attachment_serial := 1
 ## 206.1.d、828。战区内指示物用正序号，其他区域新放置的指示物用负序号。
@@ -406,6 +407,10 @@ func finish_chain_resolution() -> void:
 			if link.source_zone in ["hand","hand_stone","extra_formation"]: graveyard[link.controller].append(link.card)
 		effect_chain.finish()
 	response_player = -1
+	# 进入战斗前仅提出攻击意向。连锁已结清，回到行动阶段重新选择，不登记攻次。
+	if pending_combat.get("stage","") == "before":
+		pending_combat = {}
+		battle_intent_cancelled = true
 	if end_after_chain:
 		end_after_chain = false
 		if not is_game_over and current_phase == Enums.Phase.ACTION:
@@ -421,15 +426,16 @@ func can_join_combat(unit: UnitInstance) -> bool:
 		return unit.owner_id == 0 and not unit.face_down and not unit.is_destroyed()
 	return unit in boards[active_player_id].face_up_units()
 
-func has_attacking_unit() -> bool:
-	if current_phase != Enums.Phase.COMBAT_SUB or pending_combat.is_empty() or is_game_over: return false
+func has_attacking_unit(include_intent: bool = false) -> bool:
+	if pending_combat.is_empty() or is_game_over: return false
+	if current_phase != Enums.Phase.COMBAT_SUB and (not include_intent or pending_combat.get("stage","") not in ["before","declare"]): return false
 	var attacker: UnitInstance = pending_combat.attacker
 	if not can_join_combat(attacker) or not attacker.can_attack(): return false
 	return boards[active_player_id].in_attack_zone(attacker) or ActionValidator.has_advance(self,attacker)
 
 ## 503.7.b–d 原目标失效时先结清栈，随后直接退回选择攻击对象。
-func has_valid_combat_target() -> bool:
-	if not has_attacking_unit(): return false
+func has_valid_combat_target(include_intent: bool = false) -> bool:
+	if not has_attacking_unit(include_intent): return false
 	var b := pending_combat
 	var board := boards[1-active_player_id]
 	if b.kind == Enums.TargetType.ATTACK_ZONE and b.defender != board.attack_slots[b.slot]: return false

@@ -225,6 +225,11 @@ function receive(next) {
     if (room) history.replaceState(null,'','#room='+room.number)
     else if (!invite && /^#room=/.test(location.hash)) history.replaceState(null,'',location.pathname+location.search)
     render()
+    // 仅在新步骤轮到本席时提示。关闭可查看战场，不代替玩家让过。
+    if ((changedGame || changedRoom) && room?.playing && room.seat >= 0 &&
+        room.game?.actor === room.seat && room.game.prompt.startsWith('即将进入战斗阶段')) {
+        showSheet('battle-intent', room.game.prompt, '<div class="options">'+actionBar(room)+'</div>')
+    }
 }
 
 function render() {

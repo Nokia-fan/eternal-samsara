@@ -139,6 +139,8 @@ func _test_guard() -> void:
 	var attacks := d.actions.filter(func(a: Dictionary) -> bool: return a.kind == "attack")
 	assert(attacks.size() == 1 and "防守区" in attacks[0].text)
 	assert(d.play(0,0,_first(d,"attack")) == "")
+	while _first(d,"pass") >= 0:
+		assert(d.play(d.actor,d.step,_first(d,"pass")) == "")
 	assert(d.s.graveyard[1].size() == 1 and d.s.player_hp[1] == 30)
 	d.dispose()
 
@@ -164,6 +166,8 @@ func _test_ending() -> void:
 	_unit(d.s,0,"M1-01",ATK)
 	d.advance()
 	assert(d.play(0,0,_first(d,"attack")) == "")
+	while _first(d,"pass") >= 0:
+		assert(d.play(d.actor,d.step,_first(d,"pass")) == "")
 	assert(d.s.is_game_over and d.s.winner_id == 0 and d.view(-1).actions.is_empty())
 	d.dispose()
 
@@ -225,7 +229,7 @@ func _game(left: int,right: int,rules: Dictionary) -> void:
 	d.start([presets.values()[left],presets.values()[right]],rules)
 	var turn := 0
 	var on_turn := 0
-	while not d.s.is_game_over and d.step < 1200:
+	while not d.s.is_game_over and d.step < 3600:
 		var actor := d.actor
 		if turn != d.s.current_turn:
 			turn = d.s.current_turn

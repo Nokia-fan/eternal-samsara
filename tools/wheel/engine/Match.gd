@@ -2,6 +2,7 @@ extends RefCounted
 ## 同一时刻仅一侧有操作权。客户端只能从本步已经生成的命令中选择下标。
 const View := preload("res://tools/wheel/engine/Projection.gd")
 const Responses := preload("res://core/PrintResponse.gd")
+const Timing := preload("res://core/BattleTiming.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const PLAYER := Enums.TargetType.PLAYER
@@ -13,7 +14,6 @@ var prompt := ""
 var actions: Array[Dictionary] = []
 var _commands: Array[Callable] = []
 var _history: Array[Dictionary] = []
-var _after_choice := Callable()
 var _in_link := false
 var _failed := ""
 var _last_turn := 0
@@ -47,7 +47,6 @@ func start(decks: Array, rules: Dictionary) -> void:
 
 func dispose() -> void:
 	_commands.clear()
-	_after_choice = Callable()
 	if s:
 		s.is_game_over = true
 		s.finish_chain_resolution()
@@ -124,11 +123,6 @@ func advance() -> void:
 			prompt = "对局结束"
 			return
 		if not _commands.is_empty(): return
-		if _after_choice.is_valid():
-			var continuation := _after_choice
-			_after_choice = Callable()
-			continuation.call()
-			continue
 		if not s.pending_leave_triggers.is_empty():
 			var event := s.pending_leave_triggers[0]
 			var choices := PrintDuel.leave_trigger_options(s)
@@ -209,12 +203,18 @@ func _responses() -> void:
 		Enums.Phase.TURN_START: prompt = "抽牌前响应"
 		Enums.Phase.END: prompt = "回合结束响应"
 		Enums.Phase.COMBAT_SUB: prompt = "交战响应"
+	var timing_title := Timing.title(s) if s.pending_combat.get("stage", "") in ["before", "first", "second"] else ""
+	if not timing_title.is_empty():
+		prompt = timing_title
 	if s.effect_chain.items.size() < EffectChain.MAX_ITEMS:
+		for defender: UnitInstance in Timing.guards(s, actor):
+			_offer("defend", _position(defender.current_zone, defender.slot_index) + " 拦截",
+				_defend.bind(actor, defender), defender.card_data, _zone(defender.current_zone), defender.slot_index)
 		_card_actions(false)
-	if _commands.is_empty():
+	if _commands.is_empty() and timing_title.is_empty():
 		s.pass_response_priority(actor)
 	else:
-		_offer("pass", "让过", s.pass_response_priority.bind(actor))
+		_offer("pass", "让出优先权" if not timing_title.is_empty() else "让过", s.pass_response_priority.bind(actor))
 
 func _main_actions() -> void:
 	var p := actor
@@ -307,35 +307,26 @@ func _target(kind: Enums.TargetType, i: int) -> String:
 	return _position(DEF if guard else ATK, i) + " · " + ("盖放卡牌" if not u or u.face_down else u.card_data.card_name)
 
 func _attack(u: UnitInstance, kind: Enums.TargetType, slot: int) -> void:
-	_record(u.owner_id,u.card_data.card_name + " 攻击" + _target(kind,slot))
-	var options := PrintDuel.attack_trigger_options(s,u)
-	if not options.is_empty():
-		_after_choice = _defense.bind(u,kind,slot)
-		_choices(u.owner_id, "攻击宣言效果", options)
-	else:
-		_defense(u,kind,slot)
+	_record(u.owner_id, u.card_data.card_name + " 选择攻击" + _target(kind, slot))
+	_combat_report(Timing.begin(s, u, kind, slot))
 
-func _defense(u: UnitInstance, kind: Enums.TargetType, slot: int) -> void:
-	var guards := CombatResolver.defense_candidates(s,u,kind,slot)
-	if guards.is_empty():
-		_hit(u,kind,slot,null)
+func _defend(player: int, defender: UnitInstance) -> void:
+	if not Timing.defend(s, player, defender):
+		_failed = "当前无法使用防守，请重新选择。"
 		return
-	actor = 1-u.owner_id
-	prompt = "选择防守"
-	for defender: UnitInstance in guards:
-		_offer("defend",_position(defender.current_zone,defender.slot_index) + " 拦截", _hit.bind(u,kind,slot,defender), defender.card_data, _zone(defender.current_zone),defender.slot_index)
-	_offer("decline","不拦截",_hit.bind(u,kind,slot,null))
-
-func _hit(u: UnitInstance, kind: Enums.TargetType, slot: int, defender: UnitInstance) -> void:
-	if defender: _record(defender.owner_id, defender.card_data.card_name + " 发动防守")
-	_combat_report(CombatResolver.resolve_combat(s,u,kind,slot,defender,false,true))
+	_record(player, defender.card_data.card_name + " 发动防守")
 
 func _combat_report(report: Dictionary) -> void:
-	if report.has("retarget"):
+	if report.has("declaration"):
+		_record(s.active_player_id, "攻击宣言")
+		_choices(s.active_player_id, "攻击宣言效果", report.declaration)
+	elif report.has("retarget"):
 		actor = s.active_player_id
 		prompt = "重新选择攻击目标"
 		for label: String in report.retarget:
 			_offer("choose", label, _retarget.bind(report.retarget[label]))
+	elif report.get("awaiting_response", false):
+		return
 	elif report.get("battle_cancelled",false) or not report.get("success",false):
 		_record(s.active_player_id,"本次战斗中止")
 

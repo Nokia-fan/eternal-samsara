@@ -25,6 +25,8 @@ func run() -> void:
 		if flying:
 			await press(arena._hero_target_btn,true)
 			await frame()
+			assert(s.pending_combat.get("stage") == "before")
+			for i in 6: await pass_priority(s.response_player)
 			assert(s.player_hp[1] == 28)
 	arena.queue_free()
 	await frame()
@@ -55,6 +57,11 @@ func _server(p: int) -> void:
 		if action.text == "攻击对方玩家": direct = i
 	assert(direct >= 0)
 	assert(duel.play(p,duel.step,direct).is_empty())
+	for i in 6:
+		var pass_index := -1
+		for j in duel.actions.size():
+			if duel.actions[j].kind == "pass": pass_index = j
+		assert(pass_index >= 0 and duel.play(duel.actor,duel.step,pass_index).is_empty())
 	assert(duel.s.player_hp[1-p] == 28)
 	duel.dispose()
 

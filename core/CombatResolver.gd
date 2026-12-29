@@ -245,7 +245,7 @@ static func resolve_combat(
 	return _resolve_attack(game_state,attacker,target_type,target_slot,defender_choice,auto_defend,interactive,true)
 
 static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_type: Enums.TargetType,
-		target_slot: int,defender_choice: UnitInstance,auto_defend: bool,interactive: bool,declaring: bool) -> Dictionary:
+		target_slot: int,defender_choice: UnitInstance,auto_defend: bool,interactive: bool,declaring: bool,timing: Dictionary = {}) -> Dictionary:
 	if not game_state.pending_combat.is_empty() or game_state.effect_chain.is_open or not attacker:
 		return {"success":false,"error_code":Enums.ActionResult.FAIL_INVALID_TARGET}
 	if game_state.print_mode and (not game_state.pending_turn_start.is_empty() or not game_state.can_join_combat(attacker)):
@@ -263,6 +263,10 @@ static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_
 		preload("res://core/VehicleGroups.gd").record_defense(game_state,redirect)
 		target_type = Enums.TargetType.DEFENSE_ZONE if redirect.current_zone == Enums.ZoneType.DEFENSE_ZONE else Enums.TargetType.ATTACK_ZONE
 		target_slot = redirect.slot_index
+	if not timing.is_empty():
+		redirect = timing.redirect
+		original_type = timing.original_type
+		original_slot = timing.original_slot
 	var burrow_trigger := false
 	var fought := false
 	if game_state.print_mode and declaring:
@@ -340,7 +344,9 @@ static func _resolve_attack(game_state: GameState,attacker: UnitInstance,target_
 			"attacker":attacker,"defender":defender,"kind":target_type,"slot":target_slot,
 			"redirect":redirect,"original_type":original_type,"original_slot":original_slot
 		}
-		var needs_response := (burrow_trigger or fought or PrintDuel.TurnUnits.chariot_ready(game_state,attacker) or Runtime.has_combat_activation(game_state)
+		if not timing.is_empty():
+			game_state.pending_combat.merge({"stage":"second","declared":true,"fought":true})
+		var needs_response := (not timing.is_empty() or burrow_trigger or fought or PrintDuel.TurnUnits.chariot_ready(game_state,attacker) or Runtime.has_combat_activation(game_state)
 			or PrintDuel.Stones.Legacy.has_battle_options(game_state) or Responses.has_combat_instant(game_state))
 		if needs_response and game_state.begin_priority_window(attacker.owner_id):
 			return {"success":true,"awaiting_response":true}
@@ -354,9 +360,11 @@ static func resume_combat(s: GameState) -> Dictionary:
 		return {"success":false,"error_code":Enums.ActionResult.FAIL_INVALID_TARGET}
 	var battle := s.pending_combat
 	var attacker: UnitInstance = battle.attacker
-	if s.has_attacking_unit():
+	if s.has_attacking_unit(true):
 		var board := s.boards[1-attacker.owner_id]
-		if s.has_valid_combat_target():
+		if s.has_valid_combat_target(true):
+			if battle.get("stage","second") != "second":
+				return preload("res://core/BattleTiming.gd").advance(s)
 			s.pending_combat = {}
 			s.current_phase = Enums.Phase.ACTION
 			return _deal_combat_damage(s,attacker,battle.kind,battle.slot,battle.redirect,battle.original_type,battle.original_slot)
@@ -377,8 +385,10 @@ static func resume_combat(s: GameState) -> Dictionary:
 	return {"success":true,"battle_cancelled":true,"attacker_destroyed":attacker.is_destroyed()}
 
 static func _retarget(s: GameState,battle: Dictionary,kind: Enums.TargetType,slot: int) -> Dictionary:
-	if not is_same(s.pending_combat,battle) or not s.has_attacking_unit() or s.effect_chain.is_open:
+	if not is_same(s.pending_combat,battle) or not s.has_attacking_unit(true) or s.effect_chain.is_open:
 		return {"success":false,"error_code":Enums.ActionResult.FAIL_INVALID_TARGET}
+	if battle.has("stage"):
+		return preload("res://core/BattleTiming.gd").retarget(s,kind,slot)
 	s.pending_combat = {}
 	s.current_phase = Enums.Phase.ACTION
 	# 只回到选择攻击对象，不再次宣言同一次攻击。

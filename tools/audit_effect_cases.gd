@@ -37,7 +37,7 @@ func empty_deck(p: int) -> void:
 		var ok: bool = s.winner_id == expected and s.is_game_over == (expected >= 0)
 		if mode == "牌库余一": ok = ok and s.hand[p] == [c("M1-04")]
 		# 双空情况下胜者必须是圣域持有者。对照验证正常抽牌和抽空败北。
-		if mode == "双空": ok = ok and s.hand[p].is_empty()
+		if mode == "双空": ok = ok and before_draw and s.hand[p].is_empty()
 		check(p,"L357 M5-80 "+mode,ok,["胜方",s.winner_id,"打开窗口前获胜",before_draw])
 
 func test_spell(p: int,id: String,response: bool) -> void:

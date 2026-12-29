@@ -68,7 +68,7 @@ func next_label(id: String,deck: Array,step: int) -> String:
 	if step == 0: return "继续"
 	if step == 1: return deck[1].card_name
 	if id in ["M1-108","G2-178"]: return "结束选择"
-	return "放回卡组底"
+	return deck[6-step].card_name if step < 5 else ""
 
 func contains_card(content: String,card: CardData) -> bool:
 	return card.card_name in content or card.id in content
@@ -91,6 +91,8 @@ func valid_finish(s: GameState,p: int,id: String,deck: Array,stone: bool = false
 	if s.effect_chain.is_resolving or not s.effect_chain.items.is_empty(): return false
 	if id == "G1-52":
 		return s.deck[p] == deck.slice(3) + [deck[2],deck[0]]
+	if id in ["M3-89","G2-196"]:
+		return s.deck[p] == deck.slice(5) + [deck[4],deck[3],deck[2],deck[0]]
 	var rest := deck.duplicate()
 	for card: CardData in s.hand[p]: rest.erase(card)
 	for card: CardData in s.deck[p]:
@@ -107,7 +109,7 @@ func online(p: int,id: String,stone: bool = false) -> void:
 	var calls := 0
 	var played := false
 	var leaks := {}
-	var shown := {}
+	var shown := {1-p:{},-1:{}}
 	var error := ""
 	d.advance()
 	for iteration in 20:
@@ -117,7 +119,7 @@ func online(p: int,id: String,stone: bool = false) -> void:
 				if not contains_card(frame,card): continue
 				if id in PRIVATE or card not in taken or card not in d.s.hand[p]:
 					leaks[card.id] = true
-				elif viewer == 1-p: shown[card.id] = true
+				else: shown[viewer][card.id] = true
 		if played and source_arrived(d.s,p,id,stone) and not d.s.effect_chain.is_resolving:
 			var choosing := d.actions.any(func(a: Dictionary) -> bool: return a.kind == "choose")
 			if d.s.pending_leave_triggers.is_empty() and not choosing: break
@@ -144,7 +146,8 @@ func online(p: int,id: String,stone: bool = false) -> void:
 	var done := error.is_empty() and calls > 0 and valid_finish(d.s,p,id,deck,stone)
 	check(p,id+" "+route+"联机入手",done,[calls,error])
 	check(p,id+" "+route+"联机保密",done and leaks.is_empty(),leaks.keys())
-	check(p,id+" "+route+"对手可见",done and shown.size() == (0 if id in PRIVATE else taken.size()),[shown.keys(),d.view(1-p).history])
+	var expected_count := 0 if id in PRIVATE else taken.size()
+	check(p,id+" "+route+"对手与观战可见",done and shown[1-p].size() == expected_count and shown[-1].size() == expected_count,[shown,d.view(1-p).history])
 	d.dispose()
 
 func queue_source(s: GameState,p: int,id: String,stone: bool) -> bool:
@@ -226,7 +229,12 @@ func robot(arena: DuelArena,id: String,stone: bool = false) -> void:
 		done = done and taken == 4
 		for card: CardData in s.hand[1]:
 			if "符文" not in card.subtypes: done = false
-	else: done = done and s.hand[1] == [c("M1-97")]
+	else:
+		var actual_bottom: Array = s.deck[1].slice(deck.size()-5)
+		var expected_bottom: Array = [deck[0],deck[2],deck[3],deck[4]]
+		actual_bottom.sort_custom(func(a: CardData,b: CardData) -> bool: return a.id < b.id)
+		expected_bottom.sort_custom(func(a: CardData,b: CardData) -> bool: return a.id < b.id)
+		done = done and s.hand[1] == [c("M1-97")] and s.deck[1].slice(0,deck.size()-5) == deck.slice(5) and actual_bottom == expected_bottom
 	check(1,id+" "+route+"人机入手",done,taken)
 	check(1,id+" "+route+"人机保密",done and private_ok,found)
 	check(1,id+" "+route+"人机公开记录",done and public_ok,found)

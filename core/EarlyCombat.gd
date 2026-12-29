@@ -77,6 +77,7 @@ static func replaces(s: GameState,u: UnitInstance,source: UnitInstance) -> bool:
 static func regeneration(u: UnitInstance) -> int:
 	if not u.card_data or u.effects_suppressed_this_turn: return 0
 	var n := u.card_data.regeneration_value + u.enchanted_regeneration
+	if u.petrify_bonus() > 0: n += 2
 	for model: CardData in u.acquired_effects: n += model.regeneration_value
 	if not u.copied_kings.is_empty() and u.has_skill("M1-86"): n += 3
 	return n

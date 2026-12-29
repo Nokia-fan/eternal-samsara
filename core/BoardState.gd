@@ -83,7 +83,7 @@ var forbidden_unit_names: Dictionary = {}
 var sea_replaces_magic := false
 
 func forbids_unit(card: CardData) -> bool:
-	return card and (card.card_name in forbidden_names or card.card_name in forbidden_unit_names)
+	return card and (card.card_name in forbidden_names or card.card_name in forbidden_unit_names or preload("res://core/Activation13.gd").blocks_entry(self,card))
 
 func allows_unit(card: CardData, leaving_arm: Dictionary = {}) -> bool:
 	if forbids_unit(card): return false
@@ -189,6 +189,8 @@ func magic_effect_target(slot: int, source: CardData = null, opposing: bool = fa
 	if c and opposing and c.is_sanctuary: return null
 	if c and (source or opposing) and preload("res://core/G2Silo.gd").magic_protected(self,slot): return null
 	if c and source and source.card_type == Enums.CardType.BATTLE_SPIRIT:
+		var state := duel_ref.get_ref() as GameState if duel_ref else null
+		if state and state.used.has(preload("res://core/Activation13.gd").magic_ward_key(self,magic_generation[slot])): return null
 		if c.id in ["M2-91","G2-201"]: return null
 		if opposing and CardDatabase.canonical_id(c) == "M1-106": return null
 	if c and c.id == "M4-69" and duel_ref:
@@ -275,7 +277,7 @@ func place_unit(unit: UnitInstance, zone: Enums.ZoneType, slot: int) -> bool:
 
 ## 601.1、603.1。场内换区不重新进场，同名进场封锁不影响场上已有单位。
 func move_between_zones(unit: UnitInstance, destination: Enums.ZoneType, slot: int) -> bool:
-	if not unit or unit.face_down or not unit.card_data: return false
+	if not unit or unit.face_down or not unit.card_data or unit.temporary_move_prohibition: return false
 	if unit.current_zone not in [Enums.ZoneType.ATTACK_ZONE, Enums.ZoneType.DEFENSE_ZONE]: return false
 	if destination not in [Enums.ZoneType.ATTACK_ZONE, Enums.ZoneType.DEFENSE_ZONE] or destination == unit.current_zone: return false
 	var source := attack_slots if unit.current_zone == Enums.ZoneType.ATTACK_ZONE else defense_slots

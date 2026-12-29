@@ -1331,15 +1331,18 @@
     "id": "S11-C-20",
     "name": "咒杀术",
     "series": "S11",
-    "type": "战魂",
-    "element": "无",
-    "cost": {},
+    "type": "魔法",
+    "element": "暗",
+    "cost": {
+      "暗": 2,
+      "无": 2
+    },
     "ap": null,
     "dp": null,
     "traits": [],
-    "effect": "瞬间 防守\n咒杀术\n瞬间\n破坏防守区的一张战魂。\n没有人能保护你了！\nC",
+    "effect": "破坏防守区的一张战魂。",
     "flavor": "没有人能保护你了！",
-    "data_status": "ocr",
+    "data_status": "reviewed",
     "extra": false,
     "has_image": true
   },
@@ -2247,7 +2250,7 @@
     "ap": null,
     "dp": null,
     "traits": [],
-    "effect": "瞬间破坏防守区的一张战魂。",
+    "effect": "破坏防守区的一张战魂。",
     "flavor": "",
     "data_status": "reviewed",
     "extra": false,
@@ -6938,7 +6941,7 @@
     "ap": 0,
     "dp": 0,
     "traits": [],
-    "effect": "瞬间\n破坏防守区的一张战魂。",
+    "effect": "破坏防守区的一张战魂。",
     "flavor": "没有人能保护你了！",
     "data_status": "reviewed",
     "extra": false,
@@ -11704,9 +11707,9 @@
     "ap": null,
     "dp": null,
     "traits": [],
-    "effect": "",
+    "effect": "破坏防守区的一张战魂。",
     "flavor": "",
-    "data_status": "missing",
+    "data_status": "reviewed",
     "extra": false,
     "has_image": true
   },
@@ -11991,14 +11994,15 @@
     "type": "战魂",
     "element": "水",
     "cost": {
-      "水": 1
+      "水": 2,
+      "无": 1
     },
     "ap": 0,
     "dp": 3,
     "traits": [
       "特征:人鱼(法力色:水)"
     ],
-    "effect": "瞬间\nST3-10(稀有度：PU)——\n青鳞双子-碧丝&姬丝\n——支付费用:1水\n规则 此卡在卡组只能放二张。\n自动 此卡产生1点水属性法力。\n自动 我方特征『人鱼』以外的战魂不能进场。\n攻击力:0 防御力:3",
+    "effect": "瞬间\nST3-10(稀有度：PU)——\n青鳞双子-碧丝&姬丝\n——支付费用:2水1无\n规则 此卡在卡组只能放二张。\n自动 此卡产生1点水属性法力。\n自动 我方特征『人鱼』以外的战魂不能进场。\n攻击力:0 防御力:3",
     "flavor": "",
     "data_status": "reviewed",
     "extra": false,

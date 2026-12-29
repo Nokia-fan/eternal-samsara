@@ -92,6 +92,8 @@ static func special_damage_bonus(s: GameState, target: Variant) -> int:
 static func player_amount(s: GameState, p: int, amount: int, unpreventable: bool, consume: bool, spent: Dictionary = {}, combat: bool = false) -> int:
 	if amount <= 0 or unpreventable: return amount
 	if s.prevents_player_damage(p): return 0
+	amount = maxi(0,amount - int(s.used.get("M6-01:damage:%d" % p,0)))
+	if amount == 0: return 0
 	if not combat and s.print_mode and preload("res://core/G2Fleet.gd").protects_player(s,p): return 0
 	var key := "M13-27:next:%d" % p
 	if s.used.has(key) and not spent.has(key):

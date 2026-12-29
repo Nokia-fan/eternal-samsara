@@ -7,7 +7,11 @@ const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const PLAYER := Enums.TargetType.PLAYER
 
-var s := GameState.new()
+var s: GameState:
+	set(value):
+		if s: s.card_revealed.disconnect(_record_reveal)
+		s = value
+		if s: s.card_revealed.connect(_record_reveal)
 var step := 0
 var actor := -1
 var prompt := ""
@@ -17,6 +21,9 @@ var _history: Array[Dictionary] = []
 var _in_link := false
 var _failed := ""
 var _last_turn := 0
+
+func _init() -> void:
+	s = GameState.new()
 
 static func validate(deck: Dictionary) -> String:
 	if deck.main.is_empty() or not CardData.is_print_id(str(deck.main[0])):
@@ -88,6 +95,9 @@ func play(player: int, version: int, index: int) -> String:
 func _record(player: int, text: String) -> void:
 	_history.append({"seat": player, "text": text, "turn": s.current_turn})
 	if _history.size() > 24: _history.pop_front()
+
+func _record_reveal(player: int, card: CardData) -> void:
+	_record(player, "展示 %s（%s）" % [card.card_name,card.id])
 
 func _offer(kind: String, text: String, action: Callable, c: CardData = null,
 		zone: String = "", slot: int = -1) -> void:

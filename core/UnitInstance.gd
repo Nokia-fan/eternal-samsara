@@ -50,24 +50,24 @@ var _reading_horns := false
 var _raw_dp := 0
 var _raw_max_dp := 0
 var current_ap: int = 0:
-	get: return card_data.attack_power if stats_suppressed() else _raw_ap + _xuanwu_bonus()
+	get: return card_data.attack_power if stats_suppressed() else _raw_ap + _xuanwu_bonus() - petrify_bonus()
 	set(value):
 		if stats_suppressed():
 			_raw_ap += value-card_data.attack_power
 		else:
-			var unmodified := value - _xuanwu_bonus()
+			var unmodified := value - _xuanwu_bonus() + petrify_bonus()
 			if unmodified != _raw_ap: _attack_changed()
 			_raw_ap = unmodified
 var current_dp: int = 0:
-	get: return card_data.defense_power-(_raw_max_dp-_raw_dp) if stats_suppressed() else _raw_dp + _xuanwu_bonus()
+	get: return card_data.defense_power-(_raw_max_dp-_raw_dp) if stats_suppressed() else _raw_dp + _xuanwu_bonus() + petrify_bonus()
 	set(value):
 		if value > 0: survived_lethal_combat = false
-		_raw_dp = value+(_raw_max_dp-card_data.defense_power) if stats_suppressed() else value - _xuanwu_bonus()
+		_raw_dp = value+(_raw_max_dp-card_data.defense_power) if stats_suppressed() else value - _xuanwu_bonus() - petrify_bonus()
 var max_dp: int = 0:
-	get: return card_data.defense_power if stats_suppressed() else _raw_max_dp + _xuanwu_bonus()
+	get: return card_data.defense_power if stats_suppressed() else _raw_max_dp + _xuanwu_bonus() + petrify_bonus()
 	set(value):
 		if stats_suppressed(): _raw_max_dp += value-card_data.defense_power
-		else: _raw_max_dp = value - _xuanwu_bonus()
+		else: _raw_max_dp = value - _xuanwu_bonus() - petrify_bonus()
 
 func _attack_changed() -> void:
 	if not odin_double_attack: return
@@ -109,6 +109,14 @@ var temporary_immunity_cost := -1
 var temporary_magic_resist := 0
 var temporary_unpreventable := false
 var temporary_spirit_magic_immunity := false
+var temporary_move_prohibition := false:
+	set(value): temporary_move_prohibition = record_effect_flag(&"temporary_move_prohibition",value)
+var temporary_spirit_immunity := false:
+	set(value): temporary_spirit_immunity = record_effect_flag(&"temporary_spirit_immunity",value)
+var temporary_full_card_immunity := false:
+	set(value): temporary_full_card_immunity = record_effect_flag(&"temporary_full_card_immunity",value)
+var temporary_no_player_damage := false:
+	set(value): temporary_no_player_damage = record_effect_flag(&"temporary_no_player_damage",value)
 var temporary_untransferable := false
 var temporary_activation_immunity := false
 var temporary_lost_piercing := false
@@ -268,7 +276,7 @@ func is_fantasy_reader() -> bool:
 	return not face_down and not effects_suppressed_this_turn and FantasyReader.handles(card_data)
 
 func immune_to_card_effects() -> bool:
-	return is_fantasy_reader() or (temporary_own_immunity and temporary_opponent_immunity) or preload("res://core/G2Zodiac.gd").immune(self)
+	return temporary_full_card_immunity or is_fantasy_reader() or (temporary_own_immunity and temporary_opponent_immunity) or preload("res://core/G2Zodiac.gd").immune(self)
 
 func receives_pi_seal() -> bool:
 	if not card_data or card_data.variable_cost: return false
@@ -463,7 +471,9 @@ func allows_effect(player: int, source: CardData = null, from_stone: bool = fals
 			if has_skill("G1-39") or has_skill("G1-41") or has_skill("G1-48"): return false
 	if from_stone: return not temporary_stone_immunity
 	if source and source.card_type == Enums.CardType.BATTLE_SPIRIT:
-		if preload("res://core/M23Auras.gd").blocked_spirit(self,player,source): return false
+		if temporary_spirit_immunity or preload("res://core/M23Auras.gd").blocked_spirit(self,player,source): return false
+		if card_data.id == "M6-09" and not effects_suppressed_this_turn and not source.variable_cost:
+			if preload("res://core/G2Immunity.gd").reference_total(duel_state(),player,source,effect_kind) >= 6: return false
 		if not effects_suppressed_this_turn and card_data and card_data.id in ["M3-54","G2-92"]: return false
 		if player != owner_id and immune_to_opponent_battle_spirit_effects(effect_kind): return false
 	if player != owner_id and source and source.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
@@ -472,9 +482,13 @@ func allows_effect(player: int, source: CardData = null, from_stone: bool = fals
 			duel_state(),player,source,effect_kind) > temporary_immunity_cost
 
 func blocks_effect_move() -> bool:
-	return pi_seals > 0 or cannot_be_moved_by_card_effect_this_turn or immune_to_card_effects() or (card_data != null and not effects_suppressed_this_turn and card_data.id in ["M10-02","M11-14","M13-06"])
+	return temporary_move_prohibition or pi_seals > 0 or cannot_be_moved_by_card_effect_this_turn or immune_to_card_effects() or (card_data != null and not effects_suppressed_this_turn and card_data.id in ["M10-02","M11-14","M13-06"])
 
 ## 828.8.3 替代卡牌指示物可被指定，但不能承载结界或新的指示物。
+func petrify_bonus() -> int:
+	return 4 if card_data and card_data.id == "M9-42" and not face_down and not effects_suppressed_this_turn \
+		and preload("res://core/Activation13.gd").petrify_serial(self) > 0 else 0
+
 func accepts_counters() -> bool:
 	return card_data and not face_down and not card_data.id.begins_with("TOKEN-")
 
@@ -495,6 +509,10 @@ func clear_stone_effects() -> void:
 	temporary_magic_resist = 0
 	temporary_unpreventable = false
 	temporary_spirit_magic_immunity = false
+	temporary_move_prohibition = false
+	temporary_spirit_immunity = false
+	temporary_full_card_immunity = false
+	temporary_no_player_damage = false
 	temporary_untransferable = false
 	temporary_activation_immunity = false
 	temporary_lost_piercing = false
@@ -628,7 +646,7 @@ func _finish_suppression(before: int) -> void:
 		state.refresh_print_effects()
 
 func immune_to_opponent_battle_spirit_effects(effect_kind: String = "") -> bool:
-	if temporary_spirit_magic_immunity: return true
+	if temporary_spirit_immunity or temporary_full_card_immunity or temporary_spirit_magic_immunity: return true
 	if get_meta("m23_blade_ward",false): return true
 	if preload("res://core/G2Immunity.gd").blocks(self,1-owner_id,null,false,effect_kind): return true
 	if formation_enemy_spirit_immunity: return true
@@ -641,7 +659,7 @@ func _printed_spirit_immunity() -> bool:
 	return card_data != null and (FantasyReader.handles(card_data) or CardDatabase.canonical_id(card_data) in ["M1-20","M1-149","S12-C03"] or card_data.id in ["G1-39","G1-41","G1-48","M2-51","G2-116","M3-54","G2-92"] or "S12-C03" in s12_copied_effects)
 
 func immune_to_opponent_magic_effects() -> bool:
-	if temporary_spirit_magic_immunity or temporary_enemy_magic_immunity or _active_xuanwu(CardData.XUANWU_KUN) > 0: return true
+	if temporary_full_card_immunity or temporary_spirit_magic_immunity or temporary_enemy_magic_immunity or _active_xuanwu(CardData.XUANWU_KUN) > 0: return true
 	if preload("res://core/G2Immunity.gd").blocks(self,1-owner_id,null,false,""): return true
 	if face_down or immune_to_opponent_effects() or is_fantasy_reader(): return true
 	return not effects_suppressed_this_turn and card_data != null and (card_data.id == "S12-C09" or "S12-C09" in s12_copied_effects)

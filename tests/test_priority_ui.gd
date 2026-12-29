@@ -54,6 +54,12 @@ func _formation(id: String) -> void:
 	assert(foe.card_data in s.graveyard[1])
 	print("PASS ",id," 触控额外卡组使用阵型、双方让过、场上阵型选择对方战魂、射击进墓")
 
+func _pass_combat_windows(s: GameState) -> void:
+	for stage: String in ["before","first","second"]:
+		for side in 2:
+			assert(s.pending_combat.get("stage") == stage,stage)
+			await pass_priority(s.response_player)
+
 func _first_strike(save: bool) -> void:
 	var s := set_state()
 	var attacker := UnitInstance.new(card("M13-40"),0,0,ATK)
@@ -67,6 +73,7 @@ func _first_strike(save: bool) -> void:
 	await frame()
 	arena._resolve_player_attack(arena.p0_atk_slots[0],Enums.TargetType.ATTACK_ZONE,0)
 	await frame()
+	await _pass_combat_windows(s)
 	var picker: Node = arena.get_node_or_null("EffectPicker")
 	assert(picker)
 	assert("战斗结算" not in arena.log_text.get_parsed_text())
@@ -110,11 +117,8 @@ func _damage_window(arm: bool) -> void:
 	await frame()
 	arena._resolve_player_attack(arena.p0_atk_slots[0],Enums.TargetType.PLAYER,0)
 	await frame()
-	# 苍雷可以在战斗时点起动先攻，双方正常让过后才进入防伤。
-	for i in 2:
-		if not s.effect_chain.is_open: break
-		await pass_priority(s.response_player)
-		await frame()
+	# 苍雷可以在战斗时点起动先攻。依次让过前置优先权和两次自由时机，再进入防伤。
+	await _pass_combat_windows(s)
 	assert(s.player_hp[1]==30 and "直击" not in arena.log_text.get_parsed_text())
 	if arm:
 		await _touch_effect("永生之鞘 · 墓地")

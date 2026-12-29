@@ -34,6 +34,7 @@ const Damage = preload("res://core/DamageResolver.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const Formations := preload("res://core/Formations.gd")
+const Activation13 := preload("res://core/Activation13.gd")
 const EarlyActions := preload("res://core/EarlyActions.gd")
 const EarlyMagic := preload("res://core/EarlyMagic.gd")
 const M23Entry := preload("res://core/M23Entry.gd")
@@ -903,6 +904,7 @@ static func _build_entry_options(s: GameState,u: UnitInstance,played: bool = tru
 	if u.card_data.id == "M14-19": return ExtraRules.dragon_entry(s,u)
 	if preload("res://core/HazelSpirit.gd").handles(u.card_data): return preload("res://core/HazelSpirit.gd").options(s,u)
 	if u.card_data.id == "SP-162": return preload("res://core/DiyCao.gd").entry_options(s,u)
+	if u.card_data.id == "P1-63": return Activation13.lu_entry(s,u)
 	if u.card_data.id == "SP-165": return preload("res://core/DiyLuBu.gd").entry_options(s,u)
 	if M23Entry.handles(u.card_data): return M23Entry.options(s,u,played)
 	if EarlyEntry.R.handles(u.card_data): return EarlyEntry.choices(s,u,played)
@@ -1062,6 +1064,7 @@ static func _build_activation_options(s: GameState,u: UnitInstance) -> Dictionar
 		options.merge(preload("res://core/DiyLuBu.gd").activation_options(s,u))
 	options.merge(preload("res://core/StarLodgeSkills.gd").options(s,u))
 	options.merge(preload("res://core/Sinfi.gd").options(s,u))
+	options.merge(Activation13.options(s,u))
 	options.merge(M1Units.abilities(s,u))
 	options.merge(M23Units.abilities(s,u))
 	options.merge(preload("res://core/G2Effects.gd").abilities(s,u))

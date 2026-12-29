@@ -25,6 +25,13 @@ static func collect(s: GameState) -> Array[Dictionary]:
 				"stone_id":s.stone_id(active,index),"private":true})
 	# 未限定「我方回合」的时点双方都检查。只记录时点到来时已经满足条件的来源。
 	for p: int in [active,1-active]:
+		if s.deck[p].is_empty() and s.graveyard[p].is_empty():
+			var field := s.boards[p]
+			for slot in field.magic_slots.size():
+				var source: CardData = field.magic_slots[slot]
+				if source and source.id == "M5-80" and preload("res://core/EarlyRules.gd").magic_active(s,source):
+					events.append({"owner_id":p,"card":source,"origin":"魔法区%d" % (slot+1),
+						"slot":slot,"generation":field.magic_generation[slot]})
 		if p == active: preload("res://core/M3Angels.gd").collect(s,p,events)
 		preload("res://core/G2Seals.gd").collect(s,p,events)
 		if s.available_mana(p).count(Enums.Element.DARK) >= 2 and s.mana_count(p) >= 3:
@@ -106,10 +113,19 @@ static func advance(s: GameState) -> void:
 			elif _choices(s,event).is_empty():
 				events.remove_at(i)
 		# 琉璃回手没有目标选择。只在它已排到最前且无需再排序时自动结算。
-		if events.is_empty() or order_player(s) >= 0 or not events[0].has("return_unit"): return
+		if events.is_empty() or order_player(s) >= 0: return
+		if events[0].card.id == "M5-80":
+			var victory: Dictionary = events.pop_front()
+			s.with_effect_scope("trigger",victory.owner_id,PrintDuel.resolve.bind(_victory.bind(s,victory)),false,victory.card)
+			continue
+		if not events[0].has("return_unit"): return
 		var next: Dictionary = events.pop_front()
 		var action := preload("res://core/M1Wind.gd").self_return.bind(s,next.return_unit)
 		s.with_effect_scope("trigger",next.owner_id,PrintDuel.resolve.bind(action),false,next.card)
+
+static func _victory(s: GameState,event: Dictionary) -> void:
+	if not s.is_game_over and not _choices_in_scope(s,event).is_empty():
+		s.trigger_loss(1-event.owner_id,"泡沫悲歌 · 卡组与墓地均为空")
 
 static func _choices(s: GameState,event: Dictionary) -> Dictionary:
 	# 831.1。手牌、墓地、额外卡组及诸葛静的灵石按规则式处理。
@@ -126,6 +142,12 @@ static func _choices_in_scope(s: GameState,event: Dictionary) -> Dictionary:
 		return {"真理太阳 · 对方玩家、战魂和载具各受7点神圣伤害":preload("res://core/M3Angels.gd").sunlight.bind(s,event)}
 	if card.id == "G2-232": return preload("res://core/G2Seals.gd").start(s,event)
 	match card.id:
+		"M5-80":
+			var board := s.boards[p]
+			if board.magic_slots[event.slot] != card or board.magic_generation[event.slot] != event.generation: return {}
+			if not s.deck[p].is_empty() or not s.graveyard[p].is_empty(): return {}
+			if not preload("res://core/EarlyRules.gd").magic_active(s,card): return {}
+			return {"泡沫悲歌 · 赢得对局":_victory.bind(s,event)}
 		"M8-58":
 			var choices := {}
 			var b := s.boards[p]

@@ -192,6 +192,7 @@ static func _choose(s: GameState, p: int, source: CardData, pool: Array, left: i
 	if picked not in pool or picked not in s.deck[p] or left < 1: return {}
 	s.deck[p].erase(picked)
 	s.hand[p].append(picked)
+	s.card_revealed.emit(p,picked)
 	pool.erase(picked)
 	if source.id == "M7-15":
 		pool = pool.filter(func(other: CardData) -> bool: return other.card_name != picked.card_name)

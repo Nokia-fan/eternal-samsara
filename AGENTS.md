@@ -210,4 +210,5 @@
 
 - [效果中查看手牌](docs/design/inspect_hand.md) · [只读手牌面板](scenes/duel/HandInspection.gd) · [触屏回归](tests/test_inspect_hand.gd) · [联机手牌回归](tools/wheel/check_hand_view.py)
 
+- [PR #13 调整复测](docs/rules/effect_inventory.md) · [起动与结算](docs/rules/activation13.md) · [检索展示](docs/rules/search13.md) · [变幻、咒杀术和费用](docs/rules/data13.md) · [回合开始与置石](tests/test_pr13_start.gd) · [双席起动](tests/test_activation13.gd) · [费用及变幻测试](tests/test_adjustment_data.gd)
 - [全卡效果核查与接手清单](docs/rules/effect_inventory.md) · [检视与展示](tools/audit_search_visibility.gd) · [生成实测报告](tools/report_card_inventory.py)

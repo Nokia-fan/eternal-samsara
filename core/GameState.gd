@@ -21,6 +21,8 @@ signal action_began(state: GameState)
 signal end_effects_completed(state: GameState)
 signal mana_committed(state: GameState)
 signal life_reduced(state: GameState, player: int)
+## 只发送实际展示的卡。检视范围和候选列表由当前操作者单独查看。
+signal card_revealed(player: int, card: CardData)
 var guest_attacker: UnitInstance
 ## 实卡对局发牌时锁定规则。换牌、回合交接和设置变化均不改动本局。
 var opening_hand_size := 0
@@ -973,6 +975,8 @@ func take_stone(p: int, index: int, moving_to: UnitInstance = null, defer_arm_ch
 ## 对局每次交接切换座位并递增回合，因此奇数回合的非行动方为后手。
 func available_mana(p: int) -> Array:
 	var pool := mana_zone[p]
+	var temporary: Array = used.get("turn_mana:%d" % p,[])
+	if not temporary.is_empty(): pool = pool + temporary
 	if not print_mode or current_turn < 1 or current_turn >= 8: return pool
 	var opponent_turn := active_player_id != p
 	if opponent_turn != (current_turn % 2 == 1): return pool
@@ -987,6 +991,11 @@ func available_mana(p: int) -> Array:
 		if opponent_turn: pool.append(int(seal.primary_element))
 		break
 	return pool
+
+func gain_turn_mana(p: int,element: Enums.Element) -> void:
+	var key := "turn_mana:%d" % p
+	if not used.has(key): used[key] = []
+	used[key].append(element)
 
 func mana_count(p: int, element: int = -1, reserved_water: int = 0) -> int:
 	var pool := available_mana(p)
@@ -1548,7 +1557,7 @@ func voluntary_move_error(player: int, unit: UnitInstance, destination: Enums.Zo
 		return "请选择另一战区"
 	if not board.is_slot_empty(destination,slot): return "请选择空位"
 	if _wind_pressure_blocks(unit): return "风压禁止战魂移动战区"
-	if preload("res://core/M23Spells.gd").marked(self,unit): return "本回合受效果限制，不能主动移动战区"
+	if unit.temporary_move_prohibition or preload("res://core/M23Spells.gd").marked(self,unit): return "本回合受效果限制，不能主动移动战区"
 	if unit.entered_turn >= current_turn: return "进场回合不能主动移动"
 	if unit.last_move_turn == current_turn: return "本回合已主动移动"
 	if unit.has_attacked_this_turn or unit.attacks_performed_this_turn > 0: return "攻击宣言后不能主动移动"

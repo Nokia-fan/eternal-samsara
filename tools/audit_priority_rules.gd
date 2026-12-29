@@ -234,8 +234,7 @@ func test_turns(p: int) -> void:
 					if done and own:
 						TurnSteps.end_turn(s)
 						done = u.card_data not in s.stones[p] and s.deck[p].size() == 9
-						if id == "QX-74": done = done and s.boards[p].get_guard_units(false).size() == 1 and s.hand[p].size() == 1
-						else: done = done and s.hand[p].size() == 2 and u.card_data in s.hand[p]
+						done = done and s.boards[p].get_guard_units(false).is_empty() and s.hand[p] == [u.card_data,c("M1-04")]
 			var valid := (activated and done) if own == own_only else (not exposed and not activated)
 			check(p,id+(" 己方" if own else " 对方"),valid,[exposed,activated,done,str(opts.keys()).left(44)])
 

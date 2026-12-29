@@ -52,7 +52,11 @@ const StarDock := preload("res://scenes/StarDock.gd")
 var star_dock: StarDock
 var _star_difficulty := 1
 
-var game_state: GameState
+var game_state: GameState:
+	set(value):
+		if game_state: game_state.card_revealed.disconnect(_log_reveal)
+		game_state = value
+		if game_state: game_state.card_revealed.connect(_log_reveal)
 var _duel_deck_name := "__active_duel_deck__"
 var opening_panel: OpeningHand
 var effect_choice_open := false
@@ -2312,6 +2316,9 @@ func _clear_slot_highlights() -> void:
 	for slot in p1_atk_slots: slot.update_visuals("NORMAL")
 	for slot in p1_def_slots: slot.update_visuals("NORMAL")
 	_update_guard_highlights()
+
+func _log_reveal(player: int, card: CardData) -> void:
+	_add_log("P%d 展示 %s（%s）" % [player,card.card_name,card.id])
 
 func _add_log(msg: String) -> void:
 	if log_text != null:

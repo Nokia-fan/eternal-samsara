@@ -40,8 +40,10 @@ class LookWindow extends RefCounted:
 			for i in cards.size():
 				var c: CardData = cards[i]
 				if eligible.is_valid() and not eligible.call(c): continue
-				var verb: String = {"show":"展示并加入手牌","hand":"检视 · 加入手牌","discard":"舍弃"}[destination]
-				choices["%s · %s [%d]" % [verb,c.card_name,i+1]] = take.bind(i,self)
+				var verb: String = {"show":"展示并加入手牌","hand":"检视 · 加入手牌","discard":"舍弃","stone":"检视 · 放入法力区"}[destination]
+				var detail := "%s [%d]" % [c.card_name,i+1]
+				var label := EffectChain.private_detail(verb,detail) if destination == "show" else "%s · %s" % [verb,detail]
+				choices[label] = take.bind(i,self)
 		if choices.is_empty(): return arrange()
 		if chosen >= minimum: choices["结束选择 · 已选 %d 张" % chosen] = arrange.bind(self)
 		return Actions.once(choices)
@@ -53,13 +55,17 @@ class LookWindow extends RefCounted:
 		var deck := state.deck[player]
 		deck.remove_at(i)
 		cards.remove_at(i)
-		if destination == "discard":
+		if destination == "stone":
+			state.add_stone(player,c,false,false,"deck")
+		elif destination == "discard":
 			# 已确认具体副本。舍弃入口按第一个同对象引用移除，先把本张置于首位。
 			deck.push_front(c)
 			if not state.discard_card(player,c,"deck"): return {}
 		else:
 			state.hand[player].append(c)
-			if destination == "show" and not revealed_all: displayed.append(c)
+			if destination == "show" and not revealed_all:
+				displayed.append(c)
+				state.card_revealed.emit(player,c)
 		chosen += 1
 		return select(self)
 

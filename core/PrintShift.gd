@@ -206,6 +206,10 @@ static func replace_unit(s: GameState,p: int,c: CardData,old: UnitInstance,sourc
 	replacement.temporary_magic_resist = old.temporary_magic_resist
 	replacement.temporary_unpreventable = old.temporary_unpreventable
 	replacement.temporary_spirit_magic_immunity = old.temporary_spirit_magic_immunity
+	replacement.temporary_move_prohibition = old.temporary_move_prohibition
+	replacement.temporary_spirit_immunity = old.temporary_spirit_immunity
+	replacement.temporary_full_card_immunity = old.temporary_full_card_immunity
+	replacement.temporary_no_player_damage = old.temporary_no_player_damage
 	replacement.temporary_untransferable = old.temporary_untransferable
 	replacement.temporary_activation_immunity = old.temporary_activation_immunity
 	replacement.temporary_lost_piercing = old.temporary_lost_piercing

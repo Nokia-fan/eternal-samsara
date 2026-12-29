@@ -347,7 +347,7 @@ static func limit_xiaoming(s: GameState, p: int) -> void:
 ## 小明的同名上限按玩家、回合累计，重进场或再次起动均不重置。
 static func player_amount(s: GameState, source: UnitInstance, amount: int, consume: bool) -> int:
 	if not source or not source.card_data: return amount
-	if source.card_data.id in ["M8-20","M8-40"]: return 0
+	if source.temporary_no_player_damage or source.card_data.id in ["M8-20","M8-40"]: return 0
 	if source.card_data.id != "M13-37": return amount
 	var p := source.owner_id
 	var key := "M13-37:damage:%d" % p

@@ -6,7 +6,8 @@ static func is_spell(c: CardData) -> bool:
 	return c and c.card_type in [Enums.CardType.CONTINUOUS_SPELL,Enums.CardType.SPELL]
 
 ## 831.1。检查来源时与结算时共用，枚举全场卡牌和离场清理无需传入攻击方。
-static func _blocked(entry: Dictionary, source: CardData, opposing: bool) -> bool:
+static func _blocked(s: GameState,entry: Dictionary, source: CardData, opposing: bool) -> bool:
+	if source and source.card_type == Enums.CardType.BATTLE_SPIRIT and entry.get("m6_spirit_ward_turn",-1) == s.current_turn: return true
 	if not opposing: return false
 	if entry.card.is_sanctuary: return true
 	if not source: return false
@@ -32,7 +33,7 @@ static func _enchantments(s: GameState, p: int, targetable: bool = false, source
 			for i in host.attached_enchantments.size():
 				var entry := host.attached_enchantments[i]
 				if entry.owner_id != p or not is_spell(entry.card): continue
-				if targetable and _blocked(entry,source,opposing): continue
+				if targetable and _blocked(s,entry,source,opposing): continue
 				if targetable and (source or opposing) and preload("res://core/G2Silo.gd").attachment_protected(s,entry): continue
 				var seat := _position(host)
 				var place := "%s · 结界%d · %s" % [seat,i+1,entry.card.card_name]
@@ -117,7 +118,7 @@ static func present(s: GameState, p: int, item: Dictionary, source: CardData = n
 			item.card = entry.card
 		if is_same(entry,item.attachment) and entry.owner_id == p and entry.card == item.card:
 			if (source or opposing) and preload("res://core/G2Silo.gd").attachment_protected(s,entry): return false
-			return not _blocked(entry,source,opposing)
+			return not _blocked(s,entry,source,opposing)
 	return false
 
 static func destroy_target(s: GameState, p: int, item: Dictionary, actor: int, source: CardData, by_activation: bool = false,after_destroy: Callable = Callable()) -> bool:

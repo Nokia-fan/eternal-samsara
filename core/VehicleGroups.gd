@@ -146,7 +146,7 @@ static func rider_keyword(host: UnitInstance, property: StringName) -> bool:
 	return false
 
 static func movement_protected(u: UnitInstance, controller: int) -> bool:
-	return u.owner_id != controller and (u.group_movement_protection or u.group_protected_this_turn)
+	return u.owner_id != controller and (u.group_movement_protection or u.group_protected_this_turn or u.petrify_bonus() > 0)
 
 static func _apply_static(u: UnitInstance, bonus: Vector2i, protected: bool) -> void:
 	u.group_movement_protection = protected

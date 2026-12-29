@@ -9,9 +9,10 @@ const DEF := Enums.ZoneType.DEFENSE_ZONE
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 const PLACED := ["G1-18","G1-26","G1-38","G1-80","S1-04","S2-05","S3-04","S3-05"]
 const SIMPLE := ["G1-08","G1-16","G1-25","G1-27","G1-28","G1-29","G1-53","G1-54","G1-75","G1-76","S1-05","S1-06","S2-03","S2-04"]
+const DEATH_CURSES := ["S11-C-20","S11-D24","S11C-20","S9-132","ST2-55","WD-72"]
 
 static func handles(c: CardData) -> bool:
-	return c and (c.id in PLACED or c.id in SIMPLE or c.id in Auras.ENCHANTS)
+	return c and (c.id in PLACED or c.id in SIMPLE or c.id in Auras.ENCHANTS or c.id in DEATH_CURSES or c.id == "MR-60")
 
 static func legal(s: GameState,p: int,c: CardData) -> bool:
 	if not PrintDuel.Spells.legal(s,p,c): return false
@@ -54,7 +55,16 @@ static func choices(s: GameState,p: int,c: CardData,preferred: UnitInstance = nu
 			if Auras.can_attach(s,p,c,host):
 				out["结界 · "+R.label(p,host)] = _enchant.bind(s,p,c,host)
 		return out
+	if c.id in DEATH_CURSES:
+		if not s.can_pay_hand(p,c): return out
+		for u: UnitInstance in R.field_units(s,p,c,[1-p,p]):
+			if u.current_zone != DEF or (preferred and preferred != u): continue
+			out["破坏 · "+R.label(p,u)] = _play.bind(s,p,c,_death_curse.bind(s,p,c,u))
+		return out
 	match c.id:
+		"MR-60":
+			if s.can_pay_hand(p,c):
+				out["破坏己方所有战魂 · 获得本回合火法力"] = _play.bind(s,p,c,_fire_ants.bind(s,p,c))
 		"G1-08":
 			# 303.4.b。手牌个体和战位在结算时才选。
 			if not _meeting(s,p).is_empty():
@@ -119,6 +129,16 @@ static func _play(s: GameState,p: int,c: CardData,action: Callable) -> Dictionar
 	s.consume_play_source(p,c)
 	if c.is_round_unique: s.used["ru_%d_%s" % [p,c.card_name]] = true
 	return PrintDuel.Spells.Draw._finish(s,p,c,PrintDuel.resolve(action))
+
+static func _death_curse(s: GameState,p: int,c: CardData,unit: UnitInstance) -> void:
+	var target := unit.current_target()
+	if R.target(s,p,c,target) and target.current_zone == DEF:
+		R.Members.leave(s,target,s.graveyard[target.owner_id],null,true,false,p)
+
+static func _fire_ants(s: GameState,p: int,c: CardData) -> void:
+	for u: UnitInstance in R.field_units(s,p,c,[p]):
+		if not R.target(s,p,c,u): continue
+		R.Members.leave(s,u,s.graveyard[p],null,true,false,p,false,true,s.gain_turn_mana.bind(p,Enums.Element.FIRE))
 
 static func _meeting(s: GameState,p: int) -> Dictionary:
 	var out := {}

@@ -102,6 +102,7 @@ static func _take(s: GameState, p: int, c: CardData, names: Dictionary, count: i
 	if c not in s.deck[p] or names.has(c.card_name): return {}
 	s.deck[p].erase(c)
 	s.hand[p].append(c)
+	if count == 4: s.card_revealed.emit(p,c)
 	names[c.card_name] = true
 	return _search(s,p,names,count)
 

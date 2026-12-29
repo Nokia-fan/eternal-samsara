@@ -5,7 +5,7 @@ const Runes := preload("res://core/PrintRunes.gd")
 const Draw := preload("res://core/PrintDraw.gd")
 const RIVALS := ["P1-83","S8-90","QX-74","SP-40"]
 const TimedMagic := preload("res://core/PrintTimedMagic.gd")
-const MENU := TimedMagic.PLACED + ["SP-166","M12-54","M4-69"] + RIVALS + P3.SPELLS + Draw.IDS + Runes.PLACED + Runes.ATTACHED + ["M5-89","G2-200","M1-106","M1-122","M1-135","M1-140","M8-69","M8-72","SP-119","G2-187","WD-77","P3-X30","M13-71","M12-55"]
+const MENU := TimedMagic.PLACED + ["SP-166","M12-54","M4-69","M12-66"] + RIVALS + P3.SPELLS + Draw.IDS + Runes.PLACED + Runes.ATTACHED + ["M5-89","G2-200","M1-106","M1-122","M1-135","M1-140","M8-69","M8-72","SP-119","G2-187","WD-77","P3-X30","M13-71","M12-55"]
 const Damage = preload("res://core/DamageResolver.gd")
 const G1G2 = preload("res://core/PrintG1G2.gd")
 const StoneEntry = preload("res://core/PrintStoneEntry.gd")
@@ -29,6 +29,13 @@ static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,p
 	var options := {}
 	if not legal(s,p,c): return options
 	var cid := CardDatabase.canonical_id(c)
+	if c.id == "M12-66":
+		for i in s.stones[p].size():
+			var serial := s.stone_id(p,i)
+			if not s.can_target_stone(p,serial,p): continue
+			var label := "法力石%d · %s移回手牌，检视卡组顶六张" % [i+1,s.stones[p][i].card_name]
+			options[label] = _play.bind(s,p,c,_mountain.bind(s,p,serial))
+		return options
 	if c.id == "M12-54":
 		for u: UnitInstance in s.boards[1-p].face_up_units(true):
 			if preferred and preferred != u: continue
@@ -119,6 +126,12 @@ static func _play(s: GameState,p: int,c: CardData,effect: Callable) -> Dictionar
 	s.consume_play_source(p,c)
 	return Draw._finish(s,p,c,PrintDuel.resolve(effect))
 
+static func _mountain(s: GameState,p: int,serial: int) -> Dictionary:
+	if not s.can_target_stone(p,serial,p): return {}
+	if not s.move_stone_out(p,s.stone_index(p,serial),"hand"): return {}
+	var eligible := func(card: CardData) -> bool: return "虚华" in card.subtypes or "空暝" in card.subtypes
+	return preload("res://core/M23Look.gd").begin(s,p,6,eligible,1,1,"bottom","stone")
+
 static func _quake(s: GameState,p: int) -> Dictionary:
 	for owner in 2:
 		preload("res://core/Formations.gd").move_by_effect(s,owner,p,true)
@@ -158,7 +171,7 @@ static func _rivals(s: GameState,p: int,c: CardData,u: UnitInstance) -> void:
 	if not s.leave_field(u,s.stones[p]) or s.stones[p].size() <= n: return
 	# 追踪这次进区的序号。同一实卡换区后再放回，或另一张同名牌，均不替代它。
 	if not s.used.has("rival_returns"): s.used.rival_returns = []
-	s.used.rival_returns.append({"player":p,"serial":s.stone_id(p,n),"defense":c.id == "QX-74"})
+	s.used.rival_returns.append({"player":p,"serial":s.stone_id(p,n)})
 
 static func _bowl_target(s: GameState,p: int,c: CardData,u: UnitInstance) -> bool:
 	var b := s.boards[1-p]
@@ -210,10 +223,7 @@ static func finish_turn(s: GameState) -> void:
 		if index < 0: continue
 		var card: CardData = s.stones[p][index]
 		var owner := s.stone_owner(p,index)
-		if entry.defense:
-			var slot := s.boards[p].defense_slots.find(null)
-			if slot < 0 or not s.stone_to_unit(p,entry.serial,DEF,slot): continue
-		elif card.is_extra_deck:
+		if card.is_extra_deck:
 			s.removed[owner].append(s.take_stone(p,index))
 			s.queue_banish_trigger(owner,card,"mana")
 		else:

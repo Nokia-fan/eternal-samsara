@@ -102,18 +102,29 @@ func seven_stones(p: int) -> void:
 	var result := [s.stones[p].size(),s.stones[p].count(c("M1-66")),s.hand[p].count(c("M1-45")),s.deck[p].size()]
 	check(p,"L542 M12-66 七石",entered and result == [7,1,1,9] and s.hand[p].size() == 1,result)
 
-## L599 暂缓裁定，记录双方宣言入口。这里只校验封锁已发动，避免把裁定计入差异。
+## L599 项目裁定。暗影魔龙封锁手牌期间，仍允许用实际携带的额外法力石下费。
 func observe_lock(p: int) -> void:
 	var s := state(p)
-	s.allow_extra_stone = true
+	s.rules = DuelRules.new(DuelRules.MODERN)
 	s.hand[p] = [c("M1-04")]
-	s.extra_deck[p] = [c("MS-WATER")]
+	var water := c("MS-WATER")
+	s.extra_deck[p] = [water,c("MS-FIRE")]
+	var before := s.stones[p].size()
 	var dragon := unit(s,1-p,"G1-70")
+	assert(s.mana_placement(p,c("M1-04")).is_valid())
 	assert(s.begin_priority_window(1-p))
 	var used := activate(s,dragon,PrintDuel.activation_options(s,dragon))
 	var hand := s.mana_placement(p,c("M1-04")).is_valid()
-	var extra := s.mana_placement(p,c("MS-WATER"),true).is_valid()
-	check(p,"L599 G1-70 仅校验封锁前提",used and c("G1-70") in s.graveyard[1-p] and not hand,["手牌",hand,"额外",extra])
+	var absent := s.mana_placement(p,c("MS-DARK"),true).is_valid()
+	var action := s.mana_placement(p,water,true)
+	var queued := action.is_valid() and s.queue_chain_effect(p,water,"extra_stone","放置水石",action,false)
+	if queued: settle(s)
+	var placed: bool = s.stones[p].size() == before+1 and s.stones[p].back() == water
+	var spent: bool = s.extra_deck[p] == [c("MS-FIRE")] and s.hand[p] == [c("M1-04")]
+	var second := s.mana_placement(p,c("MS-FIRE"),true).is_valid()
+	var ok := used and c("G1-70") in s.graveyard[1-p] and not hand and not absent
+	check(p,"L599 G1-70 封手期间额外下石结算",ok and queued and placed and spent and not second,
+		["手牌",hand,"未携带暗石",absent,"水石入场",placed,"仅扣水石",spent,"再次下石",second])
 
 func costs(p: int) -> void:
 	for id: String in ["M5-21","ST3-10","MR-60","MR-62"]:

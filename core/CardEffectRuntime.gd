@@ -645,7 +645,7 @@ static func _pay_cost(s: GameState, p: int, u: UnitInstance, c: CardData, cost: 
 			break
 	for i in int(cost.get("mill_top", 0)):
 		if not s.deck[p].is_empty():
-			s.graveyard[p].append(s.deck[p].pop_front())
+			s.outside_to_grave(p,s.deck[p].pop_front())
 	if u != null:
 		if cost.get("destroy_self", false):
 			s.leave_field(u, s.graveyard[p])
@@ -861,7 +861,7 @@ static func _finish_pick_card(s: GameState, p: int, self_unit: UnitInstance, sou
 				if dest == "MANA":
 					s.add_stone(p,picked,false,false,"deck")
 				elif dest == "GRAVE":
-					s.graveyard[p].append(picked)
+					s.outside_to_grave(p,picked)
 				else:
 					s.hand[p].append(picked)
 			if top_n == 0:
@@ -894,7 +894,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 				var target_p := opp if str(op.get("target", "SELF")) == "OPPONENT" else p
 				for i in int(op.get("amount", 1)):
 					if not s.deck[target_p].is_empty():
-						s.graveyard[target_p].append(s.deck[target_p].pop_front())
+						s.outside_to_grave(target_p,s.deck[target_p].pop_front())
 			"DISCARD_HAND":
 				var target_p := opp if str(op.get("target", "OPPONENT")) == "OPPONENT" else p
 				for i in int(op.get("amount", 1)):
@@ -1198,7 +1198,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 					if dest == "MANA":
 						s.add_stone(p,matched,false,false,"deck")
 					elif dest == "GRAVE":
-						s.graveyard[p].append(matched)
+						s.outside_to_grave(p,matched)
 					elif dest == "BOARD":
 						var slot_info := _find_empty_slot(s, p, "")
 						if not slot_info.is_empty() and _can_enter_board(s, p, matched) and _place_from_outside(s,p,matched,slot_info.zone,slot_info.slot):

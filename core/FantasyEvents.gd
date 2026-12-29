@@ -215,7 +215,7 @@ static func _discard(s: GameState,p: int) -> void:
 	if s.hand[p].is_empty(): return
 	var card: CardData = s.hand[p].pick_random()
 	s.hand[p].erase(card)
-	s.graveyard[p].append(card)
+	s.outside_to_grave(p,card)
 
 static func _draw(s: GameState, p: int, count: int) -> void:
 	for i in count:
@@ -285,7 +285,7 @@ static func _famine_drop(s: GameState,p: int,c: CardData,i: int) -> Dictionary:
 static func _drop(s: GameState,p: int,zone: Array,c: CardData) -> Dictionary:
 	if c not in zone: return {}
 	zone.erase(c)
-	s.graveyard[p].append(c)
+	s.outside_to_grave(p,c)
 	return {}
 
 static func _healing_rune(s: GameState,event: Dictionary) -> Dictionary:

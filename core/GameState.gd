@@ -75,7 +75,7 @@ var current_effect_kind: String:
 		if not _scope_kind.is_empty(): return _scope_kind
 		if not effect_chain or not effect_chain.is_resolving: return ""
 		match effect_chain.current_source_zone:
-			"field","magic","formation","mana","graveyard","grave","hand_effect","hand_skill": return "activation"
+			"field","magic","formation","mana","graveyard","grave","removed","hand_effect","hand_skill": return "activation"
 			"hand":
 				var card := effect_chain.current_card
 				if card and card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]: return "spell"
@@ -228,6 +228,7 @@ func queue_chain_effect(player: int, card: Variant, source_zone: String, label: 
 	if source_zone in ["extra","extra_deck"] and card is CardData and card.card_type == Enums.CardType.FORMATION and not formation: return false
 	if EffectChainModel.awaiting_targets(effect): return false
 	var attached := effect.get_object() as Activated
+	if attached and attached.pile_context and (card != attached.pile_context.card or source_zone != attached.pile_context.zone): return false
 	if attached and attached.magic_source:
 		card = attached.magic_source
 		source_zone = "magic"
@@ -669,6 +670,15 @@ func queue_card_event(p: int, card: CardData, builder: Callable, detail: Diction
 	pending_leave_triggers.append(event)
 
 ## 将一张手牌/牌库卡舍弃进墓地，并登记明确的舍弃触发。
+## 400.3。场外送墓的去向替代先于送墓通知，不能取走墓地中已有的同名副本。
+## 静默舍弃和回合末调整同样适用，但不额外产生舍弃事件。
+func outside_to_grave(p: int,c: CardData) -> bool:
+	if print_mode and c.id == "M14-52":
+		deck[p].append(c)
+		return false
+	graveyard[p].append(c)
+	return true
+
 func discard_card(player_id:int,card:CardData,source_zone:String="hand",index:int = -1) -> bool:
 	if current_phase == Enums.Phase.OPENING: return false
 	if card == null or player_id < 0 or player_id > 1: return false
@@ -683,14 +693,14 @@ func discard_card(player_id:int,card:CardData,source_zone:String="hand",index:in
 	if index < 0 or index >= source.size() or source[index] != card: return false
 	if source_zone == "extra_deck": preload("res://core/GalaxyExtra.gd").record_origin(self,player_id,card)
 	source.remove_at(index)
-	graveyard[player_id].append(card)
+	if not outside_to_grave(player_id,card): return true
 	record_grave(player_id,card,source_zone,false)
 	if print_mode and card.id == "M1-84":
 		pending_leave_triggers.append({"kind":"discard","owner_id":player_id,"card":card})
 	return true
 
 func blocks_effect_move(unit: UnitInstance, controller: int, source: CardData = null) -> bool:
-	if controller == 1-unit.owner_id and unit.wei_protected: return true
+	if controller == 1-unit.owner_id and (unit.wei_protected or unit.has_skill("M14-52")): return true
 	if source and preload("res://core/FieldMagic.gd").is_spell(source) and unit.card_data.immune_to_magic_move and not unit.effects_suppressed_this_turn: return true
 	if preload("res://core/M1Formation.gd").protected(self,unit,controller,source): return true
 	if controller == 1-unit.owner_id and (unit.has_skill("S2-01") or unit.temporary_enemy_move_protection): return true
@@ -1337,7 +1347,7 @@ func complete_end_effects() -> void:
 func adjust_hand(player: int,index: int) -> bool:
 	if is_game_over or current_phase != Enums.Phase.HAND_ADJUST or player != active_player_id: return false
 	if index < 0 or index >= hand[player].size() or hand[player].size() <= hand_limit: return false
-	graveyard[player].append(hand[player].pop_at(index))
+	outside_to_grave(player,hand[player].pop_at(index))
 	if hand[player].size() == hand_limit:
 		_advance_turn()
 	return true

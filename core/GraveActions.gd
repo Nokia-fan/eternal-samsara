@@ -4,6 +4,7 @@ extends RefCounted
 ## 不把后续选择交给当前回合玩家，也不把具体手牌写进公开连锁。
 const SEA := "M12-02"
 const QUEEN := "M14-52"
+const JEYA := "M8-39"
 const ICE := "M12-14"
 const Magic := preload("res://core/FieldMagic.gd")
 const Units := preload("res://core/M1Units.gd")
@@ -20,7 +21,7 @@ var ordinal: int
 var usage: String
 
 static func handles(c: CardData,origin: String) -> bool:
-	return c != null and origin == "graveyard" and c.id in [SEA,QUEEN,ICE]
+	return c != null and origin == "graveyard" and c.id in [SEA,QUEEN,ICE,JEYA]
 
 static func options(state: GameState,owner: int,c: CardData,origin: String,index: int) -> Dictionary:
 	if not state.has_priority(owner): return {}
@@ -60,6 +61,7 @@ func _ready() -> bool:
 	if _index() < 0 or not s.has_priority(p): return false
 	if zone == "graveyard" and GameState.Packs.M23.grave_muted(s): return false
 	match card.id:
+		JEYA: return _exilable()
 		ICE: return not s.boards[p].has_card_name_containing("夜月共鸣") and not PrintDuel.placement_options(s,p,card,pile).is_empty()
 		QUEEN: return not PrintDuel.placement_options(s,p,card,pile).is_empty()
 		SEA:
@@ -79,6 +81,7 @@ func _choices() -> Dictionary:
 		SEA: return _sea_options()
 		QUEEN: return _queen_options()
 		ICE: return _ice_options()
+		JEYA: return _bind({"从墓地移出婕亚":_exile},_ready)
 	return {}
 
 func _sea_key() -> String:
@@ -207,3 +210,19 @@ func _ice_raise(origin: String,material: CardData,i: int) -> Dictionary:
 	if origin == "graveyard" and i < pos: pos -= 1
 	if pos < 0 or s.boards[p].has_card_name_containing("夜月共鸣"): return {}
 	return PrintDuel.placement_options(s,p,card,pile,false,Callable(),pos)
+
+func _exilable() -> bool:
+	return s.can_exile_grave(p,p) and s.can_move_grave(p,card,"removed",p)
+
+func _exile() -> void:
+	var pos := _index()
+	if pos >= 0 and _exilable(): s.move_card_to_removed(p,card,"graveyard",pos)
+
+static func jeya_field(s: GameState,u: UnitInstance) -> Dictionary:
+	if s.blocks_effect_move(u,u.owner_id,u.card_data): return {}
+	return Units.activation(s,u,"jeya",{"从战区移出婕亚":_field_exile.bind(s,u)})
+
+static func _field_exile(s: GameState,original: UnitInstance) -> void:
+	var u := original.current_target()
+	if Actions.face_up(s,u) and not s.blocks_effect_move(u,u.owner_id,original.card_data):
+		Units.leave(s,u,s.removed[u.owner_id])

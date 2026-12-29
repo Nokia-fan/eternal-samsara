@@ -64,6 +64,7 @@ func _initialize() -> void:
 		_sea(p)
 		_queen(p)
 		_ice(p)
+		_jeya(p)
 	print("PASS 墓地起动 · 双席、连锁、门槛、对象和次数")
 	quit()
 
@@ -198,3 +199,20 @@ func _ice(p: int) -> void:
 	assert(s.move_card_to_removed(p,ice,"extra"))
 	resolve(s,p)
 	assert(s.graveyard[p] == [ice] and s.removed[p] == [ice])
+
+func _jeya(p: int) -> void:
+	var id := "M8-39"
+	var s := state(p)
+	s.graveyard[p] = [c(id)]
+	var block := put(s,p,"M9-28")
+	assert(options(s,p,id).is_empty())
+	s.boards[p].remove_unit(ATK,block.slot_index)
+	queue(s,p,id,["从墓地移出"])
+	assert(s.removed[p].is_empty())
+	resolve(s,p)
+	assert(s.removed[p] == [c(id)] and s.graveyard[p].is_empty())
+	var unit := put(s,p,id)
+	var opts := PrintDuel.activation_options(s,unit)
+	assert(s.queue_chain_effect(p,c(id),"field","移出",pick(opts,"移出婕亚"),false,unit))
+	resolve(s,p)
+	assert(s.removed[p].count(c(id)) == 2 and s.boards[p].attack_slots[0] == null)

@@ -1053,6 +1053,9 @@ static func _build_activation_options(s: GameState,u: UnitInstance) -> Dictionar
 	var p := u.owner_id
 	options.merge(EarlyMagic.attached(s,p,u))
 	if u.effects_suppressed_this_turn or FantasyDamage.non_keyword_suppressed(s,u): return options
+	if u.card_data.id == GraveActions.JEYA:
+		options.merge(GraveActions.jeya_field(s,u))
+		return options
 	if u.has_skill("SP-162") or u.has_skill("SP-163"):
 		options.merge(preload("res://core/DiyCao.gd").activation_options(s,u))
 	if u.has_skill("SP-165"):

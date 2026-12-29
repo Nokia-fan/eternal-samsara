@@ -22,7 +22,7 @@ func run() -> void:
 	catalog()
 	deck_checks()
 	print("CLOSING ",checked," 差异 ",failed)
-	quit(2 if checked != 125 else (1 if failed else 0))
+	quit(2 if checked != 143 else (1 if failed else 0))
 
 func choose_key(opts: Dictionary,clue: String = "") -> Dictionary:
 	for key: String in opts:
@@ -303,28 +303,48 @@ func old_spells(p: int) -> void:
 			check(p,"L615 "+id+" 响应移出"+target+" 并回防",used and moved and ok,[used,moved,opts.size(),ok])
 
 
-## L043、L599 暂缓裁定。只记录各印号的事实，L601 单独比较结果。
+## 项目裁定。暗影魔龙按印号分别核验，共同的手牌放置条件仍须满足。
 func versions(p: int) -> void:
-	var outcomes := {}
 	for id: String in ["ST3-27","G1-70"]:
-		var s := state(p)
-		reset_mana(s,p,2,5)
-		unit(s,p,"M1-13")
-		s.hand[p] = [c(id)]
-		var opts := PrintDuel.zone_activation_options(s,p,c(id),"hand")
-		choose_key(opts,"攻击区2")
-		var enters: bool = s.boards[p].attack_slots[1] != null and s.boards[p].attack_slots[1].card_data == c(id) and s.hand[p].is_empty()
+		for i in 3:
+			var s := state(p)
+			reset_mana(s,p,1 if i == 1 else 2,5)
+			unit(s,p,"M1-65" if i == 2 else "M1-13")
+			s.hand[p] = [c(id)]
+			var opts := PrintDuel.zone_activation_options(s,p,c(id),"hand")
+			choose_key(opts,"攻击区2")
+			var target: UnitInstance = s.boards[p].attack_slots[1]
+			var entered: bool = target and target.card_data == c(id) and s.hand[p].is_empty()
+			var ok: bool = entered if i == 0 else opts.is_empty() and not target and s.hand[p] == [c(id)]
+			check(p,"L043 "+id+" "+["二暗三无有龙","一暗四无有龙","二暗三无无龙"][i],ok,[opts.size(),entered])
+	# ST3 只能在对方抽卡阶段起动，代价移出自身，不能移出对方战魂。
+	for draw in [false,true]:
+		var s := state(1-p if draw else p)
+		reset_mana(s,p,3,6)
+		var hero := unit(s,p,"ST3-27")
+		unit(s,p,"M1-13",1)
+		var rival := unit(s,1-p,"M1-65")
+		if draw:
+			s.current_phase = Enums.Phase.DRAW
+			assert(s.begin_priority_window(p))
+		var opts := PrintDuel.activation_options(s,hero)
+		var used := activate(s,hero,opts)
+		var removed: bool = c("ST3-27") in s.removed[p]
+		var safe := rival in s.boards[1-p].face_up_units()
+		var ok := safe and not s.used.has("no_hand:%d" % (1-p))
+		ok = ok and (used and removed if draw else opts.is_empty() and not used and not removed)
+		check(p,"L043 ST3-27 "+("对方抽卡阶段" if draw else "我方行动阶段"),ok,[opts.keys(),used,removed,safe])
+	# G1 破坏自身并封锁手牌，另由 L599 实际结算额外下石。
+	for dark in [2,3]:
 		var t := state(p)
-		reset_mana(t,p,3,6)
-		var hero := unit(t,p,id)
-		unit(t,p,"M1-13",1)
-		unit(t,1-p,"M1-65")
-		var used := activate(t,hero,PrintDuel.activation_options(t,hero))
-		var died: bool = c(id) in t.graveyard[p]
+		reset_mana(t,p,dark,6)
+		var hero := unit(t,p,"G1-70")
+		var opts := PrintDuel.activation_options(t,hero)
+		var used := activate(t,hero,opts)
+		var died: bool = c("G1-70") in t.graveyard[p]
 		var locked := t.used.has("no_hand:%d" % (1-p))
-		outcomes[id] = [enters,used,died,locked]
-		review("L043",p,id+" 二暗三无有龙进场、三暗三无起动、自毁、封手 "+str(outcomes[id]))
-	check(p,"L601 ST3-27 对照 G1-70 进场及封手行为是否一致",outcomes["ST3-27"] == outcomes["G1-70"],outcomes)
+		var ok := (used and died and locked) if dark == 3 else (opts.is_empty() and not used and not died and not locked)
+		check(p,"L043 G1-70 六费"+str(dark)+"暗起动",ok,[used,died,locked])
 	for id: String in ["QX-74","S8-90"]:
 		var s := state(p)
 		unit(s,p,"M1-65")

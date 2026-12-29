@@ -2,7 +2,7 @@
 
 [第三批 30 条复测与修复清单](adjustment_closing.md) · [第三批脚本](../../tools/audit_adjustment_final.gd)
 
-截至第三批，87 条调整中有 40 条实测差异、37 条所测部分符合、10 条待核。下文各批数字保留当时的范围。
+截至第三批，87 条调整中有 40 条实测差异、39 条所测部分符合、8 条待核。下文各批数字保留当时的范围。
 
 [第二批 35 条调整与复现步骤](adjustment_followup.md) · [独立复测脚本](../../tools/audit_adjustment_followup.gd)
 

@@ -65,7 +65,7 @@ SCOPES = {
     "L001": "两张敌方战魂应使吕布本回合得到 +6/+6。本项仅核增幅。",
     "L283": "双方各两张战魂。应双方各送墓两张，对手失去 12 点生命。",
     "L542": "起始七石，应仍为七石、虚华置石、原石回手、牌库余九张。",
-    "L599": "只确认封手生效并记录两种下石入口。是否同时限制额外下石仍待裁定。",
+    "L599": "G1-70 封手时不能从手牌下石。能从额外下已携带的石，只扣一张，不能再下。",
     "L551": "分别给一水、两水、两水一风。只有最后一种满足两水一无。",
     "L457": "只核费用。三火和两火两风不足，四火应通过。",
     "L595": "三火和两火两风不足，四火应通过。",
@@ -78,6 +78,7 @@ SCOPES = {
 
 
 CLOSING_SCOPES = {
+    "L043": "按印号分开。均核有龙手牌放置。ST3-27 检查起动选项、是否起动、是否移出自己、敌方战魂是否安全。G1-70 检查起动、自毁、封手。",
     "L053": "我方计、非计和对方计送墓。再看造成四点战斗伤害后能否回复四点。",
     "L133": "己方计送墓应可舍弃对方卡组顶两张。另核灵石的发动阶段和可选载具。",
     "L157": "己方和对方效果分别破坏整组或单独乘员。记录选项、乘员是否回手、是否入墓。",
@@ -95,7 +96,7 @@ CLOSING_SCOPES = {
     "L487": "作灵石及作为被攻击的战魂，记录选项、伤害、是否入墓、是否移出。应造成两点并移出地雷。",
     "L495": "人类与非人类战魂的指定资格。另核手牌在交战时的一火和两火规则入口。",
     "L582": "分别用己方计、己方非计、对方计送墓。仅第一种移出对方卡组顶五张。",
-    "L601": "群雄逐鹿对照回手和抽牌。暗影魔龙对照有龙放置、起动、自毁、封手。仅记录印号差别，L043 和 L599 暂缓。",
+    "L601": "群雄逐鹿两个印号都应在置石后回手并抽牌。暗影魔龙另按 L043 分开核验。",
     "L605": "依次检查主卡组拒绝、额外卡组允许。",
     "L609": "二攻、三攻替换，检查回手、继承攻击记录和再次替换选项。",
     "L615": "瞬间移出锐刺或爆锤力士，回合末放回防守区第二格，检查是否产生额外触发。",
@@ -112,9 +113,9 @@ def review_notes(path):
             notes[key].append(f"{seat} · {note}")
             counts[key, seat] += 1
     expected = Counter((key, "目录") for key in ("L033", "L165", "L239", "L391"))
-    for key in ("L043", "L171", "L191", "L275", "L312"):
+    for key in ("L171", "L191", "L275", "L312"):
         for seat in ("P0", "P1"):
-            expected[key, seat] = 2 if key in ("L043", "L275") else 1
+            expected[key, seat] = 2 if key == "L275" else 1
     if counts != expected:
         raise ValueError(f"{path} 待核观察记录不完整")
     return {key: "\n".join(lines) for key, lines in notes.items()}
@@ -158,7 +159,7 @@ def read_log(folder, godot, key, marker):
             raise ValueError(f"{path} 第二批检查未跑全")
         if marker == "CLOSING":
             keys = {line.split()[0] for _, _, line in data}
-            if len(data) != 125 or keys != set(CLOSING_SCOPES) or len(set(data)) != len(data):
+            if len(data) != 143 or keys != set(CLOSING_SCOPES) or len(set(data)) != len(data):
                 raise ValueError(f"{path} 第三批检查缺项或重复")
         failures = sum(status == "FAIL" for _, status, _ in data)
         if not data or ends[0] != f"{marker} {len(data)} 差异 {failures}":
@@ -223,7 +224,7 @@ def classify(c, refs):
     if any(row["fail"] for row in c["checks"]):
         return "实测差异"
     if c["checks"]:
-        return "待裁定" if any(t["key"] == "L599" for t in c["checks"]) else "局部通过"
+        return "待裁定" if any("仅校验封锁前提" in t["text"] for t in c["checks"]) else "局部通过"
     if not text:
         return "卡文为空"
     if c["probe"] in ("座位不同", "局面未建成") or (c["type"] == "战魂" and c["dp"] <= 0):
@@ -272,10 +273,12 @@ def build(logs, revision, scripts, notes=None):
             c["priority"] = "P2"
     for code, item in official.items():
         item["status"] = ("实测差异" if any(r["fail"] for r in item["checks"]) else
-                          "待裁定" if item.get("review") or (code == "L599" and item["checks"]) else
+                          "待裁定" if item.get("review") or any("仅校验封锁前提" in t["text"] for t in item["checks"]) else
                           "局部通过" if item["checks"] else "未复测")
     rows = sorted(cards.values(), key=lambda x: (x["priority"], x["status"], x["id"]))
     scopes = dict(SCOPES)
+    if official["L599"]["status"] == "待裁定":
+        scopes["L599"] = "旧日志只检查封锁前提。请重跑核实额外下石结算。"
     if "CLOSING" in scripts.values():
         scopes.update(CLOSING_SCOPES)
     return dict(revision=revision, cards=rows, adjustments=list(official.values()), scopes=scopes,

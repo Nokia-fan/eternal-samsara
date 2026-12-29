@@ -19,7 +19,7 @@ static func field_name(c: CardData) -> String:
 static func available(s: GameState,p: int,c: CardData,except: Dictionary = {}) -> bool:
 	var name := field_name(c)
 	if c.card_name in s.boards[p].forbidden_names or name in s.boards[p].forbidden_names: return false
-	if s.boards[p].sea_replaces_magic: return false
+	if s.sea_blocks_card(p,c): return false
 	for item: Dictionary in Magic.entries(s,p,false):
 		if item.zone == "enchant" and is_same(item.attachment,except): continue
 		if field_name(item.card) == name and (c.is_unique_on_field or item.card.is_unique_on_field): return false
@@ -57,11 +57,13 @@ static func _cast(s: GameState,p: int,c: CardData,target: UnitInstance) -> void:
 	s.consume_play_source(p,c)
 	attach(s,p,c,u)
 
-static func attach(s: GameState,p: int,c: CardData,u: UnitInstance) -> void:
+static func attach(s: GameState,p: int,c: CardData,u: UnitInstance,applied_bonus: Vector2i = Vector2i.ZERO) -> void:
 	if c.id in Early.ENCHANTS:
 		Early.attach(s,p,c,u)
 		return
-	u.attached_enchantments.append({"card":c,"owner_id":p,"serial":s.next_attachment_serial})
+	var entry := {"card":c,"owner_id":p,"serial":s.next_attachment_serial}
+	if applied_bonus != Vector2i.ZERO: entry.applied_bonus = applied_bonus
+	u.attached_enchantments.append(entry)
 	Galaxy.entered(s,p,c)
 	s.next_attachment_serial += 1
 	s.refresh_print_effects()

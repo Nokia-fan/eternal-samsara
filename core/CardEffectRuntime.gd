@@ -128,11 +128,11 @@ static func enchant_choices(s: GameState, p: int, c: CardData, preferred: UnitIn
 	if not s.has_spell_source(p,c):
 		return options
 	var board := s.boards[p]
-	if board.sea_replaces_magic:
+	if c.card_name in board.forbidden_names:
 		return options
 	if c.is_round_unique and s.used.has("ru_%d_%s" % [p, c.card_name]):
 		return options
-	if c.is_unique_on_field and board.has_magic_named(c.card_name):
+	if c.is_unique_on_field and FieldMagic.has_named(s,p,c.card_name):
 		return options
 	if c.is_sanctuary and board.has_sanctuary():
 		return options
@@ -160,9 +160,14 @@ static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInst
 		if c not in s.graveyard[p]: return {}
 		if grave_index >= 0 and (grave_index >= s.graveyard[p].size() or s.graveyard[p][grave_index] != c): return {}
 	elif not s.has_spell_source(p,c): return {}
-	var slot := board.next_magic_slot()
-	if slot < 0 or not board.place_magic(c, slot):
-		return {}
+	if c.card_name in board.forbidden_names or s.sea_blocks_card(p,c): return {}
+	# 翼甲始终放在战魂下。命运之海下的通用结界也走相同的附着、离场流程。
+	# 保留其他旧卡在普通场地使用的槽位索引，供其专属起动与触发读取。
+	var attach_to_host := c.id == "SP-146" or board.sea_replaces_magic
+	var slot := -1
+	if not attach_to_host:
+		slot = board.next_magic_slot()
+		if slot < 0 or not board.place_magic(c,slot): return {}
 	if from_grave:
 		if grave_index >= 0: s.graveyard[p].remove_at(grave_index)
 		else: s.graveyard[p].erase(c)
@@ -170,15 +175,18 @@ static func _execute_enchant(s: GameState, p: int, c: CardData, target: UnitInst
 		s.consume_play_source(p,c)
 		if c.is_round_unique:
 			s.used["ru_%d_%s" % [p, c.card_name]] = true
-	board.shield_targets[slot] = target
-	if c.id in ["S11-A03","SP-146"]: s.refresh_print_effects()
 	var applies_stats := target.can_receive_stat_modifiers() and (bonus.x != 0 or bonus.y != 0)
-	board.shield_stat_applied[slot] = applies_stats
-	board.enchant_bonuses[slot] = bonus
 	if applies_stats:
 		target.current_ap += bonus.x
 		target.current_dp += bonus.y
 		target.max_dp += bonus.y
+	if attach_to_host:
+		PrintDuel.M23Spells.Enchants.attach(s,p,c,target,bonus if applies_stats else Vector2i.ZERO)
+	else:
+		board.shield_targets[slot] = target
+		board.shield_stat_applied[slot] = applies_stats
+		board.enchant_bonuses[slot] = bonus
+		if c.id == "S11-A03": s.refresh_print_effects()
 	if c.has_defense:
 		target.temporary_defense = true
 	if c.first_strike and c.id != "SP-146":

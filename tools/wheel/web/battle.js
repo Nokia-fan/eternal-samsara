@@ -115,6 +115,7 @@ function showCard(r,player,zone,slot) {
         (actions.length?'<div class="options">'+actions.map(a=>actionButton(a,a.i)).join('')+'</div>':'')+
         '<p class="effect">'+esc(card.effect||'无额外说明')+'</p>'+
         (attachments.length?'<p>搭载与武装　'+attachments.map(c=>esc(c.name)).join('、')+'</p>':'')+
+        (card.enchantments?.length?'<p>结界　'+card.enchantments.map(c=>esc(c.name)).join('、')+'</p>':'')+
         (['hand','attack','defense'].includes(zone)?'':btn('pile','返回牌堆','link','data-player="'+player+'" data-zone="'+zone+'"'))+
         '</div></div>',true)
 }

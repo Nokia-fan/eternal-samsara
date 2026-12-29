@@ -1,5 +1,6 @@
 extends SceneTree
 
+const Magic := preload("res://core/FieldMagic.gd")
 const Responses := preload("res://core/PrintResponse.gd")
 const ATK := Enums.ZoneType.ATTACK_ZONE
 
@@ -39,11 +40,34 @@ func use(s: GameState,p: int,id: String,index: int = 0) -> void:
 	assert(c not in s.hand[p],id)
 	if not c.is_enchant: assert(c in s.graveyard[p],id)
 
+func _with_sea(p: int) -> void:
+	var s := _state(p)
+	s.extra_deck[p] = [card("M11-80"),card("M1-145")]
+	assert(PrintDuel.activate_destiny_sea(s,p))
+	var host := put(s,p,"M1-32")
+	for id: String in ["M1-135","G2-241","M1-140"]:
+		var spell := card(id)
+		s.hand[p].append(spell)
+		assert(not s.permits_card(p,spell) and not Responses.options(s,p,true).has(spell),id)
+		assert(spell in s.hand[p])
+	assert(not s.permits_card(p,card("M1-145")) and not PrintDuel.Formations.available(s,p,card("M1-145")))
+	var base := host.current_ap
+	use(s,p,"M1-120")
+	assert(host.current_ap == base+2 and host.attached_enchantments[0].card == card("M1-120"))
+	use(s,p,"M7-71")
+	assert(host.current_ap == base+4 and s.boards[p].magic_count() == 0)
+	var magic := Magic.entries(s,p)
+	assert(magic.size() == 2 and magic[1].card == card("M7-71"))
+	assert(Magic.destroy(s,p,magic[1]))
+	assert(host.current_ap == base+2 and host.attached_enchantments.size() == 1)
+	assert(s.boards[p].next_magic_slot() < 0 and s.destiny_sea[p].is_empty())
+
 func _init() -> void:
 	CardDatabase.initialize()
 	for id: String in preload("res://core/AttachmentSpells.gd").IDS: assert(not card(id).is_enchant and card(id).card_type == Enums.CardType.SPELL,id)
 	assert(card("P3-X32").total_cost == 3 and card("P3-X32").element_cost[Enums.Element.LIGHT] == 2)
 	for p in 2:
+		_with_sea(p)
 		var s := _state(p)
 		var anchor := put(s,p,"M10-01")
 		var enemy := put(s,1-p,"M1-32")

@@ -48,6 +48,10 @@ static func _units(s: GameState, row: Array, own: bool) -> Array:
 				item.arms = []
 				for attachment: Dictionary in u.attached_arms:
 					if attachment.get("card"): item.arms.append(card(attachment.card))
+				if not u.attached_enchantments.is_empty():
+					item.enchantments = []
+					for entry: Dictionary in u.attached_enchantments:
+						item.enchantments.append(card(entry.card))
 			visible.append(item)
 	return visible
 

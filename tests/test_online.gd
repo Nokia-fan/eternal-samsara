@@ -24,6 +24,7 @@ func _initialize() -> void:
 	assert(presets.has("M1 · 赤炎") and presets.has("M8 · 星武装机"))
 	print("实卡预组 ", presets.size())
 	_test_secrets()
+	_test_wing_with_sea()
 	_test_priority()
 	_test_guard()
 	_test_damage()
@@ -79,6 +80,37 @@ func _unit(s: GameState,p: int,id: String,z: Enums.ZoneType) -> UnitInstance:
 	var u := UnitInstance.new(CardDatabase.get_card(id),p,0,z)
 	assert(s.boards[p].place_unit(u,z,0))
 	return u
+
+func _test_wing_with_sea() -> void:
+	for p in 2:
+		var d := _fresh()
+		var s := d.s
+		s.active_player_id = p
+		s.extra_deck[p] = [CardDatabase.get_card("M11-80")]
+		assert(PrintDuel.activate_destiny_sea(s,p))
+		s.destiny_sea[p].append(CardDatabase.get_card("M11-23"))
+		s.hand[p] = [CardDatabase.get_card("SP-146")]
+		for id: String in ["MS-WIND","MS-WIND","MS-FIRE","MS-FIRE"]: s.add_stone(p,CardDatabase.get_card(id))
+		_unit(s,p,"M1-16",ATK)
+		_unit(s,p,"M1-65",DEF)
+		_unit(s,1-p,"M1-04",ATK)
+		d.advance()
+		var targets := 0
+		var chosen := -1
+		for i in d.actions.size():
+			var a := d.actions[i]
+			if a.kind != "play" or a.get("id") != "SP-146": continue
+			targets += 1
+			if "神眷骑士" in a.text: chosen = i
+		assert(targets == 2 and chosen >= 0 and d.play(p,d.step,chosen) == "")
+		while _first(d,"pass") >= 0: assert(d.play(d.actor,d.step,_first(d,"pass")) == "")
+		for viewer in [p,1-p,-1]:
+			var side: Dictionary = d.view(viewer).sides[p]
+			assert(side.sea == 1 and side.seaActive and "M11-23" not in JSON.stringify(side))
+			assert(not side.attack[0].has("enchantments"))
+			assert(side.defense[0].enchantments[0].id == "SP-146")
+			assert(side.defense[0].ap == 3 and side.defense[0].dp == 5)
+		d.dispose()
 
 func _test_priority() -> void:
 	var d := _fresh()

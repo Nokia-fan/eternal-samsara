@@ -137,7 +137,7 @@ static func hint(s: GameState, p: int, c: CardData) -> String:
 		return PrintDuel.EarlySpells.blocked_hint(s,p,c) if PrintDuel.EarlySpells.choices(s,p,c).is_empty() else ""
 	if not ordinary_continuous(c) and c.id not in Runes.PLACED and c.id not in Runes.ATTACHED and c.id not in Draw.IDS: return ""
 	if c.id in Draw.IDS: return Draw.blocked(s,p,c)
-	if s.boards[p].sea_replaces_magic: return "命运之海限制使用持续魔法"
+	if s.sea_blocks_card(p,c): return "命运之海已替代魔法区，无法放置此卡"
 	if c.is_sanctuary and s.boards[p].has_sanctuary(): return "我方场上已有圣域"
 	if c.card_name in s.boards[p].forbidden_names: return "此卡受到进场限制"
 	if c.is_unique_on_field and Runes.Magic.has_named(s,p,c.card_name): return "场上唯一 · 已有同名魔法"

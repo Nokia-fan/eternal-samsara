@@ -23,8 +23,8 @@ static func legal(s: GameState,p: int,c: CardData) -> bool:
 static func blocked_hint(s: GameState,p: int,c: CardData) -> String:
 	if c.id == "S1-06" and (s.active_player_id != p or s.current_phase != Enums.Phase.TURN_START):
 		return "仅限我方摸卡阶段。请在摸卡阶段的优先权窗口使用"
-	if s.boards[p].sea_replaces_magic and c.card_type == Enums.CardType.CONTINUOUS_SPELL:
-		return "命运之海限制使用持续魔法"
+	if s.sea_blocks_card(p,c):
+		return "命运之海已替代魔法区，无法放置此卡"
 	if c.is_round_unique and s.used.has("ru_%d_%s" % [p,c.card_name]): return "本回合已使用过同名卡"
 	if c.id in PLACED:
 		if c.is_unique_on_field and Magic.has_named(s,p,c.card_name): return "场上唯一 · 已有同名魔法"

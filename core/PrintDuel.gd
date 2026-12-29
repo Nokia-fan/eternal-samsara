@@ -376,12 +376,15 @@ static func extra_magic_source(s: GameState,p: int,c: CardData) -> String:
 	if SanctuaryExtra.handles(c) or c.id in ExtraMagic.IDS or c.id in ["M10-74","M14-70","G2-232"]: return "extra"
 	return ""
 
+const GraveActions := preload("res://core/GraveActions.gd")
+
 static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,index:int = -1) -> Dictionary:
 	return s.with_effect_scope("activation",p,_build_zone_activation_options.bind(s,p,c,zone,index),false)
 
 static func _build_zone_activation_options(s:GameState,p:int,c:CardData,zone:String,index:int = -1) -> Dictionary:
 	if c == null or p < 0 or p > 1: return {}
 	if zone == "graveyard" and GameState.Packs.M23.grave_muted(s): return {}
+	if GraveActions.handles(c,zone): return GraveActions.options(s,p,c,zone,index)
 	if zone == "graveyard" and c.id == Exchange.GUAN: return Exchange.guan_choices(s,p,c)
 	if zone == "hand" and c.id == Exchange.LING: return Exchange.ling_choices(s,p,c)
 	if c.id == "GG-02" and zone == "graveyard": return GraveRules.erika(s,p,c,null)

@@ -3010,6 +3010,16 @@ func _show_pile(p: int,mana: bool,zone: String = "",initial_slot: int = -1) -> v
 				elif game_state.normal_actions_blocked(): reason.text = "弃牌期间不能起动。"
 				action_list.add_child(reason)
 				return
+		if PrintDuel.GraveActions.handles(card,source_zone) and not options.is_empty():
+			var skill := Button.new()
+			skill.name = "ActivatePileSkill"
+			skill.text = ("墓地起动" if source_zone == "graveyard" else "移出区起动")+"  ·  "+card.card_name
+			skill.custom_minimum_size.y = maxf(target,88)
+			skill.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			Style.command(skill,font_size,true)
+			action_list.add_child(skill)
+			Choices.on_list_tap(skill,_activate_from_pile.bind(layer,card,p,source_zone,index,-1))
+			return
 		if source_zone in ["magic","mana"] and not options.is_empty():
 			var activate := Button.new()
 			activate.name = "ActivateStone" if mana else "ActivateMagic"

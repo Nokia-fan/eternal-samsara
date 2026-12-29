@@ -127,6 +127,9 @@ static func activated_effect_options(s:GameState,p:int,ordinary:bool = false) ->
 			if zone == "hand" and ActionValidator.is_m1_11_special_deploy(s,p,card):
 				choices = _deployment_options(s,p,card)
 			if not choices.is_empty():
+				if Duel.GraveActions.handles(card,zone):
+					result.append({"card":card,"source":zone,"immediate":false,"label":card.card_name+" · 墓地起动","options":choices})
+					continue
 				var label := card.card_name + (" · 手牌规则" if zone == "hand" else " · 墓地规则")
 				result.append({"card":card,"source":zone,"label":label,"options":choices,"immediate":true,"entering":CardDatabase.canonical_id(card) in ["M1-11","S12-C01"]})
 			if zone == "hand":

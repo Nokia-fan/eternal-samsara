@@ -75,7 +75,7 @@ var current_effect_kind: String:
 		if not _scope_kind.is_empty(): return _scope_kind
 		if not effect_chain or not effect_chain.is_resolving: return ""
 		match effect_chain.current_source_zone:
-			"field","magic","formation","mana","graveyard","grave","hand_effect","hand_skill": return "activation"
+			"field","magic","formation","mana","graveyard","grave","removed","hand_effect","hand_skill": return "activation"
 			"hand":
 				var card := effect_chain.current_card
 				if card and card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]: return "spell"
@@ -223,6 +223,7 @@ func queue_chain_effect(player: int, card: Variant, source_zone: String, label: 
 	if source_zone in ["extra","extra_deck"] and card is CardData and card.card_type == Enums.CardType.FORMATION and not formation: return false
 	if EffectChainModel.awaiting_targets(effect): return false
 	var attached := effect.get_object() as Activated
+	if attached and attached.pile_context and (card != attached.pile_context.card or source_zone != attached.pile_context.zone): return false
 	if attached and attached.magic_source:
 		card = attached.magic_source
 		source_zone = "magic"

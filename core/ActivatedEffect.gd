@@ -9,6 +9,7 @@ var magic_source: CardData
 var magic_entry: Dictionary = {}
 ## 起动乘员的效果时通过载具菜单选择，入链的是该乘员本身。
 var unit_source: UnitInstance
+var pile_context: RefCounted
 var turn: int
 var key: String
 var limit: int
@@ -41,11 +42,12 @@ func execute(_keep: RefCounted) -> Dictionary:
 func next_targets() -> Dictionary:
 	if not legal(): return {}
 	var out := EffectChain.ActivatedModel.wrap(state,owner,key,EffectChain.additional_choices(effect),limit,validate,pay,unit_source)
-	if magic_source or not magic_entry.is_empty():
+	if magic_source or not magic_entry.is_empty() or pile_context:
 		for action: Callable in out.values():
 			var child := action.get_object() as EffectChain.ActivatedModel
 			child.magic_source = magic_source
 			child.magic_entry = magic_entry
+			child.pile_context = pile_context
 	return out
 
 static func wrap(s: GameState,p: int,usage_key: String,choices: Dictionary,max_uses: int = 1,

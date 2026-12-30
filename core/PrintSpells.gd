@@ -20,6 +20,7 @@ static func ordinary_continuous(c: CardData) -> bool:
 	return c.card_type == Enums.CardType.CONTINUOUS_SPELL and not c.is_enchant and not c.is_extra_deck and CardData.is_print_id(c.id)
 
 static func choices(s: GameState,p: int,c: CardData,include_rules: bool = true,preferred: UnitInstance = null) -> Dictionary:
+	if c.id == PrintDuel.ThenGenerals.Ride: return PrintDuel.ThenGenerals.ride_choices(s,p,c)
 	if c.id == "SP-166": return preload("res://core/DiyLuBu.gd").cast_choices(s,p,c)
 	if PrintDuel.M1Spells.handles(c): return PrintDuel.M1Spells.choices(s,p,c,preferred)
 	if PrintDuel.M23Spells.handles(c): return PrintDuel.M23Spells.choices(s,p,c,preferred)

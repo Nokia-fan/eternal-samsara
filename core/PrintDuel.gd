@@ -320,6 +320,7 @@ static func _placement_triggers(c: CardData) -> bool:
 		or "此卡进场时" in c.effect_text or "此卡进入战区时" in c.effect_text or "此卡进入战区，" in c.effect_text
 
 static func player_choices(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictionary:
+	if c.id == ThenGenerals.Ride: return ThenGenerals.ride_choices(s,p,c)
 	if c.id == "P3-S37": return preload("res://core/DamageReplacements.gd").arrow_choices(s,p,c,u)
 	if c.id in preload("res://core/ThenSpells.gd").IDS: return preload("res://core/ThenSpells.gd").choices(s,p,c,u)
 	if c.id in preload("res://core/AttachmentSpells.gd").IDS: return preload("res://core/AttachmentSpells.gd").choices(s,p,c,u)
@@ -343,6 +344,7 @@ static func player_choices(s: GameState,p: int,c: CardData,u: UnitInstance) -> D
 	return {}
 
 static func has_menu(c: CardData) -> bool:
+	if c.id == ThenGenerals.Ride: return true
 	if c.id == "P3-S37": return true
 	if c.id in preload("res://core/ThenSpells.gd").IDS: return true
 	if c.id in preload("res://core/AttachmentSpells.gd").IDS: return true
@@ -381,6 +383,7 @@ static func extra_magic_source(s: GameState,p: int,c: CardData) -> String:
 	if SanctuaryExtra.handles(c) or c.id in ExtraMagic.IDS or c.id in ["M10-74","M14-70","G2-232"]: return "extra"
 	return ""
 
+const ThenGenerals := preload("res://core/ThenGenerals.gd")
 const GraveActions := preload("res://core/GraveActions.gd")
 const ClosingBattle := preload("res://core/ClosingBattle.gd")
 const RevisedSpirits := preload("res://core/RevisedSpirits.gd")
@@ -393,6 +396,7 @@ static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,ind
 static func _build_zone_activation_options(s:GameState,p:int,c:CardData,zone:String,index:int = -1) -> Dictionary:
 	if c == null or p < 0 or p > 1: return {}
 	if zone == "graveyard" and GameState.Packs.M23.grave_muted(s): return {}
+	if c.id == ThenGenerals.Gate or c.id in ThenGenerals.Guards: return ThenGenerals.rule_choices(s,p,c,zone,index)
 	if GraveActions.handles(c,zone): return GraveActions.options(s,p,c,zone,index)
 	if zone == "graveyard" and c.id == Exchange.GUAN: return Exchange.guan_choices(s,p,c)
 	if zone == "hand" and c.id == Exchange.LING: return Exchange.ling_choices(s,p,c)
@@ -915,6 +919,7 @@ static func entry_options(s: GameState,u: UnitInstance,played: bool = true) -> D
 static func _build_entry_options(s: GameState,u: UnitInstance,played: bool = true) -> Dictionary:
 	if not u or u.face_down: return {}
 	if FantasyEvents.triggers_blocked(s,u): return {}
+	if u.card_data.id in ThenGenerals.Entries: return ThenGenerals.entry(s,u)
 	const Martial := preload("res://core/MartialReveal.gd")
 	if u.card_data.id == "FH-55" or CardDatabase.canonical_id(u.card_data) in Martial.ENTRY:
 		return Martial.entries(s,u,played)
@@ -1137,8 +1142,9 @@ static func _build_activation_options(s: GameState,u: UnitInstance) -> Dictionar
 	if u.card_data.id == "P1-41":
 		if int(s.used.get("zhao:%d" % u.get_instance_id(),0)) >= 7: return options
 		for c: CardData in s.graveyard[p]:
-			if c.card_type == Enums.CardType.BATTLE_SPIRIT and "三国" in c.subtypes:
-				options["墓地 · %s回卡组底，赵云多攻击一次" % c.card_name] = _zhao.bind(s,u,c)
+			if c.card_type != Enums.CardType.BATTLE_SPIRIT or "三国" not in c.subtypes or not s.can_move_grave(p,c,"deck",p): continue
+			var route := "移出游戏" if c.is_extra_deck else "回卡组底，赵云多攻击一次"
+			options["墓地 · %s%s" % [c.card_name,route]] = _zhao.bind(s,u,c)
 		return options
 	if EarlyEntry.R.handles(u.card_data) or u.card_data.id == "ST3-27":
 		options.merge(EarlyActions.unit(s,u))
@@ -1598,14 +1604,15 @@ static func _unit_label_pending(s: GameState, u: UnitInstance, keyword: String) 
 static func _zhao(s: GameState,u: UnitInstance,c: CardData) -> void:
 	var p := u.owner_id
 	var key := "zhao:%d" % u.get_instance_id()
-	if u not in s.boards[p].face_up_units() or c not in s.graveyard[p] or int(s.used.get(key,0)) >= 7: return
+	if u not in s.boards[p].face_up_units() or c not in s.graveyard[p] or int(s.used.get(key,0)) >= 7 or not s.can_move_grave(p,c,"deck",p): return
 	s.used[key] = int(s.used.get(key,0)) + 1
-	s.graveyard[p].erase(c)
+	c = s.take_grave_entry({"owner":p,"index":s.graveyard[p].find(c),"card":c})
 	if c.is_extra_deck:
 		s.removed[p].append(c)
 		s.queue_banish_trigger(p,c,"graveyard")
-	else: s.deck[p].append(c)
-	_more_attacks(s,u,true)
+	else:
+		s.deck[p].append(c)
+		_more_attacks(s,u,true)
 
 static func _more_attacks(s: GameState,u: UnitInstance,additional: bool) -> void:
 	if u not in s.boards[u.owner_id].face_up_units(): return

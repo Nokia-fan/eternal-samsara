@@ -106,7 +106,7 @@ func ride(p: int,mode: String) -> void:
 	var fired := pick(d,"play","P1-90")
 	var interrupt := mode == "先用掉"
 	var spent := interrupt and fired and s.effect_chain.is_open and not s.effect_chain.items.is_empty() and d.actor == p and pick(d,"play","P1-39","攻击区 2")
-	var words := ["凌统","关羽","热盾守卫","星夜宁静","攻击区"]
+	var words := ["凌统","热盾守卫","星夜宁静","关羽","攻击区"]
 	var menus := []
 	var settled := resolve_choices(d,decline(words) if mode == "放弃" else words,menus)
 	var active := damage >= 20 and mode in ["二十点","二十一点","战魂","放弃","混合"]

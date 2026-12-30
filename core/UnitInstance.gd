@@ -121,6 +121,7 @@ var temporary_no_player_damage := false:
 	set(value): temporary_no_player_damage = record_effect_flag(&"temporary_no_player_damage",value)
 var temporary_untransferable := false
 var temporary_activation_immunity := false
+var temporary_enemy_activation_rule_immunity := false
 var temporary_lost_piercing := false
 var temporary_stat_exchange_blocked := false
 var g2_dragon_ward := false
@@ -520,6 +521,7 @@ func clear_stone_effects() -> void:
 	temporary_no_player_damage = false
 	temporary_untransferable = false
 	temporary_activation_immunity = false
+	temporary_enemy_activation_rule_immunity = false
 	temporary_lost_piercing = false
 	temporary_stat_exchange_blocked = false
 	temporary_stat_value = -1

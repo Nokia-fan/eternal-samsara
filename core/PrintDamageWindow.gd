@@ -35,6 +35,9 @@ static func offer(s: GameState, hit: DamageResolver.Hit, controller: int, resume
 	if _can_mill(s,hit):
 		event.card = hit.target.card_data
 		event.mill = true
+	if _crab_hand(s,hit) >= 0:
+		event.card = hit.target.card_data
+		event.crab = true
 	if not event.has("card"):
 		hit.decided = true
 		return false
@@ -71,6 +74,8 @@ static func choices(s: GameState,event: Dictionary) -> Dictionary:
 		options = _annwyn_options(s,event)
 	if event.get("goddess") and Replacements.goddess(s,p,hit) == event.goddess:
 		options["往昔女神 · 改为我方玩家受到3点神圣伤害"] = _goddess.bind(s,event)
+	if event.has("crab") and _crab_hand(s,hit) >= 0:
+		options["舍弃一张蟹将 · 防止该战斗伤害"] = _crab_discard.bind(s,event)
 	var valid: Array = _guards(s,p,hit) if not event.has("step") else []
 	for u: UnitInstance in event.get("sources",[]):
 		if u not in valid: continue
@@ -195,6 +200,22 @@ static func _mill(s: GameState,event: Dictionary) -> void:
 				hit.prevented += hit.amount
 				hit.amount = 0
 			s.draw_card(p)
+	if not s.is_game_over: event.resume.call(s)
+
+static func _crab_hand(s: GameState,hit: DamageResolver.Hit) -> int:
+	if not hit.combat or hit.self_used or hit.unpreventable or not hit.target is UnitInstance: return -1
+	var unit: UnitInstance = hit.target
+	if not unit.has_skill("P2-24") or PrintDuel.FantasyDamage.non_keyword_suppressed(s,unit): return -1
+	return s.hand[unit.owner_id].find_custom(func(card: CardData) -> bool: return card.card_name == "蟹将")
+
+static func _crab_discard(s: GameState,event: Dictionary) -> void:
+	var hit: DamageResolver.Hit = event.hit
+	var p: int = event.owner_id
+	var index := _crab_hand(s,hit)
+	hit.self_used = true
+	if index >= 0 and s.discard_card(p,s.hand[p][index],"hand",index):
+		hit.prevented += hit.amount
+		hit.amount = 0
 	if not s.is_game_over: event.resume.call(s)
 
 ## M14-24 固定四点，和永生之鞘的「最多四点」分别判断。

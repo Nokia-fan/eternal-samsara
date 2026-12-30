@@ -52,6 +52,7 @@ static func blocks(u: UnitInstance, player: int, source: CardData, from_stone: b
 	if player == p and source and not source.has_element(Enums.Element.WATER):
 		if preload("res://core/G2Zodiac.gd").blessed(s,u): return true
 	if player == p or player < 0: return false
+	if kind in ["activation","rule"] and u.temporary_enemy_activation_rule_immunity: return true
 	if kind == "trigger" and u.has_skill("G2-74"): return true
 	if kind in ["trigger","rule"] and u.get_meta("m23_rule_ward",false): return true
 	if kind in ["trigger","activation"] and u.card_data.id == "G2-105" and _kevin(s,p): return true

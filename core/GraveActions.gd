@@ -7,6 +7,7 @@ const SEA := "M12-02"
 const QUEEN := "M14-52"
 const JEYA := "M8-39"
 const ICE := "M12-14"
+const PRINCE := "P2-50"
 const Magic := preload("res://core/FieldMagic.gd")
 const Units := preload("res://core/M1Units.gd")
 const Actions := preload("res://core/M23Actions.gd")
@@ -23,7 +24,7 @@ var usage: String
 
 static func handles(c: CardData,origin: String) -> bool:
 	if c and c.id == ZHAN: return origin in ["graveyard","removed"]
-	return c != null and origin == "graveyard" and c.id in [SEA,QUEEN,ICE,JEYA]
+	return c != null and origin == "graveyard" and c.id in [SEA,QUEEN,ICE,JEYA,PRINCE]
 
 static func options(state: GameState,owner: int,c: CardData,origin: String,index: int) -> Dictionary:
 	if not state.has_priority(owner): return {}
@@ -43,6 +44,7 @@ static func options(state: GameState,owner: int,c: CardData,origin: String,index
 		ctx.pile = cards
 		ctx.ordinal = n
 		ctx.usage = "pile_skill:%d:%s:%s:%d" % [owner,c.id,origin,n]
+		if c.id == PRINCE: ctx.usage = "grave_prince:%d" % ctx.get_instance_id()
 		if state.used.has(ctx.usage) or not ctx._ready(): continue
 		var actions: Dictionary = ctx._choices()
 		for label: String in actions:
@@ -65,6 +67,9 @@ func _ready() -> bool:
 	match card.id:
 		ZHAN: return zone == "removed" or s.can_move_grave(p,card,"deck",p)
 		JEYA: return _exilable()
+		PRINCE:
+			return s.mana_count(p) >= 3 and s.mana_count(p,Enums.Element.LIGHT) >= 2 and _exilable() \
+				and not _prince_places().is_empty()
 		ICE: return not s.boards[p].has_card_name_containing("夜月共鸣") and not PrintDuel.placement_options(s,p,card,pile).is_empty()
 		QUEEN: return not PrintDuel.placement_options(s,p,card,pile).is_empty()
 		SEA:
@@ -86,6 +91,7 @@ func _choices() -> Dictionary:
 		QUEEN: return _queen_options()
 		ICE: return _ice_options()
 		JEYA: return _bind({"从墓地移出婕亚":_exile},_ready)
+		PRINCE: return _bind({"移出哪吒三太子 · 放置威灵显赫大将军":_prince_places},_ready,_exile)
 	return {}
 
 func _sea_key() -> String:
@@ -221,6 +227,22 @@ func _exilable() -> bool:
 func _exile() -> void:
 	var pos := _index()
 	if pos >= 0 and _exilable(): s.move_card_to_removed(p,card,"graveyard",pos)
+
+func _prince_places() -> Dictionary:
+	var out := {}
+	for origin: String in ["手牌","墓地"]:
+		var source := s.hand[p] if origin == "手牌" else s.graveyard[p]
+		for i in source.size():
+			var target: CardData = source[i]
+			if target.id != "P2-51": continue
+			var spots := PrintDuel.placement_options(s,p,target,source,false,_prince_protect.bind(self),i)
+			for label: String in spots: out["%s%d · %s" % [origin,i+1,label]] = spots[label]
+	return out
+
+func _prince_protect(_keep: RefCounted) -> void:
+	for unit: UnitInstance in Units.all_units(s.boards[p]):
+		if unit.card_data.card_type == SPIRIT and unit.field_total_cost() <= 4 and unit.allows_effect(p,card,false,"rule"):
+			unit.temporary_enemy_activation_rule_immunity = true
 
 static func jeya_field(s: GameState,u: UnitInstance) -> Dictionary:
 	if s.blocks_effect_move(u,u.owner_id,u.card_data): return {}

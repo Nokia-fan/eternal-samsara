@@ -212,6 +212,7 @@ static func replace_unit(s: GameState,p: int,c: CardData,old: UnitInstance,sourc
 	replacement.temporary_no_player_damage = old.temporary_no_player_damage
 	replacement.temporary_untransferable = old.temporary_untransferable
 	replacement.temporary_activation_immunity = old.temporary_activation_immunity
+	replacement.temporary_enemy_activation_rule_immunity = old.temporary_enemy_activation_rule_immunity
 	replacement.temporary_lost_piercing = old.temporary_lost_piercing
 	replacement.temporary_stat_exchange_blocked = old.temporary_stat_exchange_blocked
 	replacement.temporary_stat_value = old.temporary_stat_value

@@ -26,7 +26,7 @@ func run() -> void:
 		for mode: String in ["战区","搭载","分别放置","只取一张","第十一张","非武将","属性不足","非三国载具","无载具","放弃","满场"]:
 			zhou_yu(p,mode)
 	print("THEN GENERALS ",checked," 差异 ",failed)
-	quit(2 if checked != 160 else (1 if failed else 0))
+	quit(2 if checked != 162 else (1 if failed else 0))
 
 func ids(pool: Array) -> Array:
 	var result := []
@@ -87,7 +87,12 @@ func ride(p: int,mode: String) -> void:
 	var d := duel(p)
 	var s := d.s
 	var q := 1-p
-	s.player_hp[p] = 11 if mode == "十九点" else (9 if mode == "二十一点" else 10)
+	# 「已受到20点伤害」按累计达到20点判断，单次伤害不必达到20点。
+	var damage := 19 if mode == "十九点" else (21 if mode == "二十一点" else 20)
+	s.apply_damage_to_player(p,10,false,q)
+	assert(s.player_hp[p] == 20)
+	s.apply_damage_to_player(p,damage-10,false,q)
+	assert(s.player_hp[p] == 30-damage)
 	var spirit := mode == "战魂"
 	if spirit: unit(s,q,"M1-03")
 	else: assert(s.boards[q].place_magic(c("M1-104"),0))
@@ -104,11 +109,7 @@ func ride(p: int,mode: String) -> void:
 	var words := ["凌统","关羽","热盾守卫","星夜宁静","攻击区"]
 	var menus := []
 	var settled := resolve_choices(d,decline(words) if mode == "放弃" else words,menus)
-	if mode == "二十一点":
-		print("P",p," OBS P1-90 已受二十一点 ",[fired,settled,locate(s,p,"P1-39") != null,c("M1-104") in s.graveyard[q]])
-		d.dispose()
-		return
-	var active := mode in ["二十点","战魂","放弃","混合"]
+	var active := damage >= 20 and mode in ["二十点","二十一点","战魂","放弃","混合"]
 	var destroy := active and mode != "放弃"
 	var enemy := c("M1-03" if spirit else "M1-104")
 	var preserved := locate(s,q,enemy.id) != null if spirit else enemy in s.boards[q].magic_slots
@@ -119,7 +120,7 @@ func ride(p: int,mode: String) -> void:
 	if interrupt: ok = ok and spent and guan == s.boards[p].attack_slots[1]
 	if mode in ["异名","混合"]: ok = ok and c("P1-23") in s.hand[p]
 	if mode in ["满场","十九点"]: ok = ok and c("P1-39") in s.hand[p]
-	check(p,"P1-90 千里走单骑 "+mode,ok,[fired,spent,settled,guan != null,locate(s,p,"P1-23") != null,enemy in s.graveyard[q],menus.slice(0,3)])
+	check(p,"P1-90 千里走单骑 "+mode,ok,[damage,fired,spent,settled,guan != null,locate(s,p,"P1-23") != null,enemy in s.graveyard[q],menus.slice(0,3)])
 	d.dispose()
 
 func xiao_qiao(p: int,mode: String) -> void:

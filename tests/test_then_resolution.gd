@@ -20,7 +20,7 @@ func run() -> void:
 		kuro_shield(p)
 		lance_finish(p)
 	print("THEN_RESOLUTION ",checked," 差异 ",failed)
-	quit(1 if checked != 38 or failed else 0)
+	quit(1 if checked != 42 or failed else 0)
 
 func action(options: Dictionary,word: String) -> Dictionary:
 	for key: String in options:
@@ -111,7 +111,7 @@ func arrow_chain(p: int) -> void:
 
 func arrow_followups(p: int) -> void:
 	var q := 1-p
-	for id: String in ["M4-90","G1-10"]:
+	for id: String in ["M4-90","G1-10","M1-98","S8-23"]:
 		var s := state(q)
 		s.player_hp[p] = 20
 		s.player_hp[q] = 20

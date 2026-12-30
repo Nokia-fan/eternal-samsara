@@ -8,7 +8,7 @@ const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 const ARROWS := "P3-S37"
 
 # 只看施放时的直接伤害。防止、转移、赋予起动式效果和另行触发的伤害不算。
-static var _spell_damage := RegEx.create_from_string("造成(?:[0-9XxY一二三四五六七八九十]|合共|总共|等于|等同于|与)[^。，,；]*伤害")
+static var _spell_damage := RegEx.create_from_string("造[成出](?:[0-9XxY一二三四五六七八九十]|合共|总共|等于|等同于|与)[^。，,；]*伤害")
 
 static func _damaging_spell(link: Dictionary,q: int) -> bool:
 	if link.controller != q or link.source_zone != "hand" or link.face_down: return false

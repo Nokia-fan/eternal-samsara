@@ -15,7 +15,7 @@
 
 - [test_then_targets.gd](../../tests/test_then_targets.gd) 覆盖唯一对象回手、主对象或来源被破戾金钵换控制方，以及计谋只丢失或变更防伤对象时的处理。
 - [audit_then.gd](../../tools/audit_then.gd) 输出 `THEN 188 差异 0`。草船响应时必须按名称选中冰澈弹，三印都检查生命从 20 变为 26。M1-103、G2-187 还检查普通和瞬间魔法能否继续使用。WD-77 的禁魔仅记录观察结果。
-- [test_then_resolution.gd](../../tests/test_then_resolution.gd) 输出 `THEN_RESOLUTION 38 差异 0`。覆盖盖放、策士、使用条件不满足、同印同链先后两张、反制后重用连锁序号、范围伤害、并列与「然后」，并保留场上实体、魔法区代次和原有伤害测试。
+- [test_then_resolution.gd](../../tests/test_then_resolution.gd) 输出 `THEN_RESOLUTION 42 差异 0`。覆盖盖放、策士、使用条件不满足、同印同链先后两张、反制后重用连锁序号、范围伤害、火球术、S8-23 火舞炎阳的「造出」异文、并列与「然后」，并保留场上实体、魔法区代次和原有伤害测试。
 - [test_online_timing.gd](../../tests/test_online_timing.gd) 交替双方座位，通过联机裁判的操作菜单指定连锁中的冰澈弹，检查治疗、禁魔和连锁清空。
 
 在已导入的工程运行 Godot 4.7。

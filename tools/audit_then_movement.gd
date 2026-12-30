@@ -31,7 +31,7 @@ func run() -> void:
 			for mode: String in ["正常","无黑潮","先用掉"]:
 				abyss(p,id,mode)
 	print("THEN MOVEMENT ",checked," 差异 ",failed)
-	quit(2 if checked != 138 else (1 if failed else 0))
+	quit(2 if checked != 142 else (1 if failed else 0))
 
 func drain(d: Duel,words: Array = []) -> bool:
 	for i in 24:
@@ -73,12 +73,9 @@ func rewind(p: int,id: String,mode: String) -> void:
 	if mode == "场上有战魂": moved = moved and field
 	if mode == "同印新牌": moved = moved and c("M1-15") in s.graveyard[p]
 	var result := [fired,pending,settled,s.deck[p].size()-1,s.removed[p].size(),s.player_hp[p],field,c("M1-15") in s.graveyard[p],s.deck[p].back().id]
-	if mode == "额外":
-		print("OBS P",p," ",id," ",mode," ",result)
-	else:
-		var ok: bool = settled and moved and s.player_hp[p] == (23 if complete else 16)
-		ok = ok and ((not fired and s.graveyard[p] == list) if mode == "四张" else pending)
-		check(p,id+" 时光倒流 "+mode,ok,result)
+	var ok: bool = settled and moved and s.player_hp[p] == (23 if complete else 16)
+	ok = ok and ((not fired and s.graveyard[p] == list) if mode == "四张" else pending)
+	check(p,id+" 时光倒流 "+mode,ok,result)
 	d.dispose()
 
 ## 海流操控的载具是使用条件，断水鳍锋的载具是必须由本效果移回手牌的对象。
@@ -211,16 +208,17 @@ func borrow(p: int,valid: bool) -> void:
 	var s := d.s
 	var material := "P3-S14" if valid else "M1-65"
 	s.graveyard[p] = [c(material)]
-	s.graveyard[1-p] = [c("M1-11")]
+	s.graveyard[1-p] = [c("M1-03")]
 	s.hand[p] = [c("P3-S44")]
 	d.advance()
 	var fired := pick(d,"play","P3-S44")
-	var settled := drain(d,["炎狱督军","攻击区"])
+	var settled := drain(d,["攻击区"])
 	var paid := c(material) in s.removed[p]
-	var taken := locate(s,p,"M1-11") != null and c("M1-11") not in s.graveyard[1-p]
+	var borrowed := locate(s,p,"M1-03")
+	var taken := borrowed != null and borrowed.true_owner() == 1-p and c("M1-03") not in s.graveyard[1-p]
 	var ok := settled and paid == valid and taken == valid and locate(s,p,material) == null
 	if valid: ok = ok and fired
-	if not valid: ok = ok and c(material) in s.graveyard[p] and c("M1-11") in s.graveyard[1-p]
+	if not valid: ok = ok and c(material) in s.graveyard[p] and c("M1-03") in s.graveyard[1-p]
 	check(p,"P3-S44 借尸还魂 "+material,ok,[fired,settled,paid,taken,locate(s,p,material) != null])
 	d.dispose()
 

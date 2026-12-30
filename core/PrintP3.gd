@@ -1,10 +1,13 @@
 extends RefCounted
 ## P3 与 SP 瞬间魔法。检查使用条件、效果归属与明置状态。
+const GraveChoice := preload("res://core/GraveReferences.gd").GraveChoice
+const Declaration := preload("res://core/ActivatedEffect.gd").Declaration
 const Damage := preload("res://core/DamageResolver.gd")
+const BORROW := "P3-S44"
 const KNIFE := "P3-S38"
 const HAVOC := "P3-X35"
 const IDS := [KNIFE,HAVOC]
-const SPELLS := IDS + ["SP-141","SP-150","SP-124"]
+const SPELLS := IDS + [BORROW,"SP-141","SP-150","SP-124"]
 
 static func _spirits(s: GameState,p: int) -> Array[UnitInstance]:
 	var result: Array[UnitInstance] = []
@@ -28,6 +31,7 @@ static func _label(u: UnitInstance,p: int) -> String:
 static func choices(s: GameState,p: int,c: CardData,preferred: UnitInstance = null) -> Dictionary:
 	var options := {}
 	if not s.permits_card(p,c) or not s.has_spell_source(p,c): return options
+	if c.id == BORROW: return _borrow_targets(s,p,c)
 	if c.id == "SP-124":
 		if _knife_condition(s,p): options["火烧藤甲兵 · 对方所有翻开战魂"] = _havoc.bind(s,p,c)
 		return options
@@ -56,6 +60,44 @@ static func choices(s: GameState,p: int,c: CardData,preferred: UnitInstance = nu
 			var label := "%s 受伤 · 取%s攻击力 (X=%d)" % [_label(target,p),_label(reference,p),maxi(0,reference.current_ap)]
 			options[label] = _knife.bind(s,p,c,target,reference)
 	return options
+
+static func _borrow_targets(s: GameState,p: int,c: CardData) -> Dictionary:
+	var out := {}
+	if not s.can_exile_grave(p,p) or _borrow_choices(s,p).is_empty(): return out
+	for index in s.graveyard[p].size():
+		var card: CardData = s.graveyard[p][index]
+		if card.card_type != Enums.CardType.BATTLE_SPIRIT or "策士" not in card.subtypes or not s.can_move_grave(p,card,"",p): continue
+		var target := GraveChoice.new()
+		target.owner = p
+		target.index = index
+		target.card = card
+		var declaration := Declaration.new()
+		declaration.validate = target.present.bind(s)
+		declaration.prepare = target.declare.bind(s)
+		declaration.action = _borrow.bind(s,p,c,target)
+		out["移出墓地%d · %s" % [index+1,card.card_name]] = declaration.perform.bind(declaration)
+	return out
+
+static func _borrow_choices(s: GameState,p: int) -> Dictionary:
+	var out := {}
+	var pile := s.graveyard[1-p]
+	for index in pile.size():
+		var card: CardData = pile[index]
+		if card.card_type != Enums.CardType.BATTLE_SPIRIT: continue
+		var placements := PrintDuel.placement_options(s,p,card,pile,false,Callable(),index)
+		for label: String in placements:
+			out["对方墓地%d · %s" % [index+1,label]] = placements[label]
+	return out
+
+static func _borrow(s: GameState,p: int,c: CardData,target: GraveChoice) -> Dictionary:
+	if not s.permits_card(p,c) or not s.has_spell_source(p,c): return {}
+	s.consume_play_source(p,c)
+	var card := target.reference if target.reference else target.card
+	var index := s.graveyard[p].find(card) if target.reference else (target.index if target.present(s) else -1)
+	var out := {}
+	if index >= 0 and s.move_card_to_removed(p,card,"graveyard",index):
+		out = _borrow_choices(s,p)
+	return PrintDuel.Spells.Draw._finish(s,p,c,out)
 
 static func _knife(s: GameState,p: int,c: CardData,target: UnitInstance,reference: UnitInstance) -> Dictionary:
 	if not s.permits_card(p,c) or not s.has_spell_source(p,c): return {}

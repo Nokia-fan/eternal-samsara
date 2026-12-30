@@ -930,6 +930,7 @@ static func _build_entry_options(s: GameState,u: UnitInstance,played: bool = tru
 	if u.card_data.id == "SP-162": return preload("res://core/DiyCao.gd").entry_options(s,u)
 	if u.card_data.id == "P1-63": return Activation13.lu_entry(s,u)
 	if u.card_data.id == "SP-165": return preload("res://core/DiyLuBu.gd").entry_options(s,u)
+	if u.card_data.id == "S7-23": return EarlyEntry.Search.recover(s,u.owner_id,"G1-01")
 	if M23Entry.handles(u.card_data): return M23Entry.options(s,u,played)
 	if EarlyEntry.R.handles(u.card_data): return EarlyEntry.choices(s,u,played)
 	if u.card_data.id == "ST3-13":

@@ -278,6 +278,8 @@ func queue_chain_effect(player: int, card: Variant, source_zone: String, label: 
 				return false
 			if card.card_type in [Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL] and used.has("silence%d" % player): return false
 	var activation := effect.get_object() as Activated
+	var declaration := effect.get_object() as Activated.Declaration
+	if declaration and declaration.validate.is_valid() and declaration.validate.call() != true: return false
 	if activation and (activation.owner != player or not activation.legal()): return false
 	if is_turn_window() or current_phase == Enums.Phase.COMBAT_SUB: response_action = true
 	if effect_chain == null: effect_chain = EffectChainModel.new()
@@ -300,6 +302,7 @@ func queue_chain_effect(player: int, card: Variant, source_zone: String, label: 
 		var token: Variant = preload("res://core/DamageReplacements.gd").source_token(self,player,card,source_zone,source_unit,source_slot,effect)
 		if token != null: effect_chain.items.back()["damage_source"] = token
 	if activation: activation.declare()
+	if declaration and declaration.prepare.is_valid(): declaration.prepare.call()
 	if formation: formation.reserve()
 	# 入链成功后才移出一张。取消、失去优先权和连锁已满都不影响手牌。
 	if from_extra_spell:

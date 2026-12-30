@@ -1,5 +1,7 @@
 extends RefCounted
 ## 旧版文本不能从“抽”“破坏”等字样猜测整张牌的结算。
+const GraveChoice := preload("res://core/GraveReferences.gd").GraveChoice
+const Declaration := preload("res://core/ActivatedEffect.gd").Declaration
 const R := preload("res://core/EarlyRules.gd")
 const Auras := preload("res://core/EarlyAuras.gd")
 const Search := preload("res://core/EarlySearch.gd")
@@ -8,7 +10,7 @@ const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 const PLACED := ["G1-18","G1-26","G1-38","G1-80","S1-04","S2-05","S3-04","S3-05"]
-const SIMPLE := ["G1-08","G1-16","G1-25","G1-27","G1-28","G1-29","GT-131","G1-53","G1-54","G1-75","G1-76","S1-05","S1-06","S2-03","S2-04","WD-67"]
+const SIMPLE := ["G1-08","G1-16","G1-25","G1-27","G1-28","G1-29","GT-131","G1-53","GT-156","G1-54","G1-75","G1-76","S1-05","S1-06","S2-03","S2-04","WD-67"]
 const DEATH_CURSES := ["S11-C-20","S11-D24","S11C-20","S9-132","ST2-55","WD-72"]
 const TARGETED := ["SA-100","WD-80","ST2-42","S9-37"]
 
@@ -89,7 +91,7 @@ static func choices(s: GameState,p: int,c: CardData,preferred: UnitInstance = nu
 						if u.owner_id != p and u.field_total_cost() <= 3:
 							out["移到卡组底 · "+R.label(p,u)] = _target.bind(s,p,c,u,-1)
 					"WD-67": out["本回合免疫对方魔法 · "+R.label(p,u)] = _target.bind(s,p,c,u,-1)
-		"G1-53":
+		"G1-53","GT-156":
 			return _time_targets(s,p,c,[])
 		"G1-54":
 			if s.effect_chain.is_resolving: return {}
@@ -279,25 +281,38 @@ static func _time_targets(s: GameState,p: int,c: CardData,picked: Array) -> Dict
 		pool.append(i)
 	if pool.size()+picked.size() < 5: return {}
 	if pool.size()+picked.size() == 5:
-		return {"选定五张战魂 · 置底后判定治疗":_time.bind(s,p,c,_snapshot(s,p,picked+pool))}
+		return {"选定五张战魂 · 置底后判定治疗":_time_declaration(s,p,c,picked+pool)}
 	for i: int in pool:
 		var next := picked+[i]
 		var title := "选择%d/5 · 墓地%d · %s" % [next.size(),i+1,s.graveyard[p][i].card_name]
-		if next.size() == 5: out[title] = _time.bind(s,p,c,_snapshot(s,p,next))
+		if next.size() == 5: out[title] = _time_declaration(s,p,c,next)
 		else:
 			out[title] = EffectChain.preselect(_time_targets.bind(s,p,c,next))
 	return out
 
-static func _snapshot(s: GameState,p: int,picked: Array) -> Array:
-	var cards := []
-	for i: int in picked: cards.append(s.graveyard[p][i])
-	return cards
+static func _time_declaration(s: GameState,p: int,c: CardData,picked: Array) -> Callable:
+	var targets: Array[GraveChoice] = []
+	for i: int in picked:
+		var target := GraveChoice.new()
+		target.owner = p
+		target.index = i
+		target.card = s.graveyard[p][i]
+		targets.append(target)
+	var declaration := Declaration.new()
+	declaration.validate = func() -> bool:
+		return targets.all(func(target: GraveChoice) -> bool: return target.present(s) and s.can_move_grave(p,target.card,"deck",p))
+	declaration.prepare = func() -> void:
+		for target: GraveChoice in targets:
+			target.declare(s)
+	declaration.action = _time.bind(s,p,c,targets)
+	return declaration.perform.bind(declaration)
 
-static func _time(s: GameState,p: int,c: CardData,targets: Array) -> Dictionary:
+static func _time(s: GameState,p: int,c: CardData,targets: Array[GraveChoice]) -> Dictionary:
 	if not legal(s,p,c): return {}
 	var pool := s.graveyard[p].duplicate()
 	var remaining := []
-	for candidate: CardData in targets:
+	for target: GraveChoice in targets:
+		var candidate := target.reference if target.reference else target.card
 		if candidate in pool and s.can_move_grave(p,candidate,"deck"):
 			pool.erase(candidate)
 			remaining.append(candidate)
@@ -317,7 +332,7 @@ static func _order(s: GameState,p: int,targets: Array,placed: int) -> Dictionary
 static func _put_bottom(s: GameState,p: int,targets: Array,index: int,placed: int) -> Dictionary:
 	var c: CardData = targets[index]
 	if c not in s.graveyard[p] or not s.can_move_grave(p,c,"deck"): return {}
-	s.graveyard[p].erase(c)
+	c = s.take_grave_entry({"owner":p,"index":s.graveyard[p].find(c),"card":c})
 	if c.is_extra_deck:
 		s.removed[p].append(c)
 		s.queue_banish_trigger(p,c,"graveyard")

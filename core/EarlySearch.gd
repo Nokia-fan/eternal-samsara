@@ -60,7 +60,7 @@ static func recover(s: GameState,p: int,id: String) -> Dictionary:
 	var out := {}
 	for index in s.graveyard[p].size():
 		var c: CardData = s.graveyard[p][index]
-		if not s.can_move_grave(p,c): continue
+		if not s.can_move_grave(p,c,"hand",p): continue
 		match id:
 			"G1-01":
 				if "玄兵" not in c.subtypes: continue
@@ -76,8 +76,11 @@ static func recover(s: GameState,p: int,id: String) -> Dictionary:
 	return R.optional(out,"不回收")
 
 static func _recover(s: GameState,p: int,c: CardData,extra: bool) -> void:
-	if c not in s.graveyard[p] or not s.can_move_grave(p,c) or s.is_game_over: return
-	s.graveyard[p].erase(c)
+	if c not in s.graveyard[p] or not s.can_move_grave(p,c,"hand",p) or s.is_game_over: return
+	if c.is_extra_deck:
+		s.move_card_to_removed(p,c,"graveyard")
+		return
+	c = s.take_grave_entry({"owner":p,"index":s.graveyard[p].find(c),"card":c})
 	s.hand[p].append(c)
 	s.refresh_print_effects()
 	if extra: R.draw(s,p)

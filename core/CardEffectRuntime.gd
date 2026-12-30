@@ -763,6 +763,7 @@ static func _execute_spell(s: GameState, p: int, c: CardData, cost: Dictionary, 
 	if c.is_round_unique:
 		s.used["ru_%d_%s" % [p, c.card_name]] = true
 	_pay_cost(s, p, null, c, cost)
+	if c.id in ["P3-S36","P3-S43"]: return _kingdoms_places(s,p,c)
 	return _apply_ops(s, p, null, c, ops)
 
 ## 多步选择会切片传递剩余操作。把起动来源只标在本次破坏上，不改共享卡牌数据。
@@ -781,6 +782,8 @@ static func _execute_unit_rule(s: GameState, p: int, u: UnitInstance, c: CardDat
 		s.used[use_key] = int(s.used.get(use_key, 0)) + 1
 	if not use_key.is_empty():
 		match c.id:
+			"P3-S02":
+				return _kingdoms_places(s,p,c)
 			"M5-15":
 				return _runtime_aria(s,p,u,c)
 			"DF-19","DF-72":
@@ -797,6 +800,51 @@ static func _execute_unit_rule(s: GameState, p: int, u: UnitInstance, c: CardDat
 				return resolving.get("choices",{})
 	_pay_cost(s, p, u, c, cost)
 	return _apply_ops(s, p, u, c, ops if use_key.is_empty() else _activation_ops(ops))
+
+static func _kingdoms_places(s: GameState,p: int,source: CardData) -> Dictionary:
+	var out := {}
+	var hand := s.hand[p]
+	var colors := s.mana_zone[p].slice(0,s.stones[p].size())
+	for index in hand.size():
+		var card: CardData = hand[index]
+		if not _kingdoms_material(source.id,card,colors): continue
+		var after := _kingdoms_after_place.bind(s,p,source,card)
+		var choices := PrintDuel.placement_options(s,p,card,hand,false,after,index)
+		if not choices.is_empty():
+			out["选择手牌%d · %s" % [index+1,card.card_name]] = choices
+	if out.size() == 1: return out.values()[0]
+	var menu := {}
+	for label: String in out:
+		var choices: Dictionary = out[label]
+		menu[label] = func() -> Dictionary: return choices
+	return menu
+
+static func _kingdoms_material(id: String,card: CardData,colors: Array) -> bool:
+	if card.card_type != Enums.CardType.BATTLE_SPIRIT: return false
+	match id:
+		"P3-S02":
+			return card.total_cost <= 4 and card.army_limit > 0
+		"P3-S36":
+			return card.total_cost <= 6 and "三国" in card.subtypes
+		"P3-S43":
+			if card.attack_power != 4 or not "三国" in card.subtypes: return false
+			for color: int in Enums.Element.values():
+				if card.has_element(color) and colors.count(color) >= 2: return true
+	return false
+
+static func _kingdoms_after_place(s: GameState,p: int,source: CardData,card: CardData) -> Dictionary:
+	if source.id != "P3-S36":
+		s.draw_batch(p,1)
+		return {}
+	var targets: Array[UnitInstance] = []
+	var members := preload("res://core/M1Units.gd")
+	for unit: UnitInstance in members.all_units(s.boards[1-p]):
+		if unit.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and members.targetable(s,p,source,unit):
+			targets.append(unit)
+	for unit: UnitInstance in targets:
+		unit.suppress_effects_this_turn()
+	if not "关羽" in card.card_name: return {}
+	return {"抽二张牌":s.draw_batch.bind(p,2),"不抽牌":func() -> void: pass}
 
 static func _runtime_aria(s: GameState,p: int,u: UnitInstance,c: CardData) -> Dictionary:
 	return _runtime_destroy_then(s,p,u,c,_runtime_aria_places)

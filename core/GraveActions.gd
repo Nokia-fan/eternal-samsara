@@ -44,8 +44,7 @@ static func options(state: GameState,owner: int,c: CardData,origin: String,index
 		ctx.pile = cards
 		ctx.ordinal = n
 		ctx.usage = "pile_skill:%d:%s:%s:%d" % [owner,c.id,origin,n]
-		if c.id == PRINCE: ctx.usage = "grave_prince:%d" % ctx.get_instance_id()
-		if state.used.has(ctx.usage) or not ctx._ready(): continue
+		if (c.id != PRINCE and state.used.has(ctx.usage)) or not ctx._ready(): continue
 		var actions: Dictionary = ctx._choices()
 		for label: String in actions:
 			var prefix := "第%d张 · " % (i+1) if copies > 1 and index < 0 else ""
@@ -91,7 +90,9 @@ func _choices() -> Dictionary:
 		QUEEN: return _queen_options()
 		ICE: return _ice_options()
 		JEYA: return _bind({"从墓地移出婕亚":_exile},_ready)
-		PRINCE: return _bind({"移出哪吒三太子 · 放置威灵显赫大将军":_prince_places},_ready,_exile)
+		PRINCE:
+			var action := preload("res://core/EarlyRules.gd").instant(_prince.bind(self))
+			return {"移出哪吒三太子 · 放置威灵显赫大将军":action}
 	return {}
 
 func _sea_key() -> String:
@@ -227,6 +228,10 @@ func _exilable() -> bool:
 func _exile() -> void:
 	var pos := _index()
 	if pos >= 0 and _exilable(): s.move_card_to_removed(p,card,"graveyard",pos)
+
+func _prince(_keep: RefCounted) -> Dictionary:
+	if not _ready() or not s.move_card_to_removed(p,card,"graveyard",_index()): return {}
+	return _prince_places()
 
 func _prince_places() -> Dictionary:
 	var out := {}

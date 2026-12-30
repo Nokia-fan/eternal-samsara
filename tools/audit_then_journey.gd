@@ -306,12 +306,13 @@ func prince(p: int,mode: String) -> void:
 	var hand := s.hand[p].duplicate()
 	d.advance()
 	var fired := pick(d,"skill","P2-50")
+	var entered_chain := s.effect_chain.is_open
 	var menu := []
 	var settled := finish_steps(d,["威灵显赫","攻击区"],menu)
 	var active := mode in ["手牌","墓地"]
 	var placed := locate(s,p,"P2-51")
 	var protected := not small.allows_effect(1-p,c("P2-13"),false,"activation") and not small.allows_effect(1-p,c("P1-104"),false,"rule")
-	var ok: bool = settled and (placed != null) == active and protected == active
+	var ok: bool = settled and not entered_chain and (placed != null) == active and protected == active
 	ok = ok and big.allows_effect(1-p,c("P2-13"),false,"activation") and big.allows_effect(1-p,c("P1-104"),false,"rule")
 	if active:
 		ok = ok and fired and s.removed[p] == [c("P2-50")] and s.graveyard[p].is_empty() and s.hand[p].is_empty()

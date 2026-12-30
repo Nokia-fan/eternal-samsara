@@ -11,6 +11,8 @@ const ATK := Enums.ZoneType.ATTACK_ZONE
 const DEF := Enums.ZoneType.DEFENSE_ZONE
 const FieldMagic := preload("res://core/FieldMagic.gd")
 const Runes := preload("res://core/PrintRunes.gd")
+const Activated := preload("res://core/ActivatedEffect.gd")
+const GraveChoice := preload("res://core/GraveReferences.gd").GraveChoice
 const COMBAT_MAGIC := ["SP-119","M10-91"]
 
 static var _loaded: bool = false
@@ -480,6 +482,8 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 		var use_key := "dsl_%d_%d" % [u.get_instance_id(), idx]
 		if int(s.used.get(use_key, 0)) >= limit:
 			continue
+		if u.card_data.id == "M4-67":
+			return _nurse_options(s,u,use_key,ops)
 		if not _can_pay_cost(s, p, u, u.card_data, cost):
 			continue
 		var label := "起动 · " + _describe_ops(ops)
@@ -487,6 +491,32 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 			label += " (%d)" % (idx + 1)
 		options[label] = _execute_unit_rule.bind(s, p, u, u.card_data, cost, ops, use_key)
 	return options
+
+static func _nurse_options(s: GameState,u: UnitInstance,use_key: String,ops: Array) -> Dictionary:
+	var p := u.owner_id
+	var options := {}
+	if not s.can_exile_grave(p,p): return options
+	for i in s.graveyard[p].size():
+		var card: CardData = s.graveyard[p][i]
+		if card.card_type != Enums.CardType.BATTLE_SPIRIT or not s.can_move_grave(p,card,"removed",p): continue
+		var target := GraveChoice.new()
+		target.owner = p
+		target.index = i
+		target.card = card
+		var declaration := Activated.Declaration.new()
+		declaration.validate = target.present.bind(s)
+		declaration.prepare = target.declare.bind(s)
+		declaration.action = _nurse_exile.bind(s,p,u,ops,target)
+		options["移出己方墓地战魂 · 墓地%d · %s" % [i+1,card.card_name]] = declaration.perform.bind(declaration)
+	return Activated.wrap(s,p,use_key,options,1,Callable(),Callable(),u)
+
+static func _nurse_exile(s: GameState,p: int,u: UnitInstance,ops: Array,target: GraveChoice) -> Dictionary:
+	var card: CardData = target.reference if target.reference else target.card
+	var index: int = s.graveyard[p].find(card) if target.reference else target.index
+	if index < 0 or not s.move_card_to_removed(p,card,"graveyard",index): return {}
+	var actor := u.current_target()
+	if not actor or actor.face_down or actor not in s.boards[actor.owner_id].face_up_units(true): return {}
+	return _apply_ops(s,p,actor,u.card_data,ops)
 
 static func combat_damage_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var options := {}

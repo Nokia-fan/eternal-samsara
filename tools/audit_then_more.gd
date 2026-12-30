@@ -173,7 +173,7 @@ func grave_buff(p: int) -> void:
 		var card := c("M1-98" if mode == "魔法" else "M1-65")
 		s.graveyard[p] = [card]
 		var fired := declare(s,hero)
-		var stayed := card in s.graveyard[p]
+		var stayed := s.graveyard[p].any(func(entry: CardData) -> bool: return entry.id == card.id)
 		if mode == "战魂提前移出" and stayed:
 			assert(s.move_card_to_removed(p,card,"graveyard",0))
 		finish_chain(s,[card.card_name])

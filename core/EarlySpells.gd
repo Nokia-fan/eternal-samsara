@@ -279,7 +279,7 @@ static func _time_targets(s: GameState,p: int,c: CardData,picked: Array) -> Dict
 		pool.append(i)
 	if pool.size()+picked.size() < 5: return {}
 	if pool.size()+picked.size() == 5:
-		return {"选定五张战魂 · 置底并治疗7点":_time.bind(s,p,c,_snapshot(s,p,picked+pool))}
+		return {"选定五张战魂 · 置底后判定治疗":_time.bind(s,p,c,_snapshot(s,p,picked+pool))}
 	for i: int in pool:
 		var next := picked+[i]
 		var title := "选择%d/5 · 墓地%d · %s" % [next.size(),i+1,s.graveyard[p][i].card_name]
@@ -302,26 +302,29 @@ static func _time(s: GameState,p: int,c: CardData,targets: Array) -> Dictionary:
 			pool.erase(candidate)
 			remaining.append(candidate)
 	if remaining.is_empty(): return {}
-	return _play(s,p,c,_order.bind(s,p,remaining,remaining.size() == 5))
+	return _play(s,p,c,_order.bind(s,p,remaining,0))
 
-static func _order(s: GameState,p: int,targets: Array,full: bool) -> Dictionary:
+static func _order(s: GameState,p: int,targets: Array,placed: int) -> Dictionary:
 	if targets.is_empty():
-		if full: s.heal_by_magic(p,7)
+		if placed == 5: s.heal_by_magic(p,7)
 		return {}
 	var out := {}
 	for i in targets.size():
-		out["置底 · 第%d张 · %s" % [i+1,targets[i].card_name]] = _put_bottom.bind(s,p,targets,i,full)
+		var action := "移出游戏" if targets[i].is_extra_deck else "置底"
+		out["%s · 第%d张 · %s" % [action,i+1,targets[i].card_name]] = _put_bottom.bind(s,p,targets,i,placed)
 	return out
 
-static func _put_bottom(s: GameState,p: int,targets: Array,index: int,full: bool) -> Dictionary:
+static func _put_bottom(s: GameState,p: int,targets: Array,index: int,placed: int) -> Dictionary:
 	var c: CardData = targets[index]
 	if c not in s.graveyard[p] or not s.can_move_grave(p,c,"deck"): return {}
 	s.graveyard[p].erase(c)
 	if c.is_extra_deck:
 		s.removed[p].append(c)
 		s.queue_banish_trigger(p,c,"graveyard")
-	else: s.deck[p].append(c)
+	else:
+		s.deck[p].append(c)
+		placed += 1
 	var left := targets.duplicate()
 	left.remove_at(index)
 	s.refresh_print_effects()
-	return _order(s,p,left,full)
+	return _order(s,p,left,placed)

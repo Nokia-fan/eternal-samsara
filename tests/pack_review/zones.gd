@@ -138,7 +138,12 @@ func passenger() -> void:
 func extra() -> void:
 	var s := setup("G1-53","h=* l=18 g=07,11,21,24,G2-40")
 	cast(s)
-	check("回卡组的额外构筑战魂改为移出，主组不混入额外卡",[true,false,true],[F.data("G2-40") in s.removed[0],F.data("G2-40") in s.deck[0],F.data("07") in s.deck[0]],"额外构筑","924.3")
+	check("额外构筑战魂改为移出，仅四张置底时不治疗",[["G2-40"],["G1-07","G1-11","G1-21","G1-24"],18],
+		[F.ids(s.removed[0]),F.ids(s.deck[0].slice(-4)),s.player_hp[0]],"额外构筑","924.3")
+	s = setup("G1-53","h=* l=18 g=07,11,21,24,31")
+	cast(s)
+	check("五张战魂均置底后治疗7点",[["G1-07","G1-11","G1-21","G1-24","G1-31"],25],
+		[F.ids(s.deck[0].slice(-5)),s.player_hp[0]],"结算","826")
 	s = setup("G1-27","h=* a=11")
 	var host: UnitInstance = s.boards[0].attack_slots[0]
 	preload("res://core/M23Enchants.gd").attach(s,0,F.data("G2-172"),host)

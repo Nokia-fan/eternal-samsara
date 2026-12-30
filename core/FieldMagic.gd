@@ -148,12 +148,13 @@ static func can_move(s: GameState,side: int,item: Dictionary,actor: int) -> bool
 	if item.zone == "enchant": return item.attachment.get("enemy_move_block_turn",-1) != s.current_turn
 	return not s.used.has(move_key(side,item))
 
-static func return_to_hand(s: GameState, p: int, item: Dictionary, actor: int, source: CardData, to_top: bool = false) -> bool:
+static func return_to_hand(s: GameState, p: int, item: Dictionary, actor: int, source: CardData, to_top: bool = false, to_bottom: bool = false) -> bool:
 	if not can_move(s,p,item,actor) or not present(s,p,item,source,actor != p) or not _detach(s,p,item,actor): return false
 	if item.card.is_extra_deck or preload("res://core/GalaxyExtra.gd").was_in_extra(s,p,item.card):
 		s.removed[p].append(item.card)
 		s.queue_banish_trigger(p,item.card,"magic")
 	elif to_top: s.deck[p].push_front(item.card)
+	elif to_bottom: s.deck[p].push_back(item.card)
 	else: s.hand[p].append(item.card)
 	return true
 

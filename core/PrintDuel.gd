@@ -784,6 +784,7 @@ static func _shown_card_rules(s: GameState,p: int,shown: CardData) -> Dictionary
 
 static func _m1_16_entry(s: GameState,p: int,shown: CardData) -> Dictionary:
 	if not s.hand[p].has(shown) or shown.card_type != Enums.CardType.BATTLE_SPIRIT or "武侠" not in shown.subtypes: return {}
+	s.card_revealed.emit(p,shown)
 	s.draw_card(p)
 	return _shown_card_rules(s,p,shown)
 
@@ -804,6 +805,7 @@ static func _m1_16_reorder(s: GameState,p: int,card: CardData,to_bottom: bool) -
 static func _m1_49_entry(s: GameState,u: UnitInstance,shown: CardData) -> Dictionary:
 	if not u or M1Units.key(u.card_data) != "M1-49" or not M1Units.active(s,u): return {}
 	if not s.hand[u.owner_id].has(shown) or shown.card_type != Enums.CardType.BATTLE_SPIRIT or "武侠" not in shown.subtypes: return {}
+	s.card_revealed.emit(u.owner_id,shown)
 	_m1_apply_temp_stats(s,u,0,2,u.card_data)
 	return _shown_card_rules(s,u.owner_id,shown)
 
@@ -913,6 +915,9 @@ static func entry_options(s: GameState,u: UnitInstance,played: bool = true) -> D
 static func _build_entry_options(s: GameState,u: UnitInstance,played: bool = true) -> Dictionary:
 	if not u or u.face_down: return {}
 	if FantasyEvents.triggers_blocked(s,u): return {}
+	const Martial := preload("res://core/MartialReveal.gd")
+	if u.card_data.id == "FH-55" or CardDatabase.canonical_id(u.card_data) in Martial.ENTRY:
+		return Martial.entries(s,u,played)
 	if u.card_data.id in ["GT-04","M6-03","M4-03"]: return EffectRuntime.entry_options(s,u)
 	if u.card_data.id == "SP-71":
 		if not EarlyEntry.R.count(s,u.owner_id,Enums.Element.DARK,3,3): return {}
@@ -1013,6 +1018,7 @@ static func _build_entry_options(s: GameState,u: UnitInstance,played: bool = tru
 
 static func _m1_02_burn(s: GameState,p: int,shown: CardData,source: UnitInstance) -> Dictionary:
 	if not s.hand[p].has(shown) or shown.card_type != Enums.CardType.BATTLE_SPIRIT or "武侠" not in shown.subtypes: return {}
+	s.card_revealed.emit(p,shown)
 	for target: UnitInstance in M1Units.all_units(s.boards[1-p]):
 		if target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and M1Units.targetable(s,p,source.card_data,target): _hit(s,target,2,false,source)
 	if s.is_game_over: return {}

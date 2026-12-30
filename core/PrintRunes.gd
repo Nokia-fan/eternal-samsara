@@ -121,6 +121,7 @@ static func _recycle_choices(s: GameState, p: int) -> Dictionary:
 static func _recycle(s: GameState, p: int, c: CardData, i: int, spent: Dictionary) -> void:
 	if spent.has("done") or i < 0 or i >= s.hand[p].size() or s.hand[p][i] != c: return
 	spent["done"] = true
+	s.card_revealed.emit(p,c)
 	s.hand[p].remove_at(i)
 	s.deck[p].append(c)
 	s.draw_card(p)

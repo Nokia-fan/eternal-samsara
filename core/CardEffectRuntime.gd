@@ -249,6 +249,8 @@ static func _magic_abilities(s: GameState, p: int, slot: int, c: CardData) -> Di
 	if c and (c.id in PrintDuel.EarlySpells.PLACED or c.id in PrintDuel.EarlyMagic.SLOT_ACTIVATIONS or c.id == "G1-79"):
 		return PrintDuel.EarlyMagic.slot(s,p,slot,c)
 	if c and CardDatabase.canonical_id(c) == "M1-106": return preload("res://core/M1Relics.gd").magic_activation(s,p,slot,c)
+	const Martial := preload("res://core/MartialReveal.gd")
+	if CardDatabase.canonical_id(c) in Martial.MANUALS: return Martial.manuals(s,p,slot,c)
 	if c and c.id in Runes.ACTIVATED: return Runes.magic_options(s,p,slot,c)
 	if c and c.id in ["M8-80","M10-74"]: return preload("res://core/FantasyActions.gd").magic_options(s,p,slot,c)
 	var options := {}

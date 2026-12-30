@@ -195,9 +195,10 @@ func activation(p: int,id: String,mode: String) -> void:
 	var private_ok := true
 	for i in 16:
 		private_ok = private_ok and hidden(d,p,[c("M1-65"),c("M1-08"),c("M1-15")],[])
-		if not ok or finished(d): break
+		# 最后一次选择可同时完成结算，先采集终局公开历史。
 		for viewer: int in [q,-1]:
 			if c(material).card_name in JSON.stringify(d.view(viewer)): face[0 if viewer == q else 1] = true
+		if not ok or finished(d): break
 		if mode == "先用掉" and not spent and d.actor == p and pick(d,"play",material,"攻击区 2"):
 			spent = true
 			continue

@@ -119,6 +119,7 @@ static func _wuxia(s: GameState, p: int) -> Dictionary:
 
 static func _protect(s: GameState, p: int, c: CardData) -> Dictionary:
 	if c not in s.hand[p] or c.card_type != SPIRIT or "武侠" not in c.subtypes: return {}
+	s.card_revealed.emit(p,c)
 	var key := "M1-106:%d" % p
 	s.used[key] = int(s.used.get(key,0))+3
 	return PrintDuel._shown_card_rules(s,p,c)

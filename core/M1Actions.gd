@@ -45,6 +45,7 @@ static func show(s: GameState, p: int, then: Callable) -> Dictionary:
 
 static func _shown(s: GameState, p: int, c: CardData, then: Callable) -> Dictionary:
 	if c not in s.hand[p] or not is_wuxia(c): return {}
+	s.card_revealed.emit(p,c)
 	then.call()
 	return PrintDuel._shown_card_rules(s,p,c)
 

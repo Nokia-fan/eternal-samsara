@@ -94,6 +94,7 @@ static func _reveal(t: UnitInstance,s: GameState,p: int,c: CardData) -> Dictiona
 
 static func _stop(s: GameState,p: int,c: CardData,t: UnitInstance,card: CardData) -> void:
 	if card not in s.hand[p] or not A.spirit(card,"武侠"): return
+	s.card_revealed.emit(p,card)
 	A.revealed(s,p,card)
 	t = t.current_target()
 	if A.affects(s,p,c,t,-1): t.apply_effect_flag(&"no_attack_this_turn",p)

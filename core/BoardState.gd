@@ -191,8 +191,8 @@ func magic_effect_target(slot: int, source: CardData = null, opposing: bool = fa
 	if c and source and source.card_type == Enums.CardType.BATTLE_SPIRIT:
 		var state := duel_ref.get_ref() as GameState if duel_ref else null
 		if state and state.used.has(preload("res://core/Activation13.gd").magic_ward_key(self,magic_generation[slot])): return null
-		if c.id in ["M2-91","G2-201"]: return null
-		if opposing and CardDatabase.canonical_id(c) == "M1-106": return null
+		if c.id in ["M2-91","G2-201"] or CardDatabase.canonical_id(c) == "M6-87": return null
+		if opposing and CardDatabase.canonical_id(c) in ["M1-106","M6-78"]: return null
 	if c and c.id == "M4-69" and duel_ref:
 		var state := duel_ref.get_ref() as GameState
 		var side := state.boards.find(self) if state else -1

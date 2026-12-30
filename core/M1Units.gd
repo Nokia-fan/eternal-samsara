@@ -168,6 +168,8 @@ static func ability_for(s: GameState,u: UnitInstance,host: UnitInstance,id: Stri
 	var p := u.owner_id
 	var extra := {}
 	match id:
+		"M1-49":
+			if u.card_data.id == "FH-55": extra = preload("res://core/MartialReveal.gd").hippo_activation(s,u)
 		"M1-01": extra = activation(s,u,"lion",PrintDuel._m1_01_options(s,u))
 		"M1-13","M1-15": extra = Actions.dragon(s,u)
 		"M1-17": extra = Actions.turtle(s,u)

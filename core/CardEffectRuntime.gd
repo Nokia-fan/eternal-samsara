@@ -827,7 +827,7 @@ static func _runtime_destroy_then(s: GameState,p: int,u: UnitInstance,c: CardDat
 	preload("res://core/M1Units.gd").leave(s,u,s.graveyard[u.owner_id],u,true,false,p,false,true,followup)
 
 static func _runtime_machine_finish(_destroyed: bool,s: GameState,p: int,u: UnitInstance,c: CardData,pair: CardData,hit: Damage.Hit) -> void:
-	if hit.target != p or hit.applied < 2 or s.is_game_over: return
+	if not hit.completed(p,2) or s.is_game_over: return
 	var next_op := {"op":"SUMMON_FROM_HAND","zone":"ATK","exact_name":pair.card_name}
 	_apply_ops(s,p,u,c,[next_op])
 

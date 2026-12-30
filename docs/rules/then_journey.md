@@ -43,4 +43,4 @@
 godot --headless --path . -s tools/audit_then_journey.gd
 ```
 
-两次输出一致，末行为 `THEN JOURNEY 190 差异 90`。有差异时返回 1，场景数异常返回 2，全部通过返回 0。
+修复前两次输出一致，末行为 `THEN JOURNEY 190 差异 90`。修复版加入两席同印副本进墓用例，输出 `THEN JOURNEY 192 差异 0`。有差异时返回 1，场景数异常返回 2，全部通过返回 0。

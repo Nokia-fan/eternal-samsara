@@ -2,11 +2,12 @@ extends RefCounted
 
 const R := preload("res://core/EarlyRules.gd")
 const A := preload("res://core/M23Actions.gd")
+const Look := preload("res://core/M23Look.gd")
 const Magic := preload("res://core/FieldMagic.gd")
-const Gate := "P1-98"
-const Ride := "P1-90"
-const Entries := ["P1-35","P1-73","P1-75"]
-const Guards := ["P1-02","P1-03"]
+const GATE := "P1-98"
+const RIDE := "P1-90"
+const ENTRIES := ["P1-35","P1-73","P1-75"]
+const GUARDS := ["P1-02","P1-03"]
 
 static func ride_choices(s: GameState,p: int,c: CardData) -> Dictionary:
 	if not PrintDuel.Spells.legal(s,p,c) or s.player_hp[p] > 10 or _guan_places(s,p,c).is_empty(): return {}
@@ -55,12 +56,8 @@ static func entry(s: GameState,u: UnitInstance) -> Dictionary:
 				if ally == u or "武将" not in ally.card_data.subtypes: continue
 				out["回手 · "+R.label(p,ally)] = _zhang.bind(s,p,u.card_data,ally)
 		"P1-75":
-			if s.deck_immune_to_effect(p,u.card_data,p): return {}
-			for i in s.deck[p].size():
-				var card: CardData = s.deck[p][i]
-				if card.has_element(Enums.Element.DARK):
-					var label := EffectChain.private_detail("检视 · 选择暗属性牌","第%d张 · %s" % [i+1,card.card_name])
-					out[label+" · "+str(i)] = _yu.bind(s,p,i,card)
+			if not s.deck_immune_to_effect(p,u.card_data,p):
+				out["检视卡组 · 舍弃一张暗属性牌"] = Look.begin.bind(s,p,s.deck[p].size(),_dark,1,1,"shuffle","discard",false,A.heal.bind(s,p,3))
 	return R.optional(out)
 
 static func _qiao_choices(s: GameState,p: int,first: CardData,index: int) -> Dictionary:
@@ -73,7 +70,7 @@ static func _qiao_choices(s: GameState,p: int,first: CardData,index: int) -> Dic
 		if i == index: continue
 		var label := EffectChain.private_detail("选择手牌 · 置底","手牌%d · %s" % [i+1,card.card_name])
 		out[label] = _qiao_choices.bind(s,p,card,i) if not first else _qiao_finish.bind(s,p,first,index,card,i)
-	return R.optional(out) if count >= 2 else {}
+	return A.once(R.optional(out)) if count >= 2 else {}
 
 static func _qiao_finish(s: GameState,p: int,first: CardData,i: int,second: CardData,j: int) -> void:
 	var hand := s.hand[p]
@@ -100,15 +97,12 @@ static func _zhang(s: GameState,p: int,c: CardData,old: UnitInstance) -> void:
 	R.move(s,p,c,u,s.hand[p])
 	if s.hand[p].size() > count: s.draw_card(p)
 
-static func _yu(s: GameState,p: int,index: int,card: CardData) -> void:
-	var before := s.deck[p].size()
-	if not s.discard_card(p,card,"deck",index) or s.deck[p].size() != before-1: return
-	s.deck[p].shuffle()
-	s.heal_by_magic(p,3)
+static func _dark(card: CardData) -> bool:
+	return card.has_element(Enums.Element.DARK)
 
 static func rule_choices(s: GameState,p: int,c: CardData,zone: String,index: int) -> Dictionary:
 	if not s.has_priority(p) or s.effect_chain.is_resolving: return {}
-	if c.id == Gate:
+	if c.id == GATE:
 		if zone != "graveyard" or not s.can_exile_grave(p,p) or not s.can_move_grave(p,c,"",p) or not s.boards[p].has_unit_named(CardDatabase.get_card("P1-63").card_name): return {}
 		var targets := _destruction(s,p,c,true)
 		for label: String in targets:

@@ -28,6 +28,7 @@ func run() -> void:
 			recover_sage(p,mode)
 		for mode: String in ["两张","同名两张","对方空场","只有一张","混入非水族","空墓"]:
 			hydra(p,mode)
+		hydra_replaced(p)
 		for mode: String in ["手牌","墓地","无哪吒","光不足","战区满"]:
 			prince(p,mode)
 		for mode: String in ["手牌","墓地","非专用","无结界","费用不足","连续空起动"]:
@@ -37,7 +38,7 @@ func run() -> void:
 		for mode: String in ["舍弃","放弃","异名","无手牌"]:
 			crab(p,mode)
 	print("THEN JOURNEY ",checked," 差异 ",failed)
-	quit(2 if checked != 190 else (1 if failed else 0))
+	quit(2 if checked != 192 else (1 if failed else 0))
 
 func names(pool: Array) -> Array:
 	var list := []
@@ -255,6 +256,7 @@ func hydra(p: int,mode: String) -> void:
 	s.deck[p] = [c("P2-76")]
 	d.advance()
 	var fired := pick(d,"skill","P2-25")
+	if fired and d.prompt == "选择目标": fired = pick(d,"skill","P2-25")
 	var menu := []
 	var settled := finish_steps(d,["虾兵","蟹将"],menu)
 	var active := mode in ["两张","同名两张","对方空场"]
@@ -268,6 +270,26 @@ func hydra(p: int,mode: String) -> void:
 	ok = ok and hero.allows_effect(1-p,c("M1-04")) != active and hero.allows_effect(1-p,c("M1-98")) != active
 	if active: ok = ok and fired
 	check(p,"P2-25 水族置底 "+mode,ok,[fired,settled,bottom,names(s.graveyard[p]),immune,names(s.deck[1-p]),locate(s,1-p,"M1-04") != null])
+	d.dispose()
+
+func hydra_replaced(p: int) -> void:
+	var d := duel(p)
+	var s := d.s
+	var hero := unit(s,p,"P2-25")
+	var shrimp := c("P2-23")
+	var crab_card := c("P2-24")
+	s.graveyard[p] = [shrimp,crab_card]
+	s.hand[p] = [shrimp]
+	s.deck[p] = [c("P2-76")]
+	d.advance()
+	var declared := pick(d,"skill","P2-25","虾兵") and d.prompt == "选择目标" and pick(d,"skill","P2-25","蟹将")
+	var replaced := false
+	if declared and not s.effect_chain.items.is_empty():
+		replaced = s.move_card_to_removed(p,shrimp,"graveyard",0) and s.discard_card(p,shrimp)
+	var settled := finish_steps(d,[],[])
+	var ok: bool = declared and replaced and settled and s.graveyard[p] == [shrimp]
+	ok = ok and s.deck[p] == [c("P2-76"),crab_card] and s.removed[p] == [shrimp] and not hero.immune_to_opponent_effects()
+	check(p,"P2-25 响应期间同印副本进墓不继承指定",ok,[declared,replaced,settled,names(s.graveyard[p]),names(s.deck[p]),names(s.removed[p])])
 	d.dispose()
 
 func prince(p: int,mode: String) -> void:

@@ -320,7 +320,7 @@ static func _placement_triggers(c: CardData) -> bool:
 		or "此卡进场时" in c.effect_text or "此卡进入战区时" in c.effect_text or "此卡进入战区，" in c.effect_text
 
 static func player_choices(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictionary:
-	if c.id == ThenGenerals.Ride: return ThenGenerals.ride_choices(s,p,c)
+	if c.id == ThenGenerals.RIDE: return ThenGenerals.ride_choices(s,p,c)
 	if c.id == "P3-S37": return preload("res://core/DamageReplacements.gd").arrow_choices(s,p,c,u)
 	if c.id in preload("res://core/ThenSpells.gd").IDS: return preload("res://core/ThenSpells.gd").choices(s,p,c,u)
 	if c.id in preload("res://core/AttachmentSpells.gd").IDS: return preload("res://core/AttachmentSpells.gd").choices(s,p,c,u)
@@ -344,7 +344,7 @@ static func player_choices(s: GameState,p: int,c: CardData,u: UnitInstance) -> D
 	return {}
 
 static func has_menu(c: CardData) -> bool:
-	if c.id == ThenGenerals.Ride: return true
+	if c.id == ThenGenerals.RIDE: return true
 	if c.id == "P3-S37": return true
 	if c.id in preload("res://core/ThenSpells.gd").IDS: return true
 	if c.id in preload("res://core/AttachmentSpells.gd").IDS: return true
@@ -396,7 +396,7 @@ static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,ind
 static func _build_zone_activation_options(s:GameState,p:int,c:CardData,zone:String,index:int = -1) -> Dictionary:
 	if c == null or p < 0 or p > 1: return {}
 	if zone == "graveyard" and GameState.Packs.M23.grave_muted(s): return {}
-	if c.id == ThenGenerals.Gate or c.id in ThenGenerals.Guards: return ThenGenerals.rule_choices(s,p,c,zone,index)
+	if c.id == ThenGenerals.GATE or c.id in ThenGenerals.GUARDS: return ThenGenerals.rule_choices(s,p,c,zone,index)
 	if GraveActions.handles(c,zone): return GraveActions.options(s,p,c,zone,index)
 	if zone == "graveyard" and c.id == Exchange.GUAN: return Exchange.guan_choices(s,p,c)
 	if zone == "hand" and c.id == Exchange.LING: return Exchange.ling_choices(s,p,c)
@@ -921,7 +921,7 @@ static func entry_options(s: GameState,u: UnitInstance,played: bool = true) -> D
 static func _build_entry_options(s: GameState,u: UnitInstance,played: bool = true) -> Dictionary:
 	if not u or u.face_down: return {}
 	if FantasyEvents.triggers_blocked(s,u): return {}
-	if u.card_data.id in ThenGenerals.Entries: return ThenGenerals.entry(s,u)
+	if u.card_data.id in ThenGenerals.ENTRIES: return ThenGenerals.entry(s,u)
 	if u.card_data.id == "P2-46": return preload("res://core/JourneySequences.gd").entry(s,u)
 	const Martial := preload("res://core/MartialReveal.gd")
 	if u.card_data.id == "FH-55" or CardDatabase.canonical_id(u.card_data) in Martial.ENTRY:

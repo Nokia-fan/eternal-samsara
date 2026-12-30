@@ -57,14 +57,21 @@ static func _shoot(s: GameState, p: int, u: UnitInstance, target: UnitInstance, 
 	if s.boards[t.owner_id].prevents_special_damage(t): return
 	var damage := maxi(0,t.max_dp-1) if divine else 3
 	var hit := DamageResolver.hit(s,t,damage,u,false,true,false,{},true,divine)
-	if DamageResolver.apply_hit(s,t,hit,u):
+	var complete := _after_shot.bind(s,p,u,t,hit,divine,damage)
+	DamageResolver.apply_hit(s,t,hit,u,false,p,complete)
+
+static func _after_shot(destroyed: bool, s: GameState, p: int, u: UnitInstance, t: UnitInstance,
+		hit: DamageResolver.Hit, divine: bool, damage: int) -> void:
+	if destroyed:
 		Units.leave(s,t,s.graveyard[t.owner_id],u,true)
-	if s.is_game_over or hit.amount <= 0: return
-	var hit_unit: UnitInstance = hit.target if hit.target is UnitInstance else null
-	if hit_unit and Targets.present(s,hit_unit):
-		if divine: hit_unit.temporary_immunity_cost = maxi(6,hit_unit.temporary_immunity_cost)
-		else: hit_unit.temporary_activation_immunity = true
-	if not divine: _protect(s,p,u)
+	if s.is_game_over or hit.applied <= 0: return
+	if divine:
+		var hit_unit: UnitInstance = hit.target if hit.target is UnitInstance else null
+		if hit_unit and Targets.present(s,hit_unit):
+			hit_unit.temporary_immunity_cost = maxi(6,hit_unit.temporary_immunity_cost)
+	elif is_same(hit.target,t) and hit.applied >= damage:
+		if Targets.present(s,t): t.temporary_activation_immunity = true
+		_protect(s,p,u)
 
 ## 303.3.b。起动式效果在结算时确定范围，不给之后新进场的卡牌追补本回合保护。
 static func _protect(s: GameState, p: int, source: UnitInstance) -> void:

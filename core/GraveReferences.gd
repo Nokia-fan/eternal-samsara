@@ -49,7 +49,7 @@ static func release_finished(s: GameState,all: bool = false) -> void:
 	var newest := -1 if all or s.effect_chain.items.is_empty() else int(s.effect_chain.items.back().chain_index)
 	for reference: CardData in references.keys():
 		var tracked: Dictionary = references[reference]
-		if newest >= int(tracked.chain_index): continue
+		if tracked.get("delayed",false) or newest >= int(tracked.chain_index): continue
 		_restore_card(s,reference,tracked.card)
 		references.erase(reference)
 
@@ -58,3 +58,20 @@ static func _restore_card(s: GameState,reference: CardData,original: CardData) -
 		for pile: Array in area:
 			var index := pile.find(reference)
 			if index >= 0: pile[index] = original
+
+## 回合末待机只保留这次送进墓地的副本。离墓后再送墓由既有入口还原印次。
+static func track_until_end(s: GameState,owner: int,index: int,card: CardData) -> CardData:
+	var reference := card.duplicate() as CardData
+	s.graveyard[owner][index] = reference
+	s.grave_references[reference] = {"card":card,"delayed":true}
+	for event: Dictionary in s.pending_leave_triggers:
+		var entry: Dictionary = event.get("grave_entry",{})
+		if entry.get("owner") == owner and entry.get("index") == index and entry.get("card") == card:
+			entry.card = reference
+	return reference
+
+static func release_delayed(s: GameState,reference: CardData) -> void:
+	var tracked: Dictionary = s.grave_references.get(reference,{})
+	if not tracked.get("delayed",false): return
+	_restore_card(s,reference,tracked.card)
+	s.grave_references.erase(reference)

@@ -208,6 +208,8 @@ static func _bowl(s: GameState,p: int,c: CardData,u: UnitInstance,zone: Enums.Zo
 	s.used.bowl_returns.append(entry)
 
 static func finish_turn(s: GameState) -> void:
+	PrintDuel.WesternDestruction.finish_turn(s)
+	preload("res://core/JourneyRelics.gd").end_turn(s)
 	for transfer: Dictionary in s.used.get("bowl_returns",[]):
 		var u: UnitInstance = transfer.unit.current_target()
 		var q: int = transfer.owner

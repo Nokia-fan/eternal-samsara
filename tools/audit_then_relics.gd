@@ -251,7 +251,7 @@ func wind(p: int,mode: String) -> void:
 	for side in 2: s.deck[side] = [top,c("P2-76"),c("P2-04")]
 	var before := s.stones[p].size()
 	d.advance()
-	var fired := pick(d,"skill","P2-39")
+	var fired := pick(d,"skill","P2-39","虾兵")
 	var menu := []
 	var settled := finish_steps(d,["虾兵","己方卡组","我方卡组","热盾守卫"],menu)
 	var active := mode != "缺地"

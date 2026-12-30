@@ -4,6 +4,7 @@ const ID := "M11-44"
 const Magic := preload("res://core/FieldMagic.gd")
 
 static func magic_entered(s: GameState, owner: int, magic: CardData) -> void:
+	preload("res://core/JourneyCharacters.gd").entered(s,owner,magic)
 	if not s or not s.print_mode or owner not in [0,1] or not Magic.is_spell(magic): return
 	var p := 1-owner
 	for c: CardData in s.hand[p]:

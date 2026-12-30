@@ -19,7 +19,7 @@ static func attached(s: GameState,p: int,host: UnitInstance = null,c: CardData =
 	var out := {}
 	if host and host.attached_enchantments.is_empty() and host.mounted_spirits.is_empty(): return out
 	for item: Dictionary in Magic.entries(s,p,false):
-		if item.zone != "enchant" or item.card.id not in ["G1-79","DF-83"]: continue
+		if item.zone != "enchant" or item.card.id not in (["G1-79","DF-83"] + preload("res://core/JourneyRelics.gd").ATTACHED): continue
 		if host and item.host != host and preload("res://core/EarlyAuras.gd").base_of(s,item.host) != host: continue
 		if c and c != item.card: continue
 		var options := _choices(s,p,item)
@@ -32,7 +32,8 @@ static func attached(s: GameState,p: int,host: UnitInstance = null,c: CardData =
 
 static func _choices(s: GameState,p: int,item: Dictionary) -> Dictionary:
 	var c: CardData = item.card
-	if not R.magic_active(s,c): return {}
+	if not R.magic_active(s,c) or preload("res://core/JourneyCharacters.gd").item_muted(s,p,item): return {}
+	if c.id in preload("res://core/JourneyRelics.gd").ATTACHED: return preload("res://core/JourneyRelics.gd").attached(s,p,c,item)
 	var options := {}
 	match c.id:
 		"G1-18","G1-80","S2-05":

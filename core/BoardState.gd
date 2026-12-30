@@ -177,6 +177,7 @@ func place_magic(card: CardData, slot: int) -> bool:
 	layout_changed.emit()
 	if duel and duel.print_mode:
 		Galaxy.entered(duel,duel.boards.find(self),card)
+		preload("res://core/WesternEntryEvents.gd").card_entered(duel,duel.boards.find(self),card)
 		preload("res://core/M1Field.gd").arrive(duel,duel.boards.find(self),card)
 		if card.id == "SP-166": preload("res://core/DiyLuBu.gd").queue_magic_entry(duel,duel.boards.find(self),card)
 	return true

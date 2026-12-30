@@ -46,7 +46,8 @@ static func active(s: GameState,u: UnitInstance) -> bool:
 	return u and not u.face_down and not u.is_destroyed() and u in Members.all_units(s.boards[u.owner_id])
 
 static func magic_active(s: GameState,c: CardData) -> bool:
-	return c and (c.id in ["S3-04","S3-05"] or not Cost.muted(s))
+	return c and (c.id in ["S3-04","S3-05"] or not Cost.muted(s)) \
+		and not preload("res://core/JourneyCharacters.gd").all_copies_muted(s,c)
 
 static func shielded(s: GameState,p: int,c: CardData,u: UnitInstance) -> bool:
 	return p != u.owner_id and Magic.is_spell(c) and s.boards[u.owner_id].immune_to_opponent_magic_effects(u,c)

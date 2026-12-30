@@ -123,6 +123,7 @@ var temporary_untransferable := false
 var temporary_activation_immunity := false
 var temporary_enemy_activation_rule_immunity := false
 var temporary_keyword_loss := false
+	set(value): temporary_keyword_loss = record_effect_flag(&"temporary_keyword_loss",value)
 var temporary_lost_piercing := false
 var temporary_stat_exchange_blocked := false
 var g2_dragon_ward := false

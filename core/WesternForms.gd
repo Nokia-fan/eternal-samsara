@@ -106,7 +106,7 @@ static func on_banish(s: GameState,c: CardData) -> void:
 			var link: Dictionary = u.get_meta(JADE_LINK,{})
 			if not link.is_empty() and link.ref == c: u.remove_meta(JADE_LINK)
 
-static func on_leave(s: GameState,u: UnitInstance,landing: Array,by_card: bool) -> void:
+static func on_leave(s: GameState,u: UnitInstance,landing: Array,by_card: bool,top: bool) -> void:
 	var p := u.owner_id
 	var c := u.card_data
 	if c.id == JADE:
@@ -118,7 +118,7 @@ static func on_leave(s: GameState,u: UnitInstance,landing: Array,by_card: bool) 
 		for origin: String in ["hand","graveyard","deck"]:
 			var source: Array = s.get(origin)[holder]
 			if not is_same(source,landing): continue
-			var index := source.rfind(c)
+			var index := source.find(c) if top else source.rfind(c)
 			if index >= 0:
 				s.queue_card_event(p,c,_firefly_options,{"origin":origin,"holder":holder,"index":index,"effect_kind":"rule"})
 
@@ -143,5 +143,7 @@ static func _firefly(s: GameState,event: Dictionary,original: UnitInstance) -> v
 	var target := original.current_target()
 	if not A.face_up(s,target) or target.owner_id == event.owner_id or not target.allows_effect(target.owner_id,event.card,false,"rule"): return
 	if not s.move_card_to_removed(event.holder,event.card,event.origin,event.index): return
-	target.temporary_keyword_loss = true
-	target.suppress_stats_this_turn()
+	var suppress := func() -> void:
+		target.temporary_keyword_loss = true
+		target.suppress_stats_this_turn()
+	s.with_effect_scope("rule",target.owner_id,suppress,false,event.card)

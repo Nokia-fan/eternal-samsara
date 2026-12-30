@@ -216,6 +216,7 @@ static func deploy(s: GameState, p: int, c: CardData, z: Enums.ZoneType, i: int,
 			s.used["vehicle_%d" % p] = true
 	if face_down: return true
 	FantasyEvents.on_entry(s,u)
+	preload("res://core/WesternEntryEvents.gd").card_entered(s,u.owner_id,u.card_data,u.field_total_cost())
 	ExtraRules.on_entry(s,u)
 	GameState.Packs.enter(s,u,true)
 	if not s.effect_chain.is_resolving and not special_m1_11: GameState.Packs.used(s,p,c,s.hand_total(p,c))
@@ -304,6 +305,7 @@ static func _place_by_effect(s: GameState, p: int, c: CardData, source: Array, z
 
 static func queue_placement_entry(s: GameState,u: UnitInstance,mute_self: bool = false) -> void:
 	FantasyEvents.on_entry(s,u)
+	preload("res://core/WesternEntryEvents.gd").card_entered(s,u.owner_id,u.card_data,u.field_total_cost())
 	ExtraRules.on_entry(s,u)
 	GameState.Packs.enter(s,u,false)
 	# 600.4、816.2。安宁树海只压制移动牌自身，不妨碍其他牌看到本次进场。
@@ -320,6 +322,8 @@ static func _placement_triggers(c: CardData) -> bool:
 		or "此卡进场时" in c.effect_text or "此卡进入战区时" in c.effect_text or "此卡进入战区，" in c.effect_text
 
 static func player_choices(s: GameState,p: int,c: CardData,u: UnitInstance) -> Dictionary:
+	if c.id == "P2-97": return preload("res://core/JourneyRelics.gd").bread(s,p,c)
+	if c.id == "P3-X28": return preload("res://core/PilgrimEffects.gd").pearl(s,p,c)
 	if c.id == ThenGenerals.RIDE: return ThenGenerals.ride_choices(s,p,c)
 	if c.id == "P3-S37": return preload("res://core/DamageReplacements.gd").arrow_choices(s,p,c,u)
 	if c.id in preload("res://core/ThenSpells.gd").IDS: return preload("res://core/ThenSpells.gd").choices(s,p,c,u)
@@ -344,6 +348,7 @@ static func player_choices(s: GameState,p: int,c: CardData,u: UnitInstance) -> D
 	return {}
 
 static func has_menu(c: CardData) -> bool:
+	if c.id == "P3-X28": return true
 	if c.id == ThenGenerals.RIDE: return true
 	if c.id == "P3-S37": return true
 	if c.id in preload("res://core/ThenSpells.gd").IDS: return true
@@ -384,6 +389,7 @@ static func extra_magic_source(s: GameState,p: int,c: CardData) -> String:
 	return ""
 
 const ThenGenerals := preload("res://core/ThenGenerals.gd")
+const WesternDestruction := preload("res://core/WesternDestruction.gd")
 const GraveActions := preload("res://core/GraveActions.gd")
 const ClosingBattle := preload("res://core/ClosingBattle.gd")
 const RevisedSpirits := preload("res://core/RevisedSpirits.gd")
@@ -396,6 +402,7 @@ static func zone_activation_options(s:GameState,p:int,c:CardData,zone:String,ind
 static func _build_zone_activation_options(s:GameState,p:int,c:CardData,zone:String,index:int = -1) -> Dictionary:
 	if c == null or p < 0 or p > 1: return {}
 	if zone == "graveyard" and GameState.Packs.M23.grave_muted(s): return {}
+	if zone == "graveyard" and c.id == "P2-87": return preload("res://core/JourneyRelics.gd").bracelet(s,p,c)
 	if c.id == ThenGenerals.GATE or c.id in ThenGenerals.GUARDS: return ThenGenerals.rule_choices(s,p,c,zone,index)
 	if GraveActions.handles(c,zone): return GraveActions.options(s,p,c,zone,index)
 	if zone == "graveyard" and c.id == Exchange.GUAN: return Exchange.guan_choices(s,p,c)
@@ -423,6 +430,8 @@ static func _build_zone_activation_options(s:GameState,p:int,c:CardData,zone:Str
 					result["法力石 %d · %s" % [i+1,label]] = stone_choices[label]
 			return result
 		"hand":
+			if c.id == "P2-54": return preload("res://core/JourneyCharacters.gd").shield(s,p,c)
+			if c.id == "P2-65": return {}
 			const Journey := preload("res://core/JourneySequences.gd")
 			if c.id == "P2-06" or c.id in Journey.DRAGONS: return Journey.hand(s,p,c)
 			if c.id == ClosingBattle.PIPA and s.has_attacking_unit(): return ClosingBattle.pipa_hand(s,p,c)
@@ -614,6 +623,10 @@ static func _build_leave_options(s: GameState) -> Dictionary:
 						s.hand[p].append(cand)
 						s.deck[p].shuffle()
 		return moling_opts
+	if card.id == "P2-04":
+		var options := preload("res://core/JourneyRelics.gd").monkey(s,p,card)
+		if not options.is_empty(): options["不发动 · 此次触发"] = _skip_leave_trigger.bind(s,card)
+		return options
 	if leave_id not in ["M1-34","M1-35","M1-37"] and card.art_source == "archive" and EffectRuntime.has_trigger(card, "ON_LEAVE"):
 		var dsl_leave := {"不发动 · %s" % card.card_name:_skip_leave_trigger.bind(s,card)}
 		dsl_leave.merge(EffectRuntime.leave_options(s, card, p))
@@ -927,6 +940,7 @@ static func entry_options(s: GameState,u: UnitInstance,played: bool = true) -> D
 static func _build_entry_options(s: GameState,u: UnitInstance,played: bool = true) -> Dictionary:
 	if not u or u.face_down: return {}
 	if FantasyEvents.triggers_blocked(s,u): return {}
+	if u.card_data.id == "P3-X15": return preload("res://core/PilgrimEffects.gd").elephant(s,u,played)
 	if u.card_data.id in ThenGenerals.ENTRIES: return ThenGenerals.entry(s,u)
 	if u.card_data.id == "P2-46": return preload("res://core/JourneySequences.gd").entry(s,u)
 	const Martial := preload("res://core/MartialReveal.gd")
@@ -1100,6 +1114,15 @@ static func _build_activation_options(s: GameState,u: UnitInstance) -> Dictionar
 		options.merge(preload("res://core/OfficialDamageRules.gd").field_options(s,u))
 	if u.card_data.id == ClosingBattle.MINE or u.effects_suppressed_this_turn or FantasyDamage.non_keyword_suppressed(s,u): return options
 	options.merge(preload("res://core/WesternForms.gd").options(s,u))
+	if u.card_data.id in ["P3-X14","P3-X27"]:
+		options.merge(preload("res://core/PilgrimEffects.gd").unit_options(s,u))
+		return options
+	if u.card_data.id == WesternDestruction.SLEEPING:
+		options.merge(WesternDestruction.sleeping(s,u))
+		return options
+	if u.card_data.id in ["P2-39","P2-55"]:
+		options.merge(preload("res://core/JourneyCharacters.gd").unit_options(s,u))
+		return options
 	const Journey := preload("res://core/JourneySequences.gd")
 	if u.card_data.id in Journey.FIELD:
 		options.merge(Journey.activation(s,u))

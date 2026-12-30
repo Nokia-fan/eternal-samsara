@@ -235,6 +235,9 @@ static func magic_activation_options(s: GameState, p: int, slot: int, c: CardDat
 
 static func _magic_abilities(s: GameState, p: int, slot: int, c: CardData) -> Dictionary:
 	if not preload("res://core/EarlyRules.gd").magic_active(s,c): return {}
+	if preload("res://core/JourneyCharacters.gd").slot_muted(s,p,slot): return {}
+	if c.id == "P2-86": return preload("res://core/JourneyRelics.gd").furnace(s,p,c,slot)
+	if c.id in preload("res://core/JourneyRelics.gd").ATTACHED: return preload("res://core/JourneyRelics.gd").slot(s,p,c,slot)
 	if c.id == "SP-166": return preload("res://core/DiyLuBu.gd").magic_options(s,p,slot,c)
 	if PrintDuel.M1Units.key(c) in PrintDuel.M1Spells.Field.ACTIVE:
 		return PrintDuel.M1Spells.Field.abilities(s,p,slot,c)
@@ -256,6 +259,7 @@ static func _magic_abilities(s: GameState, p: int, slot: int, c: CardData) -> Di
 	var options := {}
 	if c == null or not s.has_priority(p) or slot < 0 or slot >= s.boards[p].magic_slots.size() or s.boards[p].magic_slots[slot] != c:
 		return options
+	if c.id == "P3-X34": return preload("res://core/PilgrimEffects.gd").gate(s,p,slot,c)
 	if c.id in COMBAT_MAGIC:
 		var target := _combat_magic_target(s,p,slot,c)
 		if not target: return {}
@@ -938,7 +942,7 @@ static func _apply_unit_target_op(s: GameState, p: int, self_unit: UnitInstance,
 			if Damage.deal(s, tgt_u, int(op.get("amount", 1)), self_unit):
 				s.leave_field(tgt_u, s.graveyard[tgt_u.owner_id], self_unit, false, true)
 		"DESTROY_UNIT":
-			s.leave_field(tgt_u, s.graveyard[tgt_u.owner_id])
+			s.leave_field(tgt_u,s.graveyard[tgt_u.owner_id],self_unit,false,true,p)
 		"SILENCE_UNIT":
 			tgt_u.suppress_effects_this_turn()
 			s.refresh_colonies()
@@ -1182,10 +1186,10 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 			"DESTROY_ALL_ENEMY_UNITS":
 				for target: UnitInstance in s.boards[opp].face_up_units(true):
 					if target.card_data.card_type == Enums.CardType.BATTLE_SPIRIT and _accepts(s,p,source_card,target):
-						s.leave_field(target, s.graveyard[opp])
+						s.leave_field(target,s.graveyard[opp],self_unit,false,true,p)
 			"DESTROY_SELF":
 				if self_unit:
-					s.leave_field(self_unit, s.graveyard[self_unit.owner_id])
+					s.leave_field(self_unit,s.graveyard[self_unit.owner_id],self_unit,false,true,p)
 			"DESTROY_FORMATION":
 				# 白皮书 206.5.f：阵型被卡牌效果移动（破坏）时改为移出游戏
 				var f_side := opp if s.boards[opp].formation_slot != null else (p if s.boards[p].formation_slot != null else -1)

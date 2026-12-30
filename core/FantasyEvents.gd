@@ -81,6 +81,7 @@ static func _she(s: GameState,p: int) -> CardData:
 
 ## 按离场前身份判定。放置时再次检查该副本、战位与场上唯一。
 static func on_entry(s: GameState,u: UnitInstance) -> void:
+	if not u.face_down: preload("res://core/JourneyCharacters.gd").entered(s,u.owner_id,u.card_data)
 	var c := u.card_data
 	if c.card_type != SPIRIT or (c.total_cost < 7 and c.defense_power != 7): return
 	var p := 1-u.owner_id

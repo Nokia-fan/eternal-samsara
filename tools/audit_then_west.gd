@@ -228,7 +228,7 @@ func ear_case(p: int,mode: String) -> void:
 	var gained := hero.blocks_effect_move() if mode == "额外" else hero.flies()
 	var active := mode not in ["无候选","非悟空"]
 	var ok: bool = settled and gained == active and (not active or fired)
-	if mode == "手牌": ok = ok and model in s.hand[p] and contains_label(shown,model.card_name)
+	if mode == "手牌": ok = ok and model in s.hand[p] and model.id in shown
 	if mode == "额外": ok = ok and model in s.extra_deck[p]
 	if mode == "战区": ok = ok and locate(s,p,model.id) != null
 	if mode == "墓地": ok = ok and model in s.graveyard[p]
@@ -391,7 +391,7 @@ func princess_case(p: int,mode: String) -> void:
 	var settled := finish_steps(d,["蟹将","万圣龙姬"],menu)
 	var destroyed := mode in ["普通","双方旧墓"]
 	var before := [names(s.graveyard[p]),names(s.graveyard[q]),names(s.hand[p]),names(s.hand[q])]
-	var ok: bool = settled and (c("P2-24") in s.graveyard[q]) == destroyed
+	var ok: bool = settled and ("P2-24" in names(s.graveyard[q])) == destroyed
 	ok = ok and (c("P2-24") in s.hand[q]) == (mode == "连锁先回手")
 	ok = ok and (locate(s,q,"P2-24") != null) == (mode == "仅防守区")
 	if mode == "仅防守区": ok = ok and not fired

@@ -111,7 +111,7 @@ static func special_damage_bonus(s: GameState, target: Variant) -> int:
 ## 824.2。甲骨真经的防止量跨次累积。先预估同一场交战的多次命中，只有结算会扣减。
 static func player_amount(s: GameState, p: int, amount: int, unpreventable: bool, consume: bool, spent: Dictionary = {}, combat: bool = false) -> int:
 	if amount <= 0 or unpreventable: return amount
-	if s.prevents_player_damage(p): return 0
+	if s.prevents_player_damage(p) or (combat and s.used.has("P2-54:combat:%d" % p)): return 0
 	amount = maxi(0,amount - int(s.used.get("M6-01:damage:%d" % p,0)))
 	if amount == 0: return 0
 	if not combat and s.print_mode and preload("res://core/G2Fleet.gd").protects_player(s,p): return 0
@@ -134,6 +134,7 @@ static func player_amount(s: GameState, p: int, amount: int, unpreventable: bool
 static func hit(s: GameState, target: Variant, amount: int, source: UnitInstance = null,
 		combat: bool = false, consume: bool = false, unpreventable: bool = false, spent: Dictionary = {}, allow_transfer: bool = true,
 		divine: bool = false, magic_item: Dictionary = {}, controller: int = -1) -> Hit:
+	if target != null and s.used.has(preload("res://core/JourneyRelics.gd").prevention_key(target)): unpreventable = true
 	var result := Hit.new()
 	result.target = target
 	result.combat = combat
@@ -304,6 +305,7 @@ static func _apply_resolved_hit(s: GameState, original: Variant, result: Hit, so
 	if s.print_mode: Fantasy.sync_stats(s,u)
 	var destroyed := u.take_damage(applied,result.combat)
 	result.applied = applied
+	if result.combat: preload("res://core/JourneyRelics.gd").combat_hit(s,source,u)
 	preload("res://core/OfficialDamageRules.gd").unit_hit(s,source,u,result.combat,result.spent)
 	if result.combat: preload("res://core/M1Field.gd").hurt(s,u)
 	EarlyBattle.hurt_unit(s,u,source,result.magic_item)

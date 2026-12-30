@@ -872,6 +872,7 @@ func add_stone(p: int, card: CardData, played: bool = false, from_field: bool = 
 	if owner in [0,1] and owner != p: _stone_owners[serial] = owner
 	refresh_print_effects()
 	if not from_field: Packs.stone(self,p,card,source_zone)
+	if print_mode: preload("res://core/WesternEntryEvents.gd").stone_increased(self,p,played,_scope_unit)
 	# 601.1、601.8 场内换区不属于进场，效果从场外放置也不属于使用进场。
 	if print_mode and not from_field and not preload("res://core/PrintStoneEntry.gd").entry_line(card,played).is_empty():
 		pending_leave_triggers.append({"kind":"stone_enter", "owner_id":p, "card":card, "stone_id":serial, "played":played})
@@ -1577,15 +1578,15 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 	Packs.leave(self,unit,removed[p] if banished else destination,unit.is_destroyed() or effect_destroyed,source,effect_owner,combat_destroyed)
 	if bull_return: BullReturn.sent(self,p,recipient,unit.card_data,unit.current_zone)
 	if print_mode:
+		if unit.is_destroyed() or effect_destroyed or combat_destroyed:
+			preload("res://core/WesternEntryEvents.gd").after_destroy(self,unit,source,effect_owner)
 		preload("res://core/FantasyEvents.gd").on_leave(self,unit,source,not banished and is_same(destination,graveyard[p]),unit.is_destroyed() or effect_destroyed or combat_destroyed,effect_owner)
 	if print_mode and unit.card_data.id in ["P3-X02","P3-X19"]:
 		if not unit.effects_suppressed_this_turn:
-			preload("res://core/WesternForms.gd").on_leave(self,unit,removed[recipient] if banished else landing,by_card)
-		if not banished and after_destroy.is_valid(): after_destroy.call()
-		return not banished
-	if print_mode and not unit.effects_suppressed_this_turn and not (is_same(destination,graveyard[p]) and not banished and Packs.M23.grave_muted(self)) and CardDatabase.canonical_id(unit.card_data) in ["M1-34","M1-35","M1-36","M1-37"]:
+			preload("res://core/WesternForms.gd").on_leave(self,unit,removed[recipient] if banished else landing,by_card,top)
+	elif print_mode and not unit.effects_suppressed_this_turn and not (is_same(destination,graveyard[p]) and not banished and Packs.M23.grave_muted(self)) and CardDatabase.canonical_id(unit.card_data) in ["M1-34","M1-35","M1-36","M1-37"]:
 		pending_leave_triggers.append({"kind":"unit","owner_id":p,"card":unit.card_data})
-	elif print_mode and unit.card_data.id not in ["M7-44","P1-32"] and unit.card_data.id not in StarLeave.IDS and unit.card_data.id not in preload("res://core/PrintDestruction.gd").PREVENT_ONLY and not Early.handles(unit.card_data) and unit.card_data.art_source == "archive" and preload("res://core/CardEffectRuntime.gd").has_trigger(unit.card_data,"ON_LEAVE"):
+	elif print_mode and unit.card_data.id not in ["M7-44","P1-32","P3-X03"] and unit.card_data.id not in StarLeave.IDS and unit.card_data.id not in preload("res://core/PrintDestruction.gd").PREVENT_ONLY and not Early.handles(unit.card_data) and unit.card_data.art_source == "archive" and preload("res://core/CardEffectRuntime.gd").has_trigger(unit.card_data,"ON_LEAVE"):
 		pending_leave_triggers.append({"kind":"unit","owner_id":p,"card":unit.card_data})
 	if not banished and after_destroy.is_valid(): after_destroy.call()
 	return not banished

@@ -76,3 +76,5 @@ godot --headless --path . -s res://tools/scan_then.gd
 ## 后续补测
 
 [联机检视与展示](then_visibility.md)覆盖虚华反制、武侠展示、秘笈和河马剑士的异印差异。
+
+[卡牌移动与对象丢失](then_movement.md)覆盖时光倒流、暴雨箭、借尸还魂以及回手、移出和弃牌时的前后段。

@@ -1,5 +1,8 @@
 extends "res://tools/audit_then_movement.gd"
 
+var flood_cases := 0
+var flood_placement_passes := 0
+
 ## 三国实卡。逐步使用联机裁判返回的命令。正反例比较实际去向、抽牌和失效状态。
 func run() -> void:
 	CardDatabase.initialize()
@@ -13,15 +16,16 @@ func run() -> void:
 		for id: String in ["P3-S02","P3-S43","P3-S36"]:
 			for mode: String in ["正常","无候选","不合格","满场","先用掉"]:
 				from_hand(p,id,mode)
-		from_hand(p,"P3-S36","关羽")
-		from_hand(p,"P3-S36","关羽不抽")
+		for mode: String in ["关羽","关羽不抽","非三国和虎豹骑","七费和关羽","仅七费","场上关羽无合法手牌","场上关羽放虎豹骑","先用掉关羽"]:
+			from_hand(p,"P3-S36",mode)
 		choose_material(p)
 		from_hand(p,"P3-S43","属性不足")
 		for id: String in ["P3-S05","P1-26"]:
 			for mode: String in ["正常","不合格","空墓"]:
 				recover_then_draw(p,id,mode)
+	print("水淹七军 前段放置符合预期 ",flood_placement_passes,"/",flood_cases)
 	print("THEN KINGDOMS ",checked," 差异 ",failed)
-	quit(2 if checked != 86 else (1 if failed else 0))
+	quit(2 if checked != 98 or flood_cases != 26 else (1 if failed else 0))
 
 func fill(s: GameState,p: int,leave_first: bool = false) -> void:
 	for zone: Enums.ZoneType in [ATK,DEF]:
@@ -85,7 +89,16 @@ func from_hand(p: int,id: String,mode: String) -> void:
 	var material := "P1-23" if id == "P3-S43" else "P1-15"
 	if mode == "不合格": material = "P1-15" if id == "P3-S43" else "M1-04"
 	if mode == "先用掉" and id == "P3-S43": material = "P3-S26"
-	if mode in ["关羽","关羽不抽"]: material = "P1-39"
+	if mode in ["关羽","关羽不抽","七费和关羽","先用掉关羽"]: material = "P1-39"
+	if mode == "仅七费": material = "P1-02"
+	if mode == "场上关羽无合法手牌": material = "M1-04"
+	var prior: UnitInstance
+	if mode in ["场上关羽无合法手牌","场上关羽放虎豹骑"]: prior = unit(s,p,"P1-39")
+	# 不合法的牌排在合法牌前，防止自动选第一张掩盖条件缺失。
+	var excluded := ""
+	if mode == "非三国和虎豹骑": excluded = "M1-04"
+	if mode == "七费和关羽": excluded = "P1-02"
+	if not excluded.is_empty(): s.hand[p].append(c(excluded))
 	if mode == "属性不足":
 		s.stones[p] = [c("MS-EARTH"),c("MS-EARTH"),c("MS-FIRE"),c("MS-WATER")]
 		s.mana_zone[p] = [Enums.Element.EARTH,Enums.Element.EARTH,Enums.Element.FIRE,Enums.Element.WATER]
@@ -94,7 +107,7 @@ func from_hand(p: int,id: String,mode: String) -> void:
 	s.deck[p] = [c("M1-08"),c("M1-15"),c("M1-07")]
 	d.advance()
 	var fired := pick(d,"skill" if pang else "play",id)
-	var interrupt := mode == "先用掉"
+	var interrupt := mode in ["先用掉","先用掉关羽"]
 	var spent := interrupt and fired and s.effect_chain.is_open and not s.effect_chain.items.is_empty() and d.actor == p and pick(d,"play",material,"攻击区 2")
 	var menu := []
 	var declined := false
@@ -110,14 +123,23 @@ func from_hand(p: int,id: String,mode: String) -> void:
 			if declined: continue
 		if not proceed(d,[c(material).card_name,"抽二","抽2","攻击区"]): break
 	var settled := finished(d)
-	var active := mode in ["正常","关羽","关羽不抽"]
+	var active := mode in ["正常","关羽","关羽不抽","非三国和虎豹骑","七费和关羽","场上关羽放虎豹骑"]
 	var placed := locate(s,p,material) != null
-	var draws := 2 if mode == "关羽" else (1 if active and not flood else 0)
-	var ok: bool = settled and placed == (active or interrupt) and s.deck[p].size() == 3-draws
-	if active or interrupt: ok = ok and fired
-	if interrupt: ok = ok and spent and s.boards[p].attack_slots[1] == locate(s,p,material)
+	# 前段只核对本次效果的放置。先前在场与响应中自行打出的关羽都不算。
+	var placement_ok := settled and placed == (active or interrupt)
+	if active or interrupt: placement_ok = placement_ok and fired
+	if interrupt: placement_ok = placement_ok and spent and s.boards[p].attack_slots[1] == locate(s,p,material)
+	if prior: placement_ok = placement_ok and locate(s,p,"P1-39") == prior
+	if not excluded.is_empty():
+		placement_ok = placement_ok and c(excluded) in s.hand[p] and locate(s,p,excluded) == null
+	placement_ok = placement_ok and (c(material) in s.hand[p]) == (not active and not interrupt and mode != "无候选")
+	if flood:
+		flood_cases += 1
+		if placement_ok: flood_placement_passes += 1
+		else: print("放置差异 P",p," ",mode)
+	var draws := 2 if mode in ["关羽","七费和关羽"] else (1 if active and not flood else 0)
+	var ok := placement_ok and s.deck[p].size() == 3-draws
 	if mode == "关羽不抽": ok = ok and declined
-	ok = ok and (c(material) in s.hand[p]) == (not active and not interrupt and mode != "无候选")
 	ok = ok and (c("M1-08") in s.hand[p]) == (draws > 0) and (c("M1-15") in s.hand[p]) == (draws == 2)
 	if flood:
 		ok = ok and target.effects_suppressed_this_turn == active and guard.effects_suppressed_this_turn == active

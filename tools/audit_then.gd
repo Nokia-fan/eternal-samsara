@@ -14,7 +14,7 @@ func run() -> void:
 		dragon_actions(p)
 		spell_then(p)
 	print("THEN ",checked," 差异 ",failed)
-	quit(2 if checked < 174 else (1 if failed else 0))
+	quit(2 if checked != 188 else (1 if failed else 0))
 
 func find_label(opts: Dictionary,word: String) -> String:
 	for label: String in opts:
@@ -93,7 +93,7 @@ func ice(p: int) -> void:
 			assert(s.begin_priority_window(p))
 			var fired := respond(s,p,id)
 			var boat := false
-			if mode == "草船" and fired: boat = respond(s,q,"P3-S37")
+			if mode == "草船" and fired: boat = respond(s,q,"P3-S37","冰澈弹")
 			var menus: Array = []
 			if fired:
 				settle(s)
@@ -120,8 +120,9 @@ func ice(p: int) -> void:
 			var seen := [fired,loss,moved,lock,normal,instant,boat,menus]
 			if mode == "女神有海" or mode == "草船":
 				var changed := (loss == 3 if mode == "女神有海" else boat and loss == -6)
-				# 304.3.b 对使用中的卡牌另有限制。草船能否选连锁中的魔法单列观察。
-				if id != "WD-77" and mode == "女神有海":
+				if mode == "草船":
+					check(p,"P3-S37 指定使用中的 "+id+" 改为治疗六点",fired and changed,seen)
+				elif id != "WD-77":
 					check(p,"M11-48 改变 "+id+" 原伤害",fired and changed,seen)
 				if not changed:
 					print("BLOCKED P",p," ",id," ",mode," 未完成变更，后段不判 ",seen)

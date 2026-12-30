@@ -7,6 +7,7 @@ const DEF := Enums.ZoneType.DEFENSE_ZONE
 func _initialize() -> void:
 	CardDatabase.initialize()
 	for seat in 2:
+		_arrows(seat)
 		_regular(seat)
 		_blade(seat, true)
 		_blade(seat, false)
@@ -128,3 +129,20 @@ func _declaration(seat: int) -> void:
 	assert(duel.s.removed[seat].size() == 1 and duel.s.removed[other].size() == 2)
 	assert(duel.s.pending_combat.stage == "first")
 	duel.dispose()
+
+func _arrows(seat: int) -> void:
+	var duel := _fresh(seat)
+	var other := 1-seat
+	_unit(duel,other,"P3-S14",DEF)
+	duel.s.player_hp[other] = 20
+	duel.s.hand[seat] = [CardDatabase.get_card("M1-103")]
+	duel.s.hand[other] = [CardDatabase.get_card("P3-S37")]
+	for player in 2:
+		for stone: String in ["MS-WATER","MS-WIND","MS-FIRE"]:
+			for i in 3: duel.s.add_stone(player,CardDatabase.get_card(stone))
+	duel.advance()
+	_play(duel,"play","禁用魔法")
+	assert(duel.actor == other)
+	_play(duel,"play","连锁 1 · 魔导射击·冰澈弹")
+	assert(duel.s.player_hp[other] == 26 and not duel.s.used.has("silence%d" % other))
+	assert(duel.s.effect_chain.items.is_empty())

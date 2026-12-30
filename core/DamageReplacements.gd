@@ -7,6 +7,18 @@ const StoneAction := preload("res://core/StoneAction.gd")
 const SPIRIT := Enums.CardType.BATTLE_SPIRIT
 const ARROWS := "P3-S37"
 
+# 只看施放时的直接伤害。防止、转移、赋予起动式效果和另行触发的伤害不算。
+static var _spell_damage := RegEx.create_from_string("造成(?:[0-9XxY一二三四五六七八九十]|合共|总共|等于|等同于|与)[^。，,；]*伤害")
+
+static func _damaging_spell(link: Dictionary,q: int) -> bool:
+	if link.controller != q or link.source_zone != "hand" or link.face_down: return false
+	var card: CardData = link.card
+	if not Magic.is_spell(card): return false
+	for line: String in card.effect_text.split("\n",false):
+		if "起动" in line or "触发" in line or "自动" in line or "规则" in line: continue
+		if _spell_damage.search(line.replace(" ","")): return true
+	return false
+
 static func arrow_choices(s: GameState,p: int,c: CardData,preferred: UnitInstance) -> Dictionary:
 	if not PrintDuel.Spells.legal(s,p,c): return {}
 	var ready := false
@@ -21,6 +33,10 @@ static func arrow_choices(s: GameState,p: int,c: CardData,preferred: UnitInstanc
 		if (not preferred or preferred == u) and Units.targetable(s,p,c,u):
 			out[Units.label(p,u)+" · 下一次伤害改为治疗6点"] = _arrow.bind(s,p,c,{"unit":u})
 	if preferred: return out
+	for link: Dictionary in s.effect_chain.items:
+		if not _damaging_spell(link,q): continue
+		var label := "对方使用中的魔法 · 连锁 %d · %s · 下一次伤害改为治疗6点" % [link.chain_index,link.card.card_name]
+		out[label] = _arrow.bind(s,p,c,{"link":link})
 	for item: Dictionary in Magic.entries(s,q,true,c,true):
 		out[Magic.target_label(p,q,item)+" · 下一次伤害改为治疗6点"] = _arrow.bind(s,p,c,{"magic":item})
 	var board := s.boards[q]
@@ -41,6 +57,13 @@ static func _mark(s: GameState,p: int,c: CardData,target: Dictionary) -> void:
 	if target.has("unit"):
 		var u: UnitInstance = target.unit.current_target()
 		if u.owner_id == q and u in Units.all_units(s.boards[q]) and Units.targetable(s,p,c,u): token = u
+	elif target.has("link"):
+		for link: Dictionary in s.effect_chain.items:
+			if not is_same(link,target.link) or not _damaging_spell(link,q): continue
+			# 同印卡共用 CardData，连锁序号可复用。仅标记这一次使用，不持有其回调。
+			if not link.has("damage_source"): link.damage_source = RefCounted.new()
+			token = link.damage_source
+			break
 	elif target.has("magic"):
 		if Magic.present(s,q,target.magic,c,true): token = _magic_token(q,target.magic)
 	elif target.has("formation"):

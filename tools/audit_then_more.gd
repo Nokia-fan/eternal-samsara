@@ -14,7 +14,7 @@ func run() -> void:
 		entry_reveal(p,"GT-04")
 		entry_destroy(p)
 	print("THEN MORE ",checked," 差异 ",failed)
-	quit(2 if checked != 92 else (1 if failed else 0))
+	quit(2 if checked != 104 else (1 if failed else 0))
 
 func has_unit(s: GameState,p: int,id: String,zone: int = -1) -> bool:
 	for u: UnitInstance in s.boards[p].face_up_units():
@@ -101,11 +101,12 @@ func machines(p: int) -> void:
 		other.pass_response_priority(p)
 		other.pass_response_priority(q)
 		assert(not other.effect_chain.is_open)
-		for mode: String in ["命中","防止","草船","异名"]:
+		for mode: String in ["命中","防止","草船","异名","双份"]:
 			var s := state(p)
 			var hero := unit(s,p,id)
 			var card: String = "M1-04" if mode == "异名" else next[id]
 			s.hand[p] = [c(card)]
+			if mode == "双份": s.hand[p].append(c(card))
 			s.player_hp[q] = 20
 			if mode == "防止": unit(s,p,"M10-02",0,DEF)
 			if mode == "草船":
@@ -113,36 +114,40 @@ func machines(p: int) -> void:
 				s.hand[q] = [c("P3-S37")]
 			var fired := declare(s,hero)
 			var replied := mode != "草船" or (fired and respond(s,q,"P3-S37",hero.card_data.card_name))
-			finish_chain(s,[c(card).card_name,"攻击区"])
+			finish_chain(s,["第2张",c(card).card_name,"攻击区"] if mode == "双份" else [c(card).card_name,"攻击区"])
 			var in_hand := c(card) in s.hand[p]
 			var on_board := has_unit(s,p,card)
 			var ok: bool = in_hand and not on_board
 			if mode != "异名":
-				ok = fired and replied and s.player_hp[p] == (28 if mode == "命中" else 30) and s.player_hp[q] == (26 if mode == "草船" else 20)
-				ok = ok and ((has_unit(s,p,card,ATK) and not in_hand) if mode == "命中" else (in_hand and not on_board))
+				var hit := mode in ["命中","双份"]
+				ok = fired and replied and s.player_hp[p] == (28 if hit else 30) and s.player_hp[q] == (26 if mode == "草船" else 20)
+				ok = ok and (has_unit(s,p,card,ATK) and s.hand[p].count(c(card)) == int(mode == "双份") if hit else in_hand and not on_board)
 			check(p,id+" "+mode+" 自伤后仅指定机兵进攻击区",ok,[fired,replied,s.player_hp[p],s.player_hp[q],in_hand,on_board,has_unit(s,p,card,ATK)])
 
 func self_destroy(p: int) -> void:
 	var q := 1-p
 	var pair := {"DF-19":"DF-72","DF-72":"DF-19","M5-15":"M2-119"}
 	for id: String in pair:
-		for mode: String in ["正常","G2-249","M1-112","不合格"]:
+		for mode: String in ["正常","G2-249","M1-112","不合格","双份"]:
 			var s := state(p)
 			var hero := unit(s,p,id)
 			var card: String = "M1-04" if mode == "不合格" else pair[id]
 			var source: Array = s.hand[p] if id == "M5-15" else s.graveyard[p]
 			source.append(c(card))
+			if mode == "双份": source.append(c(card))
 			var counter := mode in ["G2-249","M1-112"]
 			if counter: s.hand[q] = [c(mode)]
 			var fired := declare(s,hero)
 			var stayed := hero in s.boards[p].face_up_units()
 			var answered := counter and fired and respond(s,q,mode,c(id).card_name)
-			finish_chain(s,[c(id).card_name,c(card).card_name] if id == "M5-15" else [c(card).card_name,"防守区"])
+			var placement := [c(id).card_name,c(card).card_name] if id == "M5-15" else [c(card).card_name,"防守区"]
+			if mode == "双份" and id != "M5-15": placement.push_front("第2张")
+			finish_chain(s,placement)
 			var gone := c(id) in (s.hand[p] if mode == "M1-112" else s.graveyard[p])
 			var summoned := has_unit(s,p,card)
 			var ok: bool = c(card) in source and not summoned
-			if mode == "正常":
-				ok = fired and stayed and gone and c(card) not in source and has_unit(s,p,card,-1 if id == "M5-15" else DEF)
+			if mode in ["正常","双份"]:
+				ok = fired and stayed and gone and source.count(c(card)) == int(mode == "双份") and has_unit(s,p,card,-1 if id == "M5-15" else DEF)
 			elif counter:
 				ok = ok and fired and stayed and answered and gone
 			if id != "M5-15": ok = ok and not has_unit(s,p,id,DEF)

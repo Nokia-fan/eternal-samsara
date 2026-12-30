@@ -785,32 +785,36 @@ static func _execute_unit_rule(s: GameState, p: int, u: UnitInstance, c: CardDat
 				return _runtime_aria(s,p,u,c)
 			"DF-19","DF-72":
 				var pair := CardDatabase.get_card("DF-72" if c.id == "DF-19" else "DF-19")
-				var revive := {"op":"REVIVE_GRAVE","zone":"DEF","exact_name":pair.card_name}
-				_runtime_destroy_then(s,p,u,c,revive)
-				return {}
+				return _runtime_destroy_then(s,p,u,c,_runtime_named_places.bind(s.graveyard[p],pair.card_name,DEF))
 			"KS-50","KS-51","KS-52":
 				var pair_id: String = {"KS-50":"KS-51","KS-51":"KS-52","KS-52":"KS-50"}[c.id]
 				var pair := CardDatabase.get_card(pair_id)
+				var resolving := {"immediate":true}
+				var places := _runtime_named_places.bind(s.hand[p],pair.card_name,ATK)
 				var hit := Damage.hit(s,p,2,u,false,true,false,{},true,false,{},p)
-				Damage.apply_hit(s,p,hit,u,false,p,_runtime_machine_finish.bind(s,p,u,c,pair,hit))
-				return {}
+				Damage.apply_hit(s,p,hit,u,false,p,_runtime_machine_finish.bind(s,p,c,hit,resolving,places))
+				resolving.immediate = false
+				return resolving.get("choices",{})
 	_pay_cost(s, p, u, c, cost)
 	return _apply_ops(s, p, u, c, ops if use_key.is_empty() else _activation_ops(ops))
 
 static func _runtime_aria(s: GameState,p: int,u: UnitInstance,c: CardData) -> Dictionary:
+	return _runtime_destroy_then(s,p,u,c,_runtime_aria_places)
+
+static func _runtime_destroy_then(s: GameState,p: int,u: UnitInstance,c: CardData,places: Callable) -> Dictionary:
 	u = u.current_target()
 	if not u or u.face_down: return {}
 	var resolving := {"immediate":true}
-	var followup := _runtime_aria_after.bind(s,p,c,resolving)
+	var followup := _runtime_follow_placement.bind(s,p,c,resolving,places)
 	preload("res://core/M1Units.gd").leave(s,u,s.graveyard[u.owner_id],u,true,false,p,false,true,followup)
 	resolving.immediate = false
 	return resolving.get("choices",{})
 
-static func _runtime_aria_after(s: GameState,p: int,c: CardData,resolving: Dictionary) -> void:
+static func _runtime_follow_placement(s: GameState,p: int,c: CardData,resolving: Dictionary,places: Callable) -> void:
 	if resolving.immediate:
-		resolving.choices = _runtime_aria_places(s,{"owner_id":p})
+		resolving.choices = places.call(s,{"owner_id":p})
 	else:
-		s.queue_card_event(p,c,_runtime_aria_places,{"effect_kind":"activation"})
+		s.queue_card_event(p,c,places,{"effect_kind":"activation"})
 
 static func _runtime_aria_places(s: GameState,event: Dictionary) -> Dictionary:
 	var p: int = event.owner_id
@@ -820,16 +824,22 @@ static func _runtime_aria_places(s: GameState,event: Dictionary) -> Dictionary:
 			out.merge(PrintDuel.placement_options(s,p,pick,s.hand[p]))
 	return out
 
-static func _runtime_destroy_then(s: GameState,p: int,u: UnitInstance,c: CardData,next_op: Dictionary) -> void:
-	u = u.current_target()
-	if not u or u.face_down: return
-	var followup := _apply_ops.bind(s,p,u,c,[next_op])
-	preload("res://core/M1Units.gd").leave(s,u,s.graveyard[u.owner_id],u,true,false,p,false,true,followup)
-
-static func _runtime_machine_finish(_destroyed: bool,s: GameState,p: int,u: UnitInstance,c: CardData,pair: CardData,hit: Damage.Hit) -> void:
+static func _runtime_machine_finish(_destroyed: bool,s: GameState,p: int,c: CardData,hit: Damage.Hit,resolving: Dictionary,places: Callable) -> void:
 	if not hit.completed(p,2) or s.is_game_over: return
-	var next_op := {"op":"SUMMON_FROM_HAND","zone":"ATK","exact_name":pair.card_name}
-	_apply_ops(s,p,u,c,[next_op])
+	_runtime_follow_placement(s,p,c,resolving,places)
+
+static func _runtime_named_places(s: GameState,event: Dictionary,source: Array,card_name: String,zone: Enums.ZoneType) -> Dictionary:
+	var p: int = event.owner_id
+	var out := {}
+	for i in source.size():
+		var card: CardData = source[i]
+		if card.card_name != card_name or card.card_type != Enums.CardType.BATTLE_SPIRIT: continue
+		var options := PrintDuel.placement_options(s,p,card,source,false,Callable(),i)
+		for slot in 3:
+			var label := PrintDuel.placement_label(card,zone,slot)
+			if options.has(label):
+				out["%s · 第%d张" % [label,i+1]] = options[label]
+	return out
 
 static func _execute_leave_rule(s: GameState, p: int, card: CardData, ops: Array) -> Dictionary:
 	if not s.pending_leave_triggers.is_empty() and s.pending_leave_triggers[0].card == card:
@@ -1303,8 +1313,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 							s.graveyard[p].erase(cands[0])
 							preload("res://core/ExtraMagicEvents.gd").departed(s,p,cands[0])
 			"SUMMON_FROM_HAND":
-				var zone_pref := str(op.get("zone", ""))
-				var slot_info := _find_empty_slot(s, p, zone_pref)
+				var slot_info := _find_empty_slot(s, p, "")
 				if not slot_info.is_empty():
 					var raw_cands := _find_all_matching_cards(s.hand[p], op, true, source_card)
 					var cands: Array[CardData] = []
@@ -1317,7 +1326,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 							opts[_card_option_label("手牌召唤", cand)] = _finish_pick_card.bind(s, p, self_unit, source_card, "SUMMON_FROM_HAND", op, cand, rest_ops)
 						return opts
 					if not cands.is_empty():
-						if p == 0 and zone_pref.is_empty() and _has_both_zones_empty(s, p):
+						if p == 0 and _has_both_zones_empty(s, p):
 							return _finish_pick_card(s, p, self_unit, source_card, "SUMMON_FROM_HAND", op, cands[0], rest_ops)
 						var z: Enums.ZoneType = slot_info.zone
 						var sl: int = slot_info.slot
@@ -1440,7 +1449,6 @@ static func _pick_unit_by_scope(s: GameState, p: int, scope: String, source_card
 static func _find_all_matching_cards(pool: Array, op: Dictionary, spirits_only: bool = false, exclude: CardData = null) -> Array[CardData]:
 	var want_trait := str(op.get("trait", ""))
 	var want_name := str(op.get("name_contains", ""))
-	var exact_name := str(op.get("exact_name", ""))
 	var want_type := str(op.get("card_type", ""))
 	var want_el := str(op.get("element", ""))
 	var max_cost := int(op.get("max_cost", 999))
@@ -1464,8 +1472,6 @@ static func _find_all_matching_cards(pool: Array, op: Dictionary, spirits_only: 
 			continue
 		var all_traits: Array = op.get("traits_all",[])
 		if not all_traits.is_empty() and not all_traits.all(func(tag: String) -> bool: return tag in c.subtypes):
-			continue
-		if not exact_name.is_empty() and c.card_name != exact_name:
 			continue
 		if not want_name.is_empty() and not c.card_name.contains(want_name):
 			continue

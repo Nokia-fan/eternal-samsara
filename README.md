@@ -173,6 +173,7 @@ godot scenes/DeckBuilder.tscn
 
 - [Godot 实卡练习局](docs/cards/print_play.md) · [启动脚本](启动游戏.sh) · [数据生成](tools/import_prints.py) · [实卡逻辑](core/PrintDuel.gd) · [对战测试](tests/test_print_duel.gd)
 - [27 张修复卡图与印号](docs/cards/repair27.md) · [原件及双尺寸校验值](docs/cards/repair27.json)
+- [15 张高清卡图与印号](docs/cards/repair15.md) · [原件和双尺寸校验值](docs/cards/repair15.json)
 - [独立公开卡查](docs/cards/lookup/README.md) · [构建脚本](tools/build_card_lookup.py) · [免账号查询](https://el.homekey.top/)
 
 - [M1 多步魔法与区域选择](core/PrintSpells.gd) · [圣骸、先攻与移出测试](tests/test_m1_spells.gd)

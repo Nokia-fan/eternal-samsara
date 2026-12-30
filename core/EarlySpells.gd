@@ -273,19 +273,23 @@ class SelectMore extends RefCounted:
 	var build: Callable
 	func stage(_keep: RefCounted) -> void: pass
 
+static func _rewind_count(c: CardData) -> int:
+	return 4 if c.id == "GT-156" else 5
+
 static func _time_targets(s: GameState,p: int,c: CardData,picked: Array) -> Dictionary:
+	var required := _rewind_count(c)
 	var pool := []
 	var out := {}
 	for i in s.graveyard[p].size():
 		if i in picked or s.graveyard[p][i].card_type != SPIRIT or not s.can_move_grave(p,s.graveyard[p][i],"deck"): continue
 		pool.append(i)
-	if pool.size()+picked.size() < 5: return {}
-	if pool.size()+picked.size() == 5:
-		return {"选定五张战魂 · 置底后判定治疗":_time_declaration(s,p,c,picked+pool)}
+	if pool.size()+picked.size() < required: return {}
+	if pool.size()+picked.size() == required:
+		return {("选定%d张战魂 · 置底后判定治疗" % required):_time_declaration(s,p,c,picked+pool)}
 	for i: int in pool:
 		var next := picked+[i]
-		var title := "选择%d/5 · 墓地%d · %s" % [next.size(),i+1,s.graveyard[p][i].card_name]
-		if next.size() == 5: out[title] = _time_declaration(s,p,c,next)
+		var title := "选择%d/%d · 墓地%d · %s" % [next.size(),required,i+1,s.graveyard[p][i].card_name]
+		if next.size() == required: out[title] = _time_declaration(s,p,c,next)
 		else:
 			out[title] = EffectChain.preselect(_time_targets.bind(s,p,c,next))
 	return out
@@ -317,19 +321,19 @@ static func _time(s: GameState,p: int,c: CardData,targets: Array[GraveChoice]) -
 			pool.erase(candidate)
 			remaining.append(candidate)
 	if remaining.is_empty(): return {}
-	return _play(s,p,c,_order.bind(s,p,remaining,0))
+	return _play(s,p,c,_order.bind(s,p,remaining,0,_rewind_count(c)))
 
-static func _order(s: GameState,p: int,targets: Array,placed: int) -> Dictionary:
+static func _order(s: GameState,p: int,targets: Array,placed: int,required: int) -> Dictionary:
 	if targets.is_empty():
-		if placed == 5: s.heal_by_magic(p,7)
+		if placed == required: s.heal_by_magic(p,7)
 		return {}
 	var out := {}
 	for i in targets.size():
 		var action := "移出游戏" if targets[i].is_extra_deck else "置底"
-		out["%s · 第%d张 · %s" % [action,i+1,targets[i].card_name]] = _put_bottom.bind(s,p,targets,i,placed)
+		out["%s · 第%d张 · %s" % [action,i+1,targets[i].card_name]] = _put_bottom.bind(s,p,targets,i,placed,required)
 	return out
 
-static func _put_bottom(s: GameState,p: int,targets: Array,index: int,placed: int) -> Dictionary:
+static func _put_bottom(s: GameState,p: int,targets: Array,index: int,placed: int,required: int) -> Dictionary:
 	var c: CardData = targets[index]
 	if c not in s.graveyard[p] or not s.can_move_grave(p,c,"deck"): return {}
 	c = s.take_grave_entry({"owner":p,"index":s.graveyard[p].find(c),"card":c})
@@ -342,4 +346,4 @@ static func _put_bottom(s: GameState,p: int,targets: Array,index: int,placed: in
 	var left := targets.duplicate()
 	left.remove_at(index)
 	s.refresh_print_effects()
-	return _order(s,p,left,placed)
+	return _order(s,p,left,placed,required)

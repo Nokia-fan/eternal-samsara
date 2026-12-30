@@ -6,7 +6,7 @@ func run() -> void:
 	seed(82604)
 	for p in 2:
 		for id: String in ["G1-53","GT-156"]:
-			for mode: String in ["五张","四张","少一张","同印新牌","场上有战魂","额外"]:
+			for mode: String in ["刚好","不足","少一张","同印新牌","场上有战魂","额外"]:
 				rewind(p,id,mode)
 		for id: String in ["M1-110","G2-175","M1-111","G2-173"]:
 			for mode: String in ["正常","战魂先回手","载具先回手"]:
@@ -42,16 +42,18 @@ func drain(d: Duel,words: Array = []) -> bool:
 func rewind(p: int,id: String,mode: String) -> void:
 	var d := duel(p)
 	var s := d.s
-	var list := [c("M1-65"),c("M1-04"),c("M1-03"),c("M1-08"),c("M1-15")]
-	if mode == "四张": list.pop_back()
-	if mode == "额外": list[4] = c("M10-02")
+	var required := 4 if id == "GT-156" else 5
+	var list := [c("M1-65"),c("M1-04"),c("M1-03"),c("M1-08")].slice(0,required-1)
+	list.append(c("M1-15"))
+	if mode == "不足": list.pop_back()
+	if mode == "额外": list[required-1] = c("M10-02")
 	s.graveyard[p] = list.duplicate()
 	s.hand[p] = [c(id)]
 	if mode == "场上有战魂": unit(s,p,"M1-11")
 	if mode == "同印新牌": s.hand[p].append(c("M1-15"))
 	s.player_hp[p] = 16
 	s.deck[p] = [c("M1-05")]
-	# 保留双方响应机会，在发出响应前验证五张仍在墓地。
+	# 保留双方响应机会，在发出响应前验证选中的战魂仍在墓地。
 	s.hand[1-p] = [c("M1-04")]
 	d.advance()
 	var fired := pick(d,"play",id)
@@ -59,22 +61,22 @@ func rewind(p: int,id: String,mode: String) -> void:
 	for i in mini(s.graveyard[p].size(),list.size()):
 		pending = pending and s.graveyard[p][i].id == list[i].id
 	if mode in ["少一张","同印新牌"] and pending:
-		assert(s.move_card_to_removed(p,s.graveyard[p][4],"graveyard",4))
+		assert(s.move_card_to_removed(p,s.graveyard[p][required-1],"graveyard",required-1))
 		if mode == "同印新牌": assert(s.discard_card(p,c("M1-15")))
 	var settled := drain(d,["第1张"])
-	var complete := mode in ["五张","场上有战魂"]
+	var complete := mode in ["刚好","场上有战魂"]
 	var expected := [c("M1-05")]
-	if mode != "四张": expected.append_array(list.slice(0,5 if complete else 4))
+	if mode != "不足": expected.append_array(list.slice(0,required if complete else required-1))
 	var moved: bool = s.deck[p] == expected and (list.back() in s.removed[p]) == (mode in ["少一张","额外","同印新牌"])
-	if mode != "四张":
-		for card: CardData in list.slice(0,5 if complete else 4):
+	if mode != "不足":
+		for card: CardData in list.slice(0,required if complete else required-1):
 			if card in s.graveyard[p]: moved = false
 	var field := locate(s,p,"M1-11") != null
 	if mode == "场上有战魂": moved = moved and field
 	if mode == "同印新牌": moved = moved and c("M1-15") in s.graveyard[p]
 	var result := [fired,pending,settled,s.deck[p].size()-1,s.removed[p].size(),s.player_hp[p],field,c("M1-15") in s.graveyard[p],s.deck[p].back().id]
 	var ok: bool = settled and moved and s.player_hp[p] == (23 if complete else 16)
-	ok = ok and ((not fired and s.graveyard[p] == list) if mode == "四张" else pending)
+	ok = ok and ((not fired and s.graveyard[p] == list) if mode == "不足" else pending)
 	check(p,id+" 时光倒流 "+mode,ok,result)
 	d.dispose()
 

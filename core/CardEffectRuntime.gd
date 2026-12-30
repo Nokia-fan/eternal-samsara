@@ -439,6 +439,20 @@ static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var options := {}
 	if u == null or u.face_down or u.card_data == null or u.effects_suppressed_this_turn or preload("res://core/FantasyDamage.gd").non_keyword_suppressed(s,u):
 		return options
+	var p := u.owner_id
+	var c := u.card_data
+	if c.id in ["GT-04","M6-03"]:
+		for target: UnitInstance in _all_units_by_scope(s,p,"ANY",c):
+			if target.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: continue
+			options[_unit_option_label("展示武侠 · 3点火焰伤害",p,target)] = _runtime_wuxia.bind(s,p,u,c,target)
+		if _find_matching_card(s.hand[p],{"trait":"武侠"},true) == null: return {}
+		return options
+	if c.id == "M4-03":
+		for item: Dictionary in FieldMagic.entries(s,1-p,true,c,true):
+			if item.card.is_sanctuary: continue
+			var label := "破坏魔法 · 抽一张 · " + FieldMagic.target_label(p,1-p,item)
+			options[label] = _runtime_destroy_magic.bind(s,p,c,item)
+		return options
 	var rules := rules_for_trigger(u.card_data, "ON_ENTER")
 	for idx in rules.size():
 		if not permits_timing(s,u.owner_id,u.card_data,"ON_ENTER",idx): continue
@@ -452,6 +466,27 @@ static func entry_options(s: GameState, u: UnitInstance) -> Dictionary:
 			label += " (%d)" % (idx + 1)
 		options[label] = _execute_unit_rule.bind(s, u.owner_id, u, u.card_data, cost, ops, "")
 	return options
+
+static func _runtime_wuxia(s: GameState,p: int,u: UnitInstance,c: CardData,target: UnitInstance) -> Dictionary:
+	var out := {}
+	for picked: CardData in _find_all_matching_cards(s.hand[p],{"trait":"武侠"},true):
+		out["展示 · "+picked.card_name] = _runtime_wuxia_damage.bind(s,p,u,c,target,picked)
+	return out
+
+static func _runtime_wuxia_damage(s: GameState,p: int,u: UnitInstance,c: CardData,target: UnitInstance,picked: CardData) -> void:
+	target = target.current_target()
+	if not target or not _accepts(s,p,c,target) or not picked in s.hand[p]: return
+	s.card_revealed.emit(p,picked)
+	preload("res://core/M23Actions.gd").revealed(s,p,picked)
+	var hit := Damage.hit(s,target,3,u,false,true,false,{},true,false,{},p)
+	Damage.apply_hit(s,target,hit,u,false,p,_runtime_wuxia_hit.bind(s,p,u,target))
+
+static func _runtime_wuxia_hit(destroyed: bool,s: GameState,p: int,u: UnitInstance,target: UnitInstance) -> void:
+	if destroyed:
+		preload("res://core/M1Units.gd").leave(s,target,s.graveyard[target.owner_id],u,true,false,p)
+
+static func _runtime_destroy_magic(s: GameState,p: int,c: CardData,item: Dictionary) -> void:
+	FieldMagic.destroy_target(s,1-p,item,p,c,false,s.draw_batch.bind(p,1))
 
 static func leave_options(s: GameState, card: CardData, p: int) -> Dictionary:
 	var options := {}
@@ -472,6 +507,7 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 	var p := u.owner_id
 	if not s.has_priority(p):
 		return options
+	if u.card_data.id == "M5-06": return _runtime_rune_options(s,p,u)
 	var rules := rules_for_trigger(u.card_data, "ACTIVATE")
 	for idx in rules.size():
 		if not permits_timing(s,p,u.card_data,"ACTIVATE",idx): continue
@@ -491,6 +527,34 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 			label += " (%d)" % (idx + 1)
 		options[label] = _execute_unit_rule.bind(s, p, u, u.card_data, cost, ops, use_key)
 	return options
+
+static func _runtime_rune_options(s: GameState,p: int,u: UnitInstance) -> Dictionary:
+	var c := u.card_data
+	var choices := {}
+	for rune: UnitInstance in _all_units_by_scope(s,p,"ALLY",c):
+		if not "符文" in rune.card_data.subtypes or s.blocks_effect_move(rune,p,c): continue
+		if _runtime_rune_targets(s,p,u,rune).is_empty(): continue
+		choices[_unit_option_label("符文回手",p,rune)] = EffectChain.preselect(_runtime_rune_targets.bind(s,p,u,rune))
+	return preload("res://core/ActivatedEffect.gd").wrap(s,p,"dsl_%d_0" % u.get_instance_id(),choices,1,Callable(),Callable(),u)
+
+static func _runtime_rune_targets(s: GameState,p: int,u: UnitInstance,rune: UnitInstance) -> Dictionary:
+	var choices := {}
+	for target: UnitInstance in _all_units_by_scope(s,p,"ENEMY",u.card_data):
+		if target.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: continue
+		choices[_unit_option_label("造成2点火焰伤害",p,target)] = _runtime_rune_hit.bind(s,p,u,rune,target)
+	return choices
+
+static func _runtime_rune_hit(s: GameState,p: int,u: UnitInstance,rune: UnitInstance,target: UnitInstance) -> void:
+	var c := u.card_data
+	rune = rune.current_target()
+	target = target.current_target()
+	if not rune or rune.owner_id != p or not "符文" in rune.card_data.subtypes or s.blocks_effect_move(rune,p,c): return
+	if not target or target.owner_id == p or not _accepts(s,p,c,target): return
+	var hand := s.hand[rune.true_owner()]
+	var count := hand.count(rune.card_data)
+	if not preload("res://core/M1Units.gd").leave(s,rune,hand) or hand.count(rune.card_data) <= count: return
+	var hit := Damage.hit(s,target,2,u,false,true,false,{},true,false,{},p)
+	Damage.apply_hit(s,target,hit,u,false,p,_runtime_wuxia_hit.bind(s,p,u,target))
 
 static func _nurse_options(s: GameState,u: UnitInstance,use_key: String,ops: Array) -> Dictionary:
 	var p := u.owner_id
@@ -713,8 +777,57 @@ static func _execute_unit_rule(s: GameState, p: int, u: UnitInstance, c: CardDat
 		return {}
 	if not use_key.is_empty():
 		s.used[use_key] = int(s.used.get(use_key, 0)) + 1
+	if not use_key.is_empty():
+		match c.id:
+			"M5-15":
+				return _runtime_aria(s,p,u,c)
+			"DF-19","DF-72":
+				var pair := CardDatabase.get_card("DF-72" if c.id == "DF-19" else "DF-19")
+				var revive := {"op":"REVIVE_GRAVE","zone":"DEF","exact_name":pair.card_name}
+				_runtime_destroy_then(s,p,u,c,revive)
+				return {}
+			"KS-50","KS-51","KS-52":
+				var pair_id: String = {"KS-50":"KS-51","KS-51":"KS-52","KS-52":"KS-50"}[c.id]
+				var pair := CardDatabase.get_card(pair_id)
+				var hit := Damage.hit(s,p,2,u,false,true,false,{},true,false,{},p)
+				Damage.apply_hit(s,p,hit,u,false,p,_runtime_machine_finish.bind(s,p,u,c,pair,hit))
+				return {}
 	_pay_cost(s, p, u, c, cost)
 	return _apply_ops(s, p, u, c, ops if use_key.is_empty() else _activation_ops(ops))
+
+static func _runtime_aria(s: GameState,p: int,u: UnitInstance,c: CardData) -> Dictionary:
+	u = u.current_target()
+	if not u or u.face_down: return {}
+	var resolving := {"immediate":true}
+	var followup := _runtime_aria_after.bind(s,p,c,resolving)
+	preload("res://core/M1Units.gd").leave(s,u,s.graveyard[u.owner_id],u,true,false,p,false,true,followup)
+	resolving.immediate = false
+	return resolving.get("choices",{})
+
+static func _runtime_aria_after(s: GameState,p: int,c: CardData,resolving: Dictionary) -> void:
+	if resolving.immediate:
+		resolving.choices = _runtime_aria_places(s,{"owner_id":p})
+	else:
+		s.queue_card_event(p,c,_runtime_aria_places,{"effect_kind":"activation"})
+
+static func _runtime_aria_places(s: GameState,event: Dictionary) -> Dictionary:
+	var p: int = event.owner_id
+	var out := {}
+	for pick: CardData in s.hand[p]:
+		if pick.card_type == Enums.CardType.BATTLE_SPIRIT and pick.attack_power == 0 and pick.has_element(Enums.Element.WATER):
+			out.merge(PrintDuel.placement_options(s,p,pick,s.hand[p]))
+	return out
+
+static func _runtime_destroy_then(s: GameState,p: int,u: UnitInstance,c: CardData,next_op: Dictionary) -> void:
+	u = u.current_target()
+	if not u or u.face_down: return
+	var followup := _apply_ops.bind(s,p,u,c,[next_op])
+	preload("res://core/M1Units.gd").leave(s,u,s.graveyard[u.owner_id],u,true,false,p,false,true,followup)
+
+static func _runtime_machine_finish(_destroyed: bool,s: GameState,p: int,u: UnitInstance,c: CardData,pair: CardData,hit: Damage.Hit) -> void:
+	if hit.target != p or hit.applied < 2 or s.is_game_over: return
+	var next_op := {"op":"SUMMON_FROM_HAND","zone":"ATK","exact_name":pair.card_name}
+	_apply_ops(s,p,u,c,[next_op])
 
 static func _execute_leave_rule(s: GameState, p: int, card: CardData, ops: Array) -> Dictionary:
 	if not s.pending_leave_triggers.is_empty() and s.pending_leave_triggers[0].card == card:
@@ -1188,7 +1301,8 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 							s.graveyard[p].erase(cands[0])
 							preload("res://core/ExtraMagicEvents.gd").departed(s,p,cands[0])
 			"SUMMON_FROM_HAND":
-				var slot_info := _find_empty_slot(s, p, "")
+				var zone_pref := str(op.get("zone", ""))
+				var slot_info := _find_empty_slot(s, p, zone_pref)
 				if not slot_info.is_empty():
 					var raw_cands := _find_all_matching_cards(s.hand[p], op, true, source_card)
 					var cands: Array[CardData] = []
@@ -1201,7 +1315,7 @@ static func _apply_ops(s: GameState, p: int, self_unit: UnitInstance, source_car
 							opts[_card_option_label("手牌召唤", cand)] = _finish_pick_card.bind(s, p, self_unit, source_card, "SUMMON_FROM_HAND", op, cand, rest_ops)
 						return opts
 					if not cands.is_empty():
-						if p == 0 and _has_both_zones_empty(s, p):
+						if p == 0 and zone_pref.is_empty() and _has_both_zones_empty(s, p):
 							return _finish_pick_card(s, p, self_unit, source_card, "SUMMON_FROM_HAND", op, cands[0], rest_ops)
 						var z: Enums.ZoneType = slot_info.zone
 						var sl: int = slot_info.slot
@@ -1324,6 +1438,7 @@ static func _pick_unit_by_scope(s: GameState, p: int, scope: String, source_card
 static func _find_all_matching_cards(pool: Array, op: Dictionary, spirits_only: bool = false, exclude: CardData = null) -> Array[CardData]:
 	var want_trait := str(op.get("trait", ""))
 	var want_name := str(op.get("name_contains", ""))
+	var exact_name := str(op.get("exact_name", ""))
 	var want_type := str(op.get("card_type", ""))
 	var want_el := str(op.get("element", ""))
 	var max_cost := int(op.get("max_cost", 999))
@@ -1347,6 +1462,8 @@ static func _find_all_matching_cards(pool: Array, op: Dictionary, spirits_only: 
 			continue
 		var all_traits: Array = op.get("traits_all",[])
 		if not all_traits.is_empty() and not all_traits.all(func(tag: String) -> bool: return tag in c.subtypes):
+			continue
+		if not exact_name.is_empty() and c.card_name != exact_name:
 			continue
 		if not want_name.is_empty() and not c.card_name.contains(want_name):
 			continue

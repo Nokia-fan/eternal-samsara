@@ -913,6 +913,7 @@ static func entry_options(s: GameState,u: UnitInstance,played: bool = true) -> D
 static func _build_entry_options(s: GameState,u: UnitInstance,played: bool = true) -> Dictionary:
 	if not u or u.face_down: return {}
 	if FantasyEvents.triggers_blocked(s,u): return {}
+	if u.card_data.id in ["GT-04","M6-03","M4-03"]: return EffectRuntime.entry_options(s,u)
 	if u.card_data.id == "SP-71":
 		if not EarlyEntry.R.count(s,u.owner_id,Enums.Element.DARK,3,3): return {}
 		# 「此卡进入战区」指该实例。另一张同名灵石不额外触发。

@@ -423,6 +423,8 @@ static func _build_zone_activation_options(s:GameState,p:int,c:CardData,zone:Str
 					result["法力石 %d · %s" % [i+1,label]] = stone_choices[label]
 			return result
 		"hand":
+			const Journey := preload("res://core/JourneySequences.gd")
+			if c.id == "P2-06" or c.id in Journey.DRAGONS: return Journey.hand(s,p,c)
 			if c.id == ClosingBattle.PIPA and s.has_attacking_unit(): return ClosingBattle.pipa_hand(s,p,c)
 			if c.id in preload("res://core/HandPlacements.gd").IDS:
 				return preload("res://core/HandPlacements.gd").choices(s,p,c)
@@ -920,6 +922,7 @@ static func _build_entry_options(s: GameState,u: UnitInstance,played: bool = tru
 	if not u or u.face_down: return {}
 	if FantasyEvents.triggers_blocked(s,u): return {}
 	if u.card_data.id in ThenGenerals.Entries: return ThenGenerals.entry(s,u)
+	if u.card_data.id == "P2-46": return preload("res://core/JourneySequences.gd").entry(s,u)
 	const Martial := preload("res://core/MartialReveal.gd")
 	if u.card_data.id == "FH-55" or CardDatabase.canonical_id(u.card_data) in Martial.ENTRY:
 		return Martial.entries(s,u,played)
@@ -1090,6 +1093,10 @@ static func _build_activation_options(s: GameState,u: UnitInstance) -> Dictionar
 	if u.has_skill("M10-52"):
 		options.merge(preload("res://core/OfficialDamageRules.gd").field_options(s,u))
 	if u.card_data.id == ClosingBattle.MINE or u.effects_suppressed_this_turn or FantasyDamage.non_keyword_suppressed(s,u): return options
+	const Journey := preload("res://core/JourneySequences.gd")
+	if u.card_data.id in Journey.FIELD:
+		options.merge(Journey.activation(s,u))
+		return options
 	if u.card_data.id == GraveActions.JEYA:
 		options.merge(GraveActions.jeya_field(s,u))
 		return options

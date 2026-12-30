@@ -350,6 +350,7 @@ static func _army_options(s: GameState, p: int) -> Dictionary:
 
 static func _protect_hand(s: GameState, p: int, cost: CardData) -> void:
 	if cost not in s.hand_for_stone(p): return
+	s.card_revealed.emit(p,cost)
 	s.hand[p].erase(cost)
 	s.deck[p].append(cost)
 	s.draw_card(p)
@@ -609,7 +610,6 @@ static func _monkey(s: GameState, p: int) -> Dictionary:
 		if card.id != "P2-01" and card.card_name != "齐天大圣—孙悟空": continue
 		var options := PrintDuel.placement_options(s,p,card,s.deck[p],false,_rebuild.bind(s,p))
 		if not options.is_empty(): return options
-	_rebuild(s,p)
 	return {}
 
 static func _rebuild(s: GameState, p: int) -> void:

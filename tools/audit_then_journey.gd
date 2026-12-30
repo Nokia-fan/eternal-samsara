@@ -294,6 +294,9 @@ func prince(p: int,mode: String) -> void:
 	if active:
 		ok = ok and fired and s.removed[p] == [c("P2-50")] and s.graveyard[p].is_empty() and s.hand[p].is_empty()
 		ok = ok and not placed.allows_effect(1-p,c("P2-13"),false,"activation") and not placed.allows_effect(1-p,c("P1-104"),false,"rule")
+		ok = ok and small.allows_effect(p,c("P2-13"),false,"activation") and small.allows_effect(1-p,c("P2-13"),false,"trigger")
+		small.clear_stone_effects()
+		ok = ok and small.allows_effect(1-p,c("P2-13"),false,"activation") and small.allows_effect(1-p,c("P1-104"),false,"rule")
 	elif mode == "光不足":
 		ok = ok and not fired and s.graveyard[p] == initial and s.hand[p] == hand
 	else:

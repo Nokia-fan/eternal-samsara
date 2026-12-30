@@ -138,6 +138,8 @@ static func flip_options(s: GameState, event: Dictionary) -> Dictionary:
 			opts["检视牌库顶十张 · 盖放西游战魂"] = _spider_options.bind(s,p,s.deck[p].slice(0,10))
 		"P3-X18":
 			opts = _remove_magic_options(s,p,3)
+		"P3-X19":
+			opts = preload("res://core/WesternForms.gd").jade_choices(s,event.unit)
 		"GG2015-05":
 			opts = _bounce_options(s,p,2)
 		"SP-112":

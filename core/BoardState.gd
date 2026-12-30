@@ -327,7 +327,7 @@ func prevents_special_damage(unit: UnitInstance) -> bool:
 	return false
 
 func shield_value_for(unit: UnitInstance) -> int:
-	if unit == null or unit.face_down or unit.card_data == null or unit.effects_suppressed_this_turn: return 0
+	if unit == null or unit.face_down or unit.card_data == null or unit.effects_suppressed_this_turn or unit.temporary_keyword_loss: return 0
 	var value := unit.card_data.shield_value + unit.enchanted_shield
 	for model: CardData in unit.acquired_effects: value += model.shield_value
 	if unit.card_data.card_type == Enums.CardType.VEHICLE:

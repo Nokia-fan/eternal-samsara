@@ -805,6 +805,7 @@ func move_card_to_removed(player_id:int,card:CardData,source_zone:String="hand",
 func queue_banish_trigger(player_id:int,card:CardData,source_zone:String) -> void:
 	if not print_mode or card == null: return
 	if quiet_departure and source_zone in ["field","magic","arm"]: return
+	preload("res://core/WesternForms.gd").on_banish(self,card)
 	Packs.M23.on_banish(self,player_id,card,source_zone)
 	var dark := mana_count(player_id,Enums.Element.DARK)
 	var hand_draw := source_zone == "hand" and ((dark >= 2 and card.id in ["S12-C03","S12-C04","S12-C05","S12-C06"]) or (dark >= 1 and card.id == "S6-02"))
@@ -1577,6 +1578,11 @@ func leave_field(unit: UnitInstance, destination: Array, source: UnitInstance = 
 	if bull_return: BullReturn.sent(self,p,recipient,unit.card_data,unit.current_zone)
 	if print_mode:
 		preload("res://core/FantasyEvents.gd").on_leave(self,unit,source,not banished and is_same(destination,graveyard[p]),unit.is_destroyed() or effect_destroyed or combat_destroyed,effect_owner)
+	if print_mode and unit.card_data.id in ["P3-X02","P3-X19"]:
+		if not unit.effects_suppressed_this_turn:
+			preload("res://core/WesternForms.gd").on_leave(self,unit,removed[recipient] if banished else landing,by_card)
+		if not banished and after_destroy.is_valid(): after_destroy.call()
+		return not banished
 	if print_mode and not unit.effects_suppressed_this_turn and not (is_same(destination,graveyard[p]) and not banished and Packs.M23.grave_muted(self)) and CardDatabase.canonical_id(unit.card_data) in ["M1-34","M1-35","M1-36","M1-37"]:
 		pending_leave_triggers.append({"kind":"unit","owner_id":p,"card":unit.card_data})
 	elif print_mode and unit.card_data.id not in ["M7-44","P1-32"] and unit.card_data.id not in StarLeave.IDS and unit.card_data.id not in preload("res://core/PrintDestruction.gd").PREVENT_ONLY and not Early.handles(unit.card_data) and unit.card_data.art_source == "archive" and preload("res://core/CardEffectRuntime.gd").has_trigger(unit.card_data,"ON_LEAVE"):

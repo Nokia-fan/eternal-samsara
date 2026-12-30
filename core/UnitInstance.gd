@@ -122,6 +122,7 @@ var temporary_no_player_damage := false:
 var temporary_untransferable := false
 var temporary_activation_immunity := false
 var temporary_enemy_activation_rule_immunity := false
+var temporary_keyword_loss := false
 var temporary_lost_piercing := false
 var temporary_stat_exchange_blocked := false
 var g2_dragon_ward := false
@@ -220,7 +221,7 @@ var g2_advance := false
 var g2_flying := false
 
 func has_advance_keyword() -> bool:
-	if face_down or not card_data or effects_suppressed_this_turn: return false
+	if face_down or not card_data or effects_suppressed_this_turn or temporary_keyword_loss: return false
 	if wei_protected or temporary_attack_from_defense or g2_advance or get_meta("m23_advance",false): return true
 	if card_data.id == "G2-133":
 		var s := duel_state()
@@ -228,7 +229,7 @@ func has_advance_keyword() -> bool:
 	return card_data.has_advance or learned(&"has_advance")
 
 func flies() -> bool:
-	if face_down or not card_data or effects_suppressed_this_turn or get_meta("m23_suppressed_keywords",false): return false
+	if face_down or not card_data or effects_suppressed_this_turn or temporary_keyword_loss or get_meta("m23_suppressed_keywords",false): return false
 	if RevisedContinuous.loses_flight_and_piercing(self): return false
 	return card_data.has_flying or learned(&"has_flying") or temporary_flying or g2_flying or get_meta("m23_flying",false) or preload("res://core/WingArmor.gd").active(self)
 
@@ -243,6 +244,8 @@ var acquired_effects: Array[CardData] = []
 
 func learned(property: StringName) -> bool:
 	if face_down or effects_suppressed_this_turn: return false
+	var absorbed := preload("res://core/WesternForms.gd").jade_model(self)
+	if absorbed and absorbed.get(property): return true
 	for model: CardData in acquired_effects:
 		if model.get(property): return true
 	return false
@@ -488,7 +491,7 @@ func allows_effect(player: int, source: CardData = null, from_stone: bool = fals
 			duel_state(),player,source,effect_kind) > temporary_immunity_cost
 
 func blocks_effect_move() -> bool:
-	return temporary_move_prohibition or pi_seals > 0 or cannot_be_moved_by_card_effect_this_turn or immune_to_card_effects() or (card_data != null and not effects_suppressed_this_turn and card_data.id in ["M10-02","M11-14","M13-06"])
+	return temporary_move_prohibition or pi_seals > 0 or cannot_be_moved_by_card_effect_this_turn or immune_to_card_effects() or has_skill("M10-02") or has_skill("M11-14") or has_skill("M13-06")
 
 ## 828.8.3 替代卡牌指示物可被指定，但不能承载结界或新的指示物。
 func petrify_bonus() -> int:
@@ -522,6 +525,7 @@ func clear_stone_effects() -> void:
 	temporary_untransferable = false
 	temporary_activation_immunity = false
 	temporary_enemy_activation_rule_immunity = false
+	temporary_keyword_loss = false
 	temporary_lost_piercing = false
 	temporary_stat_exchange_blocked = false
 	temporary_stat_value = -1
@@ -621,7 +625,7 @@ func granted_piercing() -> bool:
 	return _turn_piercing
 
 func strikes_first() -> bool:
-	if get_meta("m23_suppressed_keywords",false): return false
+	if temporary_keyword_loss or get_meta("m23_suppressed_keywords",false): return false
 	return not face_down and not effects_suppressed_this_turn and (temporary_first_strike or enchanted_first or card_data.first_strike or learned(&"first_strike") or preload("res://core/WingArmor.gd").active(self))
 
 func suppress_stats_this_turn() -> void:

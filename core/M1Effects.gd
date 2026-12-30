@@ -38,12 +38,3 @@ static func _take_knight(s: GameState, p: int, c: CardData) -> void:
 
 static func on_end(s: GameState, p: int) -> void:
 	preload("res://core/M1Enchants.gd").on_end(s,p)
-	var key := "M1-79:end:%d" % p
-	for c: CardData in s.used.get(key,[]):
-		if c in s.removed[p] and s.boards[p].allows_unit(c):
-			s.queue_card_event(p,c,_return_fire)
-	s.used.erase(key)
-
-static func _return_fire(s: GameState, event: Dictionary) -> Dictionary:
-	var p: int = event.owner_id
-	return PrintDuel.placement_options(s,p,event.card,s.removed[p])

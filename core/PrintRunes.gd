@@ -167,8 +167,8 @@ static func _sacrifice(s: GameState, source: UnitInstance, u: UnitInstance, reci
 	u = u.current_target()
 	if not _sacrifice_target(s,source,u): return
 	var value := s.boards[u.owner_id].shield_value_for(u)
-	if not preload("res://core/M1Units.gd").leave(s,u,s.graveyard[u.owner_id],source,true): return
-	s.apply_damage_to_player(recipient,value,false,source.owner_id,false,true)
+	var followup := s.apply_damage_to_player.bind(recipient,value,false,source.owner_id,false,true)
+	preload("res://core/M1Units.gd").leave(s,u,s.graveyard[u.owner_id],source,true,false,source.owner_id,false,true,followup)
 
 static func broken_choices(s: GameState, p: int, c: CardData) -> Dictionary:
 	var out := {}

@@ -19,8 +19,8 @@ static func fire(s: GameState, u: UnitInstance) -> Dictionary:
 		i += 1
 		out[Units.label(p,target)+" · %d · 2点物理伤害" % i] = _fire.bind(s,u,target)
 	out = Units.activation(s,u,"fire",out)
-	if not s.blocks_effect_move(u,p):
-		out.merge(Units.activation(s,u,"retreat",{"业火 · 移出游戏，回合结束时放置进我方战区":_retreat.bind(s,u)}))
+	var retreat := preload("res://core/M23Delay.gd").moth(s,u)
+	out.merge(Units.activation(s,u,"retreat",retreat))
 	return out
 
 static func _fire(s: GameState, u: UnitInstance, target: Variant) -> void:
@@ -33,17 +33,6 @@ static func _fire(s: GameState, u: UnitInstance, target: Variant) -> void:
 	if not Units.targetable(s,p,u.card_data,victim): return
 	if DamageResolver.deal(s,victim,2,u):
 		Units.leave(s,victim,s.graveyard[victim.owner_id],u,true)
-
-static func _retreat(s: GameState, u: UnitInstance) -> void:
-	var p := u.owner_id
-	var current := u.current_target()
-	if current not in Units.all_units(s.boards[p]) or s.blocks_effect_move(current,p): return
-	# 牌库里相同编号通常共用资源。待机效果只跟踪本次移出的这一张。
-	if current.card_data in s.removed[p]: current.card_data = current.card_data.duplicate() as CardData
-	if not Units.leave(s,current,s.removed[p]) or current.card_data not in s.removed[p]: return
-	var key := "M1-79:end:%d" % p
-	if not s.used.has(key): s.used[key] = []
-	s.used[key].append(current.card_data)
 
 ## 601.4。先移动驾驶员才有空位。法力石按实例编号指定，同号的不同石不能替代。
 static func pilot(s: GameState, u: UnitInstance) -> Dictionary:

@@ -502,7 +502,7 @@ static func leave_options(s: GameState, card: CardData, p: int) -> Dictionary:
 		options[label] = _execute_leave_rule.bind(s, p, card, ops)
 	return options
 
-static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
+static func activation_options(s: GameState, u: UnitInstance, model: CardData = null, waive_color: bool = false) -> Dictionary:
 	var options := {}
 	if u == null or u.face_down or u.card_data == null or u.effects_suppressed_this_turn or preload("res://core/FantasyDamage.gd").non_keyword_suppressed(s,u):
 		return options
@@ -510,14 +510,20 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 	if not s.has_priority(p):
 		return options
 	if u.card_data.id == "M5-06": return _runtime_rune_options(s,p,u)
-	var rules := rules_for_trigger(u.card_data, "ACTIVATE")
+	var printed := model if model else u.card_data
+	var rules := rules_for_trigger(printed, "ACTIVATE")
 	for idx in rules.size():
-		if not permits_timing(s,p,u.card_data,"ACTIVATE",idx): continue
+		if not permits_timing(s,p,printed,"ACTIVATE",idx): continue
 		var rule: Dictionary = rules[idx]
 		var cost: Dictionary = rule.get("cost", {})
+		if waive_color and cost.has("mana"):
+			var total := 0
+			for amount: int in cost.mana.values(): total += amount
+			cost = cost.merged({"mana":{"无":total}},true)
 		var ops: Array = rule.get("ops", [])
 		var limit := int(cost.get("max_per_turn", 1))
 		var use_key := "dsl_%d_%d" % [u.get_instance_id(), idx]
+		if model: use_key += ":" + model.id
 		if int(s.used.get(use_key, 0)) >= limit:
 			continue
 		if u.card_data.id == "M4-67":
@@ -528,7 +534,13 @@ static func activation_options(s: GameState, u: UnitInstance) -> Dictionary:
 		if options.has(label):
 			label += " (%d)" % (idx + 1)
 		options[label] = _execute_unit_rule.bind(s, p, u, u.card_data, cost, ops, use_key)
+		if model: options[label] = _execute_absorbed_rule.bind(s,p,u,model,options[label])
 	return options
+
+static func _execute_absorbed_rule(s: GameState,p: int,u: UnitInstance,model: CardData,action: Callable) -> Dictionary:
+	if u.owner_id != p or not preload("res://core/M23Actions.gd").active(s,u): return {}
+	if preload("res://core/WesternForms.gd").jade_model(u) != model: return {}
+	return PrintDuel.resolve(action)
 
 static func _runtime_rune_options(s: GameState,p: int,u: UnitInstance) -> Dictionary:
 	var c := u.card_data

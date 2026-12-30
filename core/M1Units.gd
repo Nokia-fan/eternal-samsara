@@ -238,8 +238,14 @@ static func _giant(s: GameState, u: UnitInstance) -> Dictionary:
 
 static func _feed(s: GameState, u: UnitInstance, victim: UnitInstance) -> void:
 	var p := u.owner_id
+	victim = victim.current_target()
 	if victim.card_data.card_type != SPIRIT or not targetable(s,p,u.card_data,victim): return
-	if not leave(s,victim,s.graveyard[p],u,true) or u not in s.boards[p].face_up_units(): return
+	if victim.owner_id != p: return
+	leave(s,victim,s.graveyard[p],u,true,false,p,false,true,_feed_bonus.bind(s,p,u))
+
+static func _feed_bonus(s: GameState,p: int,u: UnitInstance) -> void:
+	u = u.current_target()
+	if u not in s.boards[p].face_up_units(): return
 	for member: UnitInstance in instances(u):
 		if not member.allows_effect(p,u.card_data): continue
 		member.group_protected_this_turn = true

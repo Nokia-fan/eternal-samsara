@@ -236,7 +236,9 @@ func ear_case(p: int,mode: String) -> void:
 	if active and gained and settled:
 		var repeated := pick(d,"skill",id)
 		var turn := s.current_turn
-		ok = ok and not repeated and pick(d,"end") and drain(d) and s.current_turn > turn and not hero.flies() and not hero.blocks_effect_move()
+		var ended := not repeated and pick(d,"end") and drain(d)
+		ok = ok and ended and s.current_turn > turn and not hero.flies() and not hero.blocks_effect_move()
+		if not ok: menu.push_front([repeated,ended,turn,s.current_turn,hero.flies(),hero.blocks_effect_move()])
 	check(p,id+" "+mode,ok,[fired,settled,gained,shown,menu.slice(0,3)])
 	d.dispose()
 
@@ -259,7 +261,7 @@ func jade_case(p: int,mode: String) -> void:
 	var fired := pick(d,"skill",id,"翻开")
 	var menu := []
 	var settled := finish_steps(d,["万圣龙姬","移出"] if active else SKIP_WORDS,menu)
-	var removed := c(target) in s.removed[1-p] and not locate(s,1-p,target)
+	var removed := target in names(s.removed[1-p]) and not locate(s,1-p,target)
 	var ok: bool = fired and settled and not hero.face_down and removed == active
 	if mode == "放弃": ok = ok and contains_label(menu,"万圣龙姬") and contains_label(menu,"不发动") and locate(s,1-p,target) != null
 	if mode == "两张": ok = ok and locate(s,1-p,"P2-24") != null

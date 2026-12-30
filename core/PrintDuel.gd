@@ -819,13 +819,19 @@ static func _m1_25_key(u: UnitInstance) -> String:
 	return "M1-25:%d" % u.get_instance_id()
 
 static func _m1_26_damage(s: GameState,u: UnitInstance,sacrifice: UnitInstance,target: UnitInstance) -> Dictionary:
-	if not sacrifice or sacrifice.owner_id != u.owner_id or sacrifice.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return {}
-	if not M1Units.targetable(s,u.owner_id,u.card_data,sacrifice): return {}
-	if not target or target == sacrifice or target not in s.boards[target.owner_id].face_up_units(true): return {}
-	if not M1Units.targetable(s,u.owner_id,u.card_data,target): return {}
-	if not M1Units.leave(s,sacrifice,s.graveyard[u.owner_id],u,true): return {}
-	if target not in s.boards[target.owner_id].face_up_units(): return {}
-	return _hit(s,target,2,true,u)
+	if not sacrifice: return {}
+	sacrifice = sacrifice.current_target()
+	var p := u.owner_id
+	if sacrifice.owner_id != p or sacrifice.card_data.card_type != Enums.CardType.BATTLE_SPIRIT: return {}
+	if not M1Units.targetable(s,p,u.card_data,sacrifice): return {}
+	M1Units.leave(s,sacrifice,s.graveyard[p],u,true,false,p,false,true,_m1_26_follow.bind(s,p,u,target))
+	return {}
+
+static func _m1_26_follow(s: GameState,p: int,u: UnitInstance,target: UnitInstance) -> void:
+	if not target: return
+	target = target.current_target()
+	if target not in s.boards[target.owner_id].face_up_units(true) or not M1Units.targetable(s,p,u.card_data,target): return
+	_hit(s,target,2,false,u,p)
 
 static func _m1_26_options(s: GameState,u: UnitInstance) -> Dictionary:
 	var options := {}
@@ -1093,6 +1099,7 @@ static func _build_activation_options(s: GameState,u: UnitInstance) -> Dictionar
 	if u.has_skill("M10-52"):
 		options.merge(preload("res://core/OfficialDamageRules.gd").field_options(s,u))
 	if u.card_data.id == ClosingBattle.MINE or u.effects_suppressed_this_turn or FantasyDamage.non_keyword_suppressed(s,u): return options
+	options.merge(preload("res://core/WesternForms.gd").options(s,u))
 	const Journey := preload("res://core/JourneySequences.gd")
 	if u.card_data.id in Journey.FIELD:
 		options.merge(Journey.activation(s,u))

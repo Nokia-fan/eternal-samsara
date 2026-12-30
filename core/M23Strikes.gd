@@ -27,8 +27,10 @@ static func abilities(s: GameState,u: UnitInstance,key: String) -> Dictionary:
 			var mech := func(t: UnitInstance) -> bool: return "机械" in t.card_data.subtypes
 			var dark := func(t: UnitInstance) -> bool: return t.has_element(DARK)
 			var rise := func(t: UnitInstance) -> void:
-				if A.Members.leave(s,t,s.graveyard[t.owner_id],u,true) and A.face_up(s,u.current_target()):
-					A.boost(u.current_target(),3,3)
+				var bonus := func() -> void:
+					var current := u.current_target()
+					if A.face_up(s,current) and current.owner_id == p: A.boost(current,3,3)
+				A.Members.leave(s,t,s.graveyard[t.owner_id],u,true,false,p,false,true,bonus)
 			var choices := U.activate(s,u,"mech",A.units(s,p,c,[p],"破坏机械 · 得到+3/+3",rise,mech))
 			choices.merge(U.activate(s,u,"dark",A.units(s,p,c,[p],"破坏暗属性 · 得到+3/+3",rise,dark)))
 			return choices

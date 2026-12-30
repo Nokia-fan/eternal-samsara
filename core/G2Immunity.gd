@@ -41,6 +41,8 @@ static func blocks(u: UnitInstance, player: int, source: CardData, from_stone: b
 	if s.east_wind_blocks(u.owner_id,player,source): return true
 	var kind := effect_kind if not effect_kind.is_empty() else s.current_effect_kind
 	if kind == "activation" and u.temporary_activation_immunity: return true
+	if kind == "activation" and (u.has_skill("P1-67") or u.has_skill("P1-68")) \
+			and not PrintDuel.FantasyDamage.non_keyword_suppressed(s,u): return true
 	if u.g2_dragon_ward and source and not from_stone and kind != "keyword":
 		if source.card_type in [SPIRIT,Enums.CardType.SPELL,Enums.CardType.CONTINUOUS_SPELL]:
 			var value := reference_total(s,player,source,kind)

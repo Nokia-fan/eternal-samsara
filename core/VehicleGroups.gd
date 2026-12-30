@@ -352,7 +352,7 @@ static func _rescue(s: GameState, event: Dictionary, bounce: bool, draw: bool) -
 
 ## 906.1–3。防守次数跟随每一份能力，乘员解放后仍保留其使用记录。
 static func own_defenses(u: UnitInstance) -> int:
-	if not u or not u.card_data or u.face_down or u.effects_suppressed_this_turn or u.get_meta("m23_suppressed_keywords",false): return 0
+	if not u or not u.card_data or u.face_down or u.effects_suppressed_this_turn or u.temporary_keyword_loss or u.get_meta("m23_suppressed_keywords",false): return 0
 	var count := 0
 	if u.card_data.has_defense:
 		count = maxi(1,u.card_data.effect_text.get_slice("\n",0).replace("防守区","").count("防守"))

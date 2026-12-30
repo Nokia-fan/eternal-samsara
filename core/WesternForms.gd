@@ -143,7 +143,8 @@ static func _firefly(s: GameState,event: Dictionary,original: UnitInstance) -> v
 	var target := original.current_target()
 	if not A.face_up(s,target) or target.owner_id == event.owner_id or not target.allows_effect(target.owner_id,event.card,false,"rule"): return
 	if not s.move_card_to_removed(event.holder,event.card,event.origin,event.index): return
-	var suppress := func() -> void:
+	var suppress := func() -> Dictionary:
 		target.temporary_keyword_loss = true
 		target.suppress_stats_this_turn()
+		return {}
 	s.with_effect_scope("rule",target.owner_id,suppress,false,event.card)

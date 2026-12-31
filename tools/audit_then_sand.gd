@@ -461,7 +461,8 @@ func late_rainbow(p: int,id: String,shield: String,hit: bool) -> void:
 	s.hand[q] = [c("M1-98"),c(shield)]
 	# 保留响应动作，方便在自动让过前验证三张牌均已入链。
 	s.hand[p] = [c(id),c("M1-04")]
-	s.deck[p] = [c("M1-65"),c("M1-03"),c("M1-19"),c("M1-44"),c("M1-15"),c("M1-69" if hit else "M1-08"),c("M1-71")]
+	var deck := [c("M1-65"),c("M1-03"),c("M1-19"),c("M1-44"),c("M1-15"),c("M1-69" if hit else "M1-08"),c("M1-71")]
+	s.deck[p] = deck.duplicate()
 	d.advance()
 	var fired := pick(d,"play","M1-98","对手")
 	var counter := fired and d.actor == p and pick(d,"play",id,"火球术")
@@ -471,9 +472,12 @@ func late_rainbow(p: int,id: String,shield: String,hit: bool) -> void:
 	var ok: bool = covered and settled and c(shield) in s.boards[q].magic_slots
 	ok = ok and s.player_hp[p] == 27 and c("M1-98") in s.graveyard[q] and c(id) in s.graveyard[p]
 	ok = ok and c("M1-98") not in s.removed[q] and c(id) not in s.hand[p]
-	# 303.4.b、303.5.b。只丢失使用中的魔法对象时，自己的卡组仍可检视。
+	# 303.4.b、303.5.b。只丢失使用中的魔法对象时，检视、展示入手和回底仍结算。
 	ok = ok and (c("M1-69") in s.hand[p]) == (inspect and hit)
-	check(p,id+" 后发"+shield+(("命中" if hit else "未命中") if inspect else ""),ok,[fired,counter,covered,settled,c(shield) in s.boards[q].magic_slots,s.player_hp[p],names(s.hand[p]),names(s.graveyard[p]),names(s.graveyard[q])])
+	var expected_deck := [deck[6]] + deck.slice(0,5 if hit else 6) if inspect else deck
+	var expected_shown := ["M1-69"] if inspect and hit else []
+	ok = ok and s.deck[p] == expected_deck and displayed(d,q,p) == expected_shown and displayed(d,-1,p) == expected_shown
+	check(p,id+" 后发"+shield+(("命中" if hit else "未命中") if inspect else ""),ok,[fired,counter,covered,settled,c(shield) in s.boards[q].magic_slots,s.player_hp[p],names(s.hand[p]),names(s.graveyard[p]),names(s.graveyard[q]),names(s.deck[p]),displayed(d,q,p)])
 	d.dispose()
 
 ## 909.1、909.2。再留一张合法目标，区分「回合唯一」和没有可选战魂。

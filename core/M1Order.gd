@@ -19,19 +19,18 @@ static func choices(s: GameState,p: int,c: CardData,preferred: UnitInstance = nu
 	return {}
 
 ## 不把场上起动、埋伏或法力石当成「使用中」的战魂或魔法。
-static func _eligible(p: int,c: CardData,link: Dictionary) -> bool:
+static func _eligible(s: GameState,p: int,c: CardData,link: Dictionary) -> bool:
+	if Units.key(c) == "M1-130": return PrintDuel.G1G2._pending_magic(s,p,link)
 	if link.source_zone != "hand" or link.face_down: return false
 	var other: CardData = link.card
-	if Units.key(c) == "M1-129":
-		return other.card_type == SPIRIT and int(link.get("total_cost",other.total_cost)) <= 4
-	return Magic.is_spell(other) and (p == link.controller or not other.is_sanctuary)
+	return other.card_type == SPIRIT and int(link.get("total_cost",other.total_cost)) <= 4
 
 static func _counter(s: GameState,p: int,c: CardData) -> Dictionary:
 	var out := {}
 	if not s.effect_chain or s.deck[p].is_empty() or StoneEntry.deck_immune_to_magic_and_stones(s,p): return out
 	for i in range(s.effect_chain.items.size()-1,-1,-1):
 		var link: Dictionary = s.effect_chain.items[i]
-		if not _eligible(p,c,link): continue
+		if not _eligible(s,p,c,link): continue
 		var title := "检视卡顶六张 · 破坏连锁%d %s%s" % [i+1,"己方" if link.controller == p else "对方",link.card.card_name]
 		out[title] = PrintDuel.M1Spells.cast.bind(s,p,c,_inspect.bind(s,p,c,link))
 	return out
@@ -44,7 +43,7 @@ static func _inspect(s: GameState,p: int,c: CardData,link: Dictionary) -> Dictio
 	return Look.begin(s,p,6,_angel,1,1,"bottom","show",false,_destroy_link.bind(s,p,c,link))
 
 static func _destroy_link(s: GameState,p: int,c: CardData,link: Dictionary) -> void:
-	if _eligible(p,c,link): s.cancel_hand_link(link,"grave")
+	if _eligible(s,p,c,link): s.cancel_hand_link(link,"grave")
 
 ## 813.1。只有自由时机二正在攻击或被攻击的战魂。对玩家发起攻击时仍可指定攻击者。
 static func _combatant(s: GameState,p: int,c: CardData,u: UnitInstance) -> bool:

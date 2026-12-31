@@ -49,9 +49,11 @@ func run() -> void:
 				for vehicle: bool in [false,true]:
 					for stage: String in ["before","first","second"]:
 						combat_skill(p,id,own,vehicle,stage)
-		for id: String in ["M3-37","G2-68"]: observe_missing_lady(p,id)
+		for id: String in ["M3-37","G2-68"]:
+			for mode: String in ["无妖精","一张妖精","两张妖精","三张妖精","末张娘娘"]:
+				lady_stop(p,id,mode)
 	print("THEN INSPECTION ",checked," 差异 ",failed)
-	quit(2 if checked != 538 else (1 if failed else 0))
+	quit(2 if checked != 558 else (1 if failed else 0))
 
 func wait_for_window(d: Duel,p: int,stage: String) -> bool:
 	for step in 15:
@@ -471,17 +473,32 @@ func combat_skill(p: int,id: String,own: bool,vehicle: bool,stage: String) -> vo
 	check(p,id+" "+tag,ok,[ready,labels,fired,settled,names(s.removed[p])])
 	d.dispose()
 
-## 无「娘娘」但能舍足两张的边界单独输出，尚未裁定的结果不计入通过数。
-func observe_missing_lady(p: int,id: String) -> void:
+## 2026-12-31 裁定。未展示到「娘娘」时不能舍弃妖精或抽牌。公开展示另在 ladies 检查。
+func lady_stop(p: int,id: String,mode: String) -> void:
 	var d := duel(p)
 	var s := d.s
 	unit(s,p,id)
 	s.hand[p] = [c("G2-249")]
 	var cards := [c("M3-38"),c("M1-03"),c("M3-57"),c("P2-76"),c("M1-65")]
+	var hit := mode == "末张娘娘"
+	if mode == "无妖精": cards[0] = c("M1-04")
+	if mode in ["无妖精","一张妖精"] or hit: cards[2] = c("M1-08")
+	if mode == "三张妖精": cards[3] = c("M3-38")
+	if hit: cards[4] = c("M3-36")
 	s.deck[p] = cards.duplicate()
 	d.advance()
 	var fired := pick(d,"play","G2-249",c(id).card_name)
-	var opened := fired and pick(d,"choose","","依次展示") and owner_window(d,p,cards)
-	var settled := drain(d,["舍弃"])
-	print("OBS P%d %s 无娘娘 "%[p,id],[opened,settled,names(s.hand[p]),names(s.graveyard[p]),displayed(d,1-p,p)])
+	var opened := fired and pick(d,"choose","","依次展示")
+	var menu := []
+	var settled := finish_steps(d,["舍弃"],menu)
+	var offered := has_word(menu,"舍弃 · ")
+	var grave := [c(id),c("G2-249")]
+	var pool := cards.duplicate()
+	if hit:
+		grave.append_array([c("M3-38"),c("M3-36")])
+		pool.erase(c("M3-38"))
+		pool.erase(c("M3-36"))
+	var ok := opened and settled and offered == hit and same_ids(s.graveyard[p],grave)
+	ok = ok and s.hand[p].size() == (2 if hit else 0) and same_ids(s.hand[p]+s.deck[p],pool)
+	check(p,id+" "+("命中" if hit else "未命中")+mode,ok,["发动",opened,"结算",settled,"可舍弃",offered,"手牌",names(s.hand[p]),"墓地",names(s.graveyard[p]),"牌库",names(s.deck[p])])
 	d.dispose()

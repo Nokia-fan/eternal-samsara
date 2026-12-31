@@ -5,7 +5,7 @@ static func clear(s: GameState,p: int,u: UnitInstance) -> void:
 	var opponent := 1-p
 	_cancel_returns(s,u,"bowl_returns",p)
 	_cancel_returns(s,u,"m23_return_%d" % opponent)
-	for prefix: String in preload("res://core/FieldDelays.gd").END_MARKS:
+	for prefix: String in preload("res://core/FieldDelays.gd").FIELD_MARKS:
 		var key := prefix + str(u.get_instance_id())
 		var controller: Variant = s.used.get(key)
 		if controller is int and controller == opponent: s.used.erase(key)

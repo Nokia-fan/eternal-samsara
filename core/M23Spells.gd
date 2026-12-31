@@ -10,7 +10,7 @@ const Inspect := preload("res://core/M23Inspect.gd")
 const Batches := preload("res://core/M23Batches.gd")
 const Transfers := preload("res://core/M23Transfers.gd")
 const Continuous := preload("res://core/M23Continuous.gd")
-const SIMPLE := ["M2-77","M2-80","M2-84","M2-97","M2-98","M2-99","M2-104","M2-110","M3-80","M3-84","M3-90","M3-102","M3-105"]
+const SIMPLE := ["M2-77","M2-80","M2-84","M2-97","M2-98","M2-99","M2-104","M2-110","M3-80","M3-84","M3-90","M3-102","M3-105","KS-86","S11-A19"]
 
 static func handles(c: CardData) -> bool:
 	var id := R.sid(c)
@@ -32,7 +32,7 @@ static func choices(s: GameState,p: int,c: CardData,preferred: UnitInstance = nu
 	if R.sid(c) in Transfers.IDS: return Transfers.choices(s,p,c)
 	match R.sid(c):
 		"M2-77": return preload("res://core/M23Delay.gd").step(s,p,c)
-		"M3-90": return preload("res://core/M23Delay.gd").rampage(s,p,c)
+		"M3-90","KS-86","S11-A19": return preload("res://core/M23Delay.gd").rampage(s,p,c)
 		"M3-97": return preload("res://core/M23Denial.gd").choices(s,p,c)
 		"M2-110","M3-80","M3-84": return preload("res://core/M23Protection.gd").choices(s,p,c)
 		"M2-80":

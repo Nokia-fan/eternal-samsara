@@ -265,10 +265,10 @@ static func replace_unit(s: GameState,p: int,c: CardData,old: UnitInstance,sourc
 	replacement.temporary_no_enemy_magic_target = old.temporary_no_enemy_magic_target
 	replacement.temporary_prevent_all_damage = old.temporary_prevent_all_damage
 	preload("res://core/PackEvents.gd").inherit_enchants(s,replacement,runes)
-	for template: String in ["banish_at_end_%d","destroy_at_end_%d","return_at_end_%d"]:
-		var key := template % old.get_instance_id()
+	for prefix: String in preload("res://core/FieldDelays.gd").FIELD_MARKS:
+		var key := prefix+str(old.get_instance_id())
 		if s.used.has(key):
-			s.used[template % replacement.get_instance_id()] = s.used[key]
+			s.used[prefix+str(replacement.get_instance_id())] = s.used[key]
 			s.used.erase(key)
 
 	# 804.2。战斗自由时机中的替换沿用原攻击者和防守者的身份。

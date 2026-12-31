@@ -1323,6 +1323,7 @@ func next_turn(by_effect: bool = false) -> void:
 	if begin_priority_window(end_player):
 		active_player_id = end_player
 		current_phase = Enums.Phase.END
+		if print_mode: preload("res://core/FieldDelays.gd").finish_action(self)
 
 ## 已登记的待机效果独立于来源卡，直到本回合的自由时机结束。
 func schedule_end_draw(player: int,amount: int = 1) -> void:
@@ -1391,7 +1392,7 @@ func complete_end_effects() -> void:
 		prior_stone_colors.clear()
 		damage_transfers.clear()
 		stone_modifiers.clear()
-		used.clear()
+		preload("res://core/FieldDelays.gd").clear_turn_usage(self)
 		exile_on_leave.clear()
 		pending_unit_damage_triggers.clear()
 		pending_damage_prevention_triggers.clear()

@@ -12,12 +12,15 @@ static func step(s: GameState,p: int,c: CardData) -> Dictionary:
 	return S.one_unit(s,p,c,[p],"移出，回合结束时放置",_depart.bind(s,p,c,true),A.SPIRIT,free)
 
 static func rampage(s: GameState,p: int,c: CardData) -> Dictionary:
-	return S.one_unit(s,p,c,[p],"本回合+5/+0，回合结束时破坏",_rampage.bind(s,p))
+	var action_end := c.id == "KS-86"
+	var title := "本回合+5/+0，行动阶段结束时破坏" if action_end else "本回合+5/+0，回合结束时破坏"
+	var prefix := preload("res://core/FieldDelays.gd").ACTION_DESTROY if action_end else "destroy_at_end_"
+	return S.one_unit(s,p,c,[p],title,_rampage.bind(s,p,prefix))
 
-static func _rampage(u: UnitInstance,s: GameState,p: int) -> void:
+static func _rampage(u: UnitInstance,s: GameState,p: int,prefix: String) -> void:
 	if A.boost(u,5,0):
 		# 804.4。变幻沿用原有待机效果，普通离场后再入场则不沿用。
-		s.used["destroy_at_end_%d"%u.get_instance_id()] = p
+		s.used[prefix+str(u.get_instance_id())] = p
 
 static func _depart(original: UnitInstance,s: GameState,p: int,c: CardData,quiet: bool) -> void:
 	var u := original.current_target()

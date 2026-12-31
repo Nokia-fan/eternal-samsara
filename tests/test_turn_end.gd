@@ -19,6 +19,7 @@ func run() -> void:
 	await _p3_spells()
 	await _field_activation()
 	await _rule_responses()
+	await _rampage_before_end_response()
 	await _trigger_before_cleanup()
 	for mode: String in [DuelRules.CLASSIC,DuelRules.MODERN]:
 		await _adjust_hand(mode)
@@ -247,6 +248,31 @@ func _rule_responses() -> void:
 	await pass_priority(1)
 	await both_pass()
 	print("PASS hand and mana rules keep priority and invalidate the previous pass")
+
+func _rampage_before_end_response() -> void:
+	for owner in 2:
+		var s := _state(owner)
+		var spell := card("KS-86")
+		var unit := UnitInstance.new(card("M2-118"),owner,0,ATK)
+		assert(s.boards[owner].place_unit(unit,ATK,0))
+		s.hand[owner] = [spell]
+		s.mana_zone[owner] = [Enums.Element.WIND,Enums.Element.WIND,Enums.Element.FIRE]
+		var actions := PrintDuel.player_choices(s,owner,spell,null)
+		assert(actions.size() == 1)
+		PrintDuel.resolve(actions.values()[0])
+		assert(unit.current_ap == 7 and s.boards[owner].attack_slots[0] == unit)
+		arena._refresh_ui()
+		await press(arena.btn_end_turn,owner == 1)
+		assert(unit.card_data in s.graveyard[owner] and s.hand[owner].is_empty())
+		assert(arena.leave_trigger_window_open and not arena.has_node("InstantResponse"))
+		await _pick("卡牌效果离场",owner == 1)
+		assert(s.hand[owner] == [card("M1-07")] and s.pending_leave_triggers.is_empty())
+		assert(s.current_phase == Enums.Phase.END and s.has_priority(owner))
+		await pass_priority(owner)
+		await pass_priority(1-owner)
+		await pass_priority(1-owner)
+		await pass_priority(owner)
+	print("PASS KS-86 resolves leave triggers before the end response on both seats")
 
 func _trigger_before_cleanup() -> void:
 	var s := _state(1)

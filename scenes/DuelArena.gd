@@ -2138,20 +2138,24 @@ func _release_turn_input(blocker: Control) -> void:
 
 ## 不论谁请求结束，均先处理 504.2。关闭这次响应后才能处理 504.3 和下一回合。
 func _play_end_phase() -> void:
-	var player := game_state.active_player_id
 	var forced := game_state.required_attack()
 	if not forced.is_empty():
 		_add_log("[color=yellow]请先用【%s】进行攻击。[/color]" % forced.unit.card_data.card_name)
 		return
 	game_state.next_turn()
-	if game_state.current_phase != Enums.Phase.END: return
-	if is_running_story:
-		game_state.pass_response_priority(player)
-		game_state.pass_response_priority(1-player)
-		return
+	if game_state.current_phase != Enums.Phase.END or game_state.is_game_over: return
 	_clear_slot_highlights()
 	_refresh_ui()
 	var blocker := _block_turn_input("TurnEndBlocker")
+	if not game_state.pending_leave_triggers.is_empty() or _has_damage_events():
+		await _resolve_leave_trigger_window()
+	if is_running_story:
+		if not game_state.is_game_over:
+			game_state.pass_response_priority(game_state.active_player_id)
+			game_state.pass_response_priority(1-game_state.active_player_id)
+		_release_turn_input(blocker)
+		return
+	var player := game_state.active_player_id
 	await _response_window("结束阶段 · 自由时机")
 	if game_state.current_phase == Enums.Phase.END_EFFECTS and not game_state.is_game_over:
 		await _resolve_leave_trigger_window()

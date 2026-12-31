@@ -25,9 +25,11 @@ func run() -> void:
 				war_case(p,id,mode)
 		for id: String in ["M3-90","KS-86","S11-A19"]:
 			for second: bool in [false,true]: rampage_pair(p,id,second)
+			rampage_end_response(p,id)
 			for again: String in ["M3-90","KS-86","S11-A19"]:
 				for mode: String in ["同一连锁","结算以后","谴责反制后"]:
 					rampage_limit(p,id,again,mode)
+		rampage_forced_end(p)
 		for id: String in ["M1-130","G2-216","G1-55","S8-110","S9-105","S11-D16","ST-52","SA-97","G1-56","ST-48"]:
 			for mode: String in ["火球术","M2-111","G2-255","S11-C00","M2-87","G2-194","S8-81","圣域","己方战神之风"]:
 				immune_link(p,id,mode)
@@ -35,7 +37,7 @@ func run() -> void:
 				late_rainbow(p,id,shield,true)
 				if id in ["M1-130","G2-216"]: late_rainbow(p,id,shield,false)
 	print("THEN SAND ",checked," 差异 ",failed)
-	quit(2 if checked != 860 else (1 if failed else 0))
+	quit(2 if checked != 868 else (1 if failed else 0))
 
 func options_for(d: Duel,kind: String,id: String) -> Array:
 	var out := []
@@ -266,7 +268,7 @@ func sand_case(p: int,id: String,mode: String) -> void:
 	check(p,id+" "+mode,ok,[prep,first,ready,settled,idx,names(s.hand[p]),names(s.graveyard[p]),names(s.removed[p]),s.deck[p].size(),menu.slice(0,2)])
 	d.dispose()
 
-## M3-90 写回合结束。KS-86、S11-A19 写行动阶段结束。分别采样，避免最终都在墓地就误判。
+## KS-86 实卡写行动阶段结束。M3-90 和 S11-A19 写回合结束。分别采样，避免最终都在墓地就误判。
 func rampage_case(p: int,id: String,mode: String) -> void:
 	var q := 1-p
 	var away := mode == "对方回合"
@@ -315,7 +317,7 @@ func rampage_case(p: int,id: String,mode: String) -> void:
 	var window := pick(d,"end") and d.prompt == "回合结束响应" and s.current_turn == turn
 	var early: bool = c(mat) in s.graveyard[owner]
 	var ends := boosted and not reenter
-	var early_expected := mode == "先破坏" or (ends and id != "M3-90")
+	var early_expected := mode == "先破坏" or (ends and id == "KS-86")
 	var ended := window and drain(d,["不发动"]) and s.current_turn == turn+1
 	var dead: bool = c(mat) in s.graveyard[owner]
 	ok = ok and (ready or denied) and ended and early == early_expected and dead == (ends or mode == "先破坏")
@@ -402,10 +404,49 @@ func rampage_pair(p: int,id: String,second: bool) -> void:
 	var window := pick(d,"end") and d.prompt == "回合结束响应"
 	var dead := b if second else a
 	var kept := a if second else b
-	ok = ok and window and (dead.card_data in s.graveyard[p]) == (id != "M3-90")
+	ok = ok and window and (dead.card_data in s.graveyard[p]) == (id == "KS-86")
 	var ended := window and drain(d)
 	ok = ok and ended and dead.card_data in s.graveyard[p] and locate(s,p,kept.card_data.id) == kept
 	check(p,id+" 双目标选"+name,ok,[specified,fired,done,original,powers,board,names(s.graveyard[p]),labels,menu.slice(0,2)])
+	d.dispose()
+
+func rampage_end_response(p: int,id: String) -> void:
+	var d := duel(p)
+	var s := d.s
+	var turn := s.current_turn
+	var chosen := unit(s,p,"M1-39")
+	var kept := unit(s,p,"M1-39",1)
+	var base := chosen.current_ap
+	s.used[kept] = true
+	s.hand[p] = [c(id)]
+	s.hand[1-p] = [c("M1-04")]
+	d.advance()
+	var fired := pick(d,"end") and d.prompt == "回合结束响应" and pick(d,"play",id,"我方攻1")
+	var boosted := fired and pick(d,"pass") and chosen.current_ap == base+5 and s.current_turn == turn
+	var passed := boosted and drain(d) and s.current_turn == turn+1 and not s.used.has(kept)
+	var action_end := id == "KS-86"
+	var survived: bool = s.boards[p].attack_slots[0] == chosen and chosen.current_ap == base
+	var ok: bool = passed and survived == action_end and s.boards[p].attack_slots[1] == kept
+	if action_end:
+		ok = ok and pick(d,"end") and d.prompt == "回合结束响应"
+	ok = ok and s.boards[p].attack_slots[0] == null and s.graveyard[p].count(chosen.card_data) == 1
+	check(p,id+" 结束阶段响应",ok,[fired,boosted,passed,survived,names(s.graveyard[p])])
+	d.dispose()
+
+func rampage_forced_end(p: int) -> void:
+	var d := duel(p)
+	var s := d.s
+	var chosen := unit(s,p,"M1-39")
+	var kept := unit(s,p,"M1-39",1)
+	mana(s,p,["MS-WIND","MS-WIND","MS-FIRE","MS-EARTH","MS-DARK"])
+	s.hand[p] = [c("KS-86"),c("G1-75")]
+	s.hand[1-p] = [c("M1-04")]
+	d.advance()
+	var fired := pick(d,"play","KS-86","我方攻1") and drain(d)
+	var forced := fired and pick(d,"play","G1-75") and pick(d,"pass") and d.prompt == "回合结束响应"
+	var ok := forced and s.boards[p].attack_slots[0] == null and s.graveyard[p].count(chosen.card_data) == 1
+	ok = ok and s.boards[p].attack_slots[1] == kept
+	check(p,"KS-86 效果结束行动阶段",ok,[fired,forced,names(s.graveyard[p])])
 	d.dispose()
 
 ## 831.1、911.3。对方使用中的免疫、彩虹庇护和圣域，与己方使用中的免疫分别检验。

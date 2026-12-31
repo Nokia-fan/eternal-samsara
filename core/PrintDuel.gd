@@ -726,8 +726,14 @@ static func _put_top_into_mana(s: GameState,p: int) -> void:
 	s.add_stone(p,card,false,false,"deck")
 
 static func _exchange_stone(s: GameState, p: int, serial: int, recover: bool) -> void:
-	if not s.move_stone_out(p,s.stone_index(p,serial),"hand" if recover else "grave"): return
-
+	var index := s.stone_index(p,serial)
+	if index < 0: return
+	var owner := s.stone_owner(p,index)
+	var stone: CardData = s.stones[p][index]
+	var before: int = s.hand[owner].count(stone) if recover else 0
+	if not s.move_stone_out(p,index,"hand" if recover else "grave"): return
+	# 826.1：法力石改为移出游戏时，没有完成回手。
+	if recover and s.hand[owner].count(stone) <= before: return
 	_put_top_into_mana(s,p)
 
 static func resolve_ai_leave_triggers(s: GameState,human_player_id: int = 0) -> void:
